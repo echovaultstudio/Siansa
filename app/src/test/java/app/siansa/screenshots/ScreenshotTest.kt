@@ -2015,6 +2015,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // The dock on an album (+, heart | similar, Shuffle), continuing (a ring round Play), on a playlist or mix (+ |
             // Shuffle), and an album without similar albums (an empty place keeps Play in the middle). Glass, then solid
             // (the Design lab's Surfaces).
+            // A genre's bar: nothing for the right of Play, so its heart stands there (+ · Play · heart), on glass and solid,
+            // hearted and not.
+            Scene("genre_bar") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
+                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
+                            listOf(false, true).forEach { on ->
+                                app.siansa.ui.PlayDock(
+                                    onPlus = {},
+                                    heart = { app.siansa.ui.DockHeart(on, "Favourite", "heart") {} },
+                                    play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     // Centred over the dock, as on the page.
@@ -2032,8 +2049,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                     resume = app.siansa.ui.PlayResume(9, "10") to 24)
                                 app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
                                 app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, heart = heart)
-                                // A genre's: nothing for the right, so its heart stands there.
-                                app.siansa.ui.PlayDock(onPlus = {}, heart = heart, play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} })
                             }
                         }
                     }

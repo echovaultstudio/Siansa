@@ -912,7 +912,7 @@ class SpacingLibraryTest : SpacingCheck() {
         assertTrue("The count under the cover", count.top >= cover.bottom)
         assertTrue("The dock under the count", radio.top >= count.bottom - 0.5.dp)
         assertEven("Play in the middle of the screen", (radio.left + radio.right) / 2, (screen.left + screen.right) / 2, 1.dp)
-        assertTrue("+, the heart, then Play", plus.right <= heart.left + 0.5.dp && heart.right <= radio.left + 0.5.dp)
+        assertTrue("+, Play, then the heart", plus.right <= radio.left + 0.5.dp && radio.right <= heart.left + 0.5.dp)
         assertEven("The heart level with Play", (heart.top + heart.bottom) / 2, (radio.top + radio.bottom) / 2, 1.dp)
         assertEven("The count over Play's middle", (count.left + count.right) / 2, (radio.left + radio.right) / 2, 1.dp)
         compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(20)
