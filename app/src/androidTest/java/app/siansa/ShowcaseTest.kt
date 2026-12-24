@@ -499,11 +499,11 @@ class ShowcaseTest {
                 frame("navbar", 2000)
                 val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
                 runCatching {
-                    glideBy("navbar", height * 0.3f, 10, 60, "For now")
+                    glideBy("navbar", height * 0.3f, 10, 60, TODAYS_MIX)
                     idle(900)
                     frame("navbar", 1600)
                     shot("home-floating-scrolled")
-                    glideBy("navbar", -height * 0.3f, 10, 60, "For now")
+                    glideBy("navbar", -height * 0.3f, 10, 60, TODAYS_MIX)
                     idle(900)
                     frame("navbar", 1400)
                 }.onFailure { println("Showcase: the bar's animation: ${it.message?.lineSequence()?.firstOrNull()}") }
