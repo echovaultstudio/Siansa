@@ -65,6 +65,17 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class ReleaseWords(unittest.TestCase):
+    def test_an_intro_opens_the_section_then_highlights_then_the_rest(self):
+        text = rn.combine(notes(
+            "### Added\n- a new page\n",
+            "<!-- release: 2.0.0 -->\n### Intro\nThe biggest update yet.\n\n### Highlights\n- One look\n\n### Fixed\n- a crash\n",
+        ))
+        self.assertEqual(text, "The biggest update yet.\n\n### Highlights\n- One look\n\n### Fixed\n- a crash\n\n### Added\n- a new page\n")
+
+    def test_without_them_a_section_is_as_before(self):
+        self.assertEqual(rn.combine(notes("### Changed\n- b\n", "### Fixed\n- a\n")), "### Fixed\n- a\n\n### Changed\n- b\n")
+
 class DevBuilds(unittest.TestCase):
     """The changelog of a Siansa Dev build: notes main hasn't released, the newest since the last build first."""
 
