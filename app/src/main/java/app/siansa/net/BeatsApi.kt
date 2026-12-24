@@ -41,8 +41,16 @@ class BeatsApi(
      * A GET for login [login] (a user shown with the one in use): its server named, as for that user's songs (issue
      * #1624: a shown user's own mixes). Siansa Beats' address and key are the one in use's, as for every request.
      */
-    suspend fun getAs(login: AppSettings, pathAndQuery: String): JsonElement =
-        send(request(forLogin(pathAndQuery, login)).get().build())
+    suspend fun getAs(login: AppSettings, pathAndQuery: String): JsonElement {
+        // Never asked without their server where Siansa Beats has several: it answered from its default one, and a
+        // shown user's mixes were made of the user in use's songs, then kept on the phone until the next ask.
+        val pick = pick(login)
+        if (pick.id == null && !pick.single) {
+            val who = login.navidromeUser.ifBlank { "this login" }
+            throw ApiException(if (pick.answered) "Siansa Beats doesn't read $who's server" else "Siansa Beats didn't say which of its servers is $who's")
+        }
+        return send(request(forLogin(pathAndQuery, login)).get().build())
+    }
 
     suspend fun post(path: String, body: String): JsonElement =
         send(request(forServer(path, songIdsIn(path) + songIdsInBody(body))).post(body.toRequestBody(JSON)).build())
@@ -116,9 +124,10 @@ class BeatsApi(
 
     /**
      * The server chosen for one login (null: none to name), when it was looked for, and whether this Siansa Beats
-     * takes its own server's name for similar albums and artists too ([SIMILAR_OWN]).
+     * takes its own server's name for similar albums and artists too ([SIMILAR_OWN]). [answered]: Siansa Beats said
+     * which servers it has (false when it couldn't be asked); [single]: it has one and names none (before 0.23).
      */
-    private data class Chosen(val id: String?, val at: Long, val similar: Boolean)
+    private data class Chosen(val id: String?, val at: Long, val similar: Boolean, val answered: Boolean = true, val single: Boolean = false)
 
     /** By login ([key]): the user in use and each user shown beside them. */
     private val chosen = java.util.concurrent.ConcurrentHashMap<String, Chosen>()
@@ -141,7 +150,7 @@ class BeatsApi(
             else if (caps.servers.isEmpty()) "Siansa Beats ${caps.version} has one server: asked without naming it"
             else "Siansa Beats doesn't read this ${s.sourceKind.label} server: asked for its default one")
         }
-        return Chosen(id, System.currentTimeMillis(), atLeast(caps.version, SIMILAR_OWN)).also { chosen[key(s)] = it }
+        return Chosen(id, System.currentTimeMillis(), atLeast(caps.version, SIMILAR_OWN), single = caps.servers.isEmpty()).also { chosen[key(s)] = it }
     }
 
     /**
@@ -175,7 +184,8 @@ class BeatsApi(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Chosen(null, System.currentTimeMillis(), similar = false).also { chosen[key(s)] = it }
+            AppLog.w("Beats", "Siansa Beats didn't say which servers it has: ${e.message}")
+            Chosen(null, System.currentTimeMillis(), similar = false, answered = false).also { chosen[key(s)] = it }
         }
     }
 
