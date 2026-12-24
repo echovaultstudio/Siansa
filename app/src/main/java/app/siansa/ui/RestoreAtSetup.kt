@@ -134,7 +134,7 @@ internal fun RestorePickParts(
                 none = if (user.isBlank()) "No backups here yet." else "No backups of $user here.", onRestore = onPick,
             )
             else -> {
-                Hint(restoreProblem(found).orEmpty())
+                Hint(restoreProblem(found, picking = true).orEmpty())
                 ActionRow("Ask again", "Ask", "restoreAsk", onClick = onAgain)
             }
         }
@@ -176,12 +176,16 @@ private suspend fun keepBeatsForRestore(graph: AppGraph, typed: AppSettings): St
     return null
 }
 
-/** Why Siansa Beats' backups can't be shown at setup, in words; null when they can. */
-internal fun restoreProblem(found: BeatsBackups): String? = when (found) {
+/**
+ * Why Siansa Beats' backups can't be shown at setup, in words; null when they can. [picking]: said on the page of the
+ * backups, where the key isn't entered: it's a step back.
+ */
+internal fun restoreProblem(found: BeatsBackups, picking: Boolean = false): String? = when (found) {
     BeatsBackups.Asking, is BeatsBackups.Ready -> null
     BeatsBackups.NotSetUp -> "Enter Siansa Beats' address first."
     BeatsBackups.TooOld -> "This Siansa Beats can't keep backups yet. Update it to 1.0 or newer."
     is BeatsBackups.Failed ->
-        if (found.wantsKey) "Siansa Beats wants a key. Add this phone above, or type its API key or password."
-        else "Siansa Beats didn't answer: ${found.why}"
+        if (!found.wantsKey) "Siansa Beats didn't answer: ${found.why}"
+        else if (picking) "Siansa Beats wants a key. Go back and add this phone, or type its API key or password there."
+        else "Siansa Beats wants a key. Add this phone above, or type its API key or password."
 }

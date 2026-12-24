@@ -86,7 +86,10 @@ class RestoreAtSetupTest {
         assertEquals("Siansa Beats didn't answer: timeout", restoreProblem(BeatsBackups.Failed("timeout")))
         // The key's own message points to Settings, which can't be opened at setup.
         val noKey = restoreProblem(BeatsBackups.Failed("check it in Settings › Services", wantsKey = true))!!
-        assertTrue(noKey, "key" in noKey && "Settings" !in noKey)
+        assertTrue(noKey, "key" in noKey && "above" in noKey && "Settings" !in noKey)
+        // On the page of the backups there's nothing above to add the phone with: it's a step back.
+        val later = restoreProblem(BeatsBackups.Failed("", wantsKey = true), picking = true)!!
+        assertTrue(later, "Go back" in later && "above" !in later)
     }
 
     @Test fun aBackupIsPickedOrSomeoneElsesAskedFor() {
