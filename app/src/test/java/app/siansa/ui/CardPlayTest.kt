@@ -47,6 +47,8 @@ class CardPlayTest {
         val listening = File(ui, "ListeningCard.kt").readText()
         assertFalse(listening.contains("material3.Button("))
         assertFalse(listening.contains("OutlinedIconButton("))
+        // Its second button is the kit's glass button.
+        assertTrue(Regex("""GlassButton\("Shuffle",[^\n]*listeningShuffle""").containsMatchIn(listening))
     }
 
     @Test fun thePlainMarkIsOnlyOnLinesInsideAList() {
