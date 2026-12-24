@@ -176,7 +176,7 @@ internal fun PortalPages(pager: PagerState, page: @Composable (PortalPanel, Dp) 
     }
 }
 
-/** The colour of a side on the map and its mark, by its place: far enough apart to tell in light and dark. */
+/** The colour of a side on the map and of its card, by its place: far enough apart to tell in light and dark. */
 internal val PORTAL_SIDE_COLOURS = listOf(Color(0xFF3987E5), Color(0xFF199E70), Color(0xFFD55181), Color(0xFFC98500), Color(0xFF9085E9))
 
 internal fun portalSideColour(side: Int): Color? = if (side < 0) null else PORTAL_SIDE_COLOURS[side % PORTAL_SIDE_COLOURS.size]

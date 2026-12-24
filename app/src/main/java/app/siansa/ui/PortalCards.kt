@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,13 +28,16 @@ import androidx.compose.ui.unit.sp
 import app.siansa.net.BeatsPortal
 
 /**
- * A card of Your Sound about one mix ([item]): a pane in its picture's colour, as a hero on Home is, which opens the mix
- * when tapped. Without a mix (its songs aren't on this phone) it only says what it says.
+ * A card of Your Sound about one mix ([item]): a pane in its picture's colour, as a hero on Home is, or in a colour [own]
+ * to it, which opens the mix when tapped. Without a mix (its songs aren't on this phone) it only says what it says.
  */
 @Composable
-private fun MixPane(item: HomeItem?, name: String, inside: PaddingValues, modifier: Modifier = Modifier, content: @Composable ColumnScope.(CardPaint) -> Unit) {
+private fun MixPane(
+    item: HomeItem?, name: String, inside: PaddingValues, modifier: Modifier = Modifier, own: Color? = null,
+    content: @Composable ColumnScope.(CardPaint) -> Unit,
+) {
     val cover = item?.let { beatsCover(it.own) ?: topCover(it.mosaic, it.coverArt) }
-    val paint = cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty())
+    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty())
     val shape = glassCardShape
     Box(
         modifier.fillMaxWidth().clip(shape).cardFill(paint, shape)
@@ -90,6 +92,12 @@ private fun Moves(heading: BeatsPortal.Heading, paint: CardPaint) {
     }
 }
 
+/**
+ * A side's card in the side's own [colour], as its circle on the map and its line in Siansa Beats have it: never its
+ * picture's, which is often an artist's photo with hardly a colour, and would leave the card grey beside the others.
+ */
+internal fun sideCardPaint(colour: Color, strength: CardStrength = CardStrength.FULL): CardPaint = coverCardPaint(colour, strength = strength)
+
 /** Your sides, a card each under one another ([SideCard]): each side whose mix is here ([mixes], in the sides' order), in its colour on the map. */
 @Composable
 internal fun SideCards(sides: List<BeatsPortal.Side>, mixes: List<CrateRecord?>, own: Boolean = true) = BeatsPictures(mixes.filterNotNull()) {
@@ -102,19 +110,16 @@ internal fun SideCards(sides: List<BeatsPortal.Side>, mixes: List<CrateRecord?>,
 }
 
 /**
- * One of your sides: its mix's picture, its share of your plays by its [colour] on the sound map, its name and its two
+ * One of your sides, in its [colour] on the sound map: its mix's picture, its share of your plays, its name and its two
  * main genres, with a quiet Play; under a line its tempo, its energy and when it's mostly played, what's known of them.
  */
 @Composable
 private fun SideCard(side: BeatsPortal.Side, colour: Color, item: HomeItem, playback: RowPlayback, own: Boolean) {
-    MixPane(item, item.title, PaddingValues(Space.Medium), Modifier.testTag("portalSide")) { paint ->
+    MixPane(item, item.title, PaddingValues(Space.Medium), Modifier.testTag("portalSide"), own = colour) { paint ->
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.CenterVertically) {
             ItemArt(item, Modifier.size(SIDE_COVER))
             Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(SIDE_DOT).clip(Corner.Round).background(colour))
-                    Text(BeatsPortal.ofPlays(side.share, own), style = TextStyles.Small, fontWeight = FontWeight.SemiBold)
-                }
+                Text(BeatsPortal.ofPlays(side.share, own), style = TextStyles.Small, fontWeight = FontWeight.SemiBold)
                 Text(item.title, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val genres = side.mix.genres.take(2).joinToString(", ")
                 if (genres.isNotEmpty()) Text(genres, style = TextStyles.Detail, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -143,4 +148,3 @@ private val CARD_KICKER = 1.3.sp // text: exact (letters set apart)
 private const val CARD_RULE = 0.14f
 private val SIDE_COVER = 76.dp
 private val SIDE_FACT = 48.dp
-private val SIDE_DOT = 8.dp

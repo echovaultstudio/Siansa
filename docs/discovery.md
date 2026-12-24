@@ -189,7 +189,8 @@ the last **90 days**, the last **Year** or **All time**.
 - **Where you're heading**: how the last 30 days differ from the time before them (tempo, energy, mood), and **Next
   steps**, a mix one step further that way, mostly songs you've played little, with its cover and ▶.
 - **Your sides**: the few kinds of music you play most, a card for each: its share of your plays, its two main genres,
-  its tempo, its energy and when you mostly play it. Tap a card to open its mix, or ▶ to play it.
+  its tempo, its energy and when you mostly play it. Each side has a colour of its own, the same on its card and on
+  its circle of the sound map. Tap a card to open its mix, or ▶ to play it.
 - **Your sound map**: a circle for each of your sides, bigger the more you play it, sides that sound alike close
   together. Tap a circle to see the songs you play most in it, under the map, and ▶ to play its mix. A song tapped
   plays, and the side's mix goes on after it. The side you play most is picked to begin with.
