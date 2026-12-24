@@ -180,7 +180,8 @@ val glassSecondLine: Color @Composable @ReadOnlyComposable get() = LocalContentC
 
 /**
  * Play, as the look has it: at the look's size and in its style, with a touch area of 48 dp at least however small
- * it's drawn. Solid is the accent's own circle; Glass a disc of glass with the mark and edge in the accent.
+ * it's drawn. Every card's Play is this one, at this size: a hero's, a wide card's, one of your sides', Your
+ * listening's. Solid is the accent's own circle; Glass a disc of glass with the mark and edge in the accent.
  */
 @Composable
 fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifier, size: Dp = LocalGlassLook.current.playDp.dp, onClick: () -> Unit) {
@@ -219,22 +220,18 @@ fun GlassPlay(playing: Boolean, description: String, modifier: Modifier = Modifi
 
 /**
  * Play on a line of a list: its mark alone, in the colour of the words, so a list of them doesn't shout over the one big
- * Play above. It takes the press over 48 dp. [onPicture]: on a card over its own picture, on a faint disc.
+ * Play above. It takes the press over 48 dp. A card's own Play is [GlassPlay].
  */
 @Composable
-fun QuietPlay(playing: Boolean, name: String, modifier: Modifier = Modifier, onPicture: Boolean = false, onClick: () -> Unit) {
+fun QuietPlay(playing: Boolean, name: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val said = if (playing) "Pause $name" else "Play $name"
     Box(
         modifier.size(IconSize.TapArea).clip(CircleShape).clickable(role = Role.Button, onClickLabel = said, onClick = onClick).focusRing(CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        val ink = LocalContentColor.current
-        if (onPicture) Box(Modifier.size(QUIET_PLAY_PICTURE).clip(CircleShape).background(ink.copy(alpha = GLASS_BUTTON_FILL)).border(BorderStroke(HAIRLINE, ink.copy(alpha = GLASS_BUTTON_FILL)), CircleShape))
-        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(IconSize.Normal), tint = ink)
+        Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, said, Modifier.size(IconSize.Normal), tint = LocalContentColor.current)
     }
 }
-
-private val QUIET_PLAY_PICTURE = 40.dp
 
 /**
  * The disc of a Play drawn elsewhere (now playing's, which is slid from) in the look's style: its fill and edge here,

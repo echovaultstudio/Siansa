@@ -164,7 +164,7 @@ private fun SideSongs(side: BeatsPortal.Side, item: HomeItem?, songs: List<Song>
                 Text(if (songs.isEmpty()) side.mix.genres.take(2).joinToString(", ") else if (own) "The songs you play most in it" else "The songs they play most in it",
                     style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (item != null) GlassPlay(playback.playing(item), if (playback.playing(item)) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("portalMapPlay"), MAP_PLAY) { playback.press(item) }
+            if (item != null) GlassPlay(playback.playing(item), if (playback.playing(item)) "Pause ${item.title}" else "Play ${item.title}", Modifier.testTag("portalMapPlay")) { playback.press(item) }
         }
         songs.forEach { song ->
             GlassRow(
@@ -261,5 +261,4 @@ private val MAP_SMALLEST = 56.dp
 private val MAP_NAME = 96.dp
 private val MAP_RING = 3.dp
 private val MAP_LIT_EDGE = 5.dp
-private val MAP_PLAY = 44.dp
 private val MAP_SONG_COVER = 44.dp
