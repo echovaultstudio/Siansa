@@ -96,7 +96,6 @@ import app.siansa.ui.SyncStrip
 import app.siansa.ui.ThemeChoice
 import app.siansa.ui.ThemeMode
 import app.siansa.ui.TopBarChoice
-import app.siansa.ui.bottomBarStops
 import app.siansa.ui.icon
 import app.siansa.ui.playerColors
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -330,16 +329,22 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.SoundMapSample(PRETEND_PORTAL, songs, listOf("sea", "city", "pale"))
                 }
             },
-            // The tabs along the bottom, on the bar's fade (light mode, issue #699).
+            // The tabs along the bottom, on the bar's fade (light mode, issue #699), over a page's words: none of them reads
+            // through the icons and their names.
             Scene("bottom_tabs") {
-                Column(Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface)))) {
-                    BottomTabs(NavTab.default, "home") {}
+                Box {
+                    Column(Modifier.matchParentSize().padding(horizontal = Space.Page), verticalArrangement = Arrangement.SpaceEvenly) {
+                        repeat(4) { Text("Words of the page behind the bar, line ${it + 1}", style = app.siansa.ui.TextStyles.Heading, maxLines = 1) }
+                    }
+                    Column(Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface))) {
+                        BottomTabs(NavTab.default, "home") {}
+                    }
                 }
             },
             // The floating bar: names under the icons, and icons only, with a long tab name.
             Scene("floating_tabs") {
                 Column(
-                    Modifier.background(Brush.verticalGradient(*bottomBarStops(MaterialTheme.colorScheme.surface))).padding(Space.Medium),
+                    Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface)).padding(Space.Medium),
                     verticalArrangement = Arrangement.spacedBy(Space.Small),
                 ) {
                     app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {})
