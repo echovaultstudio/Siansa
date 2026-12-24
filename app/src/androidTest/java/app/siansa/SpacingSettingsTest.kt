@@ -747,6 +747,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
         assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
     }
+
     /** The classic bar's Opacity sits under Style like the floating bar's, as far in from the group's edges. */
     @Test fun classicBarOpacityLinesUp() {
         compose.setContent {

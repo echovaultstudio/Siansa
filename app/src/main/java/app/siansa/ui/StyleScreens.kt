@@ -323,8 +323,8 @@ internal fun NavBarRows(
     onFold: (Boolean) -> Unit,
     onGlass: (Int) -> Unit,
     /** How see-through the classic bar is, 0 to 100. */
-    classicGlass: Int = app.siansa.data.CLASSIC_GLASS_DEFAULT,
-    onClassicGlass: (Int) -> Unit = {},
+    classicGlass: Int,
+    onClassicGlass: (Int) -> Unit,
 ) {
     PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
     if (selected == app.siansa.data.NavBarStyle.FLOATING) {

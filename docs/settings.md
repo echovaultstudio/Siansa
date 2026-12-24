@@ -256,8 +256,8 @@ settings, so a backup brings it back.
 with a one-line mini player (the progress line along its bottom) floating just above it.
 
 Classic has one setting, **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
-the page shows behind the tabs, down to 0 %. Lower, and the page shows through it, as it is, not blurred. The bar
-always fades out softly at its top edge.
+the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page
+shows through it, as it is, not blurred. The bar always fades out softly at its top edge.
 
 Floating has these settings:
 

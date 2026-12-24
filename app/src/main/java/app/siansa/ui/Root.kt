@@ -150,8 +150,8 @@ val LocalBottomBarPadding = compositionLocalOf { 0.dp }
 /**
  * The classic bottom bar's colours down the fade at its top edge (issue #699), from its top (0) to the fade's end (1):
  * clear, so the page runs out under the bar without a line, to [surface] as solid as [opacity] says (0 clear … 1
- * solid; Settings › Navigation's Opacity). [surface] is the theme's, so the tabs' own colours stand out on it in light
- * and dark.
+ * solid; [classicBarOpacity] of Settings › Navigation's Opacity). [surface] is the theme's, so the tabs' own colours
+ * stand out on it in light and dark.
  */
 fun bottomBarStops(surface: Color, opacity: Float = CLASSIC_BAR_OPACITY): Array<Pair<Float, Color>> {
     val solid = opacity.coerceIn(0f, 1f)
@@ -162,8 +162,14 @@ fun bottomBarStops(surface: Color, opacity: Float = CLASSIC_BAR_OPACITY): Array<
     )
 }
 
-/** How solid the classic bar is at first: [app.siansa.data.CLASSIC_GLASS_DEFAULT] the other way round. */
-const val CLASSIC_BAR_OPACITY = 1f - app.siansa.data.CLASSIC_GLASS_DEFAULT / 100f
+/**
+ * How solid the classic bar is with its Opacity kept as [glass] (how see-through, 0 to 100): solid at 0, and at 100
+ * still the thin tint the floating bar keeps at its clearest ([glassSurfaceAlpha]), so the tabs read on any page.
+ */
+fun classicBarOpacity(glass: Int): Float = glassSurfaceAlpha(glass / 100f)
+
+/** How solid the classic bar is at first. */
+val CLASSIC_BAR_OPACITY = classicBarOpacity(app.siansa.data.CLASSIC_GLASS_DEFAULT)
 
 /**
  * How tall that fade is: it ends where a tab's icon begins (12 dp down Material's navigation bar), however tall the bar
@@ -374,7 +380,7 @@ fun SiansaRoot() {
                     // The page fades out under the bar's top edge; behind the mini player and the tabs the bar is the
                     // theme's own colour, so the tabs stand out in light mode too (issue #699), as solid as
                     // Navigation's Opacity says.
-                    Column(Modifier.background(bottomBarFill(MaterialTheme.colorScheme.surface, 1f - appSettings.classicGlass / 100f))) {
+                    Column(Modifier.background(bottomBarFill(MaterialTheme.colorScheme.surface, classicBarOpacity(appSettings.classicGlass)))) {
                         // One mini player: the player started last (beta #45). Pausing keeps it; stopping it leaves
                         // none, so the other never shows from behind. The choice is the app's, not this screen's.
                         val bookState by graph.bookPlayer.state.collectAsStateWithLifecycle()

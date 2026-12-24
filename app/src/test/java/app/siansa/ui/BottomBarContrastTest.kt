@@ -43,7 +43,7 @@ class BottomBarContrastTest {
      */
     @Test fun theFadeEndsAboveTheIconsAtEveryOpacity() {
         assertTrue("${BAR_FADE.value} dp", BAR_FADE.value <= 12f)
-        for (surface in listOf(Color(0xFFFBF8FF), Color(0xFF110D1C), Color.Black)) for (opacity in listOf(0f, 0.3f, CLASSIC_BAR_OPACITY, 1f)) {
+        for (surface in listOf(Color(0xFFFBF8FF), Color(0xFF110D1C), Color.Black)) for (opacity in listOf(0f, GLASS_CLEAREST, CLASSIC_BAR_OPACITY, 1f)) {
             val stops = bottomBarStops(surface, opacity).toList()
             assertEquals(0f, stops.first().first)
             assertEquals(1f, stops.last().first)
@@ -64,9 +64,25 @@ class BottomBarContrastTest {
 
     /** At first the bar is a little see-through, as it was: the page is felt under it, and an opacity out of range is held in. */
     @Test fun atFirstThePageShowsThroughALittle() {
-        assertEquals(0.9f, CLASSIC_BAR_OPACITY, 0.001f)
-        assertEquals(0.9f, bottomBarStops(Color.White).last().second.alpha, 0.005f)
+        assertTrue("$CLASSIC_BAR_OPACITY", CLASSIC_BAR_OPACITY > 0.9f && CLASSIC_BAR_OPACITY < 1f)
+        assertEquals(CLASSIC_BAR_OPACITY, bottomBarStops(Color.White).last().second.alpha, 0.005f)
         assertEquals(1f, bottomBarStops(Color.White, 3f).last().second.alpha, 0.001f)
         assertEquals(0f, bottomBarStops(Color.White, -1f).last().second.alpha, 0.001f)
+    }
+
+    /** The slider's ends: Solid is solid, and the clearest keeps the tint the floating bar keeps, never a bare page. */
+    @Test fun theSliderRunsFromSolidToAThinTint() {
+        assertEquals(1f, classicBarOpacity(0), 0f)
+        assertEquals(GLASS_CLEAREST, classicBarOpacity(100), 1e-6f)
+        assertEquals(GLASS_CLEAREST, classicBarOpacity(400), 1e-6f)
+        assertTrue((0..100 step 10).map { classicBarOpacity(it) }.zipWithNext().all { (a, b) -> a > b })
+    }
+
+    /** The tabs' names read on the bar at its clearest too, over a page of the theme's own colour. */
+    @Test fun theTabsReadAtTheClearest() {
+        val clearest = classicBarOpacity(100)
+        // Light: the names on the light bar over a light page. Dark: on the dark bar over a dark page.
+        assertTrue(contrast(Color(0xFF49454F), bottomBarStops(Color(0xFFFBF8FF), clearest).last().second.compositeOver(Color.White)) >= 4.5)
+        assertTrue(contrast(Color(0xFFB9B0CC), bottomBarStops(Color(0xFF110D1C), clearest).last().second.compositeOver(Color.Black)) >= 4.5)
     }
 }
