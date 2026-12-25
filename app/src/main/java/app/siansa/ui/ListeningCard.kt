@@ -379,7 +379,7 @@ private val LISTEN_COLOURS = Color(0xFF3FA39A) to Color(0xFF1C3A40)
 /** What's picked or counted on the card, in words: white, as amber words are hard to read on a coloured card. */
 private val LISTEN_WORDS = Color.White
 private val LISTEN_BARS = listOf(Color(0xFFB05AA8), Color(0xFF4F8FD0), Color(0xFFD89A3C), Color(0xFF3FA39A), Color(0xFFC8605A))
-private val LISTEN_CORNER = Corner.Card
+private val LISTEN_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Card
 private val LISTEN_COVER = 120.dp
 private val LISTEN_SMALL_COVER = 40.dp
 private val LISTEN_TOP_ARTIST = 104.dp

@@ -466,7 +466,7 @@ private const val BUTTON_GROW = 1.04f
 private val FOCUS_RING = 3.dp
 /** The Library's covers across at the Medium [CoverSize]; [LocalCoverSize] has the size picked. */
 const val GRID_COLUMNS = 6
-private val TILE_CORNER = Corner.Piece
+private val TILE_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /** Genres and labels on an album's page: quieter than the artist, still well above what accessibility asks. */
 private const val LINK_QUIET_ALPHA = 0.82f
 private val PILL_DIVIDER_WIDTH = 1.dp

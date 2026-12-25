@@ -189,11 +189,11 @@ class EvenHomeTest {
     }
 
     @Test fun homesCornersAndTilesAreOneValueEach() {
-        assertEquals(16.dp, Corner.Card)
-        assertEquals(8.dp, Corner.Piece)
+        // The corners as the look comes; `CornersTest` checks that a shortcut's is a piece's, whatever the look.
+        assertEquals(16f, app.siansa.data.GlassLook.Default.cardCornerDp)
+        assertEquals(8f, app.siansa.data.GlassLook.Default.pieceCornerDp)
         assertEquals(140.dp, HOME_TILE)
         assertEquals(HOME_TILE, tileWidth(app.siansa.data.CrateSize.BIG))
-        assertEquals(Corner.Piece, QUICK_TILE_CORNER)
         assertTrue(abs(Space.Medium.value - (Space.Tight + Space.Small).value) < 0.01f)
     }
 
