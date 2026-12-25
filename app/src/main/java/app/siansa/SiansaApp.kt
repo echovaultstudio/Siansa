@@ -37,6 +37,9 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
         AppLog.fullRequests = graph.settings.current.logFullRequests
         AppLog.init(this, graph.settings.current.logging)
         AppLog.watchLifecycle(this)
+        AppLog.onCrash = graph.crashes::keep
+        graph.crashes.setOn(graph.settings.current.sendCrashes)
+        graph.scope.launch { graph.crashes.sendKept() }
         graph.mixResume.watch()
         // The cover colours kept on the phone, so pages seen before have theirs in their first frame (CoverToneStore).
         Thread({ app.siansa.ui.CoverToneStore.load(this) }, "cover-tones").start()

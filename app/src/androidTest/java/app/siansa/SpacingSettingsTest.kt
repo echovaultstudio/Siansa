@@ -292,6 +292,23 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
+    /** Help's first group: Send crashes is a step under Your reports, with the same edges. */
+    @Test fun helpReportsAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    app.siansa.ui.SettingsGroup("Something wrong, or an idea?", tag = "report") { app.siansa.ui.HelpReports(sendCrashes = false) }
+                }
+            }
+        }
+        // Report or suggest's tag is its button alone, so the step is measured between the two rows that are whole.
+        val reports = compose.onNodeWithTag("helpMyReports").getBoundsInRoot()
+        val crashes = compose.onNodeWithTag("helpSendCrashes").getBoundsInRoot()
+        assertEven("Send crashes is a step under Your reports", crashes.top - reports.bottom, Space.Medium, 1.dp)
+        assertEven("They start together", crashes.left, reports.left, 1.dp)
+        assertEven("They end together", crashes.right, reports.right, 1.dp)
+    }
+
     /** Design lab › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
     @Test fun topBarChipsAreEvenlySpaced() {
         compose.setContent {

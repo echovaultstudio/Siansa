@@ -125,6 +125,7 @@ object SettingsIndex {
         SettingEntry("Debug logs", "Help", "settings/help", "logs",  "log detail trace debugging logs size save share clear"),
         SettingEntry("Full requests", "Help", "settings/help", "logs",  "log network request headers address every cover detail debugging"),
         SettingEntry("Report or suggest", "Help", "settings/help", "report",  "report a problem bug issue log feature request idea suggestion feedback"),
+        SettingEntry("Send crashes", "Help", "settings/help", "report", "crash reporting automatic errors closed stopped privacy"),
         SettingEntry("Your reports", "Help", "settings/help", "report", "sent fixed status answer news delete my reports name"),
         SettingEntry("Bad blend button", "Playback", "settings/sound", "crossfade-dj-blends", "DJ blend wrong report help"),
         SettingEntry("What's new", "About", "settings/about", "about",  "version changes release"),
