@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -30,10 +31,30 @@ class Crashes(context: Context, private val http: OkHttpClient, private val repo
     @Volatile
     private var on = false
 
-    /** Off also forgets a crash that's waiting to be sent. */
+    /** The request under way. Written with [on] under one lock, so none starts once it's off. */
+    private var sending: Call? = null
+
+    /** Off also stops a crash that's being sent and forgets one that's waiting. */
+    @Synchronized
     fun setOn(on: Boolean) {
         this.on = on
-        if (!on) file.delete()
+        if (on) return
+        sending?.cancel()
+        file.delete()
+    }
+
+    /** The request with the crash waiting from last time; null when there's none or it's off. */
+    @Synchronized
+    private fun start(): Pair<String, Call>? {
+        if (!on || !file.exists()) return null
+        val body = file.readText()
+        return body to http.newCall(Request.Builder().url(url).post(body.toRequestBody(JSON)).build()).also { sending = it }
+    }
+
+    @Synchronized
+    private fun sent(body: String) {
+        // The one sent is the one deleted: a crash meanwhile wrote a new one.
+        if (file.exists() && file.readText() == body) file.delete()
     }
 
     /** Writes [error] down for the next start, on the crashing thread. */
@@ -45,14 +66,10 @@ class Crashes(context: Context, private val http: OkHttpClient, private val repo
 
     /** Sends the crash waiting from last time, if any. Kept for the next start only when the server couldn't be reached. */
     suspend fun sendKept() = withContext(Dispatchers.IO) {
-        if (!on || !file.exists()) return@withContext
         runCatching {
-            // The one read is the one deleted: a crash meanwhile writes a new one.
-            val body = file.readText()
-            http.newCall(Request.Builder().url(url).post(body.toRequestBody(JSON)).build()).execute().use { response ->
-                if (response.code < 500 && response.code != TOO_MANY) {
-                    if (file.readText() == body) file.delete()
-                }
+            val (body, call) = start() ?: return@withContext
+            call.execute().use { response ->
+                if (response.code < 500 && response.code != TOO_MANY) sent(body)
                 if (response.isSuccessful) AppLog.i("Crashes", "The last crash was sent") else AppLog.w("Crashes", "The last crash was refused: HTTP ${response.code}")
             }
         }.onFailure { AppLog.d("Crashes", "The last crash wasn't sent: ${it.message}") }

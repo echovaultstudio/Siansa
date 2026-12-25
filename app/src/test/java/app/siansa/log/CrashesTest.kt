@@ -75,6 +75,27 @@ class CrashesTest {
         assertEquals(emptyList<Request>(), asked)
     }
 
+    @Test fun switchingOffStopsTheCrashBeingSent() = runBlocking {
+        // The switch goes off while the request is on its way: it's called off before it reaches the server.
+        var reached = false
+        lateinit var slow: Crashes
+        var cancelled = false
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            slow.setOn(false)
+            cancelled = chain.call().isCanceled()
+            chain.proceed(chain.request())
+        }.addInterceptor { chain ->
+            reached = !chain.call().isCanceled()
+            throw IOException("called off")
+        }.build()
+        slow = Crashes(context, client, reports).apply { setOn(true) }
+        slow.keep(IllegalStateException("x"))
+        slow.sendKept()
+        assertTrue(cancelled)
+        assertFalse(reached)
+        assertFalse(waiting.exists())
+    }
+
     @Test fun keptForLaterOnlyWhenTheServerCouldNotTakeIt() = runBlocking {
         crashes.setOn(true)
         for ((answer, kept) in listOf(null to true, 503 to true, 429 to true, 400 to false)) {
