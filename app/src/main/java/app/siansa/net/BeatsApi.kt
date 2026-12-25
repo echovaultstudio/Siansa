@@ -32,6 +32,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class BeatsApi(
     private val http: OkHttpClient,
     private val whoseSongs: ((ids: List<String>) -> AppSettings)? = null,
+    private val now: () -> Long = System::currentTimeMillis,
     private val settings: () -> AppSettings,
 ) {
     suspend fun get(pathAndQuery: String): JsonElement =
@@ -41,8 +42,18 @@ class BeatsApi(
      * A GET for login [login] (a user shown with the one in use): its server named, as for that user's songs (issue
      * #1624: a shown user's own mixes). Siansa Beats' address and key are the one in use's, as for every request.
      */
-    suspend fun getAs(login: AppSettings, pathAndQuery: String): JsonElement =
-        send(request(forLogin(pathAndQuery, login)).get().build())
+    suspend fun getAs(login: AppSettings, pathAndQuery: String): JsonElement {
+        // Never asked without their server where Siansa Beats has several: it answered from its default one, and a
+        // shown user's mixes were made of the user in use's songs, then kept on the phone until the next ask.
+        val pick = pick(login)
+        val who = login.navidromeUser.ifBlank { "this login" }
+        if (pick.id == null && !pick.single) {
+            throw ApiException(if (pick.answered) "Siansa Beats doesn't read $who's server" else "Siansa Beats didn't say which of its servers is $who's")
+        }
+        // Several servers and none with this login: the nearest one (the default) is someone else's.
+        if (pick.id != null && !pick.theirs) throw ApiException("None of Siansa Beats' servers has $who's login")
+        return send(request(forLogin(pathAndQuery, login)).get().build())
+    }
 
     suspend fun post(path: String, body: String): JsonElement =
         send(request(forServer(path, songIdsIn(path) + songIdsInBody(body))).post(body.toRequestBody(JSON)).build())
@@ -116,9 +127,11 @@ class BeatsApi(
 
     /**
      * The server chosen for one login (null: none to name), when it was looked for, and whether this Siansa Beats
-     * takes its own server's name for similar albums and artists too ([SIMILAR_OWN]).
+     * takes its own server's name for similar albums and artists too ([SIMILAR_OWN]). [answered]: Siansa Beats said
+     * which servers it has (false when it couldn't be asked); [single]: it has one and names none (before 0.23);
+     * [theirs]: [id] is surely this login's ([isTheirs]), not only the nearest of several.
      */
-    private data class Chosen(val id: String?, val at: Long, val similar: Boolean)
+    private data class Chosen(val id: String?, val at: Long, val similar: Boolean, val answered: Boolean = true, val single: Boolean = false, val theirs: Boolean = true)
 
     /** By login ([key]): the user in use and each user shown beside them. */
     private val chosen = java.util.concurrent.ConcurrentHashMap<String, Chosen>()
@@ -141,7 +154,8 @@ class BeatsApi(
             else if (caps.servers.isEmpty()) "Siansa Beats ${caps.version} has one server: asked without naming it"
             else "Siansa Beats doesn't read this ${s.sourceKind.label} server: asked for its default one")
         }
-        return Chosen(id, System.currentTimeMillis(), atLeast(caps.version, SIMILAR_OWN)).also { chosen[key(s)] = it }
+        return Chosen(id, now(), atLeast(caps.version, SIMILAR_OWN), single = caps.servers.isEmpty(),
+            theirs = isTheirs(caps.servers, s.sourceKind, s.navidromeUser)).also { chosen[key(s)] = it }
     }
 
     /**
@@ -167,15 +181,20 @@ class BeatsApi(
         return withServer(path, pick.id)
     }
 
-    /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure. */
+    /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure or a pick that isn't theirs. */
     private suspend fun pick(s: AppSettings): Chosen {
-        val kept = chosen[key(s)]?.takeIf { it.id != null || System.currentTimeMillis() - it.at < AGAIN_MS }
+        // A pick that's surely theirs is kept; none, or another's, is looked up again after a while: their server may
+        // have been added to Siansa Beats since.
+        val kept = chosen[key(s)]?.takeIf { (it.id != null && it.theirs) || now() - it.at < AGAIN_MS }
         return kept ?: try {
             remember(Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: JsonObject(emptyMap())), s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            Chosen(null, System.currentTimeMillis(), similar = false).also { chosen[key(s)] = it }
+            AppLog.w("Beats", "Siansa Beats didn't say which servers it has: ${e.message}")
+            // The pick from before stays (looked up again after a while): without it the request would name no server.
+            (chosen[key(s)]?.takeIf { it.id != null }?.copy(at = now()) ?: Chosen(null, now(), similar = false, answered = false))
+                .also { chosen[key(s)] = it }
         }
     }
 
@@ -386,6 +405,16 @@ class BeatsApi(
                 (if (user.isNotBlank() && s.user.equals(user.trim(), ignoreCase = true)) 4 else 0) +
                     (if (place(url).length > 1 && place(s.url) == place(url)) 2 else 0) + (if (s.default) 1 else 0)
             }?.id
+        }
+
+        /**
+         * Whether the server [serverFor] picks for [user] is surely theirs: its login is theirs, or it's the only one
+         * of that kind (one login of Siansa Beats' for a whole server, whoever plays from it), or the login has no
+         * name to go by (an API key alone). With several and none of their name, the pick is the default: another's.
+         */
+        fun isTheirs(servers: List<MusicServer>, kind: SourceKind, user: String): Boolean {
+            val mine = servers.filter { it.kind == kindName(kind) }
+            return mine.size <= 1 || user.isBlank() || mine.any { it.user.equals(user.trim(), ignoreCase = true) }
         }
 
         /** [path] naming the server [id]. */

@@ -69,8 +69,7 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         everything.clear()
         everythingAt.clear()
         progressAt = 0L
-        inProgressAt = 0L
-        inProgressKept = emptyList()
+        forgotten++
     }
 
     private val _shelves = MutableStateFlow<Map<Boolean, List<BookShelf>>>(emptyMap())
@@ -185,16 +184,24 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
     /** Books the listener is part-way through, newest first, for "Continue listening". */
     suspend fun inProgress(): List<Book> = api.inProgress().also { list -> list.forEach { booksById[it.id] = it } }
 
-    @Volatile private var inProgressAt = 0L
-    @Volatile private var inProgressKept: List<Book> = emptyList()
+    /** How often [forget] ran: what was asked before the last one isn't used. */
+    @Volatile private var forgotten = 0
+
+    /** The books in progress as last read: when, and after how many [forget]s it was asked. */
+    private class InProgress(val books: List<Book>, val at: Long, val asked: Int)
+    @Volatile private var inProgressKept: InProgress? = null
 
     /**
      * [inProgress], read again only when the last read is older than [FRESH_MS] (issue #784): Home's notices ask
-     * each time their row comes back into view, and scrolling past mustn't ask the server each time (#569).
+     * each time their row comes back into view, and scrolling past mustn't ask the server each time (#569). What's kept
+     * says when it was asked, in one piece, and counts only while nothing was forgotten since: an answer from before a
+     * new login is the old server's, whenever it arrives. Not under the shelves' lock, so a notice never waits for a
+     * long read of every book.
      */
     suspend fun inProgressFresh(now: Long = System.currentTimeMillis()): List<Book> {
-        if (isFresh(inProgressAt, now)) return inProgressKept
-        return inProgress().also { inProgressKept = it; inProgressAt = now }
+        inProgressKept?.takeIf { it.asked == forgotten && isFresh(it.at, now) }?.let { return it.books }
+        val asked = forgotten
+        return inProgress().also { inProgressKept = InProgress(it, now, asked) }
     }
 
     companion object {

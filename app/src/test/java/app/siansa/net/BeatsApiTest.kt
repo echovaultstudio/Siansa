@@ -241,4 +241,80 @@ class BeatsApiTest {
         val graph = listOf(java.io.File("src/main/java/app/siansa/AppGraph.kt"), java.io.File("app/src/main/java/app/siansa/AppGraph.kt")).first { it.isFile }.readText()
         assertTrue(graph.contains("BeatsHistory({ path -> beats.getAs(settings.current, path) }"))
     }
+
+    /**
+     * A shown user is never asked about without their server where Siansa Beats has several: it answered from its
+     * default one, and Home showed that user mixes made of the user in use's songs.
+     */
+    @Test fun aShownUserIsNeverAskedAboutWithoutTheirServer() {
+        app.siansa.servers.EveryServer.all.forEach { server ->
+            val seen = mutableListOf<String>()
+            val kind = BeatsApi.kindName(server.kind)
+            val url = server.settings.navidromeUrl
+            fun caps(servers: String) = """{"service":"siansa-beats","version":"1.5.3","api":1,"music_server":{"kind":"$kind","set_up":true,"id":"main"},
+                "servers":[$servers],"features":{}}"""
+            val main = """{"id":"main","kind":"$kind","name":"Main","url":"$url","user":"max","default":true,"songs":9}"""
+            val second = """{"id":"second","kind":"$kind","name":"Kids","url":"$url","user":"Kids","default":false,"songs":3}"""
+            var answer: String? = caps("$main,$second")
+            val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                val u = chain.request().url
+                seen += u.encodedPath + (u.encodedQuery?.let { "?$it" } ?: "")
+                val capabilities = u.encodedPath.endsWith("/capabilities")
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(if (capabilities && answer == null) 503 else 200).message("x")
+                    .body((if (capabilities) answer ?: "{}" else "{}").toResponseBody("application/json".toMediaType())).build()
+            }).build()
+            val max = server.settings.copy(beatsUrl = "http://beats:8090", navidromeUser = "max")
+            val kids = server.settings.copy(navidromeUser = "kids")
+            val mixes = "/api/v1/mixes?user=kids"
+            fun asked(): Result<Any> { seen.clear(); return runBlocking { runCatching { BeatsApi(http) { max }.getAs(kids, mixes) } } }
+
+            // Their server is named, whatever the capitals of its login.
+            assertTrue("$server: asked", asked().isSuccess)
+            assertEquals("$server", listOf("/api/v1/capabilities", "$mixes&server=second"), seen)
+            // Siansa Beats couldn't say which servers it has: nothing is asked without one.
+            answer = null
+            assertEquals("$server", "Siansa Beats didn't say which of its servers is kids's", asked().exceptionOrNull()?.message)
+            assertEquals("$server: only the servers were asked for", listOf("/api/v1/capabilities"), seen)
+            // It reads no server of theirs (only the main login's): not asked either.
+            answer = caps(main.replace("\"$kind\"", "\"other\""))
+            assertEquals("$server", "Siansa Beats doesn't read kids's server", asked().exceptionOrNull()?.message)
+            assertEquals("$server", listOf("/api/v1/capabilities"), seen)
+            // Several servers and none with their login: the default one is someone else's, so nothing is asked.
+            answer = caps("$main," + second.replace("\"Kids\"", "\"Ada\""))
+            assertEquals("$server", "None of Siansa Beats' servers has kids's login", asked().exceptionOrNull()?.message)
+            assertEquals("$server", listOf("/api/v1/capabilities"), seen)
+            // What isn't about a shown user still names the nearest server, and keeps it when it can't be looked up again.
+            var clock = 1_000_000L
+            val plain = BeatsApi(http, whoseSongs = { kids }, now = { clock }) { max }
+            fun genres(): List<String> { seen.clear(); runBlocking { plain.get("/api/v1/genres") }; return seen.toList() }
+            assertEquals("$server", listOf("/api/v1/capabilities", "/api/v1/genres?server=main"), genres())
+            val before = answer
+            answer = null
+            clock += BeatsApi.AGAIN_MS
+            assertEquals("$server: the pick stays", listOf("/api/v1/capabilities", "/api/v1/genres?server=main"), genres())
+            assertEquals("$server: not asked again at once", listOf("/api/v1/genres?server=main"), genres())
+            answer = before
+            // Their server is added to Siansa Beats: found by the same app once a minute has gone by, not at once.
+            val same = BeatsApi(http, now = { clock }) { max }
+            fun again(): Result<Any> { seen.clear(); return runBlocking { runCatching { same.getAs(kids, mixes) } } }
+            assertTrue("$server: refused first", again().isFailure)
+            answer = caps("$main,$second")
+            assertTrue("$server: not looked up again yet", again().isFailure)
+            assertEquals("$server", emptyList<String>(), seen)
+            clock += BeatsApi.AGAIN_MS
+            assertTrue("$server: found once it's there", again().isSuccess)
+            assertEquals("$server", listOf("/api/v1/capabilities", "$mixes&server=second"), seen)
+            clock += 10 * BeatsApi.AGAIN_MS
+            assertTrue("$server", again().isSuccess)
+            assertEquals("$server: theirs is kept", listOf("$mixes&server=second"), seen)
+            // One server for everyone who plays from it (one login of Siansa Beats' own): theirs too.
+            answer = caps(main)
+            assertTrue("$server: one server", asked().isSuccess)
+            assertEquals("$server", listOf("/api/v1/capabilities", "$mixes&server=main"), seen)
+            // One that names no servers has a single one: asked as it is.
+            answer = caps("")
+            assertTrue("$server: a single server", asked().isSuccess)
+            assertEquals("$server", listOf("/api/v1/capabilities", mixes), seen)
+        }
+    }
 }

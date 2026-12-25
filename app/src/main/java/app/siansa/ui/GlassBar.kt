@@ -203,9 +203,7 @@ internal fun GlassTitleBar(
     val side = maxOf(Space.Tight + BACK_BUTTON + Space.Small, Space.Tight + with(density) { actionsPx.toDp() } + Space.Small)
     Box(modifier.fillMaxWidth().statusBarsPadding().height(GlassBar.HEIGHT).testTag(tag)) {
         // No shading behind the arrow (issue #228).
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).padding(start = Space.Tight)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = arrow)
-        }
+        BackButton(onBack, Modifier.align(Alignment.CenterStart).padding(start = Space.Tight), tint = arrow)
         Text(
             title,
             style = TextStyles.Heading,

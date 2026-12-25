@@ -150,7 +150,7 @@ class ShowcaseTest {
             runCatching { playHarbourLights(20_000) }.onFailure { println("Showcase: playing: $it") }
             step("home") {
                 tab("Home")
-                waitText("Today's mix", 90_000)
+                waitText(TODAYS_MIX, 90_000)
                 idle(5000)
                 shot("home")
                 swipe()
@@ -166,7 +166,7 @@ class ShowcaseTest {
             // fades from one to the next. Back to Siansa's own after, for the pictures that follow.
             step("theme colours") {
                 tab("Home")
-                waitText("Today's mix", 30_000)
+                waitText(TODAYS_MIX, 30_000)
                 idle(1500)
                 try {
                     for (colours in themeColourNames) {
@@ -488,7 +488,7 @@ class ShowcaseTest {
             step("floating bar") {
                 keepPlaying()
                 tab("Home")
-                waitText("Today's mix", 30_000)
+                waitText(TODAYS_MIX, 30_000)
                 idle(1500)
                 // The animation: Home with the Classic bar, the Floating bar in its place, then the page scrolling
                 // down (the bar's tabs fold away under the mini player) and back up.
@@ -499,15 +499,16 @@ class ShowcaseTest {
                 frame("navbar", 2000)
                 val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
                 runCatching {
-                    glideBy("navbar", height * 0.3f, 10, 60, "For now")
+                    glideBy("navbar", height * 0.3f, 10, 60, TODAYS_MIX)
                     idle(900)
                     frame("navbar", 1600)
                     shot("home-floating-scrolled")
-                    glideBy("navbar", -height * 0.3f, 10, 60, "For now")
+                    glideBy("navbar", -height * 0.3f, 10, 60, TODAYS_MIX)
                     idle(900)
                     frame("navbar", 1400)
                 }.onFailure { println("Showcase: the bar's animation: ${it.message?.lineSequence()?.firstOrNull()}") }
-                compose.onRoot().performTouchInput { repeat(2) { swipeDown(startY = top + bottom * 0.2f, endY = bottom * 0.7f) } }
+                // Home is back at its top after the animation. No swipe down here: at the top that pulls Home down to
+                // load it again, and under the Floating bar's glass the emulator stopped answering there, twice.
                 idle(1200)
                 // Its settings, with the bar itself below them.
                 tab("Settings")
@@ -535,10 +536,13 @@ class ShowcaseTest {
             idle(1500)
             step("theme") {
                 tab("Settings")
-                scrollTo("Theme")
-                click("Theme")
+                // The colours are a page of the Design lab.
+                scrollTo("Design lab")
+                click("Design lab")
+                click("Colours")
                 idle(2000)
                 shot("theme")
+                back()
                 back()
             }
             // Discover (1.10), on Search: what Siansa Beats works out each night with Deezer. Here it's made up, as the
@@ -924,6 +928,9 @@ class ShowcaseTest {
         val shown = lists.fetchSemanticsNodes().map { n -> n.boundsInRoot.intersect(screen).let { if (it.isEmpty) 0f else it.width * it.height } }
         return lists[shown.indices.maxByOrNull { shown[it] } ?: 0]
     }
+
+    /** Home is there once its hero is: the label over Today's mix, as the card writes it. */
+    private val TODAYS_MIX = "TODAY'S MIX"
 
     private fun idle(ms: Long = 300) {
         compose.waitForIdle()

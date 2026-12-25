@@ -322,21 +322,12 @@ internal fun RadioHeart(nav: NavController, title: String, colors: Pair<Color, C
     val on = all.any { it.route == route }
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
-    IconButton(
-        onClick = {
-            graph.favouriteRadios.toggle(route, title, colors.first.toArgb().toLong() and 0xFFFFFFFFL, colors.second.toArgb().toLong() and 0xFFFFFFFFL)
-            // Hearted: it's in Your Library › Favourites, and a Home card can be made of it straight away.
-            if (!on) scope.launch {
-                val r = snack.showSnackbar("$title is in your favourites", actionLabel = "Make a Home card", duration = androidx.compose.material3.SnackbarDuration.Short)
-                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) nav.navigate("settings/cards/edit/radio:${android.net.Uri.encode(route)}")
-            }
-        },
-        modifier = Modifier.testTag("radioHeart"),
-    ) {
-        Icon(
-            if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-            if (on) "Remove from favourite radios" else "Add to favourite radios",
-            tint = if (on) HeartRed else iconColour(),
-        )
+    DockHeart(on, if (on) "Remove from favourite radios" else "Add to favourite radios", "radioHeart") {
+        graph.favouriteRadios.toggle(route, title, colors.first.toArgb().toLong() and 0xFFFFFFFFL, colors.second.toArgb().toLong() and 0xFFFFFFFFL)
+        // Hearted: it's in Your Library › Favourites, and a Home card can be made of it straight away.
+        if (!on) scope.launch {
+            val r = snack.showSnackbar("$title is in your favourites", actionLabel = "Make a Home card", duration = androidx.compose.material3.SnackbarDuration.Short)
+            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) nav.navigate("settings/cards/edit/radio:${android.net.Uri.encode(route)}")
+        }
     }
 }

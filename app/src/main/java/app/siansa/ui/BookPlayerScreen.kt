@@ -287,7 +287,7 @@ private fun BookTopRow(state: BookPlayerState, onClose: () -> Unit, onBook: () -
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = onMenu, enabled = book != null, modifier = Modifier.testTag("bookMenu")) { Icon(Icons.Rounded.MoreVert, "Book options") }
+        MoreButton("Book options", onMenu, Modifier.testTag("bookMenu"), enabled = book != null)
     }
 }
 

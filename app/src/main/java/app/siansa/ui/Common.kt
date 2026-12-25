@@ -26,6 +26,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -185,9 +187,7 @@ fun Screen(
                 title = { Text(beatsNamed(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (nav != null) {
-                        IconButton(onClick = { nav.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
-                        }
+                        BackButton(onClick = { nav.popBackStack() })
                     }
                 },
                 actions = { actions() },
@@ -400,5 +400,28 @@ fun RoundPlayButton(
             description,
             Modifier.size(icon),
         )
+    }
+}
+
+/**
+ * The back arrow, the same on every page: the size of a bar's icon, in the Icon colour (the app's [Icon]; [tint] only
+ * for an arrow on a picture, glass or a colour of the page's own). No page draws its own (`PageButtonsPolicyTest`).
+ */
+@Composable
+fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = Color.Unspecified) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        if (tint.isSpecified) Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = tint) else Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+    }
+}
+
+/**
+ * The three dots that open a row's or a page's menu, the same everywhere: [says] is what it's read out as ("More",
+ * "Song options"), in the Icon colour. [tint] only on a picture or a colour of the page's own. No page draws its own
+ * (`PageButtonsPolicyTest`).
+ */
+@Composable
+fun MoreButton(says: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color = Color.Unspecified) {
+    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+        if (tint.isSpecified) Icon(Icons.Rounded.MoreVert, says, tint = tint) else Icon(Icons.Rounded.MoreVert, says)
     }
 }

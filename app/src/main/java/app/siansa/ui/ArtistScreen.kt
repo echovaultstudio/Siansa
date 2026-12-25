@@ -64,6 +64,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import app.siansa.data.picture
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -414,7 +415,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                             logTag = "Artist",
                         )
                         ArtistButtons(
-                            heart = { FavouriteArtistButton(p.artist, Modifier, MaterialTheme.colorScheme.onSurface, ICON_SIZE) },
+                            heart = { FavouriteArtistButton(p.artist) },
                             onPlus = { sheet = true },
                             // The artist's most played songs; then Playback › When the queue ends decides what follows (#1756).
                             onRadio = { launch("${p.artist.name} radio") { graph.radios.artistMostPlayed(p.artist) } },
@@ -727,15 +728,10 @@ internal fun ArtistButtons(
     playColours: DynamicColours? = null,
     below: Dp = Space.BelowPlayButton,
 ) {
-    val plain = MaterialTheme.colorScheme.onSurface
     PlayDock(
         onPlus = onPlus,
         heart = heart,
-        similar = {
-            IconButton(onClick = onRadio, modifier = Modifier.testTag("artistRadio")) {
-                Icon(SiansaIcons.ArtistRadio, "Radio", tint = plain, modifier = Modifier.size(ICON_SIZE))
-            }
-        },
+        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onRadio) },
         onShuffle = onShuffle,
         play = onPlay?.let { play ->
             {
