@@ -224,6 +224,26 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
                     }
                 }
             }
+            // Material's multi-browse carousel: a large one, a medium one and a small one.
+            HomeLook.BROWSE -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                Box(Modifier.weight(3f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
+                Box(Modifier.weight(1.5f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
+                Box(Modifier.weight(0.6f).height(LOOK_BLOCK_BIG).clip(block).background(soft))
+            }
+            // Its uncontained one: squares of one size, the last one cut at the edge.
+            HomeLook.STRIP -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                repeat(2) { Box(Modifier.weight(1f).height(LOOK_BLOCK).clip(block).background(ink)) }
+                Box(Modifier.weight(0.5f).height(LOOK_BLOCK).clip(block).background(soft))
+            }
+            // Its card: a picture with its words under it, on a card of its own.
+            HomeLook.PLAIN -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                repeat(2) {
+                    Column(Modifier.weight(1f).clip(block).background(soft)) {
+                        Box(Modifier.fillMaxWidth().height(LOOK_BLOCK).background(ink))
+                        Box(Modifier.fillMaxWidth().height(LOOK_ROW))
+                    }
+                }
+            }
             // Small tiles two a row, each with its picture at its start.
             else -> Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(2) {

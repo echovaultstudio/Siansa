@@ -100,10 +100,10 @@ val LocalTapPlays = androidx.compose.runtime.staticCompositionLocalOf { false }
  * card is one card whatever's in the row, and a Spotlight or a Wide card alone is as wide as the page.
  */
 internal fun standsAlone(look: HomeLook, count: Int, slim: Boolean = false): Boolean =
-    count == 1 && !slim && look in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.COVER_GRID, HomeLook.GRID)
+    count == 1 && !slim && look in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.COVER_GRID, HomeLook.GRID) + HomeLook.MATERIAL
 
 /** Whether a row in [look] is swiped through, so it can have any number of cards. */
-internal fun swiped(look: HomeLook): Boolean = look.now in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST)
+internal fun swiped(look: HomeLook): Boolean = look.now in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST) + HomeLook.MATERIAL
 
 /** How many cards the row being drawn has at most where it's swiped: its cog's How many. Its title still opens all of them. */
 val LocalRowMost = androidx.compose.runtime.compositionLocalOf { HomeLook.MOST }
@@ -118,8 +118,8 @@ internal fun RowTitle(title: String, openAll: (() -> Unit)?, top: androidx.compo
     SectionTitle(title, if (openAll != null && LocalSectionTitleShown.current) Modifier.clickable(onClickLabel = "Show all", onClick = openAll) else Modifier, top)
 
 /**
- * A row of Home in one of the nine card types (issue #655, [HomeLook]): a hero, a carousel, tiles, stories, spotlight,
- * wide cards, a grid, a list or shortcuts. [play] plays the row's music; [songs] (when known) lets Play show ⏸ while they play. The row's title opens
+ * A row of Home in one of its card types (issue #655, [HomeLook]): a hero, a carousel, tiles, stories, spotlight,
+ * wide cards, a grid, a list or shortcuts, or one of Material's own (Browse, Strip, Plain). [play] plays the row's music; [songs] (when known) lets Play show ⏸ while they play. The row's title opens
  * its own page ([openAll]), else a list of what's in it; with neither, the first item stands in for the row. [extra] is
  * one more button on a hero, beside Play.
  */
@@ -169,6 +169,9 @@ fun HomeLookRow(
         HomeLook.LIST -> HomeList(title, items, open)
         HomeLook.CAROUSEL -> HomeCarouselLook(title, items, all)
         HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE -> PictureCards(look, title, items, all)
+        HomeLook.BROWSE -> BrowseCarousel(title, items, all)
+        HomeLook.STRIP -> StripCarousel(title, items, all)
+        HomeLook.PLAIN -> PlainCards(title, items, all)
         HomeLook.COVER_GRID -> if (variant == LookVariant.FEATURED) HomeFeaturedGrid(title, items, all)
             else HomeCoverGrid(title, items, LocalCoverGridSize.current, all)
         else -> if (slim) HomeSlim(id, title, items, open, play, songs)
