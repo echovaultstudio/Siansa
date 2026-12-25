@@ -50,4 +50,37 @@ class MaterialLooksTest {
             assertEquals("$look", "No room on these pictures", lines.descriptions)
         }
     }
+
+    @Test fun onThisDayHasNoHowManyToSet() {
+        for (look in HomeLook.MATERIAL) {
+            assertEquals("$look", "All of them", rowLines(RowOf(HomeSection.ON_THIS_DAY), CardRow(look)).amount)
+            assertNull("$look", rowLines(RowOf(HomeSection.RECENT), CardRow(look)).amount)
+        }
+    }
+
+    /** What was chosen for another type (its pictures off, a colour of its own, names on the picture) doesn't reach a Material row, and stays saved. */
+    @Test fun aMaterialRowIsDrawnWithNothingOfAnotherTypesChoices() {
+        val chosen = CardRow(HomeLook.TILES, picture = app.siansa.data.PictureStyle.PLAIN, names = app.siansa.data.CardNames.ON).withColour(app.siansa.data.PictureColours.GLOW)
+        assertEquals(chosen, chosen.drawn)
+        for (look in HomeLook.MATERIAL) {
+            val row = chosen.copy(look = look)
+            assertEquals("$look", app.siansa.data.PictureStyle.AUTO, row.drawn.picture)
+            assertEquals("$look", app.siansa.data.CardNames.AUTO, row.drawn.names)
+            assertNull("$look", row.drawn.ownColour)
+            // Still saved for when it's another type again.
+            assertEquals("$look", app.siansa.data.PictureColours.GLOW, row.ownColour)
+            assertEquals("$look", chosen, row.copy(look = HomeLook.TILES))
+        }
+    }
+
+    /** With Play on tap, a tap plays and held it opens; an artist's radio held opens its artist: both reach these cards. */
+    @Test fun aHoldIsKeptForTheseCardsToo() {
+        var opened = 0; var played = 0
+        val album = HomeItem("a", "A", open = { opened++ }, play = { played++ }).tapped(plays = true)
+        album.open(); album.hold?.invoke()
+        assertEquals(1 to 1, played to opened)
+        val source = java.io.File(listOf("src/main/java/app/siansa/ui/MaterialLooks.kt", "app/src/main/java/app/siansa/ui/MaterialLooks.kt").first { java.io.File(it).exists() }).readText()
+        assertEquals("every card here takes a tap and a hold", 2, Regex("""\.tapAndHold\(item\)""").findAll(source).count())
+        assertFalse("no card takes a tap alone", "onClick = item.open, modifier" in source || ".clickable(" in source)
+    }
 }

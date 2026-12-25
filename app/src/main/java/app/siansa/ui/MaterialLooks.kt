@@ -1,7 +1,6 @@
 package app.siansa.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -23,9 +23,11 @@ import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -33,6 +35,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.siansa.data.CardNames
+import app.siansa.data.PictureColours
+import app.siansa.data.PictureStyle
 
 /*
  * Three card types that are Material 3's own, as they come (issue #1953): its two carousels and its card. They take
@@ -59,7 +64,7 @@ private const val NAME_SHADE = 0.7f
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) {
+internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = AsMaterial {
     Column {
         RowTitle(title, onOpenAll)
         // A carousel keeps how many it has: a row that grows or shrinks starts a new one.
@@ -76,7 +81,7 @@ internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
 /** Strip: Material's uncontained carousel. Pictures of one size side by side, the one leaving squeezed at the edge. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) {
+internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = AsMaterial {
     Column {
         RowTitle(title, onOpenAll)
         key(items.size) {
@@ -100,10 +105,24 @@ private fun nameAt(info: CarouselItemInfo): Modifier = Modifier.graphicsLayer {
     alpha = if (grows <= 0f) 1f else ((info.size - info.minSize) / grows).coerceIn(0f, 1f)
 }
 
+/**
+ * What's drawn in it takes nothing from Home's Colour, its Intensity or a row's picture and names: a thing's picture is
+ * as it is (a radio with no cover in its own colours at full strength), whatever the row had as another type.
+ */
+@Composable
+private fun AsMaterial(content: @Composable () -> Unit) = CompositionLocalProvider(
+    LocalPictureColours provides PictureColours.COVERS, LocalCardStrength provides CardStrength.FULL,
+    LocalPictureStyle provides PictureStyle.AUTO, LocalCardNames provides CardNames.AUTO, content = content,
+)
+
+/** A tap opens it (or plays it, as Home's Play on tap says) and held it does the other ([HomeItem.tapped]). */
+private fun Modifier.tapAndHold(item: HomeItem): Modifier =
+    holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
+
 /** A carousel's picture: all of it the thing's cover, its name ([named]: where) at the foot on a shade, opened by a tap. */
 @Composable
 private fun CarouselPicture(item: HomeItem, modifier: Modifier, named: Modifier) {
-    Box(modifier.clickable(onClickLabel = "Open ${item.title}", onClick = item.open).testTag("carouselPicture")) {
+    Box(modifier.tapAndHold(item).testTag("carouselPicture")) {
         ItemPicture(item, Modifier.fillMaxSize())
         Text(
             item.title, style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -120,7 +139,7 @@ private fun CarouselPicture(item: HomeItem, modifier: Modifier, named: Modifier)
  * line under it in the theme's own inks.
  */
 @Composable
-internal fun PlainCards(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) {
+internal fun PlainCards(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = AsMaterial {
     Column {
         RowTitle(title, onOpenAll)
         LazyRow(
@@ -128,7 +147,8 @@ internal fun PlainCards(title: String, items: List<HomeItem>, onOpenAll: (() -> 
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             items(items, key = { it.key }) { item ->
-                ElevatedCard(onClick = item.open, modifier = Modifier.width(PLAIN_CARD).testTag("plainCard")) {
+                // Material's card takes a tap alone: the tap and the hold are on what's in it, cut to the card's shape.
+                ElevatedCard(Modifier.width(PLAIN_CARD).clip(CardDefaults.elevatedShape).tapAndHold(item).testTag("plainCard")) {
                     ItemPicture(item, Modifier.fillMaxWidth().aspectRatio(1f))
                     Column(Modifier.padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                         Text(item.title, style = TextStyles.Detail, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

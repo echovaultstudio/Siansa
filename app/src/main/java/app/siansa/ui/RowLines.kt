@@ -123,6 +123,8 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
 private fun materialLines(of: RowOf, look: HomeLook): RowLines = RowLines(
     descriptions = if (look == HomeLook.PLAIN) null else "No room on these pictures",
     layout = when (look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; else -> "Side by side" },
+    // On this day has four at most, and Which cards under its cog to pick them.
+    amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
     pictures = when {
         of.kind == RowKind.COLOURED -> "Its colour"
         of.section == HomeSection.ARTIST_RADIOS -> "Its photo"

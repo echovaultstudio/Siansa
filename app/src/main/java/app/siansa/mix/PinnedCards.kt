@@ -54,6 +54,14 @@ data class CardRow(
 ) {
     val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
 
+    /**
+     * This row as Home draws it. One of Material's own types ([app.siansa.data.HomeLook.MATERIAL]) has no picture,
+     * names or colour of its own to choose, so what was chosen for another type doesn't reach it (a row set to Colour
+     * alone kept its covers off); the choices stay saved for when the row is another type again.
+     */
+    val drawn: CardRow get() = if (look !in app.siansa.data.HomeLook.MATERIAL) this
+        else copy(picture = app.siansa.data.PictureStyle.AUTO, pictureColours = app.siansa.data.PictureColours.COVERS, colour = "", names = app.siansa.data.CardNames.AUTO)
+
     /** Its layout as [section]'s row is drawn: the one chosen, else the one its card type comes in. */
     fun layout(section: app.siansa.data.HomeSection): app.siansa.data.LookVariant? = app.siansa.data.LookVariant.shown(look, variant, section)
 
