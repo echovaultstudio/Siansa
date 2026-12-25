@@ -203,7 +203,8 @@ private val AWAY_BLUR = 3.dp
 val LocalCrateNamesOnCover = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
- * A sleeve: four covers in a square (one when there's one), the mix's colours behind. With [nameOnIt], its name and
+ * A sleeve: four covers in a square (one when there's one), the mix's colours behind (none where the row has no
+ * colour). With [nameOnIt], its name and
  * line over a fade at its foot: clear for most of the cover, deepening smoothly to near black under the words, so
  * they read on any cover and the fade never shows a hard edge.
  */
@@ -211,10 +212,12 @@ val LocalCrateNamesOnCover = androidx.compose.runtime.compositionLocalOf { false
 private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, modifier: Modifier) {
     val colors = remember(record.key, record.colors) { record.colors ?: tileColors(record.key) }
     val shape = RoundedCornerShape(CRATE_CORNER)
+    // With no colour there's none behind the covers either: a name on them has the page under it, not the sleeve's.
+    val plain = LocalPictureColours.current == app.siansa.data.PictureColours.NONE
     Box(
         modifier
             .clip(shape)
-            .background(Brush.linearGradient(listOf(colors.first, colors.second)))
+            .then(if (plain) Modifier else Modifier.background(Brush.linearGradient(listOf(colors.first, colors.second))))
             .testTag("crateSleeve"),
     ) {
         val ids = remember(record.songs) { record.songs.map { it.id } }
