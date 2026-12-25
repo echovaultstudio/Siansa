@@ -160,7 +160,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     // The TV's sign-in QR code (issue #860): ZXing's encoder only, plain Java with no Android parts.
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
 
     testImplementation("junit:junit:4.13.2")
 
