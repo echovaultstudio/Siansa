@@ -218,7 +218,7 @@ each with one plain choice:
 
 One card as Siansa draws them, with what's playing on it (a sample picture when nothing plays), and what shapes it.
 **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the theme's own box colours) for every
-box, tile, pill and chip on every page. **Corners** (from nearly square to round, 50 % at first; covers follow it too)
+box, tile, pill and chip on every page. **Corners** (from nearly square to round, 50 % at first; every card, cover, tile, badge, small button and box to type several lines in follows it, on every page; pills, the search bars and sheets keep their shape)
 and **Edge** (the thin line around a card, down to none; 45 % at first). How strong Home's cards are is set in
 [Arrange Home](home-and-mixes.md#arrange-home). What's set is kept with this login's settings, so a backup brings it
 back.

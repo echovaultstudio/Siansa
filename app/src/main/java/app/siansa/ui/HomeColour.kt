@@ -216,4 +216,4 @@ internal fun <T> ColourSwatches(
 }
 
 private val SWATCH = 52.dp
-private val SWATCH_CORNER = Corner.Card
+private val SWATCH_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Card

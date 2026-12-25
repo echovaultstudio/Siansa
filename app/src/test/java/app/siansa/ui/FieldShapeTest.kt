@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,9 +26,9 @@ class FieldShapeTest {
         }
     }.toList()
 
-    @Test fun oneLineIsRoundEndedAndSeveralLinesHaveACardsCorners() {
+    /** Several lines have a card's corners, from the look: `CornersTest` checks that one, where something is drawn. */
+    @Test fun oneLineIsRoundEnded() {
         assertEquals(Corner.Round, FieldShape.Line)
-        assertEquals(RoundedCornerShape(Corner.Card), FieldShape.Block)
         assertEquals(FloatingShape, FieldShape.Line)
         assertEquals(FieldShape.Line, SearchShape)
     }

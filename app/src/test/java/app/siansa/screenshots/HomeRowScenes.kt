@@ -152,6 +152,30 @@ internal fun NoColourScene(scale: Float) = WithCovers(scale) {
     }
 }
 
+/**
+ * The Design lab's Corners at its two ends, nearly square on the left and round on the right: every card, tile and cover
+ * of Home follows it, Material's own card too. With a hero, shortcuts, tiles, stories and Material's types.
+ */
+@Composable
+internal fun CornersScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf("Around the Fur" to "Deftones", "III" to "Moderat", "White Pony" to "Deftones", "Koi No Yokan" to "Deftones")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "b", "c", "a")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    androidx.compose.foundation.layout.Row {
+        for (corner in listOf(0, 100)) CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook(corner = corner)) {
+            androidx.compose.material3.MaterialTheme(shapes = app.siansa.ui.lookShapes()) {
+                Column(Modifier.weight(1f)) {
+                    RowScene("Corners at $corner", albums.take(1), CardRow(HomeLook.BANNER, LookVariant.HERO))
+                    RowScene("Shortcuts", albums, CardRow(HomeLook.GRID))
+                    RowScene("Tiles", albums, CardRow(HomeLook.TILES))
+                    RowScene("Stories", albums, CardRow(HomeLook.STORIES))
+                    RowScene("Browse", albums, CardRow(HomeLook.BROWSE))
+                    RowScene("Plain", albums, CardRow(HomeLook.PLAIN))
+                }
+            }
+        }
+    }
+}
+
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {

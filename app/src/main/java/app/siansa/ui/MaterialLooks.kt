@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +72,7 @@ internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
                 rememberCarouselState { items.size }, preferredItemWidth = BROWSE_ITEM,
                 modifier = Modifier.fillMaxWidth().height(BROWSE_HEIGHT).testTag("browseCarousel"),
                 itemSpacing = Space.Small, contentPadding = PaddingValues(horizontal = Space.Page),
-            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge), nameAt(carouselItemInfo)) }
+            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(glassCardShape), nameAt(carouselItemInfo)) }
         }
     }
 }
@@ -89,7 +88,7 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
                 rememberCarouselState { items.size }, itemWidth = STRIP_ITEM,
                 modifier = Modifier.fillMaxWidth().height(STRIP_ITEM).testTag("stripCarousel"),
                 itemSpacing = Space.Small, contentPadding = PaddingValues(horizontal = Space.Page),
-            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge), nameAt(carouselItemInfo)) }
+            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(glassCardShape), nameAt(carouselItemInfo)) }
         }
     }
 }
@@ -148,7 +147,7 @@ internal fun PlainCards(title: String, items: List<HomeItem>, onOpenAll: (() -> 
         ) {
             items(items, key = { it.key }) { item ->
                 // Material's card takes a tap alone: the tap and the hold are on what's in it, cut to the card's shape.
-                ElevatedCard(Modifier.width(PLAIN_CARD).clip(CardDefaults.elevatedShape).tapAndHold(item).testTag("plainCard")) {
+                ElevatedCard(Modifier.width(PLAIN_CARD).clip(glassCardShape).tapAndHold(item).testTag("plainCard"), shape = glassCardShape) {
                     ItemPicture(item, Modifier.fillMaxWidth().aspectRatio(1f))
                     Column(Modifier.padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                         Text(item.title, style = TextStyles.Detail, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
