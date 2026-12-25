@@ -1,5 +1,6 @@
 package app.siansa.log
 
+import app.siansa.net.ApiException
 import java.io.InterruptedIOException
 import java.net.SocketException
 import java.net.UnknownHostException
@@ -35,7 +36,10 @@ object Failures {
         val name = names[event] ?: return null
         if (fields["code"].toString().startsWith("ERROR_CODE_IO_NETWORK") || fields["error_type"] in unreachable) return null
         if (generateSequence(error) { it.cause }.take(10).any(::isUnreachable)) return null
-        return Failure(event, name, fields.filter { it.key in sent && it.value != null }.mapValues { CrashEvent.clean(it.value.toString()) }, error)
+        val kinds = fields.filter { it.key in sent && it.value != null }.mapValues { CrashEvent.clean(it.value.toString()) }
+        // The server's words are left out (they can name the user or a song), its error number isn't.
+        val answer = generateSequence(error) { it.cause }.take(10).filterIsInstance<ApiException>().firstNotNullOfOrNull { it.code }
+        return Failure(event, name, if (answer == null) kinds else kinds + ("server_code" to "$answer"), error)
     }
 
     private fun isUnreachable(e: Throwable) = e is UnknownHostException || e is SocketException || e is InterruptedIOException || e is SSLException

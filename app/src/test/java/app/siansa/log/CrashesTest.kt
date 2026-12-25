@@ -3,9 +3,11 @@ package app.siansa.log
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.siansa.data.SettingsRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -29,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 
 /** Crashes are sent only while the switch is on, once, and without anything that says whose phone or music it is. */
 @RunWith(RobolectricTestRunner::class)
@@ -168,6 +171,33 @@ class CrashesTest {
         assertEquals("code ERROR_CODE_DECODING_FAILED", named["value"]!!.jsonPrimitive.content)
     }
 
+    @Test fun aServersWordsAreNeverSent() {
+        val event = CrashEvent.of(RuntimeException("Wrong password for anna", app.siansa.net.ApiException("No song Blue Moon")), "id", "Emby").toString()
+        for (secret in listOf("anna", "Blue Moon")) assertFalse(event, event.contains(secret))
+        assertEquals("HTTP 500", CrashEvent.message(IOException("HTTP 500")))
+        assertEquals("", CrashEvent.message(IOException("HTTP 500 for anna")))
+        assertEquals("Index 5 out of bounds for length 3", CrashEvent.message(IndexOutOfBoundsException("Index 5 out of bounds for length 3")))
+    }
+
+    @Test fun whatWasBegunBeforeSwitchingOffStaysForgotten() = runBlocking {
+        val queued = java.util.concurrent.CopyOnWriteArrayList<Runnable>()
+        val held = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) { queued += block }
+        }
+        val slow = Crashes(context, http, reports, CoroutineScope(held)) { "Emby" }
+        slow.setOn(true)
+        slow.failed("sync.failed", emptyMap(), IllegalStateException("x"))
+        slow.setOn(false)
+        slow.setOn(true)
+        // The work goes on only now; it comes back to the same queue after each step.
+        withTimeout(10_000) {
+            var steps = 0
+            while (steps < 2) { if (queued.isEmpty()) delay(5) else { queued.removeAt(0).run(); steps++ } }
+        }
+        slow.sendKept()
+        assertEquals(emptyList<Request>(), asked)
+    }
+
     @Test fun anUnreachableServerIsNoFailure() {
         assertNull(Failures.of("sync.failed", emptyMap(), RuntimeException(java.net.UnknownHostException("nas"))))
         assertNull(Failures.of("sync.failed", emptyMap(), java.net.SocketTimeoutException()))
@@ -175,6 +205,7 @@ class CrashesTest {
         assertNull(Failures.of("playback.error", mapOf("code" to "ERROR_CODE_IO_NETWORK_CONNECTION_FAILED"), null))
         assertNull("only what's on the list", Failures.of("network.failed", emptyMap(), IllegalStateException()))
         assertEquals(mapOf("status" to "404"), Failures.of("download.failed", mapOf("song_id" to "x", "status" to 404), null)!!.fields)
+        assertEquals("40", Failures.of("sync.failed", emptyMap(), app.siansa.net.ApiException("Wrong password for anna", 40))!!.fields["server_code"])
     }
 
     @Test fun theLogTellsOfNamedFailuresOnly() {

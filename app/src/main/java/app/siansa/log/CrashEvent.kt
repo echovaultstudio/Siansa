@@ -68,7 +68,7 @@ object CrashEvent {
 
     private fun exceptions(error: Throwable): List<JsonObject> = chain(error).map { e ->
         val name = e.javaClass.name
-        exception(name.substringAfterLast('.'), name.substringBeforeLast('.', ""), clean(e.message.orEmpty()), e.stackTrace.map { CrashFrame.of(it) })
+        exception(name.substringAfterLast('.'), name.substringBeforeLast('.', ""), message(e), e.stackTrace.map { CrashFrame.of(it) })
     }
 
     /** [frames] from the innermost call out; the tracker wants them the other way round. */
@@ -99,6 +99,20 @@ object CrashEvent {
     private val HOST_AFTER = Regex("""(?i)\b(host|connect to|connection to)\s+[^\s/:,\[]+""")
     /** Names with dots that are code, not a server. */
     private val CODE = listOf("java.", "javax.", "kotlin.", "kotlinx.", "android.", "androidx.", "app.siansa.", "coil3.", "okhttp3.", "okio.", "com.google.")
+
+    /** Errors whose message Android itself writes. Any other's could be a server's words, with a name or a song in them. */
+    private val WRITTEN_BY_ANDROID = setOf(
+        "NullPointerException", "IndexOutOfBoundsException", "ArrayIndexOutOfBoundsException", "StringIndexOutOfBoundsException",
+        "ClassCastException", "ArithmeticException", "NegativeArraySizeException", "OutOfMemoryError", "StackOverflowError",
+        "UnsatisfiedLinkError", "NoSuchMethodError", "NoClassDefFoundError",
+    )
+    private val HTTP_STATUS = Regex("""HTTP \d{3}""")
+
+    /** [error]'s message when it can't say whose it is; empty otherwise: its type and place in the code tell enough. */
+    fun message(error: Throwable): String {
+        val message = error.message.orEmpty()
+        return if (error.javaClass.name.substringAfterLast('.') in WRITTEN_BY_ANDROID || message.matches(HTTP_STATUS)) clean(message) else ""
+    }
 
     /** An error's message without what could say whose it is: its first line, with addresses, file names and quoted words taken out. */
     fun clean(message: String): String {

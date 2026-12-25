@@ -45,12 +45,17 @@ class Crashes(
     @Volatile
     private var on = false
 
+    /** Counts each time it's switched: work begun before the last one is dropped, so what was forgotten stays so. */
+    @Volatile
+    private var period = 0
+
     /** The request under way. Written with [on] under one lock, so none starts once it's off. */
     private var sending: Call? = null
 
     /** Off also stops what's being sent and forgets what's waiting. What Android tells of counts from when it was switched on. */
     @Synchronized
     fun setOn(on: Boolean) {
+        if (on != this.on) period++
         this.on = on
         if (on) {
             if (!prefs.contains(KEY_EXITS)) prefs.edit().putLong(KEY_EXITS, System.currentTimeMillis()).apply()
@@ -62,35 +67,42 @@ class Crashes(
     }
 
     /** Writes [error] down for the next start, on the crashing thread. */
-    fun keep(error: Throwable) = write { CrashEvent.of(error, it, server()) }
+    fun keep(error: Throwable) = write(period) { CrashEvent.of(error, it, server()) }
 
     /** A failure the app logged as [event] and got over: kept and sent when it's one of [Failures], once a run. */
     fun failed(event: String, fields: Map<String, Any?>, error: Throwable?) {
+        val period = period
         if (!on) return
         val failure = Failures.of(event, fields, error) ?: return
         val new = synchronized(told) { told.size < MOST_A_RUN && told.add(failure.key) }
         if (!new) return
-        scope.launch(Dispatchers.IO) {
-            write { CrashEvent.of(failure, it, server()) }
+        scope.launch {
+            withContext(Dispatchers.IO) { write(period) { CrashEvent.of(failure, it, server()) } }
             sendKept()
         }
     }
 
     /** At the app's start: what Android says about how it last closed, then everything that waits. */
     suspend fun start() = withContext(Dispatchers.IO) {
+        val period = period
         if (!on) return@withContext
         runCatching {
             val since = prefs.getLong(KEY_EXITS, Long.MAX_VALUE)
             val exits = CrashExits.since(context, since)
-            exits.forEach { exit -> write { CrashEvent.of(exit, it, server()) } }
-            exits.maxOfOrNull { it.timeMs }?.let { prefs.edit().putLong(KEY_EXITS, it).apply() }
+            exits.forEach { exit -> write(period) { CrashEvent.of(exit, it, server()) } }
+            exits.maxOfOrNull { it.timeMs }?.let { seen(period, it) }
         }.onFailure { AppLog.w("Crashes", "Couldn't read how the app last closed: ${it.message}") }
         sendKept()
     }
 
     @Synchronized
-    private fun write(event: (senderId: String) -> JsonObject) {
-        if (!on) return
+    private fun seen(period: Int, exitMs: Long) {
+        if (on && period == this.period) prefs.edit().putLong(KEY_EXITS, exitMs).apply()
+    }
+
+    @Synchronized
+    private fun write(period: Int, event: (senderId: String) -> JsonObject) {
+        if (!on || period != this.period) return
         dir.mkdirs()
         // Nothing gathers without end while the tracker can't be reached: the oldest make room.
         waiting().dropLast(MOST_WAITING - 1).forEach { it.delete() }

@@ -76,8 +76,8 @@ While it's on, Siansa tells our own error tracker, errors.siansa.app, when:
 
 It sends:
 
-- what kind of error it was and where in Siansa's code it happened, with the error's own message after addresses, file names
-  and quoted words are taken out of it
+- what kind of error it was and where in Siansa's code it happened, with the error's message only when Android
+  wrote it (such as "index out of bounds"), never your server's words
 - the app version, whether it's the phone or the TV app, your Android version, your device's make and model, and the
   kind of music server you use (OpenSubsonic, Jellyfin or Emby)
 - the same random ID as [your reports](#your-reports), so we can tell one phone crashing ten times from ten phones
