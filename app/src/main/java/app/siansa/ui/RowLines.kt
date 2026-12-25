@@ -130,8 +130,13 @@ private fun materialLines(of: RowOf, row: CardRow, picture: PictureStyle): RowLi
     val on = namesOn(row.look, row.names.shown(picture))
     val pictured = of.kind != RowKind.COLOURED && picture != PictureStyle.PLAIN && picture != PictureStyle.BEATS
     return RowLines(
-        // On a carousel's picture there's room for a name alone; under it, and on a Plain card, for its line too.
-        descriptions = if (plain || !on) null else "No room on these pictures",
+        // On a carousel's picture there's room for a name alone; under it, and on a Plain card, for its line too. Not
+        // where Siansa Beats writes the name on its cover, which is all a Plain card then is.
+        descriptions = when {
+            plain && on && picture == PictureStyle.BEATS -> "No room on these covers"
+            plain || !on -> null
+            else -> "No room on these pictures"
+        },
         layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; else -> "Side by side" },
         // On this day has four at most, and Which cards under its cog to pick them.
         amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,

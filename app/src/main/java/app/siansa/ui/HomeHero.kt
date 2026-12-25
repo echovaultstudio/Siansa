@@ -101,10 +101,14 @@ internal fun HomeHero(
 /**
  * [item]'s picture filling a part of a card of its own ([modifier], with the fade it goes out on), as its row's Pictures
  * says and with no name on it: the card has that. An artist's photo fills it too. [over] is drawn on it with the
- * picture's colours (a carousel's name on its own foot).
+ * picture's colours (a carousel's name on its own foot). [style]: a picture that goes out into its card is one cover
+ * where Auto would choose ([plainStyle]); one that's whole (a carousel's, a Plain card's) has the row's own, Auto too.
  */
 @Composable
-internal fun ItemPicture(item: HomeItem, modifier: Modifier, over: (@Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit)? = null) {
+internal fun ItemPicture(
+    item: HomeItem, modifier: Modifier, style: app.siansa.data.PictureStyle = plainStyle(item.own),
+    over: (@Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit)? = null,
+) {
     if (item.round && over != null) Box(modifier) {
         LocalCoverDraw.current(item.coverArt, LARGE_COVER, Modifier.matchParentSize(), RectangleShape, null)
         // A photo isn't one of a card's pictures: what's put over it takes the photo's own colour.
@@ -113,7 +117,7 @@ internal fun ItemPicture(item: HomeItem, modifier: Modifier, over: (@Composable 
     }
     else if (item.round) LocalCoverDraw.current(item.coverArt, LARGE_COVER, modifier, RectangleShape, null)
     else CardPicture(
-        item.mosaic, item.coverArt, item.colors, item.title, modifier, RectangleShape, LARGE_COVER, names = false, style = plainStyle(item.own),
+        item.mosaic, item.coverArt, item.colors, item.title, modifier, RectangleShape, LARGE_COVER, names = false, style = style,
         songIds = item.songIds, artists = item.artists, own = item.own, content = over ?: {},
     )
 }

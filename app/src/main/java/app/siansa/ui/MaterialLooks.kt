@@ -185,10 +185,11 @@ private fun CarouselPicture(item: HomeItem, modifier: Modifier, named: Modifier?
         } else {
             // The artists Siansa Beats drew for a mix stand on the card's colour, which a picture that isn't square leaves
             // to its card: here that's the picture's own place.
-            if (beatsDiscs(item.own) && plainStyle(item.own) == PictureStyle.BEATS) {
+            if (beatsDiscs(item.own) && LocalPictureStyle.current == PictureStyle.BEATS) {
                 Box(Modifier.fillMaxSize().cardColour(cardPaint(item.colors, picture, item.songIds, melts = true), RectangleShape))
             }
-            ItemPicture(item, Modifier.fillMaxSize()) { paint -> Name(nameInk(), Modifier.nameFoot(paint, Space.Section)) }
+            // Whole, so in the row's own Pictures: with Auto a mix has its four covers where they sit well together.
+            ItemPicture(item, Modifier.fillMaxSize(), LocalPictureStyle.current) { paint -> Name(nameInk(), Modifier.nameFoot(paint, Space.Section)) }
         }
     }
 }
@@ -221,7 +222,7 @@ private fun PlainCard(item: HomeItem, lined: Boolean) {
     Column(Modifier.width(PLAIN_CARD).clip(shape).cardFill(paint, shape).tapAndHold(item).testTag("plainCard")) {
         val top = Modifier.fillMaxWidth().aspectRatio(1f)
         // Something without a picture (a radio, a genre) has its colours there; with no colour, a lighter step of its box.
-        if (picture != null || item.round || !paint.plain) ItemPicture(item, top) else Box(top.background(NO_COVER))
+        if (picture != null || item.round || !paint.plain) ItemPicture(item, top, LocalPictureStyle.current) else Box(top.background(NO_COVER))
         Column(Modifier.padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             Text(item.title, style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Every card of the row has the line's room, so they're one height.
@@ -236,6 +237,6 @@ private fun PlainPicture(item: HomeItem, lined: Boolean) {
     val shape = glassCardShape
     CardPicture(
         item.mosaic, item.coverArt, item.colors, item.title, Modifier.width(PLAIN_CARD).aspectRatio(1f).clip(shape).tapAndHold(item).testTag("plainCard"), shape, LARGE_COVER,
-        names = true, line = if (lined) item.subtitle else "", style = plainStyle(item.own), songIds = item.songIds, artists = item.artists, round = item.round, own = item.own,
+        names = true, line = if (lined) item.subtitle else "", songIds = item.songIds, artists = item.artists, round = item.round, own = item.own,
     )
 }

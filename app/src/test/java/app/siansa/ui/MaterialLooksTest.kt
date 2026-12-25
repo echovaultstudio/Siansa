@@ -80,6 +80,11 @@ class MaterialLooksTest {
             assertEquals("$look", "No room on these pictures", rowLines(albums, CardRow(look)).descriptions)
             assertNull("$look", rowLines(albums, CardRow(look, names = CardNames.UNDER)).descriptions)
         }
+        // Siansa Beats writes a mix's name on its cover, and nothing else: a Plain card that is that cover has no line,
+        // and its cog says so. With the name under the cover the card has its line again.
+        val beats = RowOf(HomeSection.MADE_FOR_YOU, beats = true)
+        assertEquals("No room on these covers", rowLines(beats, CardRow(HomeLook.PLAIN, picture = PictureStyle.BEATS)).descriptions)
+        assertNull(rowLines(beats, CardRow(HomeLook.PLAIN, picture = PictureStyle.BEATS, names = CardNames.UNDER)).descriptions)
     }
 
     /** A Strip with nothing to swipe stands still: its pictures side by side, none squeezed as if more followed. */
