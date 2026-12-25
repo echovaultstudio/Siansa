@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import app.siansa.BuildConfig
 import app.siansa.log.AppLog
-import app.siansa.update.UpdateCheck
+import app.siansa.update.VersionNumbers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -75,9 +75,9 @@ object UpdateNews {
             }
         }
         // Versions newer than the installed one aren't in this app (a changelog ahead of the build).
-        val reached = changes.filter { !UpdateCheck.isNewer(it.version, installed) }
+        val reached = changes.filter { !VersionNumbers.isNewer(it.version, installed) }
         val newest = reached.firstOrNull()?.version ?: return null
-        val since = reached.filter { seen != null && UpdateCheck.isNewer(it.version, seen) }
+        val since = reached.filter { seen != null && VersionNumbers.isNewer(it.version, seen) }
         val picked = since.ifEmpty { reached.filter { it.version == newest } }
         val headlines = picked
             .mapNotNull { change -> headline(change.text)?.let { change.section to it } }
