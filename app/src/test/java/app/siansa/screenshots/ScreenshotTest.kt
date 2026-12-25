@@ -867,7 +867,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("on_this_day_beats") { BeatsMemoriesScene(listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE), 0.5f, portal = true) },
             Scene("on_this_day_beats_any_type") { BeatsMemoriesScene(listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.LIST, HomeLook.GRID), 0.33f) },
             // Each of its three in each Colour, top to bottom, and with its colour alone.
-            Scene("home_colour_none") { NoColourScene(0.44f) },
+            Scene("home_colour_none") { NoColourScene(0.38f) },
             Scene("on_this_day_layouts_stories") { MemoryColoursScene(HomeLook.STORIES, 0.65f) },
             Scene("on_this_day_layouts_spotlight") { MemoryColoursScene(HomeLook.SPOTLIGHT, 0.47f) },
             Scene("on_this_day_layouts_wide") { MemoryColoursScene(HomeLook.WIDE, 0.8f) },

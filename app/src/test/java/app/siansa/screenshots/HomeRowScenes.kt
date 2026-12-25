@@ -129,26 +129,31 @@ internal fun AnyRowScene(look: HomeLook, scale: Float) = WithCovers(scale) {
 }
 
 /**
- * Colour None, where a card has no colour of its cover's: Shortcuts as boxes in the theme's own, their pictures filling
- * their end or small on it (and small in each other Colour, on the cover's light); names on their pictures, which go out
- * into the page; and a hero, stories and a wide card without a box. With long names.
+ * Colour None, where a card has no colour of its cover's, on a page with a colour at its top: Shortcuts as the page's
+ * boxes are, glass and then solid, their pictures filling their end or small on it (and small in each other Colour, on
+ * the cover's light); names on their pictures, which go out into the page, a carousel's too; and a hero and stories
+ * without a box (a wide card without one is in `on_this_day_layouts_wide`). The page's colour shows through the glass and under every name. With long names.
  */
 @Composable
 internal fun NoColourScene(scale: Float) = WithCovers(scale) {
+    val top = androidx.compose.material3.MaterialTheme.colorScheme.primary
     val albums = listOf("Around the Fur" to "Deftones", "An Extraordinarily Long Album Name (Deluxe Edition)" to "Neo-Classical Downtempo Orchestra", "III" to "Moderat", "White Pony" to "Deftones")
         .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "a", "b", "c")[i], open = {}, play = {}, meta = "11 songs · 1997") }
     val none = CardRow(HomeLook.GRID).withColour(PictureColours.NONE)
-    Column {
-        RowScene("Shortcuts, None", albums, none)
+    Column(Modifier.drawBehind { drawRect(Brush.verticalGradient(listOf(top.copy(alpha = 0.5f), top.copy(alpha = 0.12f)))) }) {
+        RowScene("Shortcuts, None, on glass", albums, none)
+        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook(pills = app.siansa.data.PillStyle.SOLID)) {
+            RowScene("Shortcuts, None, solid", albums.take(2), none)
+        }
         RowScene("Small picture, None", albums, none.copy(variant = LookVariant.INSET))
         RowScene("Small picture, From the cover", albums, CardRow(HomeLook.GRID, LookVariant.INSET))
         RowScene("Small picture, Glow", albums, CardRow(HomeLook.GRID, LookVariant.INSET).withColour(PictureColours.GLOW))
-        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.ON) {
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.ON, app.siansa.ui.LocalCrateNamesOnCover provides true) {
             RowScene("Names on the picture, None", albums, none.copy(look = HomeLook.TILES))
+            RowScene("Carousel, names on the picture, None", albums, none.copy(look = HomeLook.CAROUSEL))
         }
         RowScene("Hero, None", albums.take(1), none.copy(look = HomeLook.BANNER, variant = LookVariant.HERO))
         RowScene("Stories, None", albums, none.copy(look = HomeLook.STORIES))
-        RowScene("Wide, None", albums, none.copy(look = HomeLook.WIDE))
     }
 }
 

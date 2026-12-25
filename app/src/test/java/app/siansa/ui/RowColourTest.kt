@@ -77,14 +77,18 @@ class RowColourTest {
         assertEquals(CardStrength.FULL.foot, CoverPaint.toneOf(paint.base), 1.0)
     }
 
-    @Test fun noneIsTheThemesOwnABoxOrThePage() {
+    @Test fun noneIsABoxOfThePagesOrNoBoxAtAll() {
         CoverToneStore.put("an-album", CoverTones(Color(0xFFC02020), Color(0xFFC02020)))
         val paints = mutableMapOf<String, CardPaint>()
-        var box = Color.Unspecified; var page = Color.Unspecified; var ink = Color.Unspecified
+        val boxes = mutableMapOf<String, Color>()
+        var ink = Color.Unspecified
         compose.setContent { SiansaTheme {
-            box = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
-            page = androidx.compose.material3.MaterialTheme.colorScheme.background
             ink = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+            // As the Design lab's Surfaces has every box: glass, then solid.
+            for (surfaces in app.siansa.data.PillStyle.entries) CompositionLocalProvider(LocalGlassLook provides app.siansa.data.GlassLook(pills = surfaces)) {
+                boxes[surfaces.name] = glassBoxFill
+                CompositionLocalProvider(LocalPictureColours provides PictureColours.NONE) { paints["none beside ${surfaces.name}"] = cardPaint(own, "an-album") }
+            }
             for (colour in PictureColours.OFFERED) CompositionLocalProvider(LocalPictureColours provides colour, LocalCardStrength provides CardStrength.FULL) {
                 paints["${colour.id} beside"] = cardPaint(own, "an-album")
                 paints["${colour.id} on its fade"] = cardPaint(own, "an-album", melts = true)
@@ -93,17 +97,22 @@ class RowColourTest {
             }
         } }
         compose.waitForIdle()
-        // Words beside or under the picture: a box in the theme's Boxes colour, nothing of the cover's in it.
-        val beside = paints.getValue("none beside")
-        assertEquals(box, beside.base)
-        assertTrue(beside.plain && !beside.open && beside.wash == null && beside.lights.isEmpty())
-        // Words on the picture's fade: no box, the page behind it, in the page's ink.
+        // Words beside or under the picture: a box as the page's other boxes are, nothing of the cover's in it.
+        for (surfaces in app.siansa.data.PillStyle.entries) {
+            val beside = paints.getValue("none beside ${surfaces.name}")
+            assertEquals(surfaces.name, boxes.getValue(surfaces.name), beside.base)
+            assertTrue(surfaces.name, beside.plain && !beside.open && beside.wash == null && beside.lights.isEmpty())
+        }
+        // Glass is see-through, so a page's top colour shows in it; solid isn't.
+        assertTrue(boxes.getValue("GLASS").alpha < 0.2f)
+        assertEquals(1f, boxes.getValue("SOLID").alpha, 0f)
+        // Words on the picture's fade: no box and nothing filled, in the page's ink.
         val melted = paints.getValue("none on its fade")
         assertTrue(melted.plain && melted.open)
-        assertEquals(page, melted.base)
+        assertEquals(Color.Transparent, melted.base)
         assertEquals(ink, melted.text)
         // Without a picture there's nothing to go out into the page: it keeps its box.
-        assertTrue(paints.getValue("none radio").let { it.plain && !it.open && it.base == box })
+        assertTrue(paints.getValue("none radio").let { it.plain && !it.open && it.base == boxes.getValue("GLASS") })
         // A card drawn for white words keeps its cover's colour.
         assertEquals(paints.getValue("covers white words").base, paints.getValue("none white words").base)
         assertFalse(paints.getValue("none white words").plain)

@@ -27,9 +27,9 @@ class CardPaint(
     val base: Color, val wash: Brush?, val text: Color, val faint: Color,
     /** A glow's three lights over [base] ([glowCardPaint]); none for any other paint. */
     val lights: List<Color> = emptyList(),
-    /** Without a colour ([PictureColours.NONE]): the theme's own, its words in the theme's inks. */
+    /** Without a colour ([PictureColours.NONE]): a box as the page's other boxes are, its words in the theme's inks. */
     val plain: Boolean = false,
-    /** Without a box as well: nothing is filled, and the picture on it goes out into the page ([base]). */
+    /** Without a box as well: nothing is filled, and the picture on it goes out into whatever is behind the card. */
     val open: Boolean = false,
 )
 
@@ -48,15 +48,17 @@ fun cardPaint(own: Pair<Color, Color>, picture: String? = null, songIds: List<St
 }
 
 /**
- * A card without a colour: a box in the theme's Boxes colour, its words in the theme's inks. [open]: its words stand on
- * its picture's fade, so there's no box, and the picture goes out into the page itself.
+ * A card without a colour: a box as every other box on the page is, glass or solid as the Design lab's Surfaces says
+ * ([glassBoxFill], edged by [cardFill]), its words in the theme's inks. [open]: its words stand on its picture's fade,
+ * so there's no box and nothing is filled: the picture goes out into the page behind it, whatever colour that is there.
  */
 @Composable
 internal fun plainCardPaint(open: Boolean): CardPaint {
     val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-    return remember(scheme, open) {
-        if (open) CardPaint(scheme.background, null, scheme.onBackground, scheme.onSurfaceVariant, plain = true, open = true)
-        else CardPaint(scheme.surfaceContainer, null, scheme.onSurface, scheme.onSurfaceVariant, plain = true)
+    val box = glassBoxFill
+    return remember(scheme, box, open) {
+        if (open) CardPaint(Color.Transparent, null, scheme.onBackground, scheme.onSurfaceVariant, plain = true, open = true)
+        else CardPaint(box, null, scheme.onSurface, scheme.onSurfaceVariant, plain = true)
     }
 }
 
@@ -102,9 +104,16 @@ internal fun whiteContrast(fill: Color): Float = 1.05f / (fill.luminance() + 0.0
 /** Where a card's glow stands: it doesn't drift as now playing's does. */
 internal const val GLOW_STILL = 0.3f
 
-/** Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light. */
+/**
+ * Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light.
+ * One without a colour is a box of the page's, with a box's own edge ([glassBoxEdge]); one without a box isn't filled.
+ */
 @Composable
-fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier = if (paint.open) this else cardColour(paint, shape).glassEdge(shape)
+fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier = when {
+    paint.open -> this
+    paint.plain -> background(paint.base, shape).glassBoxEdge(shape)
+    else -> cardColour(paint, shape).glassEdge(shape)
+}
 
 /** [paint] alone in [shape], without the pane's edge: for a picture on a card. */
 internal fun Modifier.cardColour(paint: CardPaint, shape: Shape): Modifier {
