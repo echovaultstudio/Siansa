@@ -123,7 +123,7 @@ fun ListeningCard(card: TimeCard, range: ListenRange, actions: ListeningActions)
     val scope = rememberCoroutineScope()
     val data = card.range(range) ?: RangeData(range.id)
     // In its top song's colour, as every card is in its picture's.
-    val paint = cardPaint(LISTEN_COLOURS, data.songs?.covers?.firstOrNull(), data.songs?.songIds.orEmpty())
+    val paint = cardPaint(LISTEN_COLOURS, data.songs?.covers?.firstOrNull(), data.songs?.songIds.orEmpty(), plainable = false)
     Column(
         Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())
             .clip(RoundedCornerShape(LISTEN_CORNER))

@@ -339,6 +339,8 @@ data class CoverGridSize(val columns: Int, val rows: Int) {
  */
 enum class LookVariant(val id: String, val label: String, val look: HomeLook) {
     TWO("two", "Two a row", HomeLook.GRID),
+    /** Two a row, each one's picture small on its tile, with room round it. */
+    INSET("inset", "Two a row, small picture", HomeLook.GRID),
     /** Retired: too small to show a cover well. */
     THREE("three", "Three a row", HomeLook.GRID),
     BIG("big", "Big tiles", HomeLook.GRID),
@@ -491,12 +493,15 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 
 /**
  * Where Home's cards take their colour from: one choice for all of Home, and a row's own when it has one.
- * [COVERS] is the picture on the card, [GLOW] all of that picture's colours as soft lights, as behind now playing, and
- * [FADE] the picture's colour getting darker over the card's bottom third.
+ * [NONE] is no colour at all: a card is a box in the theme's Boxes colour, or with its words on its picture no box, the
+ * picture going out into the page. [COVERS] is the picture on the card, and [GLOW] all of that picture's colours as soft
+ * lights, as behind now playing.
  */
 enum class PictureColours(val id: String, val label: String) {
+    NONE("none", "None"),
     COVERS("covers", "From the cover"),
     GLOW("glow", "Glow"),
+    /** Retired: the card's colour darker over its bottom third. A shade, not a colour: read as [COVERS]. */
     FADE("fade", "Fade"),
     /**
      * Retired: the moods of a card's songs. Only mixes had any, each had to be asked for while Home was drawn, and an
@@ -508,7 +513,7 @@ enum class PictureColours(val id: String, val label: String) {
     MONO("mono", "Mono");
 
     /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
-    val kept: Boolean get() = this == COVERS || this == GLOW || this == FADE
+    val kept: Boolean get() = this == NONE || this == COVERS || this == GLOW
 
     /** This choice, or what a retired one is read as: [COVERS]. */
     val now: PictureColours get() = if (kept) this else COVERS

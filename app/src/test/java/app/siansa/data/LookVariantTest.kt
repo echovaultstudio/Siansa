@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class)
 class LookVariantTest {
     @Test fun eachLookHasItsOwn() {
-        assertEquals(listOf("Two a row", "Slim, with Play"), LookVariant.of(HomeLook.GRID).map { it.label })
+        assertEquals(listOf("Two a row", "Two a row, small picture", "Slim, with Play"), LookVariant.of(HomeLook.GRID).map { it.label })
         assertEquals(listOf("With Play", "Without Play"), LookVariant.of(HomeLook.WIDE).map { it.label })
         assertEquals(listOf(LookVariant.EVEN, LookVariant.FEATURED), LookVariant.of(HomeLook.COVER_GRID))
         assertEquals(listOf(LookVariant.HERO, LookVariant.HERO_THREE), LookVariant.of(HomeLook.BANNER))
@@ -26,6 +26,9 @@ class LookVariantTest {
         assertEquals(LookVariant.EVEN, LookVariant.shown(HomeLook.COVER_GRID, LookVariant.HERO))
         assertEquals(LookVariant.TWO, LookVariant.shown(HomeLook.GRID, LookVariant.CHIPS))
         assertEquals(LookVariant.WITH_PLAY, LookVariant.shown(HomeLook.WIDE, null))
+        // Shortcuts' small picture is a layout of its own, kept and read back.
+        assertEquals(LookVariant.INSET, LookVariant.shown(HomeLook.GRID, LookVariant.INSET))
+        assertEquals(mapOf(app.siansa.data.HomeSection.QUICK to LookVariant.INSET), LookVariant.parse("quick:inset"))
     }
 
     /** Your listening's pages, where you're heading and the sound map: the card made for each is one more layout of its Hero. */

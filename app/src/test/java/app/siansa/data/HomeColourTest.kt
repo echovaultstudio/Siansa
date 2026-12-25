@@ -25,19 +25,20 @@ class HomeColourTest {
         val s = settings().current
         assertEquals(PictureColours.COVERS, s.homeColour)
         assertEquals(AppSettings.HOME_INTENSITY_MAX, s.homeIntensity)
-        assertEquals(emptyMap<HomeSection, PictureColours>(), s.homeRowColours)
-        assertEquals(listOf("From the cover", "Glow", "Fade"), PictureColours.OFFERED.map { it.label })
+        // Every row follows Home, but Shortcuts: boxes in the theme's own colour.
+        assertEquals(mapOf(HomeSection.QUICK to PictureColours.NONE), s.homeRowColours)
+        assertEquals(listOf("None", "From the cover", "Glow"), PictureColours.OFFERED.map { it.label })
     }
 
     @Test fun aRowFollowsHomeUntilItHasItsOwn() {
         settings().setHomeColour(PictureColours.GLOW)
         settings().setHomeRowColour(HomeSection.RADIOS, PictureColours.COVERS)
-        settings().setHomeRowColour(HomeSection.TIME_MACHINE, PictureColours.FADE)
+        settings().setHomeRowColour(HomeSection.TIME_MACHINE, PictureColours.NONE)
         val s = settings().current
         assertEquals(PictureColours.GLOW, s.colourOf(HomeSection.RECENT))
         // From the cover is a choice of its own too: it stays when Home's is another.
         assertEquals(PictureColours.COVERS, s.colourOf(HomeSection.RADIOS))
-        assertEquals(PictureColours.FADE, s.colourOf(HomeSection.TIME_MACHINE))
+        assertEquals(PictureColours.NONE, s.colourOf(HomeSection.TIME_MACHINE))
         settings().setHomeRowColour(HomeSection.RADIOS, null)
         assertEquals(PictureColours.GLOW, settings().current.colourOf(HomeSection.RADIOS))
         settings().clearHomeRowColours()
@@ -55,15 +56,28 @@ class HomeColourTest {
     }
 
     @Test fun resetPutsItAllBack() {
-        settings().setHomeColour(PictureColours.FADE)
+        settings().setHomeColour(PictureColours.NONE)
         settings().setHomeIntensity(10)
         settings().setHomeRowColour(HomeSection.QUICK, PictureColours.GLOW)
+        settings().setHomeRowColour(HomeSection.RADIOS, PictureColours.GLOW)
+        settings().resetHomeRow(HomeSection.RADIOS)
+        assertNull(settings().current.homeRowColours[HomeSection.RADIOS])
+        // Shortcuts go back to how they come: without a colour.
         settings().resetHomeRow(HomeSection.QUICK)
-        assertNull(settings().current.homeRowColours[HomeSection.QUICK])
+        assertEquals(PictureColours.NONE, settings().current.homeRowColours[HomeSection.QUICK])
         settings().setHomeRowColour(HomeSection.QUICK, PictureColours.GLOW)
+        settings().setHomeRowColour(HomeSection.RADIOS, PictureColours.GLOW)
         settings().resetHomeLooks()
         val s = settings().current
-        assertEquals(Triple(PictureColours.COVERS, AppSettings.HOME_INTENSITY_MAX, 0), Triple(s.homeColour, s.homeIntensity, s.homeRowColours.size))
+        assertEquals(Triple(PictureColours.COVERS, AppSettings.HOME_INTENSITY_MAX, ROWS_AS_THEY_COME), Triple(s.homeColour, s.homeIntensity, s.homeRowColours))
+    }
+
+    /** Shortcuts are given no colour once: set back to As Home, they stay so the next time the settings are read. */
+    @Test fun shortcutsComeWithoutAColourOnce() {
+        assertEquals(PictureColours.NONE, settings().current.colourOf(HomeSection.QUICK))
+        settings().setHomeRowColour(HomeSection.QUICK, null)
+        assertEquals(PictureColours.COVERS, settings().current.colourOf(HomeSection.QUICK))
+        assertNull(settings().current.homeRowColours[HomeSection.QUICK])
     }
 
     /** What a phone, or a backup, has from when there were several colour settings. */
@@ -82,7 +96,7 @@ class HomeColourTest {
     @Test fun rowsColoursAreReadBackAndWhatIsntKnownIsDropped() {
         val rows = mapOf(HomeSection.QUICK to PictureColours.COVERS, HomeSection.MADE_FOR_YOU to PictureColours.GLOW)
         assertEquals(rows, PictureColours.parse(PictureColours.format(rows)))
-        assertEquals(mapOf(HomeSection.QUICK to PictureColours.FADE), PictureColours.parse("quick:fade,radios:mood,nothing:glow,${HomeSection.MADE_FOR_YOU.id}:siansa,recent:neon,broken"))
+        assertEquals(mapOf(HomeSection.QUICK to PictureColours.NONE), PictureColours.parse("quick:none,radios:mood,nothing:glow,${HomeSection.MADE_FOR_YOU.id}:siansa,recent:neon,broken"))
         assertEquals(emptyMap<HomeSection, PictureColours>(), PictureColours.parse(null))
         assertEquals(PictureColours.COVERS, PictureColours.of("mono"))
     }
@@ -103,6 +117,6 @@ class HomeColourTest {
         assertNull(row.copy(colour = "EMBER").ownColour)
         assertNull(row.copy(pictureColours = PictureColours.SIANSA).ownColour)
         assertNull(row.copy(pictureColours = PictureColours.MOOD).ownColour)
-        assertEquals(PictureColours.FADE, row.copy(pictureColours = PictureColours.FADE).ownColour)
+        assertEquals(PictureColours.NONE, row.copy(pictureColours = PictureColours.NONE).ownColour)
     }
 }

@@ -82,7 +82,7 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
     return RowLines(
         title = if (oneSlim) "The card says it" else null,
         descriptions = when {
-            layout == LookVariant.TWO -> "No room on small tiles"
+            layout == LookVariant.TWO || layout == LookVariant.INSET -> "No room on small tiles"
             layout == LookVariant.EVEN -> "No room in a grid"
             // With its name written on it, one of Siansa Beats' covers has no room for a line.
             featured && picture == PictureStyle.BEATS -> "No room on these covers"

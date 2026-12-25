@@ -357,8 +357,8 @@ data class AppSettings(
     val homeVariants: Map<HomeSection, LookVariant> = emptyMap(),
     /** How each row's card pictures show; a row not in it is [PictureStyle.AUTO]. */
     val homePictures: Map<HomeSection, PictureStyle> = emptyMap(),
-    /** The rows with a colour of their own; a row not in it follows [homeColour]. */
-    val homeRowColours: Map<HomeSection, PictureColours> = emptyMap(),
+    /** The rows with a colour of their own; a row not in it follows [homeColour]. Shortcuts come with one: none. */
+    val homeRowColours: Map<HomeSection, PictureColours> = ROWS_AS_THEY_COME,
     /** The gap between Home's sections (#554), as a step of the spacing scale: 0 tight … 4 airy. 2 is the default. */
     val homeGap: Int = HOME_GAP_DEFAULT,
     /** Your listening's card on Home (issue #1347): the time it's set to ([app.siansa.mix.ListenRange.id]). */
@@ -618,6 +618,9 @@ private val COLOURS_BEFORE = listOf("home_card_look", "home_card_looks", "listen
 private val MEMORIES_BEFORE = listOf("on_this_day_style", "on_this_day_of", "on_this_day_artists", "on_this_day_play")
 private const val START_COLOURS = "start_colours"
 private const val PORTAL_ROWS = "home_portal_rows"
+private const val SHORTCUTS_PLAIN = "home_shortcuts_plain"
+/** The rows that come with a colour of their own: Shortcuts, without one. */
+internal val ROWS_AS_THEY_COME: Map<HomeSection, PictureColours> = mapOf(HomeSection.QUICK to PictureColours.NONE)
 private const val PORTAL_DAILY = "home_portal_daily"
 private val CONNECTION_STRINGS = listOf("am_url", "am_token", "am_user", "am_pass", "am_server", "or_key", "or_model", "abs_url", "abs_token", "abs_user", "abs_pass")
 // Siansa Beats' address and key (beats_url, beats_key) are only ever in the shared store: they came after #416.
@@ -637,7 +640,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             edit.apply()
         }
     }
-    private val _state = MutableStateFlow(load().let(::portalRowsOnce).let(::cardTypesNow).let(::rowColoursNow).let(::memoriesNow))
+    private val _state = MutableStateFlow(load().let(::portalRowsOnce).let(::cardTypesNow).let(::rowColoursNow).let(::memoriesNow).let(::shortcutsPlainOnce))
     val state: StateFlow<AppSettings> = _state.asStateFlow()
 
     /**
@@ -665,6 +668,17 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val changed = HomeSection.entries.filter { read.homeLooks[it] != now.homeLooks[it] || read.homeVariants[it] != now.homeVariants[it] || read.carouselSize(it) != now.carouselSize(it) }
         AppLog.i("Home", "Card types from before as they are now: " + changed.joinToString { "${it.id} ${read.homeLooks[it]?.id ?: "as it came"} to ${now.homeLooks[it]?.id ?: "as it comes"}" })
         return now
+    }
+
+    /**
+     * Shortcuts come without a colour ([PictureColours.NONE]): boxes in the theme's own. Given once to a row that has no
+     * colour of its own, and noted, so one set back to As Home stays so.
+     */
+    private fun shortcutsPlainOnce(read: AppSettings): AppSettings {
+        if (prefs.getBoolean(SHORTCUTS_PLAIN, false)) return read
+        val rows = if (HomeSection.QUICK in read.homeRowColours) read.homeRowColours else read.homeRowColours + ROWS_AS_THEY_COME
+        prefs.edit().putBoolean(SHORTCUTS_PLAIN, true).putString("home_picture_colours", PictureColours.format(rows)).apply()
+        return read.copy(homeRowColours = rows)
     }
 
     /**
@@ -1209,7 +1223,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val next = now.copy(
             homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeMost = now.homeMost - section, homeVariants = now.homeVariants - section,
             homeCoverGrids = now.homeCoverGrids - section, homePictures = now.homePictures - section,
-            homeRowColours = now.homeRowColours - section,
+            homeRowColours = now.homeRowColours - section + ROWS_AS_THEY_COME.filterKeys { it == section },
             homeNames = now.homeNames - section,
             homeCarouselOnCover = now.homeCarouselOnCover - section, homeCarouselCompact = now.homeCarouselCompact - section,
             homeCarouselSmall = now.homeCarouselSmall - section, homeNoLines = now.homeNoLines - section, homeUntitled = now.homeUntitled - section,
@@ -1493,8 +1507,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 
     /** Every row back in its own look, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_picture_colours").remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = emptyMap(), homeNames = emptyMap(), homeNoLines = emptySet())
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").putString("home_picture_colours", PictureColours.format(ROWS_AS_THEY_COME)).remove("home_names").apply()
+        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = ROWS_AS_THEY_COME, homeNames = emptyMap(), homeNoLines = emptySet())
     }
 
     fun setSyncFolders(ids: Set<String>) {

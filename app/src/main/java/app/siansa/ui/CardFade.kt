@@ -56,29 +56,26 @@ private class DownBrush(val from: Float, val to: Float, val much: (Float) -> Flo
 /**
  * Behind a name at a card's foot, its words [wordsAt] under this one's top: the picture going out into the card's own
  * colour as a hero's does, the words where a hero's are on its fade. The fade is as long as the card is high: [high], or its width on a square.
+ * [page]: into that colour as it is, with nothing made darker for white words: where a card has no colour, the page's.
  */
 @Composable
-internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: Dp? = null): Modifier {
+internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: Dp? = null, page: Color? = null): Modifier {
     if (!LocalCardFade.current) return this
-    val (a, b) = CoverPaint.card(first, second, LocalCardStrength.current)
-    val fades = LocalPictureColours.current == app.siansa.data.PictureColours.FADE
+    val (a, b) = if (page != null) page to page else CoverPaint.card(first, second, LocalCardStrength.current)
     return drawWithCache {
         val long = high?.toPx() ?: size.width
         val start = wordsAt.toPx() - WORDS_ON_FADE * long
         val card = Rect(0f, size.height - long, size.width, size.height)
         fun paint(brush: Brush, mode: BlendMode = BlendMode.SrcOver) = Paint().apply { brush.applyTo(card.size, this, 1f); blendMode = mode }
-        val dark = paint(DownBrush(start, start + long, ::shade))
+        val dark = if (page == null) paint(DownBrush(start, start + long, ::shade)) else null
         val ground = paint(Brush.linearGradient(listOf(a, b), start = card.topLeft, end = card.bottomRight))
         val out = paint(DownBrush(start, start + long) { 1f - left(it) }, BlendMode.DstIn)
-        // Fade: the foot is the card's own, so it gets darker over the card's bottom third as the card does.
-        val faded = if (fades) Paint().apply { fadeShade(card.top, card.bottom).applyTo(card.size, this, 1f) } else null
         val layer = Paint()
         onDrawBehind {
             drawIntoCanvas { canvas ->
-                canvas.drawRect(card, dark)
+                dark?.let { canvas.drawRect(card, it) }
                 canvas.saveLayer(card, layer)
                 canvas.drawRect(card, ground)
-                faded?.let { canvas.drawRect(card, it) }
                 canvas.drawRect(card, out)
                 canvas.restore()
             }
@@ -86,9 +83,10 @@ internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: D
     }
 }
 
-/** Behind a name at a card's foot, in the colour of its picture ([cardFoot]). */
+/** Behind a name at a card's foot, in the colour of its picture ([cardFoot]); with no colour ([app.siansa.data.PictureColours.NONE]) the picture goes out into the page. */
 @Composable
-internal fun Modifier.nameFoot(paint: PicturePaint, wordsAt: Dp): Modifier = cardFoot(paint.first, paint.first, wordsAt)
+internal fun Modifier.nameFoot(paint: PicturePaint, wordsAt: Dp): Modifier =
+    cardFoot(paint.first, paint.first, wordsAt, page = androidx.compose.material3.MaterialTheme.colorScheme.background.takeIf { LocalPictureColours.current == app.siansa.data.PictureColours.NONE })
 
 /** Where a hero's first words are on its fade. */
 private const val WORDS_ON_FADE = 0.67f
@@ -150,7 +148,7 @@ internal fun BoxScope.BeatsName(name: String, paint: PicturePaint) {
         val letters = with(LocalDensity.current) { (wide * NAME_LETTERS).toSp() }
         val edge = wide * NAME_EDGE
         Box(Modifier.fillMaxWidth().nameFoot(paint, edge).padding(edge)) {  // spacing: exact (part of the picture)
-            WholeWordsText(name, TextStyles.Headline.copy(fontSize = letters, lineHeight = letters * 1.05f, fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 3)
+            WholeWordsText(name, TextStyles.Headline.copy(fontSize = letters, lineHeight = letters * 1.05f, fontWeight = FontWeight.ExtraBold), color = nameInk(), maxLines = 3)
         }
     }
 }

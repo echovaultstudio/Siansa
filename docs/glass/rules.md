@@ -48,13 +48,13 @@ listening, On this day.
 
 | Part | Rule |
 |---|---|
-| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
+| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or None: the theme's Boxes colour under the theme's inks, and no box at all where the words stand on the picture's fade (`plainCardPaint`). |
 | **How it's found** | `CoverPaint.read`, with Material Color Utilities (the tool behind Android's dynamic colours), for every page of the phone and the TV: the colour seen most, a lively one counting for more. No page reads or mixes a picture's colour itself (`CoverPaintPolicyTest`). |
 | **How it's painted** | The colour's hue at a set brightness and strength: tone 48 at the top left, 24 at the bottom right, chroma 52. Tone is brightness as the eye sees it, so a yellow card is as bright as a blue one. A grey cover gives a grey card, tone 34 at most. |
 | **Glow** | Its lights at the same tone and chroma as any other card, on the card's deep end. |
 | **Home's Intensity** | Home's cards alone go down from there to tone 24 and 8, chroma 16 (`CardStrength`). 100 is the most: any stronger and small white words can't be read. |
 | **Words** | White, on every card, 4.5 to 1 at least. |
-| **The picture's fade** | A hero's, on every card with its picture at its top: into the card's own colour, at the same height over the words (`cardFoot`, `heroFade`). |
+| **The picture's fade** | A hero's, on every card with its picture at its top: into the card's own colour, at the same height over the words (`cardFoot`, `heroFade`). With Colour None into the page, with nothing made darker under dark words. |
 | **Theme** | The same on a light page as on a dark one. |
 
 In code: `CoverPaint`, `CardStrength`, `cardPaint`, `cardFill`.

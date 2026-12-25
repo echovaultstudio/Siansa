@@ -175,6 +175,25 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /** A shortcut's small picture has the same room on every side of it, in its square at the tile's start. */
+    @Test fun aShortcutsSmallPictureSitsInTheMiddle() {
+        compose.setContent {
+            SiansaTheme {
+                // A cover drawn here: there's no server to ask for one.
+                val cover: app.siansa.ui.CoverDraw = { _, _, modifier, _, _ -> Box(modifier) }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalLookVariant provides app.siansa.data.LookVariant.INSET, app.siansa.ui.LocalCoverDraw provides cover) {
+                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "row", "Shortcuts", (1..2).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", "cover", open = {}) })
+                }
+            }
+        }
+        // One thing alone would be a hero: two, and the first of them measured.
+        val square = compose.onAllNodesWithTag("quickTileInset", useUnmergedTree = true)[0].getBoundsInRoot()
+        val picture = compose.onAllNodesWithTag("quickTileInsetPicture", useUnmergedTree = true)[0].getBoundsInRoot()
+        assertEven("left and right of the small picture", picture.left - square.left, square.right - picture.right, tolerance = 1.dp)
+        assertEven("above and below the small picture", picture.top - square.top, square.bottom - picture.bottom, tolerance = 1.dp)
+        assertEven("beside it as above it", picture.left - square.left, picture.top - square.top, tolerance = 1.dp)
+    }
+
     /** Home's notice chips are Your Library's pills (issue #794): the same height, so Home and the library match. */
     @Test fun noticeChipsMatchTheLibrarysPills() {
         compose.setContent {
@@ -470,7 +489,7 @@ class SpacingHomeTest : SpacingCheck() {
             SiansaTheme { Column(Modifier.padding(horizontal = Space.Page)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.COVERS) {} } }
         }
         val all = compose.onNodeWithTag("rowColours").getBoundsInRoot()
-        val cells = listOf("home", "cover", "glow", "fade").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
+        val cells = listOf("home", "none", "cover", "glow").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
         assertEvenSwatches("Row colours", cells, all.left, all.right)
         cells.forEach { assertEven("Row colours: on one line", it.top, cells[0].top, 0.5.dp) }
     }

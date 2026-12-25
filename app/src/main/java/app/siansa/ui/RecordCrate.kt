@@ -233,10 +233,13 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, modifier: Modifier) {
                     .testTag("crateOnCover"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
-                WholeWordsText(record.name, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold, shadow = CRATE_SHADOW),
-                    color = Color.White, maxLines = 2)
+                // White words have a shadow; where the cover goes out into the page they're in the theme's ink, without one.
+                val ink = nameInk()
+                val shadow = CRATE_SHADOW.takeIf { ink == Color.White }
+                WholeWordsText(record.name, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold, shadow = shadow),
+                    color = ink, maxLines = 2)
                 if (record.caption.isNotBlank()) {
-                    Text(record.caption, style = TextStyles.Small.copy(shadow = CRATE_SHADOW), color = Color.White.copy(alpha = 0.82f),
+                    Text(record.caption, style = TextStyles.Small.copy(shadow = shadow), color = ink.copy(alpha = 0.82f),
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }

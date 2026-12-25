@@ -25,7 +25,7 @@ class RowSettingsTest {
 
     /** Every choice other than how any row comes. */
     private val set = CardRow(HomeLook.WIDE, LookVariant.NO_PLAY, title = false, lines = false, gridSize = 4, columns = 2, rows = 5,
-        picture = PictureStyle.COVER, names = CardNames.ON, size = CrateSize.SMALL, most = 30).withColour(PictureColours.FADE)
+        picture = PictureStyle.COVER, names = CardNames.ON, size = CrateSize.SMALL, most = 30).withColour(PictureColours.NONE)
 
     @Test fun everyRowKeepsEverythingItsCogSetsAndGoesBack() {
         for (section in rows) {
@@ -53,7 +53,7 @@ class RowSettingsTest {
         settings().setHomeRow(made, settings().current.homeRow(made, beats = true).copy(title = false), beats = true)
         val s = settings().current
         assertEquals(setOf(made), s.homeUntitled)
-        assertTrue(s.homeLooks.isEmpty() && s.homeVariants.isEmpty() && s.homePictures.isEmpty() && s.homeGridSizes.isEmpty() && s.homeMost.isEmpty() && s.homeCoverGrids.isEmpty() && s.homeRowColours.isEmpty())
+        assertTrue(s.homeLooks.isEmpty() && s.homeVariants.isEmpty() && s.homePictures.isEmpty() && s.homeGridSizes.isEmpty() && s.homeMost.isEmpty() && s.homeCoverGrids.isEmpty() && s.homeRowColours == ROWS_AS_THEY_COME)
         assertEquals(HomeLook.CAROUSEL, s.homeRow(made, beats = true).look)
         assertEquals(HomeLook.TILES, s.homeRow(made).look)
     }

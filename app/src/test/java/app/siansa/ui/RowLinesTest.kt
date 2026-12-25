@@ -149,7 +149,7 @@ class RowLinesTest {
         assertEquals("", rowChanges(albums, was, was))
         assertEquals("card type Stories, title hidden", rowChanges(albums, was, was.copy(look = HomeLook.STORIES, title = false)))
         assertEquals("layout With its pages", rowChanges(HomeSection.TIME_MACHINE, was.copy(variant = LookVariant.HERO), was.copy(variant = LookVariant.OWN)))
-        assertEquals("a grid of 2×4, descriptions hidden, colour Fade", rowChanges(albums, was, was.copy(columns = 2, rows = 4, lines = false).withColour(PictureColours.FADE)))
+        assertEquals("a grid of 2×4, descriptions hidden, colour None", rowChanges(albums, was, was.copy(columns = 2, rows = 4, lines = false).withColour(PictureColours.NONE)))
         assertEquals("colour as Home", rowChanges(albums, was.withColour(PictureColours.GLOW), was))
     }
 }
