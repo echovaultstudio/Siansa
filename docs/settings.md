@@ -319,7 +319,7 @@ first page: see [Bring a backup back](getting-started.md#bring-a-backup-back).
 
 ## Help
 
-**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. **Your reports**: what you sent and what became of it. **Send crashes** (off unless you turn it on): if Siansa crashes, the Siansa team is told what broke, see [Crashes](privacy-and-logs.md#crashes). Under **Logs**: **Debug logs** on or off, **Full requests** (every
+**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. **Your reports**: what you sent and what became of it. **Send crashes** (off unless you turn it on): if Siansa crashes or freezes, or a song, sync or download fails, the Siansa team is told what broke, see [Crashes](privacy-and-logs.md#crashes). Under **Logs**: **Debug logs** on or off, **Full requests** (every
 request written in full, for a network problem; off unless you turn it on) and **Show the log** (with its size). See [Privacy, logs and reporting problems](privacy-and-logs.md).
 
 The **Bad blend button** is under [Playback](#playback), with the blends it's about.

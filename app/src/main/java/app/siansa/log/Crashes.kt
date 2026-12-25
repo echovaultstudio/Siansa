@@ -1,13 +1,13 @@
 package app.siansa.log
 
 import android.content.Context
-import android.os.Build
-import app.siansa.BuildConfig
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -15,18 +15,32 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
-import java.util.UUID
 
 /**
- * Crashes sent to the Siansa team's error tracker (GlitchTip), only while Send crashes is on (Settings › Help, off at
- * first). The crash is written down as it happens ([keep]) and sent at the next start ([sendKept]): a crashing app
- * can't be trusted to finish a request. Only the last one is kept.
+ * Crashes, freezes and failures sent to the Siansa team's error tracker (GlitchTip), only while Send crashes is on
+ * (Settings › Help, off at first). Each is written to [dir] first, so nothing is lost offline or in a crash:
  *
- * What's sent is [CrashEvent]: where in the code it broke, the app version, the device, and the same random ID as this
- * phone's reports ([MyReports.senderId]). No log, name, song or server address.
+ * - a crash as it happens ([keep]), sent at the next start: a crashing app can't be trusted to finish a request;
+ * - a freeze, or a crash in native code such as the audio decoder, as Android tells of it at the next start ([CrashExits]);
+ * - a song, sync or download that failed ([failed], [Failures] says which), sent within the same run.
+ *
+ * What's sent is [CrashEvent]: what broke and where in the code, the app version, the device, the kind of music server
+ * and the same random ID as this phone's reports ([MyReports.senderId]). No log, name, song or server address.
  */
-class Crashes(context: Context, private val http: OkHttpClient, private val reports: MyReports, private val url: String = URL) {
-    private val file = File(context.filesDir, "logs/$FILE")
+class Crashes(
+    private val context: Context,
+    private val http: OkHttpClient,
+    private val reports: MyReports,
+    private val scope: CoroutineScope,
+    private val url: String = URL,
+    private val server: () -> String,
+) {
+    private val dir = File(context.filesDir, DIR)
+    private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    private val oneAtATime = Mutex()
+
+    /** The failures already sent since the app started: the same one again says nothing new. */
+    private val told = HashSet<String>()
 
     @Volatile
     private var on = false
@@ -34,50 +48,86 @@ class Crashes(context: Context, private val http: OkHttpClient, private val repo
     /** The request under way. Written with [on] under one lock, so none starts once it's off. */
     private var sending: Call? = null
 
-    /** Off also stops a crash that's being sent and forgets one that's waiting. */
+    /** Off also stops what's being sent and forgets what's waiting. What Android tells of counts from when it was switched on. */
     @Synchronized
     fun setOn(on: Boolean) {
         this.on = on
-        if (on) return
+        if (on) {
+            if (!prefs.contains(KEY_EXITS)) prefs.edit().putLong(KEY_EXITS, System.currentTimeMillis()).apply()
+            return
+        }
         sending?.cancel()
-        file.delete()
-    }
-
-    /** The request with the crash waiting from last time; null when there's none or it's off. */
-    @Synchronized
-    private fun start(): Pair<String, Call>? {
-        if (!on || !file.exists()) return null
-        val body = file.readText()
-        return body to http.newCall(Request.Builder().url(url).post(body.toRequestBody(JSON)).build()).also { sending = it }
-    }
-
-    @Synchronized
-    private fun sent(body: String) {
-        // The one sent is the one deleted: a crash meanwhile wrote a new one.
-        if (file.exists() && file.readText() == body) file.delete()
+        dir.deleteRecursively()
+        prefs.edit().remove(KEY_EXITS).apply()
     }
 
     /** Writes [error] down for the next start, on the crashing thread. */
-    fun keep(error: Throwable) {
+    fun keep(error: Throwable) = write { CrashEvent.of(error, it, server()) }
+
+    /** A failure the app logged as [event] and got over: kept and sent when it's one of [Failures], once a run. */
+    fun failed(event: String, fields: Map<String, Any?>, error: Throwable?) {
         if (!on) return
-        file.parentFile?.mkdirs()
-        file.writeText(CrashEvent.of(error, reports.senderId()).toString())
+        val failure = Failures.of(event, fields, error) ?: return
+        val new = synchronized(told) { told.size < MOST_A_RUN && told.add(failure.key) }
+        if (!new) return
+        scope.launch(Dispatchers.IO) {
+            write { CrashEvent.of(failure, it, server()) }
+            sendKept()
+        }
     }
 
-    /** Sends the crash waiting from last time, if any. Kept for the next start only when the server couldn't be reached. */
-    suspend fun sendKept() = withContext(Dispatchers.IO) {
+    /** At the app's start: what Android says about how it last closed, then everything that waits. */
+    suspend fun start() = withContext(Dispatchers.IO) {
+        if (!on) return@withContext
         runCatching {
-            val (body, call) = start() ?: return@withContext
-            call.execute().use { response ->
-                if (response.code < 500 && response.code != TOO_MANY) sent(body)
-                if (response.isSuccessful) AppLog.i("Crashes", "The last crash was sent") else AppLog.w("Crashes", "The last crash was refused: HTTP ${response.code}")
-            }
-        }.onFailure { AppLog.d("Crashes", "The last crash wasn't sent: ${it.message}") }
-        Unit
+            val since = prefs.getLong(KEY_EXITS, Long.MAX_VALUE)
+            val exits = CrashExits.since(context, since)
+            exits.forEach { exit -> write { CrashEvent.of(exit, it, server()) } }
+            exits.maxOfOrNull { it.timeMs }?.let { prefs.edit().putLong(KEY_EXITS, it).apply() }
+        }.onFailure { AppLog.w("Crashes", "Couldn't read how the app last closed: ${it.message}") }
+        sendKept()
+    }
+
+    @Synchronized
+    private fun write(event: (senderId: String) -> JsonObject) {
+        if (!on) return
+        dir.mkdirs()
+        // Nothing gathers without end while the tracker can't be reached: the oldest make room.
+        waiting().dropLast(MOST_WAITING - 1).forEach { it.delete() }
+        val json = event(reports.senderId())
+        File(dir, "${System.currentTimeMillis()}-${CrashEvent.idOf(json)}.json").writeText(json.toString())
+    }
+
+    private fun waiting(): List<File> = dir.listFiles().orEmpty().sortedBy { it.name }
+
+    /** Sends what's waiting. It stays for the next time only when the server couldn't be reached or take it. */
+    suspend fun sendKept() = withContext(Dispatchers.IO) {
+        oneAtATime.withLock { for (file in waiting()) if (!send(file)) break }
+    }
+
+    /** Whether the next one is worth trying. */
+    private fun send(file: File): Boolean = runCatching {
+        val call = request(file) ?: return false
+        call.execute().use { response ->
+            if (response.code >= 500 || response.code == TOO_MANY) return false
+            file.delete()
+            if (response.isSuccessful) AppLog.i("Crashes", "Sent what went wrong") else AppLog.w("Crashes", "Refused: HTTP ${response.code}")
+        }
+        true
+    }.onFailure { AppLog.d("Crashes", "Not sent: ${it.message}") }.getOrDefault(false)
+
+    @Synchronized
+    private fun request(file: File): Call? {
+        if (!on || !file.exists()) return null
+        return http.newCall(Request.Builder().url(url).post(file.readText().toRequestBody(JSON)).build()).also { sending = it }
     }
 
     companion object {
-        const val FILE = "crash-to-send.json"
+        const val DIR = "logs/to-send"
+        const val PREFS = "crashes"
+        private const val KEY_EXITS = "exits_seen"
+        private const val MOST_WAITING = 20
+        private const val MOST_A_RUN = 10
         private const val TOO_MANY = 429
         /** Where the app may send errors. The key in it only allows sending, and is meant to be public. */
         private const val DSN = "https://d8d065c46b9046d9935dc0d6988c6303@errors.siansa.app/1"
@@ -88,72 +138,5 @@ class Crashes(context: Context, private val http: OkHttpClient, private val repo
         fun storeUrl(dsn: String): String = dsn.toHttpUrl().let { at ->
             at.newBuilder().username("").encodedPath("/api${at.encodedPath}/store/").addQueryParameter("sentry_key", at.username).build().toString()
         }
-    }
-}
-
-/** A crash as the error tracker reads it (Sentry's event format), holding nothing that says who or what was playing. */
-object CrashEvent {
-    private const val MAX_CAUSES = 6
-    private const val MAX_FRAMES = 100
-    private const val MAX_MESSAGE = 300
-
-    fun of(error: Throwable, senderId: String, nowMs: Long = System.currentTimeMillis()): JsonObject {
-        // The tracker wants the first cause first, and each stack from its outermost call in.
-        val chain = generateSequence(error) { it.cause }.take(MAX_CAUSES).toList().asReversed()
-        return obj(
-            "event_id" to JsonPrimitive(UUID.randomUUID().toString().replace("-", "")),
-            "timestamp" to JsonPrimitive(LogEvent.utc(nowMs)),
-            "platform" to JsonPrimitive("java"),
-            "level" to JsonPrimitive("fatal"),
-            "release" to JsonPrimitive("siansa@${BuildConfig.VERSION_NAME}"),
-            "environment" to JsonPrimitive(if (BuildConfig.VERSION_NAME.endsWith("-dev")) "dev" else "release"),
-            "user" to obj("id" to JsonPrimitive(senderId)),
-            "tags" to obj("app" to JsonPrimitive(if (BuildConfig.TV_APP) "tv" else "phone")),
-            "contexts" to obj(
-                "os" to obj("name" to JsonPrimitive("Android"), "version" to JsonPrimitive(Build.VERSION.RELEASE.orEmpty())),
-                "device" to obj("manufacturer" to JsonPrimitive(Build.MANUFACTURER.orEmpty()), "model" to JsonPrimitive(Build.MODEL.orEmpty())),
-            ),
-            "exception" to obj("values" to JsonArray(chain.map(::exception))),
-        )
-    }
-
-    private fun exception(error: Throwable) = obj(
-        "type" to JsonPrimitive(error.javaClass.name.substringAfterLast('.')),
-        "module" to JsonPrimitive(error.javaClass.name.substringBeforeLast('.', "")),
-        "value" to JsonPrimitive(clean(error.message.orEmpty())),
-        "stacktrace" to obj("frames" to JsonArray(error.stackTrace.take(MAX_FRAMES).asReversed().map(::frame))),
-    )
-
-    private fun frame(at: StackTraceElement) = JsonObject(
-        buildMap {
-            put("module", JsonPrimitive(at.className))
-            put("function", JsonPrimitive(at.methodName))
-            put("in_app", JsonPrimitive(at.className.startsWith("app.siansa.")))
-            at.fileName?.let { put("filename", JsonPrimitive(it)) }
-            if (at.lineNumber > 0) put("lineno", JsonPrimitive(at.lineNumber))
-        },
-    )
-
-    private fun obj(vararg fields: Pair<String, kotlinx.serialization.json.JsonElement>) = JsonObject(linkedMapOf(*fields))
-
-    private val FILES = Regex("""(?:file:)?/(?:data|storage|sdcard|mnt|system)/.*""")
-    private val QUOTED = Regex(""""[^"]*"?|“[^”]*”?|(?<!\w)'[^']*'""")
-    private val ADDRESS = Regex("""\b[a-zA-Z][a-zA-Z0-9+.-]*://\S+|\S+@\S+""")
-    private val IP = Regex("""\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b|\[?(?:[0-9a-fA-F]{0,4}:){2,}[0-9a-fA-F.]*]?""")
-    private val HOST = Regex("""\b(?:[\w-]+\.)+[\w-]+(?::\d+)?""")
-    private val HOST_AFTER = Regex("""(?i)\b(host|connect to|connection to)\s+[^\s/:,\[]+""")
-    /** Names with dots that are code, not a server. */
-    private val CODE = listOf("java.", "javax.", "kotlin.", "kotlinx.", "android.", "androidx.", "app.siansa.", "coil3.", "okhttp3.", "okio.", "com.google.")
-
-    /** An error's message without what could say whose it is: its first line, with addresses, file names and quoted words taken out. */
-    fun clean(message: String): String {
-        var text = Redactor.text(message.lineSequence().firstOrNull().orEmpty())
-        text = FILES.replace(text, "[file]")
-        text = QUOTED.replace(text, "[text]")
-        text = ADDRESS.replace(text, "[address]")
-        text = IP.replace(text, "[address]")
-        text = HOST.replace(text) { m -> if (CODE.any { m.value.startsWith(it) } || m.value.all { it.isDigit() || it == '.' }) m.value else "[address]" }
-        text = HOST_AFTER.replace(text) { "${it.groupValues[1]} [address]" }
-        return text.take(MAX_MESSAGE)
     }
 }

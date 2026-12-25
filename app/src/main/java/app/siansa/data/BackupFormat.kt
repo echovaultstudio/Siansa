@@ -45,7 +45,7 @@ object BackupRules {
     const val FORMAT = 1
 
     /** Settings stores that only hold caches or details of this phone. */
-    private val SKIPPED_PREFS = setOf("animated_covers", "artist_suggestions", "cover_aliases", "diagnostics", "backup", app.siansa.log.MyReports.PREFS)
+    private val SKIPPED_PREFS = setOf("animated_covers", "artist_suggestions", "cover_aliases", "diagnostics", "backup", app.siansa.log.MyReports.PREFS, app.siansa.log.Crashes.PREFS)
 
     /** Encrypted with a key that never leaves this phone, so they're never saved; restoring keeps the current ones. */
     private val SECRET_KEYS = mapOf(
