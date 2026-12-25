@@ -290,7 +290,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Browse, Strip and Plain with a row's choices of pictures, names and colour.
-            Scene("home_material_types") { MaterialTypesScene(0.37f) },
+            Scene("home_material_types") { MaterialTypesScene(0.33f) },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
