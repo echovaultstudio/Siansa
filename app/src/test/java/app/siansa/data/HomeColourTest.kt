@@ -26,18 +26,18 @@ class HomeColourTest {
         assertEquals(PictureColours.COVERS, s.homeColour)
         assertEquals(AppSettings.HOME_INTENSITY_MAX, s.homeIntensity)
         assertEquals(emptyMap<HomeSection, PictureColours>(), s.homeRowColours)
-        assertEquals(listOf("From the cover", "Glow", "Mood"), PictureColours.OFFERED.map { it.label })
+        assertEquals(listOf("From the cover", "Glow", "Fade"), PictureColours.OFFERED.map { it.label })
     }
 
     @Test fun aRowFollowsHomeUntilItHasItsOwn() {
         settings().setHomeColour(PictureColours.GLOW)
         settings().setHomeRowColour(HomeSection.RADIOS, PictureColours.COVERS)
-        settings().setHomeRowColour(HomeSection.TIME_MACHINE, PictureColours.MOOD)
+        settings().setHomeRowColour(HomeSection.TIME_MACHINE, PictureColours.FADE)
         val s = settings().current
         assertEquals(PictureColours.GLOW, s.colourOf(HomeSection.RECENT))
         // From the cover is a choice of its own too: it stays when Home's is another.
         assertEquals(PictureColours.COVERS, s.colourOf(HomeSection.RADIOS))
-        assertEquals(PictureColours.MOOD, s.colourOf(HomeSection.TIME_MACHINE))
+        assertEquals(PictureColours.FADE, s.colourOf(HomeSection.TIME_MACHINE))
         settings().setHomeRowColour(HomeSection.RADIOS, null)
         assertEquals(PictureColours.GLOW, settings().current.colourOf(HomeSection.RADIOS))
         settings().clearHomeRowColours()
@@ -55,7 +55,7 @@ class HomeColourTest {
     }
 
     @Test fun resetPutsItAllBack() {
-        settings().setHomeColour(PictureColours.MOOD)
+        settings().setHomeColour(PictureColours.FADE)
         settings().setHomeIntensity(10)
         settings().setHomeRowColour(HomeSection.QUICK, PictureColours.GLOW)
         settings().resetHomeRow(HomeSection.QUICK)
@@ -73,18 +73,16 @@ class HomeColourTest {
             .putString("home_card_looks", "today:plum,radios:cover").putString("home_card_look", "ember").putString("listen_colour", "plum")
             .putBoolean("on_this_day_mood", true).putString("on_this_day_picture", "collage").commit()
         val rows = settings().current.homeRowColours
-        // Glow and Mood stay the row's own; a fixed colour, and one that a card colour won over, follow Home.
-        assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureColours.GLOW, HomeSection.RECENT to PictureColours.MOOD, HomeSection.ON_THIS_DAY to PictureColours.MOOD), rows)
+        // Glow stays the row's own; Mood (gone), a fixed colour, and one that a card colour won over, follow Home.
+        assertEquals(mapOf(HomeSection.MADE_FOR_YOU to PictureColours.GLOW), rows)
         for (old in listOf("home_card_looks", "home_card_look", "listen_colour", "on_this_day_mood", "on_this_day_picture")) assertFalse(old, prefs.contains(old))
-        // Put back to Home's, it stays there.
-        settings().setHomeRowColour(HomeSection.ON_THIS_DAY, null)
         assertNull(settings().current.homeRowColours[HomeSection.ON_THIS_DAY])
     }
 
     @Test fun rowsColoursAreReadBackAndWhatIsntKnownIsDropped() {
         val rows = mapOf(HomeSection.QUICK to PictureColours.COVERS, HomeSection.MADE_FOR_YOU to PictureColours.GLOW)
         assertEquals(rows, PictureColours.parse(PictureColours.format(rows)))
-        assertEquals(mapOf(HomeSection.QUICK to PictureColours.MOOD), PictureColours.parse("quick:mood,nothing:glow,${HomeSection.MADE_FOR_YOU.id}:siansa,recent:neon,broken"))
+        assertEquals(mapOf(HomeSection.QUICK to PictureColours.FADE), PictureColours.parse("quick:fade,radios:mood,nothing:glow,${HomeSection.MADE_FOR_YOU.id}:siansa,recent:neon,broken"))
         assertEquals(emptyMap<HomeSection, PictureColours>(), PictureColours.parse(null))
         assertEquals(PictureColours.COVERS, PictureColours.of("mono"))
     }
@@ -101,9 +99,10 @@ class HomeColourTest {
         assertNull(row.ownColour)
         for (own in PictureColours.OFFERED) assertEquals(own, row.withColour(own).ownColour)
         assertNull(row.withColour(PictureColours.GLOW).withColour(null).ownColour)
-        // Kept before: a fixed card colour and a retired set follow Home, Mood stays.
+        // Kept before: a fixed card colour and a retired set follow Home, as Mood does now.
         assertNull(row.copy(colour = "EMBER").ownColour)
         assertNull(row.copy(pictureColours = PictureColours.SIANSA).ownColour)
-        assertEquals(PictureColours.MOOD, row.copy(pictureColours = PictureColours.MOOD).ownColour)
+        assertNull(row.copy(pictureColours = PictureColours.MOOD).ownColour)
+        assertEquals(PictureColours.FADE, row.copy(pictureColours = PictureColours.FADE).ownColour)
     }
 }

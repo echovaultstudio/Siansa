@@ -63,7 +63,6 @@ internal fun RowSheet(
     onOnHome: (Boolean) -> Unit = {},
     homeColour: PictureColours = PictureColours.COVERS,
     // Whether there's a service that knows songs' moods.
-    moodKnown: Boolean = true,
     came: CardRow = cameAs(of),
     onReset: () -> Unit = {},
     needs: String? = null,
@@ -115,7 +114,7 @@ internal fun RowSheet(
             SheetRule()
             // As Home, or one of its own.
             ValueLine("Colour", RowColour.of(now.ownColour).label, "colour" in open, "rowColour", swatch = { ColourDot(now.ownColour ?: homeColour) }, fixed = lines.colour) { toggle("colour") }
-            if ("colour" in open && lines.colour == null) RowColourPicker(now.ownColour, homeColour, Modifier.padding(bottom = Space.Medium), moodKnown) { set(now.withColour(it)) }
+            if ("colour" in open && lines.colour == null) RowColourPicker(now.ownColour, homeColour, Modifier.padding(bottom = Space.Medium)) { set(now.withColour(it)) }
 
             if (own != null) {
                 SheetPart("This row")

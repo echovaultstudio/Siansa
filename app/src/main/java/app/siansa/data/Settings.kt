@@ -675,7 +675,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     private fun rowColoursNow(read: AppSettings): AppSettings {
         val before = COLOURS_BEFORE.filter { prefs.contains(it) }
         if (before.isEmpty()) return read
-        val rows = PictureColours.fromBefore(read.homeRowColours, prefs.getString("home_card_looks", null), prefs.getBoolean("on_this_day_mood", false))
+        val rows = PictureColours.fromBefore(read.homeRowColours, prefs.getString("home_card_looks", null))
         prefs.edit().putString("home_picture_colours", PictureColours.format(rows)).also { edit -> before.forEach { edit.remove(it) } }.apply()
         AppLog.i("Home", "Card colours from before as they are now: " + rows.entries.joinToString { "${it.key.id} ${it.value.id}" }.ifEmpty { "every row as Home" })
         return read.copy(homeRowColours = rows)
@@ -1727,7 +1727,6 @@ internal fun AppSettings.withCardTypesNow(): AppSettings {
 }
 
 /** Whether a service that knows songs' moods is set up: what a card's Mood is read from. */
-val AppSettings.moodKnown: Boolean get() = audioMuseReady || beatsSoundReady
 
 /**
  * [section]'s row as Home shows it: everything its cog sets, a choice never made as the row comes ([HomeLook.default]);

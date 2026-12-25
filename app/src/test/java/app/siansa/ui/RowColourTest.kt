@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import app.siansa.data.PictureColours
 import app.siansa.data.RecentPlay
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +32,7 @@ class RowColourTest {
     }
 
     @Test fun asHomeAndThreeOfItsOwn() {
-        assertEquals(listOf("As Home", "From the cover", "Glow", "Mood"), RowColour.entries.map { it.label })
+        assertEquals(listOf("As Home", "From the cover", "Glow", "Fade"), RowColour.entries.map { it.label })
         for (c in RowColour.entries) assertEquals(c, RowColour.of(c.own))
     }
 
@@ -76,17 +77,34 @@ class RowColourTest {
         assertEquals(CardStrength.FULL.foot, CoverPaint.toneOf(paint.base), 1.0)
     }
 
-    @Test fun moodIsTheSongsOrForACardWithNoneTheNearestToItsOwnColour() {
-        // A radio: no songs, no cover. Teal is Relaxed's.
-        val radio = painted(PictureColours.MOOD) { cardPaint(own) }
-        assertEquals("Relaxed", moodName(nearestMoodPaint(own)))
-        assertEquals(coverCardPaint(nearestMoodPaint(own).first, nearestMoodPaint(own).second).base, radio.base)
+    @Test fun fadeIsTheCoversColourGettingDarkerAtTheFoot() {
+        CoverToneStore.put("an-album", CoverTones(Color(0xFFC02020), Color(0xFFC02020)))
+        val paints = mutableMapOf<String, CardPaint>()
+        compose.setContent {
+            for (colour in PictureColours.OFFERED) CompositionLocalProvider(LocalPictureColours provides colour, LocalCardStrength provides CardStrength.FULL) {
+                paints["${colour.id} album"] = cardPaint(own, "an-album")
+                paints["${colour.id} radio"] = cardPaint(own)
+            }
+        }
+        compose.waitForIdle()
+        // The same colour, no other one brought in: only the shade over its foot is new.
+        assertEquals(paints.getValue("covers album").base, paints.getValue("fade album").base)
+        assertTrue(paints.getValue("fade album").fades)
+        assertTrue(paints.getValue("fade album").lights.isEmpty())
+        assertFalse(paints.getValue("covers album").fades)
+        assertFalse(paints.getValue("glow album").fades)
+        // A card with no picture (a radio) fades in its own colour.
+        assertEquals(paints.getValue("covers radio").base, paints.getValue("fade radio").base)
+        assertTrue(paints.getValue("fade radio").fades)
     }
 
-    @Test fun moodNotKnownKeepsTheCoversColour() {
-        CoverToneStore.put("an-album", CoverTones(Color(0xFFC02020), Color(0xFFC02020)))
-        val album = painted(PictureColours.MOOD) { cardPaint(own, "an-album") }
-        assertEquals(CoverPaint.card(Color(0xFFC02020)).first, album.base)
+    @Test fun moodFromBeforeIsReadAsTheCoversColour() {
+        // Mood is gone: what was saved with it follows the cover, and no row keeps it as its own.
+        assertEquals(PictureColours.COVERS, PictureColours.MOOD.now)
+        assertEquals(PictureColours.COVERS, PictureColours.of("mood"))
+        assertFalse(PictureColours.MOOD in PictureColours.OFFERED)
+        assertEquals(listOf(PictureColours.COVERS, PictureColours.GLOW, PictureColours.FADE), PictureColours.OFFERED)
+        assertEquals(listOf(null, PictureColours.COVERS, PictureColours.GLOW, PictureColours.FADE), RowColour.entries.map { it.own })
     }
 
     @Test fun homesIntensityIsOnEveryKindOfCard() {

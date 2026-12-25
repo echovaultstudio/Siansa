@@ -119,12 +119,11 @@ internal inline fun <T> firstInColour(lines: Sequence<T>, coloured: (T) -> Boole
     return null
 }
 
-/** Whether a line has a colour to give its pane: its songs' mood, its cover's or its own two; null while its cover is being read. */
+/** Whether a line has a colour to give its pane: its cover's or its own two; null while its cover is being read. */
 @Composable
 private fun hasColour(action: CoverRowAction): Boolean? {
     val own = action.row.colors?.let { Color(it.first) to Color(it.second) }
     val seen = action.seen
-    if (chosenMood(action.songIds, own ?: tileColors(action.row.title), pictured = seen != null) != null) return true
     if (seen == null) return own != null && !CoverPaint.isGrey(own.first)
     val main = rememberCardTones(seen)?.main ?: return null
     return main != Color.Unspecified && !CoverPaint.isGrey(main)

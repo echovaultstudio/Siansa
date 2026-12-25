@@ -25,7 +25,7 @@ class RowSettingsTest {
 
     /** Every choice other than how any row comes. */
     private val set = CardRow(HomeLook.WIDE, LookVariant.NO_PLAY, title = false, lines = false, gridSize = 4, columns = 2, rows = 5,
-        picture = PictureStyle.COVER, names = CardNames.ON, size = CrateSize.SMALL, most = 30).withColour(PictureColours.MOOD)
+        picture = PictureStyle.COVER, names = CardNames.ON, size = CrateSize.SMALL, most = 30).withColour(PictureColours.FADE)
 
     @Test fun everyRowKeepsEverythingItsCogSetsAndGoesBack() {
         for (section in rows) {

@@ -54,7 +54,7 @@ internal enum class RowColour(val id: String, val label: String, val own: Pictur
     HOME("home", "As Home", null),
     COVER("cover", PictureColours.COVERS.label, PictureColours.COVERS),
     GLOW("glow", PictureColours.GLOW.label, PictureColours.GLOW),
-    MOOD("mood", PictureColours.MOOD.label, PictureColours.MOOD);
+    FADE("fade", PictureColours.FADE.label, PictureColours.FADE);
 
     companion object {
         /** What a row has: its [own] colour, or Home's with none. */
@@ -62,23 +62,10 @@ internal enum class RowColour(val id: String, val label: String, val own: Pictur
     }
 }
 
-/** What Mood needs, said where it's chosen and there's nothing to read a song's mood from. */
-internal const val MOOD_NEEDS = "Needs Siansa Beats or AudioMuse-AI. Until then cards keep their cover's colour."
-
 /** The swatches of a row's Colour: As Home (drawn as [home] is) and the three of its own. [onPick] gets null for As Home. */
 @Composable
-internal fun RowColourPicker(own: PictureColours?, home: PictureColours, modifier: Modifier = Modifier, moodKnown: Boolean = true, onPick: (PictureColours?) -> Unit) {
-    Column(modifier.fillMaxWidth()) {
-        ColourSwatches(RowColour.entries, RowColour.of(own), { it.own ?: home }, { it.label }, { "rowColour-${it.id}" }, Modifier.testTag("rowColours")) { onPick(it.own) }
-        MoodNeeds(own ?: home, moodKnown)
-    }
-}
-
-@Composable
-private fun MoodNeeds(colour: PictureColours, known: Boolean) {
-    if (colour == PictureColours.MOOD && !known) {
-        Text(MOOD_NEEDS, Modifier.padding(top = Space.Small).testTag("moodNeeds"), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+internal fun RowColourPicker(own: PictureColours?, home: PictureColours, modifier: Modifier = Modifier, onPick: (PictureColours?) -> Unit) {
+    ColourSwatches(RowColour.entries, RowColour.of(own), { it.own ?: home }, { it.label }, { "rowColour-${it.id}" }, modifier.fillMaxWidth().testTag("rowColours")) { onPick(it.own) }
 }
 
 /**
@@ -97,7 +84,6 @@ internal fun HomeColourPart(
     samples: List<ColourSample> = emptyList(),
     apart: Int = 0,
     onAllAsHome: () -> Unit = {},
-    moodKnown: Boolean = true,
     opened: Boolean = false,
 ) {
     var open by rememberSaveable { mutableStateOf(opened) }
@@ -107,7 +93,6 @@ internal fun HomeColourPart(
         if (!open) return@Column
         ColourSamples(samples, colour, CardStrength.of(at), Modifier.padding(bottom = Space.Small))
         ColourSwatches(PictureColours.OFFERED, colour, { it }, { it.label }, { "homeColour-${it.id}" }, Modifier.testTag("homeColours"), onPick = onColour)
-        MoodNeeds(colour, moodKnown)
         SheetSlider("Intensity", at, 0..AppSettings.HOME_INTENSITY_MAX, "homeIntensity", listOf("${AppSettings.HOME_INTENSITY_MAX}"), { "$it" },
             Modifier.padding(vertical = Space.Small), step = INTENSITY_STEP, onDone = { onIntensity(at) }) { at = it }
         if (apart > 0) Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -123,13 +108,13 @@ private const val INTENSITY_STEP = 5
 /** Something of yours to try a colour on: its name and its cover. */
 data class ColourSample(val title: String, val cover: String?)
 
-/** What a sample is when there's nothing of yours yet, and with Mood, whose colour isn't its cover's: the colours it has. */
-private class SampleLook(val title: String, val own: Pair<Color, Color>, val mood: Color)
+/** What a sample is when there's nothing of yours yet: the colours it has. */
+private class SampleLook(val title: String, val own: Pair<Color, Color>)
 
 private val SAMPLES = listOf(
-    SampleLook("Chill", Color(0xFF2E8B9A) to Color(0xFF143A52), MOODS.first { it.label == "Relaxed" }.colour),
-    SampleLook("Party", Color(0xFFD6338A) to Color(0xFF4A1470), MOODS.first { it.label == "Party" }.colour),
-    SampleLook("Morning", Color(0xFFF2B33D) to Color(0xFFD9542B), MOODS.first { it.label == "Happy" }.colour),
+    SampleLook("Chill", Color(0xFF2E8B9A) to Color(0xFF143A52)),
+    SampleLook("Party", Color(0xFFD6338A) to Color(0xFF4A1470)),
+    SampleLook("Morning", Color(0xFFF2B33D) to Color(0xFFD9542B)),
 )
 
 /** Three small cards side by side, painted as Home's are in [colour] and [strength]: a picture going out into the card, and a name on it. */
@@ -146,7 +131,7 @@ internal fun ColourSamples(samples: List<ColourSample>, colour: PictureColours, 
 @Composable
 private fun SampleCard(sample: ColourSample, look: SampleLook, modifier: Modifier) {
     val shape = glassPieceShape
-    val paint = if (LocalPictureColours.current == PictureColours.MOOD) coverCardPaint(look.mood, strength = LocalCardStrength.current) else cardPaint(look.own, sample.cover)
+    val paint = cardPaint(look.own, sample.cover)
     Box(modifier.height(SAMPLE_HEIGHT).clip(shape).cardFill(paint, shape)) {
         val picture = Modifier.fillMaxWidth().height(SAMPLE_PICTURE).heroFade()
         if (sample.cover != null) LocalCoverDraw.current(sample.cover, 300, picture, RectangleShape, null)
@@ -164,7 +149,7 @@ private val SAMPLE_PICTURE = 88.dp
 internal fun RowColourSample(colour: PictureColours, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(Corner.Piece)) {
     CompositionLocalProvider(LocalPictureColours provides colour) {
         val look = SAMPLES[1]
-        val paint = if (colour == PictureColours.MOOD) coverCardPaint(look.mood, strength = LocalCardStrength.current) else cardPaint(look.own)
+        val paint = cardPaint(look.own)
         Box(modifier.clip(shape).cardFill(paint, shape).testTag("rowColourSample"), contentAlignment = Alignment.BottomStart) {
             Column(Modifier.padding(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Box(Modifier.fillMaxWidth(0.8f).height(6.dp).clip(CircleShape).background(paint.text))
@@ -182,10 +167,16 @@ internal fun ColourDot(colour: PictureColours, size: Dp = DOT) {
 
 private val DOT = 18.dp
 
-/** [colour]'s swatch as a fill: one colour running into its deep end, or a wheel of several. */
+/** [colour]'s swatch as a fill: one colour running into its deep end, a wheel of several, or for Fade one colour dark over its bottom third. */
 @Composable
 private fun swatchBrush(colour: PictureColours): Brush = remember(colour) {
-    swatchOf(colour).let { if (it.size > 2) Brush.sweepGradient(it + it.first()) else Brush.verticalGradient(it) }
+    swatchOf(colour).let {
+        when {
+            colour.now == PictureColours.FADE -> Brush.verticalGradient(0f to it.first(), 0.55f to it.first(), 1f to it.last())
+            it.size > 2 -> Brush.sweepGradient(it + it.first())
+            else -> Brush.verticalGradient(it)
+        }
+    }
 }
 
 /**

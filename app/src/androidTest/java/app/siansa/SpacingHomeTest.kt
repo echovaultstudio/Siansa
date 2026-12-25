@@ -442,7 +442,7 @@ class SpacingHomeTest : SpacingCheck() {
             SiansaTheme { Column(Modifier.padding(horizontal = Space.Page)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.COVERS) {} } }
         }
         val all = compose.onNodeWithTag("rowColours").getBoundsInRoot()
-        val cells = listOf("home", "cover", "glow", "mood").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
+        val cells = listOf("home", "cover", "glow", "fade").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
         assertEvenSwatches("Row colours", cells, all.left, all.right)
         cells.forEach { assertEven("Row colours: on one line", it.top, cells[0].top, 0.5.dp) }
     }
