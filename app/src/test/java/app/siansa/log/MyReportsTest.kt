@@ -6,6 +6,7 @@ import app.siansa.data.BackupRules
 import app.siansa.mix.NoticeKind
 import app.siansa.mix.Notices
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -127,6 +128,18 @@ class MyReportsTest {
         page.join()
         assertFalse(reports.anySent)
         assertEquals("", reports.name)
+    }
+
+    /** A report sent while everything is being deleted waits, and goes with the new key, which stays. */
+    @Test fun aReportSentWhileDeletingGetsTheNewKey() = runBlocking {
+        val old = reports.keyForSending()
+        val deleting = launch(Dispatchers.IO) { reports.deleteAll() }
+        assertTrue("Never asked", askedOnce.await(5, TimeUnit.SECONDS))
+        val sent = async(Dispatchers.IO) { reports.sending("Anna") { it } }
+        mayAnswer.countDown()
+        deleting.join()
+        assertNotEquals(old, sent.await())
+        assertEquals(sent.await() to "Anna", reports.keyForSending() to reports.name)
     }
 
     @Test fun deletingForgetsTheKeyAndTheName() = runBlocking {

@@ -145,8 +145,7 @@ fun ProblemReportScreen(nav: NavController) {
         sending = Sending.Busy
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                graph.myReports.name = form.name
-                sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, graph.myReports.keyForSending())
+                graph.myReports.sending(form.name) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
             }
             if (result is Sending.Sent) graph.myReports.sent()
             sending = result

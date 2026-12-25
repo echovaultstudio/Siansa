@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -85,6 +87,15 @@ class MyReports(context: Context, private val http: OkHttpClient) {
 
     private val key: String? get() = prefs.getString(KEY_KEY, null)
 
+    /** One at a time: a report sent while everything is being deleted would go with a key that's about to be lost. */
+    private val sendOrDelete = Mutex()
+
+    /** Runs [send] with this phone's key, once no deleting is under way, and keeps [name] for the next report. */
+    suspend fun <T> sending(name: String, send: suspend (key: String) -> T): T = sendOrDelete.withLock {
+        this.name = name
+        send(keyForSending())
+    }
+
     /** Whether something may have been sent from here, so there may be something to delete, also while the list can't be loaded. */
     val anySent: Boolean get() = key != null
 
@@ -148,13 +159,15 @@ class MyReports(context: Context, private val http: OkHttpClient) {
      * Deletes everything sent from this phone on the server, then the key and the list here; false when it didn't answer.
      * Finishes also when the page that asked is left: the server's half alone would leave the rest on the phone.
      */
-    suspend fun deleteAll(): Boolean = withContext(NonCancellable) {
-        val key = key ?: return@withContext true
-        ask(Request.Builder().url("${Report.URL}/forget").header(HEADER, key).post(ByteArray(0).toRequestBody()).build()) ?: return@withContext false
+    suspend fun deleteAll(): Boolean = withContext(NonCancellable) { sendOrDelete.withLock { deleteNow() } }
+
+    private suspend fun deleteNow(): Boolean {
+        val key = key ?: return true
+        ask(Request.Builder().url("${Report.URL}/forget").header(HEADER, key).post(ByteArray(0).toRequestBody()).build()) ?: return false
         prefs.edit().clear().apply()
         _list.value = emptyList()
         AppLog.i("Report", "Reports sent from this phone deleted")
-        true
+        return true
     }
 
     /** A report was sent: the next look asks the server again. */
