@@ -23,6 +23,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 
@@ -107,6 +108,9 @@ class MyReports(context: Context, private val http: OkHttpClient) {
     /** This phone's key, made now if there is none. */
     @Synchronized
     fun keyForSending(): String = key ?: newKey().also { prefs.edit().putString(KEY_KEY, it).commit() }
+
+    /** The random ID the Siansa server keeps for this phone's reports: a scrambled form of the key, which opens nothing. */
+    fun senderId(): String = MessageDigest.getInstance("SHA-256").digest(keyForSending().toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Home's look for news: asks the server now and then ([CHECK_EVERY_MS]), whether or not it answered, and never without a report. */
     suspend fun check() {

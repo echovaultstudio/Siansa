@@ -292,6 +292,19 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
+    /** Help's first group: its rows, Send crashes the last of them, are a step apart. */
+    @Test fun helpReportsAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    app.siansa.ui.SettingsGroup("Something wrong, or an idea?", tag = "report") { app.siansa.ui.HelpReports(sendCrashes = false) }
+                }
+            }
+        }
+        val rows = listOf("helpReport", "helpMyReports", "helpSendCrashes").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        assertEven("Between the rows", rows[1].top - rows[0].bottom, rows[2].top - rows[1].bottom, 1.dp)
+    }
+
     /** Design lab › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
     @Test fun topBarChipsAreEvenlySpaced() {
         compose.setContent {

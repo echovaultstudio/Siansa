@@ -241,6 +241,8 @@ data class AppSettings(
      * Each request written in full while the log is on: its whole address, headers and answer (issue #180). Off: one short line a request, covers counted.
      */
     val logFullRequests: Boolean = false,
+    /** Whether a crash is sent to the Siansa team at the next start ([app.siansa.log.Crashes]): only when switched on. */
+    val sendCrashes: Boolean = false,
     /** What of the moment the vibes may use for today's mix (Vibes panel, issue #247). */
     val situation: SituationOptions = SituationOptions(),
     /** Parts of the app whose detailed log entries are left out (Settings › Help › Detail, issue #237). */
@@ -793,6 +795,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         // already there when Report a problem is used. It stays on the TV unless reported.
         logging = prefs.getBoolean("logging", app.siansa.BuildConfig.TV_APP),
         logFullRequests = prefs.getBoolean("log_full_requests", false),
+        sendCrashes = prefs.getBoolean("send_crashes", false),
         situation = SituationOptions(
             weather = prefs.getBoolean("situation_weather", false),
             movement = prefs.getBoolean("situation_movement", false),
@@ -969,6 +972,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putInt("image_cache_mb", s.imageCacheMb)
             .putBoolean("logging", s.logging)
             .putBoolean("log_full_requests", s.logFullRequests)
+            .putBoolean("send_crashes", s.sendCrashes)
             .putBoolean("situation_weather", s.situation.weather)
             .putBoolean("situation_movement", s.situation.movement)
             .putBoolean("situation_light", s.situation.light)
@@ -1138,6 +1142,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     fun setLogging(on: Boolean) {
         prefs.edit().putBoolean("logging", on).apply()
         _state.value = _state.value.copy(logging = on)
+    }
+
+    fun setSendCrashes(on: Boolean) {
+        prefs.edit().putBoolean("send_crashes", on).apply()
+        _state.value = _state.value.copy(sendCrashes = on)
     }
 
     fun setLogFullRequests(on: Boolean) {

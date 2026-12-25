@@ -2129,6 +2129,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
+            // Help's first group, with Send crashes switched on.
+            Scene("help_reports") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Something wrong, or an idea?") { app.siansa.ui.HelpReports(sendCrashes = true) }
+                }
+            },
             // Your reports: fixed with a note, taken up with long words, not planned, and just in.
             Scene("my_reports") {
                 fun report(id: String, kind: app.siansa.log.ReportKind, text: String, status: app.siansa.log.ReportStatus, version: String = "", note: String = "", url: String? = null) =

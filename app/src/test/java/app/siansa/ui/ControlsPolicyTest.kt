@@ -73,7 +73,8 @@ class ControlsPolicyTest {
         // Every row's cog: whether it's on Home, its title and its cards' descriptions.
         "RowSheet.kt" to 3,
         "ScrobblingScreen.kt" to 5,
-        "SettingsHub.kt" to 4,
+        // Help: whether crashes are sent, debug logs and full requests; and the hub's own.
+        "SettingsHub.kt" to 5,
         "SettingsPages.kt" to 2,
         "SituationPanel.kt" to 1,
         "SleepTimerSheet.kt" to 1,

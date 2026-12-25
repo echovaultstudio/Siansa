@@ -57,6 +57,7 @@ import app.siansa.data.audioMuseUserFor
 import app.siansa.data.mixScopeKey
 import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
+import app.siansa.log.Crashes
 import app.siansa.log.MyReports
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
@@ -679,6 +680,8 @@ class AppGraph(val app: Application) {
     val notices = NoticeStore(app)
     /** The reports sent from this phone, and what became of them. */
     val myReports = MyReports(app, http)
+    /** Crashes, sent only while Send crashes is on (Settings › Help). */
+    val crashes = Crashes(app, http, myReports)
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)
     val player = PlayerConnection(app, source).apply {

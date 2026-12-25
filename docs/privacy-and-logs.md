@@ -3,7 +3,7 @@
 ## Privacy in short
 
 Siansa has no account with us, no ads, no analytics and no tracking. We don't run a server that receives your
-data, except the [reports](#report-a-problem) you choose to send us. Everything else Siansa sends goes to services **you** set up or switch on: your music server, Siansa Beats or
+data, except the [reports](#report-a-problem) you choose to send us, and [crashes](#crashes) if you switch that on. Everything else Siansa sends goes to services **you** set up or switch on: your music server, Siansa Beats or
 AudioMuse-AI, and optionally Audiobookshelf, the AI service you pick (OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, or Ollama
 or another on your own network), Last.fm, ListenBrainz or Koito, Open-Meteo (weather), Deezer (Discover's pictures and 30-second previews; Siansa Beats asks Deezer for the rest), and the radio
 stations and podcast feeds you add in [Your Stations](stations.md). For a radio station's logo, Siansa asks
@@ -63,12 +63,28 @@ The same page takes a **Feature request** (what you'd like, and why it would hel
 tell us). Neither needs debug logs, and **no log is sent**: only your words, the app version, your device's model and
 Android version, the kind of music server you use, and your name if you typed one. They go the same way as a bug report.
 
+## Crashes
+
+**Settings › Help › Send crashes** is off unless you turn it on. While it's off, nothing about a crash leaves your phone, and
+switching it off forgets one that's still waiting to be sent.
+
+While it's on and Siansa crashes, the next time it opens it sends this to our own error tracker, errors.siansa.app:
+
+- what kind of error it was and where in Siansa's code it happened, with the error's own message after addresses, file names
+  and quoted words are taken out of it
+- the app version, whether it's the phone or the TV app, your Android version and your device's make and model
+- the same random ID as [your reports](#your-reports), so we can tell one phone crashing ten times from ten phones
+
+It **never** sends your name, your music, your server's address, your passwords or the log, and the tracker doesn't keep your
+internet address. Crashes are deleted after 90 days. **Delete my reports** makes a new random ID, so older crashes aren't tied
+to your phone any more. Freezes, and crashes inside the audio decoder, aren't sent.
+
 ## Your reports
 
 **Settings › Help › Your reports** lists what you sent from this phone and what became of it: received, taken up, fixed or
 done (and in which version), or not planned. When something is fixed or decided, a notice on Home says so once.
 
-Siansa has no accounts, so your phone makes a random ID with your first report, which ties your reports together. It says
+Siansa has no accounts, so your phone makes a random ID with your first report (or crash, if you send those), which ties your reports together. It says
 nothing about you or your phone, and isn't in backups. Once you've sent something, Siansa asks siansa.app now and then
 (at most every six hours) for news about it; before that it asks nothing.
 

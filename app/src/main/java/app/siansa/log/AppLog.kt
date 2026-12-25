@@ -64,6 +64,10 @@ object AppLog {
     @Volatile
     var fullRequests: Boolean = false
 
+    /** Told of a crash on the crashing thread, after it's written here ([Crashes]). */
+    @Volatile
+    var onCrash: ((Throwable) -> Unit)? = null
+
     /** The screen being shown, added to stutter reports. */
     @Volatile
     var screen: String = "-"
@@ -107,6 +111,7 @@ object AppLog {
                     events.append(crash.toJson() + "\n")
                 }
             }
+            runCatching { onCrash?.invoke(error) }
             system?.uncaughtException(thread, error)
         }
     }

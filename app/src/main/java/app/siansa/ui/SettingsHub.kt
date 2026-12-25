@@ -354,9 +354,13 @@ fun HelpScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Something wrong, or an idea?", tag = "report") {
-                Hint("For a problem:\n1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.\n\nFor an idea or feedback, just write. No log is sent.")
-                ActionRow("Report or suggest", "Write", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
-                PageLink("Your reports", "What you sent, and what became of it", "helpMyReports") { nav.navigate("settings/my-reports") }
+                HelpReports(
+                    settings.sendCrashes, onReport = { nav.navigate("settings/report") }, onReports = { nav.navigate("settings/my-reports") },
+                ) { on ->
+                    graph.settings.setSendCrashes(on)
+                    graph.crashes.setOn(on)
+                    AppLog.i("Help", "Send crashes ${if (on) "on" else "off"}")
+                }
             }
             // The log's switch once, and the log.
             SettingsGroup("Logs") {
@@ -389,6 +393,19 @@ fun HelpScreen(nav: NavController) {
             }
         }
     }
+}
+
+/** Help's first group: writing to the Siansa team, what became of it, and whether crashes are sent (off until switched on). */
+@Composable
+internal fun HelpReports(sendCrashes: Boolean, onReport: () -> Unit = {}, onReports: () -> Unit = {}, onSendCrashes: (Boolean) -> Unit = {}) {
+    Hint("For a problem:\n1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.\n\nFor an idea or feedback, just write. No log is sent.")
+    ActionRow("Report or suggest", "Write", "helpReport", kind = ActionKind.SAVES) { onReport() }
+    PageLink("Your reports", "What you sent, and what became of it", "helpMyReports") { onReports() }
+    SwitchRow(
+        "Send crashes",
+        "If Siansa crashes, tells the Siansa team what broke the next time it opens, with the app version, your device's model and a random ID. Never your name, your music or your server's address.",
+        sendCrashes, tag = "helpSendCrashes", onChange = onSendCrashes,
+    )
 }
 
 /**
