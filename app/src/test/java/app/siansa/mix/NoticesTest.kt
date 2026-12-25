@@ -95,6 +95,14 @@ class NoticesTest {
         assertTrue(prefs.pinned.isEmpty())
     }
 
+    /** Issue #1945: "Update ready" is gone. What was set for it is dropped, and the other kinds keep theirs. */
+    @Test fun whatWasSetForUpdateReadyIsDropped() {
+        assertNull(NoticeKind.byId("update"))
+        assertEquals("carry_on:pinned,month:off", NoticePrefs.parse("update:pinned,carry_on:pinned,month:off").format())
+        assertEquals("liked:PINK", NoticeIconColours.parse("update:QUIET,liked:PINK").format())
+        assertEquals(mapOf(NoticeKind.CARRY_ON to 5), NoticeStore.parseTaps("update:3,carry_on:5"))
+    }
+
     @Test fun yourMonthShowsInTheFirstWeekOnly() {
         val notice = Notices.yourMonth(LocalDate.of(2026, 1, 3))
         assertNotNull(notice)

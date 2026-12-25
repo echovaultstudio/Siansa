@@ -20,7 +20,6 @@ enum class NoticeKind(
     val defaultMode: NoticeMode = NoticeMode.AUTO,
 ) {
     NEEDS_YOU("needs", "Needs you", "When the library sync failed", 0),
-    UPDATE("update", "Update ready", "When a newer Siansa is out", 0),
     REPORTS("reports", "Your reports", "When something you reported is fixed or decided", 0),
     CARRY_ON("carry_on", "Carry on", "A book or episode you're partway through", 1),
     NEW_ALBUMS("new_albums", "New in your library", "Albums added in the last 30 days", 2),
@@ -97,7 +96,7 @@ data class NoticeIconColours(val picked: Map<NoticeKind, String> = emptyMap()) {
     fun with(kind: NoticeKind, colour: String): NoticeIconColours =
         NoticeIconColours(if (colour.isBlank()) picked - kind else picked + (kind to colour.trim()))
 
-    /** "liked:PINK,update:QUIET", in the kinds' order. */
+    /** "carry_on:QUIET,liked:PINK", in the kinds' order. */
     fun format(): String = NoticeKind.entries.mapNotNull { k -> picked[k]?.let { "${k.id}:$it" } }.joinToString(",")
 
     companion object {
@@ -142,12 +141,6 @@ object Notices {
     }
 
     fun needsYou(): Notice = Notice(NoticeKind.NEEDS_YOU, "needs:sync:${LocalDate.now()}", "Library sync failed", "settings/connections")
-
-    /** A newer Siansa is out ([app.siansa.update.UpdateCheck]): opens the store the app came from. */
-    fun update(version: String): Notice = Notice(NoticeKind.UPDATE, "update:$version", "Siansa $version is out", UPDATE_ROUTE)
-
-    /** Not a page: the notice's tap opens the store ([app.siansa.update.UpdateCheck.openStore]). */
-    const val UPDATE_ROUTE = "siansa:update"
 
     /** What the person reported and is finished ([news]); null when there's none. Its page says the rest. */
     fun reports(news: List<MyReport>): Notice? = when {

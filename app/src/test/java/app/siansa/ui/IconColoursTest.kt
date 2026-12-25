@@ -57,7 +57,6 @@ class IconColoursTest {
         // What's new in the library is green whatever its icon.
         assertEquals(NoticeIconGroup.NEW, noticeIconGroup(Notice(NoticeKind.NEW_ALBUMS, "new", "New in your library", "new")))
         assertEquals(NoticeIconGroup.PLAIN, noticeIconGroup(Notice(NoticeKind.CUSTOM, "custom:c", "New", "pinned/c", "album")))
-        assertEquals(NoticeIconGroup.TIP, noticeIconGroup(Notices.update("1.11.0")))
     }
 
     /** Issue #1742: Liked songs' picture is red, and its white heart stands out on all of it. */

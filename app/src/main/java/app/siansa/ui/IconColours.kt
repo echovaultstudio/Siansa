@@ -104,11 +104,11 @@ val SparkleOrange: Color
     @Composable @ReadOnlyComposable get() = shadeOn(Brand.Amber, iconPage, ACCENT_MIN_CONTRAST)
 
 /** What a notice's icon is, for its colour. */
-enum class NoticeIconGroup { HEART, STAR, PROBLEM, TIP, NEW, FIRE, BOLT, MOON, PARTY, EXPLORE, PLAIN }
+enum class NoticeIconGroup { HEART, STAR, PROBLEM, NEW, FIRE, BOLT, MOON, PARTY, EXPLORE, PLAIN }
 
 /**
- * A notice's icon's group, for the colour it has on Auto: a heart red, a star gold, what went wrong red, a newer Siansa
- * blue, what's new green, and fire, bolt, moon, party and compass each a colour that suits it. The rest take the accent.
+ * A notice's icon's group, for the colour it has on Auto: a heart red, a star gold, what went wrong red, what's new
+ * green, and fire, bolt, moon, party and compass each a colour that suits it. The rest take the accent.
  */
 fun noticeIconGroup(notice: Notice): NoticeIconGroup {
     val icon = noticeIcon(notice)
@@ -116,7 +116,6 @@ fun noticeIconGroup(notice: Notice): NoticeIconGroup {
         icon == NoticeIcons.of("heart") -> NoticeIconGroup.HEART
         icon == NoticeIcons.of("star") -> NoticeIconGroup.STAR
         notice.kind == app.siansa.mix.NoticeKind.NEEDS_YOU -> NoticeIconGroup.PROBLEM
-        notice.kind == app.siansa.mix.NoticeKind.UPDATE -> NoticeIconGroup.TIP
         notice.kind in setOf(app.siansa.mix.NoticeKind.NEW_ALBUMS, app.siansa.mix.NoticeKind.NEW_ARTISTS, app.siansa.mix.NoticeKind.REPORTS) -> NoticeIconGroup.NEW
         icon == NoticeIcons.of("new") -> NoticeIconGroup.NEW
         icon == NoticeIcons.of("fire") -> NoticeIconGroup.FIRE
@@ -165,7 +164,6 @@ fun autoNoticeIconColour(notice: Notice): Color = when (noticeIconGroup(notice))
     NoticeIconGroup.HEART -> HeartRed
     NoticeIconGroup.STAR -> StarGold
     NoticeIconGroup.PROBLEM -> noticeColour(NoticeTone.PROBLEM)
-    NoticeIconGroup.TIP -> noticeColour(NoticeTone.TIP)
     NoticeIconGroup.NEW -> noticeColour(NoticeTone.DONE)
     NoticeIconGroup.FIRE -> NoticeColour.ORANGE.on(iconPage)
     NoticeIconGroup.BOLT -> NoticeColour.AMBER.on(iconPage)

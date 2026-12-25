@@ -1,7 +1,7 @@
 package app.siansa.log
 
 import android.content.Context
-import app.siansa.update.UpdateCheck
+import app.siansa.update.VersionNumbers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,7 +60,7 @@ data class MyReport(
         ReportStatus.DECLINED -> "Not planned"
         ReportStatus.FIXED -> when {
             version.isEmpty() -> doneWord
-            UpdateCheck.isNewer(version, installed) -> "$doneWord in Siansa $version. Update to get it."
+            VersionNumbers.isNewer(version, installed) -> "$doneWord in Siansa $version. Update to get it."
             else -> "$doneWord in Siansa $version"
         }
     }
