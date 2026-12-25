@@ -3,6 +3,17 @@
 Every release of Siansa and the pull requests in it, newest first. CI updates this page after each
 release (`scripts/release_prs.py`); what changed for the app's user is in `CHANGELOG.md`.
 
+## [2.0.1](https://github.com/echovaultstudio/Siansa/releases/tag/v2.0.1) — 2026-12-25
+
+- [#1929](https://github.com/echovaultstudio/Siansa/pull/1929) Showcase: pictures of Home and the colours again (@Th3K1ngP1n)
+- [#1932](https://github.com/echovaultstudio/Siansa/pull/1932) Books in progress from before a new login aren't kept (follow-up to #1931) (@Th3K1ngP1n)
+- [#1934](https://github.com/echovaultstudio/Siansa/pull/1934) Screens update for 2.0: the README's pictures and words (@Th3K1ngP1n)
+- [#1936](https://github.com/echovaultstudio/Siansa/pull/1936) A shown user is never asked about without their server (@Th3K1ngP1n)
+- [#1938](https://github.com/echovaultstudio/Siansa/pull/1938) A genre's bar: Play in the middle, + and the heart either side (@Th3K1ngP1n)
+- [#1941](https://github.com/echovaultstudio/Siansa/pull/1941) The back arrow, the three dots and the bar's side button: one shared piece each (@Th3K1ngP1n)
+- [#1942](https://github.com/echovaultstudio/Siansa/pull/1942) Notes for 2.0.1 (@Th3K1ngP1n)
+- [#1943](https://github.com/echovaultstudio/Siansa/pull/1943) Siansa 2.0.1 (@Th3K1ngP1n)
+
 ## [2.0.0](https://github.com/echovaultstudio/Siansa/releases/tag/v2.0.0) — 2026-12-24
 
 - [#1810](https://github.com/echovaultstudio/Siansa/pull/1810) Docs: other apps can scrobble to Siansa Beats (@Th3K1ngP1n)

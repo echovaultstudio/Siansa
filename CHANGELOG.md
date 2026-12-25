@@ -3,6 +3,14 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 2.0.1 — 2026-12-25
+
+### Fixed
+- Continue listening showed the old server's books for a minute after a new Audiobookshelf login. (#1932)
+- Another user's Siansa Beats mixes could be made of your songs. (#1936, #1935)
+- A genre's buttons were bunched on the left: now +, Play, heart. (#1938, #1937)
+- The heart on a radio's or genre's page was smaller than on an album's. (#1938, #1937)
+
 ## 2.0.0 — 2026-12-24
 
 **Siansa 2.0** brings a lot of changes to the design, the functionality and the longevity of the app. It's our biggest update yet.
