@@ -109,10 +109,6 @@ fun CardPicture(
     onCard: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
-    // With no colour its name's foot is the page itself, so its foot has no corners to round: round ones drawn twice
-    // (the picture's, then the foot's over them) leave a thin dark line on a light page.
-    @Suppress("NAME_SHADOWING")
-    val shape = if ((names == true || nameOver) && LocalPictureColours.current == app.siansa.data.PictureColours.NONE) shape.squareFoot() else shape
     if (style == PictureStyle.BEATS && own != null) {
         // Siansa Beats' cover as every other card is: its pictures, with the card's own colour, fade and name.
         val small = px <= TINY_PICTURE
@@ -162,8 +158,9 @@ fun CardPicture(
     }
     // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
     val lights = remember(glowing, paint, strength) { if (glowing) cardLights(paint.first, listOf(paint.second), strength) else emptyList() }
-    // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
-    Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
+    // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too. With no colour a name's foot is
+    // cut out of it, so the page shows under the name.
+    Box(modifier.clip(shape).meltLayer(LocalPictureColours.current == app.siansa.data.PictureColours.NONE).testTag("cardPicture-${shown.id}")) {
         if (round && top != null) {
             Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
             draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(ROUND_PHOTO).aspectRatio(1f).shadow(GLOW_SHADOW, CircleShape).testTag("cardPictureRound"), CircleShape, null)
@@ -242,9 +239,6 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
         }
     }
 }
-
-/** [this] with its two lower corners square. */
-internal fun Shape.squareFoot(): Shape = if (this is RoundedCornerShape) copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0), bottomEnd = androidx.compose.foundation.shape.CornerSize(0)) else this
 
 /** Where the cards of the row being drawn show their names. */
 val LocalCardNames = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CardNames.AUTO }

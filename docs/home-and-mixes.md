@@ -183,10 +183,12 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
   one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
-- **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box in
-  your theme's **Boxes** colour. A card whose name stands on its picture (a hero, Stories, Spotlight, Wide, or any row
-  with **Names** set to **On the picture**) has no box: its picture goes out into the page itself, under its name in the
-  page's own ink. Your listening and the Portal's cards keep their cover's colour: they're drawn for white words.
+- **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box as
+  every other box in the app is: glass or solid, as **Settings › Design lab › Shapes and surfaces** says. A card whose
+  name stands on its picture (a hero, Stories, Spotlight, Wide, or any row with **Names** set to **On the picture**) has
+  no box: its picture goes out into the page itself, under its name in the page's own ink. Glass and these pictures are
+  see-through, so a colour at the top of the page (the Design lab's **Page tops**) shows in them. Your listening and the
+  Portal's cards keep their cover's colour: they're drawn for white words.
 
 To have pictures that fade out at the bottom with their names on them, as a grid of covers: set a row's **Names** to
 **On the picture** and its **Colour** to **None**.
