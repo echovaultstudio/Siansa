@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 
 /** The four kinds of notice. */
 enum class NoticeTone(val label: String, val hint: String, val icon: ImageVector) {
-    TIP("Tip", "Something to know: a newer Siansa, a hint", Icons.Rounded.Info),
+    TIP("Tip", "Something worth knowing, a hint", Icons.Rounded.Info),
     DONE("Done", "It worked: connected, downloaded", Icons.Rounded.CheckCircle),
     WARNING("Warning", "Look at this: the sync failed, something isn't set up", Icons.Rounded.Warning),
     PROBLEM("Problem", "It went wrong", Icons.Rounded.Error),
