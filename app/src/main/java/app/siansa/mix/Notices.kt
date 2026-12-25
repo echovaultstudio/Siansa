@@ -1,5 +1,8 @@
 package app.siansa.mix
 
+import app.siansa.log.MyReport
+import app.siansa.log.ReportKind
+import app.siansa.log.ReportStatus
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -18,6 +21,7 @@ enum class NoticeKind(
 ) {
     NEEDS_YOU("needs", "Needs you", "When the library sync failed", 0),
     UPDATE("update", "Update ready", "When a newer Siansa is out", 0),
+    REPORTS("reports", "Your reports", "When something you reported is fixed or decided", 0),
     CARRY_ON("carry_on", "Carry on", "A book or episode you're partway through", 1),
     NEW_ALBUMS("new_albums", "New in your library", "Albums added in the last 30 days", 2),
     YOUR_MONTH("month", "Your month", "Last month's listening, in the first week", 2),
@@ -144,6 +148,15 @@ object Notices {
 
     /** Not a page: the notice's tap opens the store ([app.siansa.update.UpdateCheck.openStore]). */
     const val UPDATE_ROUTE = "siansa:update"
+
+    /** What the person reported and is finished ([news]); null when there's none. Its page says the rest. */
+    fun reports(news: List<MyReport>): Notice? = when {
+        news.isEmpty() -> null
+        news.size > 1 -> "News on ${news.size} of your reports"
+        news[0].status == ReportStatus.FIXED && news[0].kind == ReportKind.BUG -> "A problem you reported is fixed"
+        news[0].status == ReportStatus.FIXED && news[0].kind == ReportKind.IDEA -> "A feature you asked for is here"
+        else -> "News on your report"
+    }?.let { Notice(NoticeKind.REPORTS, "reports:" + news.joinToString("+") { it.id }, it, "settings/my-reports") }
 
     fun carryOn(bookId: String, title: String): Notice =
         Notice(NoticeKind.CARRY_ON, "carry_on:$bookId", "Carry on: $title", "book/$bookId")

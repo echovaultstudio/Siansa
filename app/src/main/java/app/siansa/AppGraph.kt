@@ -57,6 +57,7 @@ import app.siansa.data.audioMuseUserFor
 import app.siansa.data.mixScopeKey
 import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
+import app.siansa.log.MyReports
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
 import app.siansa.net.BeatsListens
@@ -676,6 +677,8 @@ class AppGraph(val app: Application) {
     // Only a loaded book is paused: pausing connects the book's service, which nobody without one needs (Gitar).
     val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause(); if (bookPlayer.state.value.book != null) bookPlayer.pause() } }
     val notices = NoticeStore(app)
+    /** The reports sent from this phone, and what became of them. */
+    val myReports = MyReports(app, http)
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)
     val player = PlayerConnection(app, source).apply {

@@ -95,6 +95,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/audiobookshelf") { ConnectionsHub(nav, open = "books", only = "books") }
     page("settings/logs") { LogsScreen(nav) }
     page("settings/report") { ProblemReportScreen(nav) }
+    page("settings/my-reports") { MyReportsScreen(nav) }
     page("settings/backup") { BackupScreen(nav) }
     page("settings/scrobbling") { ScrobblingScreen(nav) }
     page("settings/whatsnew") { WhatsNewScreen(nav) }

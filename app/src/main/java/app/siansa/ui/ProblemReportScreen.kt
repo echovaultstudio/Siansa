@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.log.AppLog
+import app.siansa.log.MyReports
 import app.siansa.log.Report
 import app.siansa.log.ReportKind
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +64,7 @@ private sealed interface Sending {
  * and the TV alike. It said "the beta testers repo", where reports went before.
  */
 internal fun reportFollowUp(issue: Int?): String =
-    if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "It will be looked at soon."
+    if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "You'll see what becomes of it under Your reports, and on Home when it's done."
 
 /** What the report page holds: what it is, its words, and where it is. */
 internal data class ReportForm(
@@ -72,6 +73,7 @@ internal data class ReportForm(
     val expected: String,
     val logging: Boolean,
     val repeated: Boolean,
+    val name: String = "",
     val busy: Boolean = false,
     val error: String? = null,
     val ready: Boolean = true,
@@ -84,16 +86,18 @@ internal class ReportActions(
     val onExpected: (String) -> Unit = {},
     val onLogging: (Boolean) -> Unit = {},
     val onRepeated: (Boolean) -> Unit = {},
+    val onName: (String) -> Unit = {},
     val onSend: () -> Unit = {},
 )
 
 /** Sends [form] and says how it went. A bug's log goes along as a ZIP; anything else has an empty body. */
-private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cache: File): Sending = runCatching {
+private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cache: File, key: String): Sending = runCatching {
     val zip = "application/zip".toMediaType()
     val archive = if (form.kind.needsLog) AppLog.exportArchive(File(cache, "logs/siansa-report.zip")) else null
     val request = Request.Builder()
         .url(Report.URL)
-        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind))
+        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind, form.name))
+        .header(MyReports.HEADER, key)
         .post(archive?.asRequestBody(zip) ?: ByteArray(0).toRequestBody(zip))
         .build()
     val client = http.newBuilder().callTimeout(5, TimeUnit.MINUTES).writeTimeout(2, TimeUnit.MINUTES).build()
@@ -127,19 +131,23 @@ fun ProblemReportScreen(nav: NavController) {
     var happened by rememberSaveable { mutableStateOf("") }
     var expected by rememberSaveable { mutableStateOf("") }
     var repeated by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(graph.myReports.name) }
     var sending by remember { mutableStateOf<Sending>(Sending.Idle) }
     val logBytes = AppLog.sizeBytes()
     val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated, kind)
     val state = sending
     val form = ReportForm(
-        kind, happened, expected, settings.logging, repeated,
+        kind, happened, expected, settings.logging, repeated, name,
         busy = state is Sending.Busy, error = (state as? Sending.Failed)?.why, ready = problem == null,
     )
 
     fun send() {
         sending = Sending.Busy
         scope.launch {
-            val result = withContext(Dispatchers.IO) { sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir) }
+            val result = withContext(Dispatchers.IO) {
+                graph.myReports.sending(form.name) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
+            }
+            if (result is Sending.Sent) graph.myReports.sent()
             sending = result
             (result as? Sending.Sent)?.let { AppLog.i("Report", "Report sent (${form.kind.wire}, id ${it.result.id}, issue ${it.result.issue})") }
         }
@@ -168,6 +176,7 @@ fun ProblemReportScreen(nav: NavController) {
                             AppLog.setEnabled(on)
                         },
                         onRepeated = { repeated = it },
+                        onName = { name = it.take(MyReports.MAX_NAME) },
                         onSend = ::send,
                     ),
                 )
@@ -190,6 +199,9 @@ private fun ReportSent(kind: ReportKind, result: Report.Result, nav: NavControll
         OutlinedButton(modifier = Modifier.focusRing(), onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }) { Text("Open the issue") }
+    }
+    if (result.issue == null) {
+        OutlinedButton(onClick = { nav.navigate("settings/my-reports") }, modifier = Modifier.focusRing()) { Text("Your reports") }
     }
     OutlinedButton(onClick = { nav.popBackStack() }, modifier = Modifier.tvFocusGroup().focusRing()) { Text("Done") }
 }
@@ -214,6 +226,7 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
         Hint(reportPrivacy(kind))
         ReportField(form.happened, actions.onHappened, kind.first, "report-happened", lines = if (kind.second == null) 5 else 3)
         kind.second?.let { ReportField(form.expected, actions.onExpected, it, "report-expected", lines = 2) }
+        NameField(form.name, actions.onName)
         if (kind.needsLog) RepeatedRow(form, actions.onRepeated)
         form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {
@@ -228,14 +241,33 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
     }
 }
 
-/** What becomes of what's sent: the words are public, a bug's log is not, and nothing else has a log. */
+/** What becomes of what's sent: who sees the words, that a bug's log stays private, and that nothing else has a log. */
 internal fun reportPrivacy(kind: ReportKind): String =
-    if (kind.needsLog) {
-        "Your words are posted in Siansa's public GitHub repository, with the app version and your device's model. The log stays private: it holds your " +
-            "server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools."
+    "This goes to the Siansa team with the app version, your device's model and a random ID, so we can tell you when it's done. If we take it up, " +
+        "your words, app version and device model are posted in Siansa's public GitHub repository, without your name or ID. " +
+        if (kind.needsLog) {
+            "The log stays private: it holds your server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools."
+        } else {
+            "No log is sent."
+        }
+
+/** Who it's from, if they want to say: only the Siansa team sees it. */
+@Composable
+private fun NameField(name: String, onName: (String) -> Unit) {
+    val label = "Your name (optional)"
+    if (app.siansa.BuildConfig.TV_APP) {
+        TvTextBox(name, onName, label, Modifier.fillMaxWidth())
     } else {
-        "Your words are posted in Siansa's public GitHub repository, with the app version and your device's model. No log is sent."
+        OutlinedTextField(
+            name, onName,
+            label = { Text(label) },
+            singleLine = true,
+            supportingText = { Text("Only the Siansa team sees it") },
+            modifier = Modifier.fillMaxWidth().testTag("report-name"),
+            shape = FieldShape.Line,
+        )
     }
+}
 
 /** One of the report's questions, with how much of its room is used. */
 @Composable
