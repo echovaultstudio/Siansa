@@ -179,7 +179,11 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
     // On this day's three, for any row: each thing's picture running into the card's own colour, its words on it.
     STORIES("stories", "Stories", "Tall cards, side by side"),
     SPOTLIGHT("spotlight", "Spotlight", "Big cards, one at a time"),
-    WIDE("wide", "Wide", "Wide cards, one at a time, with Play");
+    WIDE("wide", "Wide", "Wide cards, one at a time, with Play"),
+    // Material 3's own, as they come: its two carousels and its card, in the theme's colours.
+    BROWSE("browse", "Browse", "One large cover and smaller ones beside it, to swipe through"),
+    STRIP("strip", "Strip", "Covers side by side, squeezed at the edges as you swipe"),
+    PLAIN("plain", "Plain", "Plain cards in your theme's colours, the cover on top");
 
     /** This type, or the one that does a retired one's job. */
     val now: HomeLook get() = when (this) { BIG -> BANNER; BUTTON -> GRID; COVER_ROWS -> LIST; else -> this }
@@ -195,7 +199,10 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         private val BEATS_ROWS = setOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
 
         /** The types a row can be, as its cog lists them, three across: covers to look at, cards to swipe through, and many at once. */
-        val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, STORIES, SPOTLIGHT, WIDE, COVER_GRID, LIST, GRID)
+        val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, STORIES, SPOTLIGHT, WIDE, COVER_GRID, LIST, GRID, BROWSE, STRIP, PLAIN)
+
+        /** Material 3's own types: they take nothing from Home's Colour, its Intensity or a row's picture and names choices. */
+        val MATERIAL: Set<HomeLook> = setOf(BROWSE, STRIP, PLAIN)
 
         /** The look [section] comes in; [beats] while Siansa Beats fills it. */
         fun default(section: HomeSection, beats: Boolean = false): HomeLook = when {

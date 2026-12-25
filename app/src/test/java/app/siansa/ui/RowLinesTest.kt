@@ -56,7 +56,8 @@ class RowLinesTest {
 
     @Test fun aLayoutWhereThereAreSeveral() {
         val fixed = HomeLook.OFFERED.associateWith { lines(mixes, it).layout }.filterValues { it != null }
-        assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Up to four to a card"), fixed)
+        assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Up to four to a card",
+            HomeLook.BROWSE to "One large, the rest smaller", HomeLook.STRIP to "All one size", HomeLook.PLAIN to "Side by side"), fixed)
         // Said only of a type with one way to be laid out, and Tiles has its sizes.
         for (look in HomeLook.OFFERED - HomeLook.TILES) assertEquals("$look", LookVariant.of(look).isEmpty(), look in fixed)
     }
@@ -80,14 +81,14 @@ class RowLinesTest {
     @Test fun picturesOnlyTheStylesThatChangeTheRow() {
         val covers = listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER)
         // Mixes: every style, in every type, but the ones that are other rows' (BeatsCoversTest, and On this day's own).
-        for (look in HomeLook.OFFERED) assertEquals("$look", covers, pictures(mixes, look))
-        for (look in HomeLook.OFFERED) assertEquals("$look", covers + PictureStyle.ARTISTS + PictureStyle.PLAIN, pictures(HomeSection.ON_THIS_DAY, look))
+        for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertEquals("$look", covers, pictures(mixes, look))
+        for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertEquals("$look", covers + PictureStyle.ARTISTS + PictureStyle.PLAIN, pictures(HomeSection.ON_THIS_DAY, look))
         // An album has one cover and a radio none: nothing to choose, and the line says what they have.
         for (look in HomeLook.OFFERED) for ((section, says) in mapOf(albums to "Its cover", coloured to "Its colour", HomeSection.BOOKS to "Its cover", HomeSection.ARTIST_RADIOS to "Its photo")) {
             assertEquals("$section $look", emptyList<PictureStyle>(), pictures(section, look))
             assertEquals("$section $look", says, lines(section, look).pictures)
         }
-        for (look in HomeLook.OFFERED) assertNull("$look", lines(mixes, look).pictures)
+        for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertNull("$look", lines(mixes, look).pictures)
         // A retired style chosen before isn't offered again: the row shows Auto.
         assertFalse(PictureStyle.PILE in pictures(mixes, picture = PictureStyle.PILE))
     }
@@ -112,16 +113,16 @@ class RowLinesTest {
         // A name on a cover stands on the card's colour.
         for (look in listOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.COVER_GRID)) assertNull("$look", lines(albums, look, names = CardNames.ON).colour)
         // So does a cover Siansa Beats drew, no picture at all, and an artist's round photo.
-        for (look in HomeLook.OFFERED) assertNull("$look", lines(mixes, look, picture = PictureStyle.BEATS, beats = true, names = CardNames.UNDER).colour)
+        for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertNull("$look", lines(mixes, look, picture = PictureStyle.BEATS, beats = true, names = CardNames.UNDER).colour)
         assertNull(lines(HomeSection.ON_THIS_DAY, HomeLook.TILES, picture = PictureStyle.PLAIN, names = CardNames.UNDER).colour)
         assertNull(lines(HomeSection.ARTIST_RADIOS, HomeLook.CAROUSEL, picture = PictureStyle.COVER, names = CardNames.UNDER).colour)
         // Under its name in a tile a photo is as it is.
         assertNotNull(lines(HomeSection.ON_THIS_DAY, HomeLook.TILES, picture = PictureStyle.ARTISTS, names = CardNames.UNDER).colour)
         // A radio is all colour, in every type.
-        for (look in HomeLook.OFFERED) assertNull("$look", lines(coloured, look).colour)
+        for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertNull("$look", lines(coloured, look).colour)
         // The others are cards of their own.
         for (section in listOf(albums, mixes, HomeSection.QUICK)) {
-            for (look in HomeLook.OFFERED - HomeLook.TILES - HomeLook.CAROUSEL - HomeLook.COVER_GRID) assertNull("$section $look", lines(section, look).colour)
+            for (look in HomeLook.OFFERED - HomeLook.MATERIAL - HomeLook.TILES - HomeLook.CAROUSEL - HomeLook.COVER_GRID) assertNull("$section $look", lines(section, look).colour)
             assertNull("$section", lines(section, HomeLook.COVER_GRID, LookVariant.FEATURED).colour)
         }
     }

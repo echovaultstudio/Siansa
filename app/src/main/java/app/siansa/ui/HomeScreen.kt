@@ -479,7 +479,7 @@ private fun HomeContent(nav: NavController) {
         for (place in visibleRows) {
             val section = place.section
             // The row as its cog sets it, and its card type: the one chosen, else the one it comes in (there's no "As it is").
-            val row = homeSettings.homeRow(section, beats = beatsMixesShown)
+            val row = homeSettings.homeRow(section, beats = beatsMixesShown).drawn
             val look = row.look
             when (section) {
                 // The chips row (issue #784); its kinds are set in Settings › Home › Top of Home.
@@ -619,7 +619,7 @@ private fun HomeContent(nav: NavController) {
                     // Your own notices (issue #1234) are pills at the top of Home, not cards here.
                     homeCards.filter { it.id == place.card }.forEach { card ->
                         // Its own choices, as any row has them under its cog.
-                        titledItem(card.homeRow, homeSettings.homeColour, "pinned-${card.id}", heightKey = cardHeightKey(card)) { PinnedCardSection(nav, card, aiDown) }
+                        titledItem(card.homeRow.drawn, homeSettings.homeColour, "pinned-${card.id}", heightKey = cardHeightKey(card)) { PinnedCardSection(nav, card, aiDown) }
                     }
                 }
                 HomeSection.REDISCOVER -> {

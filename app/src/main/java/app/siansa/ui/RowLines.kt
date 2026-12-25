@@ -78,6 +78,7 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
         // So does a mix's anywhere, with Auto where its covers don't sit well together, and one Siansa Beats drew; a photo is as it is.
         else -> of.kind == RowKind.MIXES && picture !in COVERS_ALONE && picture != PictureStyle.ARTISTS
     }
+    if (row.look in HomeLook.MATERIAL) return materialLines(of, row.look)
     return RowLines(
         title = if (oneSlim) "The card says it" else null,
         descriptions = when {
@@ -115,6 +116,25 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
     )
 }
 
+/**
+ * The lines of a row in one of Material's own types ([HomeLook.MATERIAL]): they come as Material draws them, each
+ * thing's picture and its name, so there's nothing of Siansa's cards to choose.
+ */
+private fun materialLines(of: RowOf, look: HomeLook): RowLines = RowLines(
+    descriptions = if (look == HomeLook.PLAIN) null else "No room on these pictures",
+    layout = when (look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; else -> "Side by side" },
+    // On this day has four at most, and Which cards under its cog to pick them.
+    amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
+    pictures = when {
+        of.kind == RowKind.COLOURED -> "Its colour"
+        of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
+        of.kind == RowKind.MIXES || of.section == HomeSection.TIME_MACHINE -> "Its covers"
+        else -> "Its cover"
+    },
+    names = if (look == HomeLook.PLAIN) "Under the picture" else "On the picture",
+    colour = if (look == HomeLook.PLAIN) "Your theme's colours" else "Pictures as they are",
+)
+
 /** The lines of a row shown as the card it comes with ([HomeSection.ownCard]), which has its words where they belong. */
 private fun ownCardLines(of: RowOf): RowLines {
     val map = of.section.part == HomeSection.PORTAL_MAP
@@ -133,7 +153,7 @@ private fun ownCardLines(of: RowOf): RowLines {
  * other row; On this day has two of its own.
  */
 fun pictureChoices(of: RowOf, row: CardRow): List<PictureStyle> {
-    if (of.kind != RowKind.MIXES) return emptyList()
+    if (of.kind != RowKind.MIXES || row.look in HomeLook.MATERIAL) return emptyList()
     val offered = PictureStyle.entries.filter { style ->
         style.kept && when (style) {
             PictureStyle.AUTO -> !of.beats

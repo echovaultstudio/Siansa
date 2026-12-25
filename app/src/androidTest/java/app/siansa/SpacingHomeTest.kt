@@ -147,6 +147,34 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /** Material's own card types: the first at the page's edge, one height, the same gap between them. */
+    @Test fun materialTypesSitEvenly() {
+        val items = (1..5).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
+        var look by androidx.compose.runtime.mutableStateOf(app.siansa.data.HomeLook.BROWSE)
+        compose.setContent { SiansaTheme { Box(Modifier.fillMaxWidth()) { app.siansa.ui.HomeLookRow(look, "row", "Recently added", items) } } }
+        for ((one, row, piece, gap) in listOf(
+            listOf(app.siansa.data.HomeLook.BROWSE, "browseCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.STRIP, "stripCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.PLAIN, "plainCards", "plainCard", Space.Medium),
+        )) {
+            look = one as app.siansa.data.HomeLook
+            compose.waitForIdle()
+            val whole = compose.onNodeWithTag(row as String).getBoundsInRoot()
+            val nodes = compose.onAllNodesWithTag(piece as String)
+            val pieces = (0 until nodes.fetchSemanticsNodes().size).map { nodes[it].getBoundsInRoot() }
+            assertTrue("$one, two at least: ${pieces.size}", pieces.size >= 2)
+            // What's seen of a carousel's picture is cut by its mask, a little inside its bounds: its name starts where
+            // the mask does.
+            val seenFrom = if (one == app.siansa.data.HomeLook.PLAIN) pieces[0].left
+                else compose.onAllNodesWithTag("carouselName", useUnmergedTree = true)[0].getBoundsInRoot().left
+            assertEven("$one, the first at the page's edge", seenFrom - whole.left, Space.Page, tolerance = 1.dp)
+            assertEven("$one, one height", pieces[0].bottom - pieces[0].top, pieces[1].bottom - pieces[1].top, tolerance = 1.dp)
+            // A carousel's pictures are as wide as their largest: what's seen of one is cut by its mask, so only a Plain
+            // card's gap is its bounds'.
+            if (one == app.siansa.data.HomeLook.PLAIN) assertEven("$one, the gap between cards", pieces[1].left - pieces[0].right, gap as androidx.compose.ui.unit.Dp, tolerance = 1.dp)
+        }
+    }
+
     /** Home's notice chips are Your Library's pills (issue #794): the same height, so Home and the library match. */
     @Test fun noticeChipsMatchTheLibrarysPills() {
         compose.setContent {
