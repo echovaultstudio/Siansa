@@ -289,20 +289,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Material 3's own card types, as they come: its two carousels (Browse, Strip) and its card (Plain), with long
-            // names, a mix with no cover and a line that doesn't fit.
-            Scene("home_material_types") {
-                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
-                    val albums = listOf(
-                        HomeItem("a1", "Romance", "Fontaines D.C.", "city", open = {}), HomeItem("a2", "Dark Times", "Vince Staples", "sea", open = {}),
-                        HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "pale", open = {}),
-                        HomeItem("a4", "Melancholy radio", colors = Color(0xFF4B2BD6) to Color(0xFF2A1470), open = {}), HomeItem("a5", "Skinty Fia", "Fontaines D.C.", "city", open = {}),
-                    )
-                    Column {
-                        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.PLAIN)) HomeLookRow(look, look.id, look.label, albums)
-                    }
-                }
-            },
+            // Browse, Strip and Plain with a row's choices of pictures, names and colour.
+            Scene("home_material_types") { MaterialTypesScene(0.37f) },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {

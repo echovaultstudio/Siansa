@@ -100,14 +100,21 @@ internal fun HomeHero(
 
 /**
  * [item]'s picture filling a part of a card of its own ([modifier], with the fade it goes out on), as its row's Pictures
- * says and with no name on it: the card has that. An artist's photo fills it too.
+ * says and with no name on it: the card has that. An artist's photo fills it too. [over] is drawn on it with the
+ * picture's colours (a carousel's name on its own foot).
  */
 @Composable
-internal fun ItemPicture(item: HomeItem, modifier: Modifier) {
-    if (item.round) LocalCoverDraw.current(item.coverArt, LARGE_COVER, modifier, RectangleShape, null)
+internal fun ItemPicture(item: HomeItem, modifier: Modifier, over: (@Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit)? = null) {
+    if (item.round && over != null) Box(modifier) {
+        LocalCoverDraw.current(item.coverArt, LARGE_COVER, Modifier.matchParentSize(), RectangleShape, null)
+        // A photo isn't one of a card's pictures: what's put over it takes the photo's own colour.
+        val seed = item.coverArt?.let { coverSeed(it) } ?: item.colors.first
+        over(PicturePaint.of(seed, seed))
+    }
+    else if (item.round) LocalCoverDraw.current(item.coverArt, LARGE_COVER, modifier, RectangleShape, null)
     else CardPicture(
         item.mosaic, item.coverArt, item.colors, item.title, modifier, RectangleShape, LARGE_COVER, names = false, style = plainStyle(item.own),
-        songIds = item.songIds, artists = item.artists, own = item.own,
+        songIds = item.songIds, artists = item.artists, own = item.own, content = over ?: {},
     )
 }
 

@@ -175,6 +175,33 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /**
+     * A carousel's names under its pictures: they start where the picture is seen from, at the page's edge for the
+     * first, one small step under the picture, and the row is as high as its picture and words, with nothing left over.
+     */
+    @Test fun aCarouselsWordsUnderItsPicturesSitEvenly() {
+        val items = (1..5).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
+        var look by androidx.compose.runtime.mutableStateOf(app.siansa.data.HomeLook.BROWSE)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.UNDER) {
+                    Box(Modifier.fillMaxWidth()) { app.siansa.ui.HomeLookRow(look, "row", "Recently added", items) }
+                }
+            }
+        }
+        for ((one, row) in listOf(app.siansa.data.HomeLook.BROWSE to "browseCarousel", app.siansa.data.HomeLook.STRIP to "stripCarousel")) {
+            look = one
+            compose.waitForIdle()
+            val whole = compose.onNodeWithTag(row).getBoundsInRoot()
+            val picture = compose.onAllNodesWithTag("carouselPicture", useUnmergedTree = true)[0].getBoundsInRoot()
+            val words = compose.onAllNodesWithTag("carouselWords", useUnmergedTree = true)[0].getBoundsInRoot()
+            assertEven("$one, the first words at the page's edge", words.left - whole.left, Space.Page, tolerance = 1.dp)
+            assertEven("$one, the words under their picture", words.top - picture.bottom, Space.Small, tolerance = 1.dp)
+            assertEven("$one, nothing under the words", whole.bottom - words.bottom, 0.dp, tolerance = 1.dp)
+            assertTrue("$one, no name on the picture", compose.onAllNodesWithTag("carouselName", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
     /** A shortcut's small picture has the same room on every side of it, in its square at the tile's start. */
     @Test fun aShortcutsSmallPictureSitsInTheMiddle() {
         compose.setContent {

@@ -1,7 +1,9 @@
 package app.siansa.ui
 
+import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
+import app.siansa.data.PictureStyle
 import app.siansa.mix.CardRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,7 +11,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Material 3's own card types (Browse, Strip, Plain): offered for every row, swiped through, and with nothing of Siansa's cards to choose. */
+/** Browse, Strip and Plain: offered for every row, swiped through, and with the row's Pictures, Names, Descriptions and Colour as every type has them. */
 class MaterialLooksTest {
     @Test fun theyAreOfferedAfterSiansasOwn() {
         assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.PLAIN), HomeLook.OFFERED.takeLast(3))
@@ -31,23 +33,51 @@ class MaterialLooksTest {
         }
     }
 
-    @Test fun theirCogSaysWhatIsntTheirsToChoose() {
-        val row = RowOf(HomeSection.RECENT)
-        val plain = rowLines(row, CardRow(HomeLook.PLAIN))
-        assertEquals("Your theme's colours", plain.colour)
-        assertEquals("Under the picture", plain.names)
-        assertNull(plain.descriptions)
-        // A row of mixes has no picture to choose in them: each mix has its covers.
+    @Test fun namesAreOnACarouselsPicturesAndUnderAPlainCardsUntilTheRowSaysOtherwise() {
+        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP)) assertTrue("$look", namesOn(look, CardNames.AUTO))
+        assertFalse(namesOn(HomeLook.PLAIN, CardNames.AUTO))
+        for (look in HomeLook.MATERIAL) {
+            assertTrue("$look", namesOn(look, CardNames.ON))
+            assertFalse("$look", namesOn(look, CardNames.UNDER))
+            // Where they go is a choice in every one of them.
+            for (names in CardNames.entries) assertNull("$look $names", rowLines(RowOf(HomeSection.RECENT), CardRow(look, names = names)).names)
+        }
+    }
+
+    @Test fun aRowOfMixesHasItsPicturesToChoose() {
         val mixes = RowOf(HomeSection.MADE_FOR_YOU)
         for (look in HomeLook.MATERIAL) {
-            assertEquals("$look", emptyList<app.siansa.data.PictureStyle>(), pictureChoices(mixes, CardRow(look)))
-            assertEquals("$look", "Its covers", rowLines(mixes, CardRow(look)).pictures)
+            assertEquals("$look", listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER), pictureChoices(mixes, CardRow(look)))
+            assertNull("$look", rowLines(mixes, CardRow(look)).pictures)
+            // An album has the one cover it has, as in every type.
+            assertEquals("$look", emptyList<PictureStyle>(), pictureChoices(RowOf(HomeSection.RECENT), CardRow(look)))
+            assertEquals("$look", "Its cover", rowLines(RowOf(HomeSection.RECENT), CardRow(look)).pictures)
         }
+    }
+
+    @Test fun aColourWhereOneShows() {
+        val albums = RowOf(HomeSection.RECENT)
+        // A Plain card is in its colour wherever its name is.
+        for (names in CardNames.entries) assertNull("$names", rowLines(albums, CardRow(HomeLook.PLAIN, names = names)).colour)
         for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP)) {
-            val lines = rowLines(row, CardRow(look))
-            assertEquals("$look", "Pictures as they are", lines.colour)
-            assertEquals("$look", "On the picture", lines.names)
-            assertEquals("$look", "No room on these pictures", lines.descriptions)
+            // A name on a picture stands on the colour, as it comes and when chosen.
+            assertNull("$look", rowLines(albums, CardRow(look)).colour)
+            assertNull("$look", rowLines(albums, CardRow(look, names = CardNames.ON)).colour)
+            // Under it the picture is as it is,
+            assertEquals("$look", "Pictures as they are", rowLines(albums, CardRow(look, names = CardNames.UNDER)).colour)
+            // unless the thing has no cover (a radio, On this day's colour alone), or Siansa Beats drew its artists on the colour.
+            assertNull("$look", rowLines(RowOf(HomeSection.RADIOS), CardRow(look, names = CardNames.UNDER)).colour)
+            assertNull("$look", rowLines(RowOf(HomeSection.ON_THIS_DAY), CardRow(look, picture = PictureStyle.PLAIN, names = CardNames.UNDER)).colour)
+            assertNull("$look", rowLines(RowOf(HomeSection.MADE_FOR_YOU, beats = true), CardRow(look, picture = PictureStyle.BEATS, names = CardNames.UNDER)).colour)
+        }
+    }
+
+    @Test fun aLineWhereTheresRoomForOne() {
+        val albums = RowOf(HomeSection.RECENT)
+        for (names in CardNames.entries) assertNull("$names", rowLines(albums, CardRow(HomeLook.PLAIN, names = names)).descriptions)
+        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP)) {
+            assertEquals("$look", "No room on these pictures", rowLines(albums, CardRow(look)).descriptions)
+            assertNull("$look", rowLines(albums, CardRow(look, names = CardNames.UNDER)).descriptions)
         }
     }
 
@@ -58,21 +88,6 @@ class MaterialLooksTest {
         }
     }
 
-    /** What was chosen for another type (its pictures off, a colour of its own, names on the picture) doesn't reach a Material row, and stays saved. */
-    @Test fun aMaterialRowIsDrawnWithNothingOfAnotherTypesChoices() {
-        val chosen = CardRow(HomeLook.TILES, picture = app.siansa.data.PictureStyle.PLAIN, names = app.siansa.data.CardNames.ON).withColour(app.siansa.data.PictureColours.GLOW)
-        assertEquals(chosen, chosen.drawn)
-        for (look in HomeLook.MATERIAL) {
-            val row = chosen.copy(look = look)
-            assertEquals("$look", app.siansa.data.PictureStyle.AUTO, row.drawn.picture)
-            assertEquals("$look", app.siansa.data.CardNames.AUTO, row.drawn.names)
-            assertNull("$look", row.drawn.ownColour)
-            // Still saved for when it's another type again.
-            assertEquals("$look", app.siansa.data.PictureColours.GLOW, row.ownColour)
-            assertEquals("$look", chosen, row.copy(look = HomeLook.TILES))
-        }
-    }
-
     /** With Play on tap, a tap plays and held it opens; an artist's radio held opens its artist: both reach these cards. */
     @Test fun aHoldIsKeptForTheseCardsToo() {
         var opened = 0; var played = 0
@@ -80,7 +95,8 @@ class MaterialLooksTest {
         album.open(); album.hold?.invoke()
         assertEquals(1 to 1, played to opened)
         val source = java.io.File(listOf("src/main/java/app/siansa/ui/MaterialLooks.kt", "app/src/main/java/app/siansa/ui/MaterialLooks.kt").first { java.io.File(it).exists() }).readText()
-        assertEquals("every card here takes a tap and a hold", 2, Regex("""\.tapAndHold\(item\)""").findAll(source).count())
+        // A carousel's picture or its picture with its words, a Plain card and one that's its picture: four, and nothing else is tapped.
+        assertEquals("every card here takes a tap and a hold", 4, Regex("""\.tapAndHold\(item\)""").findAll(source).count())
         assertFalse("no card takes a tap alone", "onClick = item.open, modifier" in source || ".clickable(" in source)
     }
 }

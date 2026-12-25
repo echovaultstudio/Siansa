@@ -181,6 +181,35 @@ internal fun CornersScene(scale: Float) = WithCovers(scale) {
     }
 }
 
+/**
+ * Browse, Strip and Plain with a row's choices: as they come, their names under the pictures with a line, Colour None
+ * (a carousel's pictures go out into the page under their names; a Plain card is a box of the page's), Glow, a Plain
+ * card with its name on it, and a row of mixes in four covers. With long names, a radio with no cover and a line that
+ * doesn't fit.
+ */
+@Composable
+internal fun MaterialTypesScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf(
+        HomeItem("a1", "Around the Fur", "Deftones", "d", open = {}), HomeItem("a2", "III", "Moderat", "b", open = {}),
+        HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "c", open = {}),
+        HomeItem("a4", "Melancholy radio", colors = Color(0xFF4B2BD6) to Color(0xFF2A1470), open = {}), HomeItem("a5", "Koi No Yokan", "Deftones", "a", open = {}),
+    )
+    val mixes = listOf("Daily mix" to listOf("a", "b", "c", "d"), "Deep cuts" to listOf("d", "c", "b", "a"), "On repeat" to listOf("b", "a", "d", "c"))
+        .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
+    @Composable fun row(title: String, items: List<HomeItem>, row: CardRow) =
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides row.names) { RowScene(title, items, row) }
+    Column {
+        row("Browse", albums, CardRow(HomeLook.BROWSE))
+        row("Strip, None", albums, CardRow(HomeLook.STRIP).withColour(PictureColours.NONE))
+        row("Strip, names under", albums, CardRow(HomeLook.STRIP, names = app.siansa.data.CardNames.UNDER))
+        row("Browse of mixes, four covers", mixes, CardRow(HomeLook.BROWSE, picture = PictureStyle.MOSAIC, names = app.siansa.data.CardNames.UNDER))
+        row("Plain", albums, CardRow(HomeLook.PLAIN))
+        row("Plain, None", albums, CardRow(HomeLook.PLAIN).withColour(PictureColours.NONE))
+        row("Plain, Glow", albums, CardRow(HomeLook.PLAIN).withColour(PictureColours.GLOW))
+        row("Plain, names on the picture", albums, CardRow(HomeLook.PLAIN, names = app.siansa.data.CardNames.ON))
+    }
+}
+
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {

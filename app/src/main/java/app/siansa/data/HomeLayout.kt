@@ -180,10 +180,10 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
     STORIES("stories", "Stories", "Tall cards, side by side"),
     SPOTLIGHT("spotlight", "Spotlight", "Big cards, one at a time"),
     WIDE("wide", "Wide", "Wide cards, one at a time, with Play"),
-    // Material 3's own, as they come: its two carousels and its card, in the theme's colours.
+    // Material 3's two carousels, and a card with its cover on top.
     BROWSE("browse", "Browse", "One large cover and smaller ones beside it, to swipe through"),
     STRIP("strip", "Strip", "Covers side by side, squeezed at the edges as you swipe"),
-    PLAIN("plain", "Plain", "Plain cards in your theme's colours, the cover on top");
+    PLAIN("plain", "Plain", "A card for each, its cover on top and its name under it");
 
     /** This type, or the one that does a retired one's job. */
     val now: HomeLook get() = when (this) { BIG -> BANNER; BUTTON -> GRID; COVER_ROWS -> LIST; else -> this }

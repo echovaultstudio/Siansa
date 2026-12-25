@@ -100,10 +100,10 @@ class BeatsCoversTest {
         assertTrue(PictureStyle.BEATS in beats)
         assertFalse(PictureStyle.BEATS in phone)
         assertTrue(PictureStyle.MOSAIC in beats && PictureStyle.MOSAIC in phone)
-        // Every type of Siansa's own shows it, so each offers it; Material's draw a thing's picture as it is.
-        for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertTrue("$look", PictureStyle.BEATS in pictures(look, beats = true))
+        // Every type shows it, so each offers it.
+        for (look in HomeLook.OFFERED) assertTrue("$look", PictureStyle.BEATS in pictures(look, beats = true))
         // It comes with it, so there's no Auto there: the card's colour is round it from the start.
-        for (picture in listOf(PictureStyle.BEATS, PictureStyle.AUTO)) for (look in (HomeLook.OFFERED - HomeLook.MATERIAL)) assertNull("$look $picture", colour(CardRow(look, picture = picture)))
+        for (picture in listOf(PictureStyle.BEATS, PictureStyle.AUTO)) for (look in HomeLook.OFFERED) assertNull("$look $picture", colour(CardRow(look, picture = picture)))
         assertEquals(listOf(PictureStyle.MOSAIC, PictureStyle.COVER, PictureStyle.BEATS), beats)
         assertTrue(PictureStyle.AUTO in phone)
         // One picked for the row stays, and a retired one is as none picked.
