@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.PictureColours
+import app.siansa.data.PictureStyle
 
 /*
  * Three card types for any row of Home (issue #1953): Browse and Strip, Material 3's two carousels, and Plain, a card
@@ -169,8 +170,11 @@ private fun CarouselPicture(item: HomeItem, modifier: Modifier, named: Modifier?
             Box(Modifier.fillMaxSize().background(paint.base))
             Name(paint.text, Modifier)
         } else {
-            // Under the artists Siansa Beats drew for a mix, which stand on the card's colour wherever they're put.
-            Box(Modifier.fillMaxSize().cardColour(cardPaint(item.colors, picture, item.songIds, melts = true), RectangleShape))
+            // The artists Siansa Beats drew for a mix stand on the card's colour, which a picture that isn't square leaves
+            // to its card: here that's the picture's own place.
+            if (beatsDiscs(item.own) && plainStyle(item.own) == PictureStyle.BEATS) {
+                Box(Modifier.fillMaxSize().cardColour(cardPaint(item.colors, picture, item.songIds, melts = true), RectangleShape))
+            }
             ItemPicture(item, Modifier.fillMaxSize()) { paint -> Name(nameInk(), Modifier.nameFoot(paint, Space.Section)) }
         }
     }
