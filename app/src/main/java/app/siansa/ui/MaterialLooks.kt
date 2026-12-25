@@ -18,7 +18,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.CarouselItemInfo
+import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
@@ -73,7 +73,7 @@ internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
                 rememberCarouselState { items.size }, preferredItemWidth = BROWSE_ITEM,
                 modifier = Modifier.fillMaxWidth().height(BROWSE_HEIGHT).testTag("browseCarousel"),
                 itemSpacing = Space.Small, contentPadding = PaddingValues(horizontal = Space.Page),
-            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge), nameAt(carouselItemInfo)) }
+            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge), nameAt(carouselItemDrawInfo)) }
         }
     }
 }
@@ -89,7 +89,7 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
                 rememberCarouselState { items.size }, itemWidth = STRIP_ITEM,
                 modifier = Modifier.fillMaxWidth().height(STRIP_ITEM).testTag("stripCarousel"),
                 itemSpacing = Space.Small, contentPadding = PaddingValues(horizontal = Space.Page),
-            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge), nameAt(carouselItemInfo)) }
+            ) { i -> CarouselPicture(items[i], Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge), nameAt(carouselItemDrawInfo)) }
         }
     }
 }
@@ -99,7 +99,7 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
  * isn't at the front, and a name written at the picture's own start was cut), fading out as the picture gets small.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-private fun nameAt(info: CarouselItemInfo): Modifier = Modifier.graphicsLayer {
+private fun nameAt(info: CarouselItemDrawInfo): Modifier = Modifier.graphicsLayer {
     translationX = info.maskRect.left
     val grows = info.maxSize - info.minSize
     alpha = if (grows <= 0f) 1f else ((info.size - info.minSize) / grows).coerceIn(0f, 1f)
