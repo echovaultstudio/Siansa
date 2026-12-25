@@ -16,6 +16,8 @@ class NetLogTest {
     private val request = Request.Builder()
         .url("http://192.168.1.20:4533/rest/stream?id=59oa&u=max&t=abc123token&s=salt99&v=1.16.1&c=Siansa&f=json&maxBitRate=0")
         .header("Authorization", "Basic bWF4OnNlY3JldA==")
+        .header("X-Reporter", "reporterkey123")
+        .header("X-Report", "reportwords456")
         .header("Range", "bytes=0-")
         .header("Cookie", "audiomuse_jwt=eyJhbGciOi")
         .header("X-Siansa-Animation", "1")
@@ -43,7 +45,7 @@ class NetLogTest {
 
     @Test fun leavesOutSecrets() {
         val text = NetLog.describe(request, response(), "192.168.1.20:4533", null, 1)
-        for (secret in listOf("abc123token", "salt99", "bWF4OnNlY3JldA", "eyJhbGciOi", "u=max")) {
+        for (secret in listOf("abc123token", "salt99", "bWF4OnNlY3JldA", "eyJhbGciOi", "reporterkey123", "reportwords456", "u=max")) {
             assertFalse("$secret in: $text", text.contains(secret))
         }
         assertTrue(text, text.contains("Authorization: •••") && text.contains("Cookie: •••"))

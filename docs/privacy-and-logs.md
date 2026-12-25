@@ -3,7 +3,7 @@
 ## Privacy in short
 
 Siansa has no account with us, no ads, no analytics and no tracking. We don't run a server that receives your
-data. Everything Siansa sends goes to services **you** set up or switch on: your music server, Siansa Beats or
+data, except the [reports](#report-a-problem) you choose to send us. Everything else Siansa sends goes to services **you** set up or switch on: your music server, Siansa Beats or
 AudioMuse-AI, and optionally Audiobookshelf, the AI service you pick (OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, or Ollama
 or another on your own network), Last.fm, ListenBrainz or Koito, Open-Meteo (weather), Deezer (Discover's pictures and 30-second previews; Siansa Beats asks Deezer for the rest), and the radio
 stations and podcast feeds you add in [Your Stations](stations.md). For a radio station's logo, Siansa asks
@@ -47,12 +47,13 @@ The log always goes with a bug report: it can't be sent while debug logs are off
 
 What happens next:
 
-- Your words, the app version and your phone model are posted as an issue in the public
-  [Siansa repository](https://github.com/echovaultstudio/Siansa/issues), with a report id.
-  **The log isn't public.**
+- Your report goes to the Siansa team, privately, with the app version, your phone model and your name if you typed one.
+- If we take it up, your words, the app version and the phone model are posted as an issue in the public
+  [Siansa repository](https://github.com/echovaultstudio/Siansa/issues), with a report id. **Your name and the log are never
+  posted there.**
 - The log is kept privately, on our server and in a private repository only the Siansa team can open. It may be
   read with the help of AI tools to find the problem, is used only to fix it, and is deleted afterwards.
-- When a fix is released, the issue is closed with the version that has it.
+- When it's fixed, [Your reports](#your-reports) and a notice on Home say in which version.
 
 Before you send, try to make the problem happen once more with the log on, so the log shows it.
 
@@ -60,7 +61,20 @@ Before you send, try to make the problem happen once more with the log on, so th
 
 The same page takes a **Feature request** (what you'd like, and why it would help) and **Feedback** (anything you want to
 tell us). Neither needs debug logs, and **no log is sent**: only your words, the app version, your device's model and
-Android version, and the kind of music server you use. They become an issue in the same public repository.
+Android version, the kind of music server you use, and your name if you typed one. They go the same way as a bug report.
+
+## Your reports
+
+**Settings › Help › Your reports** lists what you sent from this phone and what became of it: received, taken up, fixed or
+done (and in which version), or not planned. When something is fixed or decided, a notice on Home says so once.
+
+Siansa has no accounts, so your phone makes a random ID with your first report, which ties your reports together. It says
+nothing about you or your phone, and isn't in backups. Once you've sent something, Siansa asks siansa.app now and then
+(at most every six hours) for news about it; before that it asks nothing.
+
+**Delete my reports** deletes everything you sent from our server, with its logs, and the ID. What was already posted on
+GitHub stays there: write to help@siansa.app to have it removed. Finished reports are deleted after a year anyway.
+If you uninstall Siansa, the ID is gone, and the reports can't be found from the app any more.
 
 ## Backups
 
