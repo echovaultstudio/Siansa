@@ -292,7 +292,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
-    /** Help's first group: its rows, Send crashes the last of them, are a step apart. */
+    /** Help's first group: Send crashes is a step under Your reports, with the same edges. */
     @Test fun helpReportsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
@@ -301,8 +301,12 @@ class SpacingSettingsTest : SpacingCheck() {
                 }
             }
         }
-        val rows = listOf("helpReport", "helpMyReports", "helpSendCrashes").map { compose.onNodeWithTag(it).getBoundsInRoot() }
-        assertEven("Between the rows", rows[1].top - rows[0].bottom, rows[2].top - rows[1].bottom, 1.dp)
+        // Report or suggest's tag is its button alone, so the step is measured between the two rows that are whole.
+        val reports = compose.onNodeWithTag("helpMyReports").getBoundsInRoot()
+        val crashes = compose.onNodeWithTag("helpSendCrashes").getBoundsInRoot()
+        assertEven("Send crashes is a step under Your reports", crashes.top - reports.bottom, Space.Medium, 1.dp)
+        assertEven("They start together", crashes.left, reports.left, 1.dp)
+        assertEven("They end together", crashes.right, reports.right, 1.dp)
     }
 
     /** Design lab › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
