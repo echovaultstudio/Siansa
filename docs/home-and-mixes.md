@@ -229,7 +229,6 @@ their own: a finished book, albums older than three days or last month's report 
 | Notice | When it shows | Opens |
 |---|---|---|
 | **Library sync failed** | The last library sync didn't finish. | Connections |
-| **Siansa 1.5.0 is out** | A newer Siansa is out. Siansa looks once a day, on siansa.app (the list of its F-Droid repo, which every release updates as it goes to Google Play), and sends nothing about you. Set it to **Off** to stop looking. | Google Play or F-Droid, wherever you installed Siansa from |
 | **Carry on: …** | A book or podcast episode you played in the last week and haven't finished. | The book |
 | **3 new albums** | Albums added to your library in the last 30 days. It shows as soon as Home opens. | Recently added |
 | **Your October** | The first week of a month: last month's listening. | The month's report |
@@ -246,7 +245,7 @@ always at the top of Home, so they're not in Arrange Home.
 **Each notice's icon colour**: under each kind in Settings › Home, **Icon colour** shows its icon and what's picked;
 tap the eyedropper beside it to choose from its colours. **Auto**
 (the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Problem colour
-(red), a newer Siansa the Tip colour, what's new in your library and the New icon the Done colour (green), fire orange,
+(red), what's new in your library and the New icon the Done colour (green), fire orange,
 a bolt amber, a moon violet, a party pink, a compass teal, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
 colours. The colours themselves are the theme's (Settings › Design lab › Text and icons › Status colours), so a notice follows when you change them there.
 
