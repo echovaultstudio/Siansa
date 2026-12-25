@@ -180,12 +180,13 @@ class SpacingHomeTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalLookVariant provides app.siansa.data.LookVariant.INSET) {
-                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "row", "Shortcuts", listOf(app.siansa.ui.HomeItem("a1", "Album", "Artist", "cover", open = {})))
+                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "row", "Shortcuts", (1..2).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", "cover", open = {}) })
                 }
             }
         }
-        val square = compose.onNodeWithTag("quickTileInset", useUnmergedTree = true).getBoundsInRoot()
-        val picture = compose.onNodeWithTag("quickTileInsetPicture", useUnmergedTree = true).getBoundsInRoot()
+        // One thing alone would be a hero: two, and the first of them measured.
+        val square = compose.onAllNodesWithTag("quickTileInset", useUnmergedTree = true)[0].getBoundsInRoot()
+        val picture = compose.onAllNodesWithTag("quickTileInsetPicture", useUnmergedTree = true)[0].getBoundsInRoot()
         assertEven("left and right of the small picture", picture.left - square.left, square.right - picture.right, tolerance = 1.dp)
         assertEven("above and below the small picture", picture.top - square.top, square.bottom - picture.bottom, tolerance = 1.dp)
         assertEven("beside it as above it", picture.left - square.left, picture.top - square.top, tolerance = 1.dp)

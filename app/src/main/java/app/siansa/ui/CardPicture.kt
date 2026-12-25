@@ -128,7 +128,7 @@ fun CardPicture(
             val square = small || kotlin.math.abs(maxWidth.value - maxHeight.value) <= 1f
             val paint = main.let { PicturePaint.of(it, it) }
             // A small picture's one disc is enlarged out of the cover, so the cover is asked for a size up.
-            BeatsDiscs(drawn, cardPaint(colors, drawn, songIds).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
+            BeatsDiscs(drawn, cardPaint(colors, drawn, songIds, melts = names == true || nameOver).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
                 if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
                 over(paint)
             }
