@@ -52,9 +52,9 @@ import app.siansa.data.PictureColours
 /** A row's Colour, as its cog offers it: Home's ([HOME], as every row comes), or one of its own ([own]). */
 internal enum class RowColour(val id: String, val label: String, val own: PictureColours?) {
     HOME("home", "As Home", null),
+    NONE("none", PictureColours.NONE.label, PictureColours.NONE),
     COVER("cover", PictureColours.COVERS.label, PictureColours.COVERS),
-    GLOW("glow", PictureColours.GLOW.label, PictureColours.GLOW),
-    FADE("fade", PictureColours.FADE.label, PictureColours.FADE);
+    GLOW("glow", PictureColours.GLOW.label, PictureColours.GLOW);
 
     companion object {
         /** What a row has: its [own] colour, or Home's with none. */
@@ -131,9 +131,9 @@ internal fun ColourSamples(samples: List<ColourSample>, colour: PictureColours, 
 @Composable
 private fun SampleCard(sample: ColourSample, look: SampleLook, modifier: Modifier) {
     val shape = glassPieceShape
-    val paint = cardPaint(look.own, sample.cover)
+    val paint = cardPaint(look.own, sample.cover, melts = true)
     Box(modifier.height(SAMPLE_HEIGHT).clip(shape).cardFill(paint, shape)) {
-        val picture = Modifier.fillMaxWidth().height(SAMPLE_PICTURE).heroFade()
+        val picture = Modifier.fillMaxWidth().height(SAMPLE_PICTURE).heroFade(paint.shadesPicture())
         if (sample.cover != null) LocalCoverDraw.current(sample.cover, 300, picture, RectangleShape, null)
         else Box(picture.background(Brush.linearGradient(listOf(look.own.first, look.own.second))))
         Text(sample.title, Modifier.align(Alignment.BottomStart).padding(Space.Small), style = TextStyles.Small.medium, fontWeight = FontWeight.ExtraBold,
@@ -167,15 +167,13 @@ internal fun ColourDot(colour: PictureColours, size: Dp = DOT) {
 
 private val DOT = 18.dp
 
-/** [colour]'s swatch as a fill: one colour running into its deep end, a wheel of several, or for Fade one colour dark over its bottom third. */
+/** [colour]'s swatch as a fill: one colour running into its deep end, a wheel of several, or for None the theme's Boxes colour. */
 @Composable
-private fun swatchBrush(colour: PictureColours): Brush = remember(colour) {
-    swatchOf(colour).let {
-        when {
-            colour.now == PictureColours.FADE -> Brush.verticalGradient(0f to it.first(), 0.55f to it.first(), 1f to it.last())
-            it.size > 2 -> Brush.sweepGradient(it + it.first())
-            else -> Brush.verticalGradient(it)
-        }
+private fun swatchBrush(colour: PictureColours): Brush {
+    val box = MaterialTheme.colorScheme.surfaceContainerHighest
+    return remember(colour, box) {
+        if (colour.now == PictureColours.NONE) return@remember androidx.compose.ui.graphics.SolidColor(box)
+        swatchOf(colour).let { if (it.size > 2) Brush.sweepGradient(it + it.first()) else Brush.verticalGradient(it) }
     }
 }
 

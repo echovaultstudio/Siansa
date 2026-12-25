@@ -77,7 +77,7 @@ class TvArrangeHomeTest {
         assertEquals("Shown · Tiles", rowSummary(HomeSection.ADDED, own))
         // Each press is the next one and round again.
         val round = generateSequence(RowColour.HOME) { nextColour(it) }.take(5).toList()
-        assertEquals(listOf(RowColour.HOME, RowColour.COVER, RowColour.GLOW, RowColour.FADE, RowColour.HOME), round)
+        assertEquals(listOf(RowColour.HOME, RowColour.NONE, RowColour.COVER, RowColour.GLOW, RowColour.HOME), round)
     }
 
     @Test fun theTvListsTheRowsItDraws() {

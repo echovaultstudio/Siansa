@@ -56,7 +56,7 @@ Arrange is a sheet of its own (the Sources sheet is another), in three parts: **
 **Cards** has one line, **Colour**, with the colour of Home's cards. Tap it to open it, and again to fold it away:
 
 - **Three cards**, drawn as Home draws them now, with the covers you played last. They change as you try things.
-- **Where the colour comes from**: **From the cover** (at first), **Glow** or **Fade** ([below](#the-colour-of-homes-cards)).
+- **Where the colour comes from**: **None**, **From the cover** (at first) or **Glow** ([below](#the-colour-of-homes-cards)).
 - **Intensity**: how strong it is, from 0 (dark, with a touch of colour) to 100 (the most, at first). It changes the cards
   on Home only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
   **Settings › Design lab › Now playing**.
@@ -88,7 +88,7 @@ There's nothing to pick there.
 | | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | | **Names** | In tiles, a carousel and a grid: under the picture, or on it. |
-| | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **From the cover**, **Glow** or **Fade**. |
+| | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Shortcuts come with **None**. |
 | **This row** | | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time**, Artist radios' **Artists from**, and the **Name** and **Contents** of a card of yours. |
 
 **Reset this row** at its foot puts everything under the cog back as it came. Where the row is on Home, whether it shows and
@@ -113,7 +113,7 @@ Siansa Beats' Made for you and More of you as a **Carousel**; On this day as **S
 | **Wide** | play one of a few | Wide cards, one at a time, the picture at the right. Its **Layout**: **With Play** or **Without Play** (a tap and a hold still open and play). |
 | **Grid** | see them all at once | The covers across the screen, with nothing to swipe. Its **Layout**: **Even**, with 2 or 3 columns and 1 to 6 rows under **How many**, or **One featured**: the first card two by two, five smaller ones around it, names on their covers. What doesn't fit is left out (the title opens the rest). |
 | **List** | read before you choose | Up to four lines to a card, each a small picture, the name, up to two lines about it, and ▶ where it can be played; swipe sideways for more. The card takes its colour from the first cover on it that has one, else from another near the top of the list. A tap on a line opens it. Books and podcasts show how far you are along the cover. |
-| **Shortcuts** | go back to something you know | Small tiles two to a row, 1 to 4 rows of them under **How many**. Its **Layout**: **Two a row**, or **Slim, with Play**: a slim card as wide as the page, whose ▶ plays it and which opens when you tap it anywhere else. Shortcuts has a slim card for each shortcut; any other row is one slim card, and a tap on it opens the whole row. |
+| **Shortcuts** | go back to something you know | Small tiles two to a row, 1 to 4 rows of them under **How many**. Its **Layout**: **Two a row**, **Two a row, small picture** (the cover small on its end of the tile, room round it, on the cover's own light where the tile has a colour), or **Slim, with Play**: a slim card as wide as the page, whose ▶ plays it and which opens when you tap it anywhere else. Shortcuts has a slim card for each shortcut; any other row is one slim card, and a tap on it opens the whole row. |
 | **Browse** | see one large and what's next | Material's own carousel: one large picture with a medium and a small one beside it, each growing as you swipe it to the front. A picture's name is on it. |
 | **Strip** | swipe through pictures | Material's other carousel: pictures of one size side by side, squeezed at the edge as they leave. A picture's name is on it. |
 | **Plain** | keep a row quiet | Material's own card, in your theme's colours: the cover across the top, its name and line under it. |
@@ -183,12 +183,18 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
   one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
-- **Fade**: the cover's colour, getting darker over the bottom third of the card. No other colour is added, and the
-  words at a card's foot stand out more.
+- **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box in
+  your theme's **Boxes** colour. A card whose name stands on its picture (a hero, Stories, Spotlight, Wide, or any row
+  with **Names** set to **On the picture**) has no box: its picture goes out into the page itself, under its name in the
+  page's own ink. Your listening and the Portal's cards keep their cover's colour: they're drawn for white words.
 
-All three come from the picture on the card: they need no server, and they're there at once. **Mood** (the colour of
-a card's songs' moods) is gone: where it was Home's colour, Home has **From the cover**, and a row or a card of your own
-that had it as its own follows Home's colour again.
+To have pictures that fade out at the bottom with their names on them, as a grid of covers: set a row's **Names** to
+**On the picture** and its **Colour** to **None**.
+
+The colours come from the picture on the card: they need no server, and they're there at once. Shortcuts come with
+**None**; every other row follows Home's colour until you give it one of its own. **Mood** (the colour of a card's
+songs' moods) and **Fade** (the cover's colour, darker at the foot) are gone: where one was Home's colour, Home has
+**From the cover**, and a row or a card of your own that had it follows Home's colour again.
 
 A radio, a genre or a mix without a cover has a colour of its own, painted in the same strength. A card keeps its colour
 while it's on screen.

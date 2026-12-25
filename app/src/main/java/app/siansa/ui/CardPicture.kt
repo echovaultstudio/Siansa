@@ -109,6 +109,10 @@ fun CardPicture(
     onCard: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
+    // With no colour its name's foot is the page itself, so its foot has no corners to round: round ones drawn twice
+    // (the picture's, then the foot's over them) leave a thin dark line on a light page.
+    @Suppress("NAME_SHADOWING")
+    val shape = if ((names == true || nameOver) && LocalPictureColours.current == app.siansa.data.PictureColours.NONE) shape.squareFoot() else shape
     if (style == PictureStyle.BEATS && own != null) {
         // Siansa Beats' cover as every other card is: its pictures, with the card's own colour, fade and name.
         val small = px <= TINY_PICTURE
@@ -233,11 +237,14 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
             WholeWordsText(title, (if (wide >= COLOUR_BIG) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
-                color = Color.White, maxLines = 3)
-            if (roomy && line.isNotBlank()) Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                color = nameInk(), maxLines = 3)
+            if (roomy && line.isNotBlank()) Text(line, style = TextStyles.Small, color = nameInk().copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
+
+/** [this] with its two lower corners square. */
+internal fun Shape.squareFoot(): Shape = if (this is RoundedCornerShape) copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0), bottomEnd = androidx.compose.foundation.shape.CornerSize(0)) else this
 
 /** Where the cards of the row being drawn show their names. */
 val LocalCardNames = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CardNames.AUTO }

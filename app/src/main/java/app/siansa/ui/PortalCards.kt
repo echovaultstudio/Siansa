@@ -37,7 +37,7 @@ private fun MixPane(
     content: @Composable ColumnScope.(CardPaint) -> Unit,
 ) {
     val cover = item?.let { beatsCover(it.own) ?: topCover(it.mosaic, it.coverArt) }
-    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty())
+    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty(), plainable = false)
     val shape = glassCardShape
     Box(
         modifier.fillMaxWidth().clip(shape).cardFill(paint, shape)

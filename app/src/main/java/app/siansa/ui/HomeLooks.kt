@@ -291,11 +291,11 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
                 WholeWordsText(item.title, (if (featured) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
-                    color = Color.White, maxLines = if (featured) 2 else 3)
+                    color = nameInk(), maxLines = if (featured) 2 else 3)
                 val line = item.subtitle.ifBlank { item.meta }
                 // No line on Siansa Beats' covers: the ones with their name written on them have no room for it.
                 if (featured && line.isNotBlank() && !beatsDraws(item.own)) {
-                    Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(line, style = TextStyles.Small, color = nameInk().copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -607,7 +607,7 @@ internal fun SlimShortcuts(items: List<HomeItem>, icons: List<androidx.compose.u
 internal fun GridTile.asItem(): HomeItem = HomeItem(key, title, subtitle, coverArt, colors ?: tileColors(title), open = onClick, play = play,
     mosaic = covers, own = own, songs = songs, songIdList = songIds, page = page)
 
-/** Shortcuts in the row's layout: small tiles two a row, or a slim card for each with its Play. */
+/** Shortcuts in the row's layout: small tiles two a row (their pictures filling their end, or small on it), or a slim card for each with its Play. */
 @Composable
 fun ShortcutTiles(tiles: List<GridTile>, variant: LookVariant?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -617,11 +617,12 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: LookVariant?, modifier: Modifi
             SlimShortcuts(items, tiles.map { it.icon }, rememberRowPlayback(items))
             return@Column
         }
+        val inset = LookVariant.shown(HomeLook.GRID, variant) == LookVariant.INSET
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 row.forEach { t ->
                     QuickTile(t.title, t.coverArt, t.colors, t.onClick, Modifier.weight(1f).testTag("tileGridTile"), icon = t.icon,
-                        songIds = t.songIds, covers = t.covers, own = t.own)
+                        songIds = t.songIds, covers = t.covers, own = t.own, inset = inset)
                 }
                 repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
             }

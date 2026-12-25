@@ -99,7 +99,7 @@ answers at once: left and right move along the choices (OK picks one) or move th
   **Grid** (covers in a grid across the screen, its columns and rows yours; names show up to three columns) or
   **Shortcuts** (small cards in rows of three, 2 to 8 of them), Your listening and On this day too; its title shown or
   hidden, the lines under its covers, and its **Colour** (**As Home**, or one of its own). Above the rows, **Colour** is the
-  colour of all of Home's cards: **From the cover**, **Glow** or **Fade**, with an **Intensity** slider (left and right move
+  colour of all of Home's cards: **None**, **From the cover** or **Glow**, with an **Intensity** slider (left and right move
   it), as [on the phone](home-and-mixes.md#the-colour-of-homes-cards). **Notices at the top** shows or hides the notices' pills. **Back to how it came** puts it all back. They're
   the same settings as the phone's Arrange Home, kept on the TV for each server or user. Coming back to
   Home, its rows are there at once, and brought up to date a moment later.

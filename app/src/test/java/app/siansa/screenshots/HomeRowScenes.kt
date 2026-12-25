@@ -128,12 +128,36 @@ internal fun AnyRowScene(look: HomeLook, scale: Float) = WithCovers(scale) {
     }
 }
 
+/**
+ * Colour None, where a card has no colour of its cover's: Shortcuts as boxes in the theme's own, their pictures filling
+ * their end or small on it (and small in each other Colour, on the cover's light); names on their pictures, which go out
+ * into the page; and a hero, stories and a wide card without a box. With long names.
+ */
+@Composable
+internal fun NoColourScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf("Around the Fur" to "Deftones", "An Extraordinarily Long Album Name (Deluxe Edition)" to "Neo-Classical Downtempo Orchestra", "III" to "Moderat", "White Pony" to "Deftones")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "a", "b", "c")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    val none = CardRow(HomeLook.GRID).withColour(PictureColours.NONE)
+    Column {
+        RowScene("Shortcuts, None", albums, none)
+        RowScene("Small picture, None", albums, none.copy(variant = LookVariant.INSET))
+        RowScene("Small picture, From the cover", albums, CardRow(HomeLook.GRID, LookVariant.INSET))
+        RowScene("Small picture, Glow", albums, CardRow(HomeLook.GRID, LookVariant.INSET).withColour(PictureColours.GLOW))
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.ON) {
+            RowScene("Names on the picture, None", albums, none.copy(look = HomeLook.TILES))
+        }
+        RowScene("Hero, None", albums.take(1), none.copy(look = HomeLook.BANNER, variant = LookVariant.HERO))
+        RowScene("Stories, None", albums, none.copy(look = HomeLook.STORIES))
+        RowScene("Wide, None", albums, none.copy(look = HomeLook.WIDE))
+    }
+}
+
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {
     Column {
         RowScene("On this day", memories(), CardRow(look))
-        RowScene("Fade", memories(), CardRow(look).withColour(PictureColours.FADE))
+        RowScene("None", memories(), CardRow(look).withColour(PictureColours.NONE))
         RowScene("Glow", memories(), CardRow(look).withColour(PictureColours.GLOW))
         RowScene("Its colour alone, without Play", memories(PictureStyle.PLAIN), CardRow(look, LookVariant.NO_PLAY.takeIf { look == HomeLook.WIDE }, picture = PictureStyle.PLAIN))
     }

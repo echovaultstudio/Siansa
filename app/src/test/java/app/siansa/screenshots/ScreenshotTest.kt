@@ -867,6 +867,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("on_this_day_beats") { BeatsMemoriesScene(listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE), 0.5f, portal = true) },
             Scene("on_this_day_beats_any_type") { BeatsMemoriesScene(listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.LIST, HomeLook.GRID), 0.33f) },
             // Each of its three in each Colour, top to bottom, and with its colour alone.
+            Scene("home_colour_none") { NoColourScene(0.44f) },
             Scene("on_this_day_layouts_stories") { MemoryColoursScene(HomeLook.STORIES, 0.65f) },
             Scene("on_this_day_layouts_spotlight") { MemoryColoursScene(HomeLook.SPOTLIGHT, 0.47f) },
             Scene("on_this_day_layouts_wide") { MemoryColoursScene(HomeLook.WIDE, 0.8f) },
@@ -1140,7 +1141,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
                     rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.QUICK }) },
-                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.FADE),
+                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.NONE),
                 )
             },
             // The colour of Home's cards, open: three cards as Home draws them now, the swatches, how strong it is, and the
@@ -1167,7 +1168,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     for (colour in app.siansa.data.PictureColours.OFFERED) app.siansa.ui.ColourSamples(emptyList(), colour, app.siansa.ui.CardStrength.FULL)
                     for (intensity in listOf(50, 0)) app.siansa.ui.ColourSamples(emptyList(), app.siansa.data.PictureColours.COVERS, app.siansa.ui.CardStrength.of(intensity))
-                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.FADE, 0, {}, {}, apart = 1, opened = true)
+                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.NONE, 0, {}, {}, apart = 1, opened = true)
                 }
             },
             // A row as a grid (#1263): 3 columns with names (round artists among them, a long name), then 2.
@@ -1750,10 +1751,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_your_listening") { CogScene(app.siansa.data.HomeSection.TIME_MACHINE, opened = setOf("layout", "range")) },
             // A row of mixes: everything at a glance, each choice a line with what's chosen; then with parts opened.
             Scene("row_settings") {
-                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.FADE))
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.NONE))
             },
             Scene("row_settings_open") {
-                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.FADE),
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.NONE),
                     opened = setOf("look", "layout", "pictures"))
             },
             // One colour list whatever the card type; As Home shows Home's own, Glow here.

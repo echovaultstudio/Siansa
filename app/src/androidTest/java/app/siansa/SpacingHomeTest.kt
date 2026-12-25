@@ -175,6 +175,22 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /** A shortcut's small picture has the same room on every side of it, in its square at the tile's start. */
+    @Test fun aShortcutsSmallPictureSitsInTheMiddle() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalLookVariant provides app.siansa.data.LookVariant.INSET) {
+                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "row", "Shortcuts", listOf(app.siansa.ui.HomeItem("a1", "Album", "Artist", "cover", open = {})))
+                }
+            }
+        }
+        val square = compose.onNodeWithTag("quickTileInset", useUnmergedTree = true).getBoundsInRoot()
+        val picture = compose.onNodeWithTag("quickTileInsetPicture", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("left and right of the small picture", picture.left - square.left, square.right - picture.right, tolerance = 1.dp)
+        assertEven("above and below the small picture", picture.top - square.top, square.bottom - picture.bottom, tolerance = 1.dp)
+        assertEven("beside it as above it", picture.left - square.left, picture.top - square.top, tolerance = 1.dp)
+    }
+
     /** Home's notice chips are Your Library's pills (issue #794): the same height, so Home and the library match. */
     @Test fun noticeChipsMatchTheLibrarysPills() {
         compose.setContent {

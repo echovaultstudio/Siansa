@@ -54,7 +54,8 @@ internal fun HomeHero(
     extra: (@Composable () -> Unit)? = null,
 ) {
     val cover = beatsCover(item.own) ?: topCover(item.mosaic, item.coverArt)
-    val paint = cardPaint(item.colors, cover, item.songIds)
+    // Its words stand on its picture's fade, an artist's round photo apart: that one keeps its box.
+    val paint = cardPaint(item.colors, cover, item.songIds, melts = !item.round)
     val shape = glassCardShape
     val words = paint.text
     Box(
@@ -66,7 +67,7 @@ internal fun HomeHero(
             .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
             .testTag("homeHero"),
     ) {
-        if (cover != null) { if (item.round) HeroPhoto(cover) else ItemPicture(item, Modifier.fillMaxWidth().height(HERO_PICTURE).heroFade().testTag("homeHeroPicture")) }
+        if (cover != null) { if (item.round) HeroPhoto(cover) else ItemPicture(item, Modifier.fillMaxWidth().height(HERO_PICTURE).heroFade(paint.shadesPicture()).testTag("homeHeroPicture")) }
         CompositionLocalProvider(LocalContentColor provides words) {
             Column(Modifier.padding(start = Space.Page, end = Space.Page, top = if (cover != null) HERO_WORDS_AT else Space.Page, bottom = if (under.isEmpty()) Space.Page else Space.Small)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.Bottom) {
@@ -112,11 +113,11 @@ internal fun ItemPicture(item: HomeItem, modifier: Modifier) {
 
 /**
  * A hero's fade on the picture it's put on: a little darker first, so white words read on a pale cover too, then clear,
- * leaving the card itself.
+ * leaving the card itself. [shaded]: not on a card without a colour on a light page, whose words are dark.
  */
-internal fun Modifier.heroFade(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+internal fun Modifier.heroFade(shaded: Boolean = true): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
-    drawRect(HERO_SHADE)
+    if (shaded) drawRect(HERO_SHADE)
     drawRect(HERO_FADE, blendMode = BlendMode.DstIn)
 }
 

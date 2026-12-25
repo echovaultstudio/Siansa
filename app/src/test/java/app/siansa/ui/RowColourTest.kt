@@ -32,7 +32,7 @@ class RowColourTest {
     }
 
     @Test fun asHomeAndThreeOfItsOwn() {
-        assertEquals(listOf("As Home", "From the cover", "Glow", "Fade"), RowColour.entries.map { it.label })
+        assertEquals(listOf("As Home", "None", "From the cover", "Glow"), RowColour.entries.map { it.label })
         for (c in RowColour.entries) assertEquals(c, RowColour.of(c.own))
     }
 
@@ -77,25 +77,50 @@ class RowColourTest {
         assertEquals(CardStrength.FULL.foot, CoverPaint.toneOf(paint.base), 1.0)
     }
 
-    @Test fun fadeIsTheCoversColourGettingDarkerAtTheFoot() {
+    @Test fun noneIsTheThemesOwnABoxOrThePage() {
         CoverToneStore.put("an-album", CoverTones(Color(0xFFC02020), Color(0xFFC02020)))
         val paints = mutableMapOf<String, CardPaint>()
-        compose.setContent {
+        var box = Color.Unspecified; var page = Color.Unspecified; var ink = Color.Unspecified
+        compose.setContent { SiansaTheme {
+            box = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer
+            page = androidx.compose.material3.MaterialTheme.colorScheme.background
+            ink = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
             for (colour in PictureColours.OFFERED) CompositionLocalProvider(LocalPictureColours provides colour, LocalCardStrength provides CardStrength.FULL) {
-                paints["${colour.id} album"] = cardPaint(own, "an-album")
-                paints["${colour.id} radio"] = cardPaint(own)
+                paints["${colour.id} beside"] = cardPaint(own, "an-album")
+                paints["${colour.id} on its fade"] = cardPaint(own, "an-album", melts = true)
+                paints["${colour.id} radio"] = cardPaint(own, melts = true)
+                paints["${colour.id} white words"] = cardPaint(own, "an-album", plainable = false)
             }
-        }
+        } }
         compose.waitForIdle()
-        // The same colour, no other one brought in: only the shade over its foot is new.
-        assertEquals(paints.getValue("covers album").base, paints.getValue("fade album").base)
-        assertTrue(paints.getValue("fade album").fades)
-        assertTrue(paints.getValue("fade album").lights.isEmpty())
-        assertFalse(paints.getValue("covers album").fades)
-        assertFalse(paints.getValue("glow album").fades)
-        // A card with no picture (a radio) fades in its own colour.
-        assertEquals(paints.getValue("covers radio").base, paints.getValue("fade radio").base)
-        assertTrue(paints.getValue("fade radio").fades)
+        // Words beside or under the picture: a box in the theme's Boxes colour, nothing of the cover's in it.
+        val beside = paints.getValue("none beside")
+        assertEquals(box, beside.base)
+        assertTrue(beside.plain && !beside.open && beside.wash == null && beside.lights.isEmpty())
+        // Words on the picture's fade: no box, the page behind it, in the page's ink.
+        val melted = paints.getValue("none on its fade")
+        assertTrue(melted.plain && melted.open)
+        assertEquals(page, melted.base)
+        assertEquals(ink, melted.text)
+        // Without a picture there's nothing to go out into the page: it keeps its box.
+        assertTrue(paints.getValue("none radio").let { it.plain && !it.open && it.base == box })
+        // A card drawn for white words keeps its cover's colour.
+        assertEquals(paints.getValue("covers white words").base, paints.getValue("none white words").base)
+        assertFalse(paints.getValue("none white words").plain)
+        // The others are as they were, whatever stands where.
+        for (colour in listOf("covers", "glow")) {
+            assertFalse(colour, paints.getValue("$colour beside").plain)
+            assertEquals(colour, paints.getValue("$colour beside").base, paints.getValue("$colour on its fade").base)
+        }
+    }
+
+    @Test fun fadeFromBeforeIsReadAsTheCoversColour() {
+        assertEquals(PictureColours.COVERS, PictureColours.FADE.now)
+        assertFalse(PictureColours.FADE in PictureColours.OFFERED)
+        assertEquals(PictureColours.COVERS, PictureColours.of("fade"))
+        // A row saved with it follows Home.
+        assertTrue(PictureColours.parse("quick:fade").isEmpty())
+        assertEquals(RowColour.COVER, RowColour.of(PictureColours.FADE))
     }
 
     @Test fun moodFromBeforeIsReadAsTheCoversColour() {
@@ -103,8 +128,8 @@ class RowColourTest {
         assertEquals(PictureColours.COVERS, PictureColours.MOOD.now)
         assertEquals(PictureColours.COVERS, PictureColours.of("mood"))
         assertFalse(PictureColours.MOOD in PictureColours.OFFERED)
-        assertEquals(listOf(PictureColours.COVERS, PictureColours.GLOW, PictureColours.FADE), PictureColours.OFFERED)
-        assertEquals(listOf(null, PictureColours.COVERS, PictureColours.GLOW, PictureColours.FADE), RowColour.entries.map { it.own })
+        assertEquals(listOf(PictureColours.NONE, PictureColours.COVERS, PictureColours.GLOW), PictureColours.OFFERED)
+        assertEquals(listOf(null, PictureColours.NONE, PictureColours.COVERS, PictureColours.GLOW), RowColour.entries.map { it.own })
     }
 
     @Test fun homesIntensityIsOnEveryKindOfCard() {
