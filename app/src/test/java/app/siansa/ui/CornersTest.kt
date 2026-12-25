@@ -4,7 +4,11 @@ import android.app.Application
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Dp
@@ -34,18 +38,20 @@ class CornersTest {
         val shortcut: Dp, val mini: Dp, val sheet: Dp, val round: Shape,
     )
 
+    /** Every corner as it's read where this is called. */
+    @Composable
+    private fun see() = Seen(
+        Corner.Piece, Corner.Card, MaterialTheme.shapes, FieldShape.Block, glassCardShape, glassPieceShape,
+        QUICK_TILE_CORNER, MINI_COVER_CORNER, Corner.Sheet, Corner.Round,
+    )
+
     /** What's drawn with each of [looks], inside the app's theme as MainActivity sets it up: the look first, the theme in it. */
     private fun seen(vararg looks: GlassLook): List<Seen> {
         val out = arrayOfNulls<Seen>(looks.size)
         compose.setContent {
             looks.forEachIndexed { i, look ->
                 CompositionLocalProvider(LocalGlassLook provides look) {
-                    SiansaTheme {
-                        out[i] = Seen(
-                            Corner.Piece, Corner.Card, MaterialTheme.shapes, FieldShape.Block, glassCardShape, glassPieceShape,
-                            QUICK_TILE_CORNER, MINI_COVER_CORNER, Corner.Sheet, Corner.Round,
-                        )
-                    }
+                    SiansaTheme { out[i] = see() }
                 }
             }
         }
@@ -92,6 +98,41 @@ class CornersTest {
         }
         assertEquals(GlassLook.CORNER_LEAST, square.cardCornerDp)
         assertEquals(GlassLook.CORNER_MOST, round.cardCornerDp)
+    }
+
+    /** The slider moved while a page is up: what's on it takes the new corners, Material's shapes too, with nothing kept from before. */
+    @Test fun movingTheSliderMovesWhatIsAlreadyDrawn() {
+        var look by mutableStateOf(GlassLook(corner = 0))
+        var at: Seen? = null
+        var drawn = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalGlassLook provides look) {
+                SiansaTheme {
+                    drawn++
+                    at = see()
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(GlassLook.CORNER_LEAST.dp, at!!.card)
+        assertEquals(RoundedCornerShape(GlassLook.CORNER_LEAST.dp), at!!.material.large)
+        val before = drawn
+        look = GlassLook(corner = 100)
+        compose.waitForIdle()
+        assertTrue("drawn again", drawn > before)
+        val now = at!!
+        val card = GlassLook.CORNER_MOST.dp
+        assertEquals(card, now.card)
+        assertEquals(card / 2, now.piece)
+        assertEquals(RoundedCornerShape(card), now.cardShape)
+        assertEquals(RoundedCornerShape(card / 2), now.pieceShape)
+        assertEquals(RoundedCornerShape(card), now.block)
+        assertEquals(card / 2, now.shortcut)
+        assertEquals(card / 2, now.mini)
+        assertEquals(RoundedCornerShape(card / 4), now.material.extraSmall)
+        assertEquals(RoundedCornerShape(card / 2), now.material.small)
+        assertEquals(RoundedCornerShape(card * 3 / 4), now.material.medium)
+        assertEquals(RoundedCornerShape(card), now.material.large)
     }
 
     /**
