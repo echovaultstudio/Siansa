@@ -152,3 +152,8 @@ class Crashes(
         }
     }
 }
+
+/** Breaks Siansa on purpose, to see that Send crashes works; nothing while it is off, as the crash would be lost. */
+fun testCrash(sendCrashes: Boolean) {
+    if (sendCrashes) error("A test crash from Help")
+}

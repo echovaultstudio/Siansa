@@ -104,6 +104,7 @@ import app.siansa.playback.measurer
 import app.siansa.log.logForClipboard
 import app.siansa.log.problemsForClipboard
 import app.siansa.log.logEntries
+import app.siansa.log.testCrash
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -365,7 +366,7 @@ fun HelpScreen(nav: NavController) {
                 if (app.siansa.BuildConfig.VERSION_NAME.endsWith("-dev")) {
                     ActionRow("Crash Siansa", "Crash", "helpCrash", kind = ActionKind.REMOVES, enabled = settings.sendCrashes, hint = "Only in Siansa Dev, to test Send crashes. Open Siansa again to send it.") {
                         // On the TV the whole row can be pressed, also while its button is off.
-                        if (settings.sendCrashes) error("A test crash from Help")
+                        testCrash(settings.sendCrashes)
                     }
                 }
             }

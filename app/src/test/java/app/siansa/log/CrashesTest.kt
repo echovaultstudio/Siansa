@@ -24,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +56,11 @@ class CrashesTest {
     private fun sent(at: Int = 0) = Buffer().also { asked[at].body!!.writeTo(it) }.readUtf8()
 
     @Test fun offAtFirst() = assertFalse(SettingsRepository(context).current.sendCrashes)
+
+    @Test fun theTestCrashOnlyBreaksSiansaWhileOn() {
+        testCrash(false)
+        assertThrows(IllegalStateException::class.java) { testCrash(true) }
+    }
 
     @Test fun nothingIsKeptOrSentWhileOff() = runBlocking {
         crashes.keep(IllegalStateException("x"))
