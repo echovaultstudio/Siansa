@@ -485,18 +485,23 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 /**
  * Where Home's cards take their colour from: one choice for all of Home, and a row's own when it has one.
  * [COVERS] is the picture on the card, [GLOW] all of that picture's colours as soft lights, as behind now playing, and
- * [MOOD] the moods of its songs.
+ * [FADE] the picture's colour getting darker over the card's bottom third.
  */
 enum class PictureColours(val id: String, val label: String) {
     COVERS("covers", "From the cover"),
     GLOW("glow", "Glow"),
+    FADE("fade", "Fade"),
+    /**
+     * Retired: the moods of a card's songs. Only mixes had any, each had to be asked for while Home was drawn, and an
+     * album kept its cover's colour anyway. Kept to read what was saved with it: read as [COVERS].
+     */
     MOOD("mood", "Mood"),
     /** Retired: fixed sets of colours, the same on every card. Kept to read a card of your own saved with one. */
     SIANSA("siansa", "Siansa"),
     MONO("mono", "Mono");
 
     /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
-    val kept: Boolean get() = this == COVERS || this == GLOW || this == MOOD
+    val kept: Boolean get() = this == COVERS || this == GLOW || this == FADE
 
     /** This choice, or what a retired one is read as: [COVERS]. */
     val now: PictureColours get() = if (kept) this else COVERS
@@ -524,11 +529,11 @@ enum class PictureColours(val id: String, val label: String) {
         /**
          * The rows' own colours as they are now, from when a row had two: where its pictures' colours came from ([rows]),
          * and a card colour that won over it ([cardColours], "today:plum,quick:cover": fixed colours and the cover's own,
-         * gone, so those rows follow Home), and On this day's Colour by mood ([memoryMood]), its own Mood now.
+         * gone, so those rows follow Home). On this day's Colour by mood from then is gone with Mood: it follows Home.
          */
-        fun fromBefore(rows: Map<HomeSection, PictureColours>, cardColours: String?, memoryMood: Boolean): Map<HomeSection, PictureColours> {
+        fun fromBefore(rows: Map<HomeSection, PictureColours>, cardColours: String?): Map<HomeSection, PictureColours> {
             val coloured = cardColours.orEmpty().split(',').map { it.substringBefore(':').trim() }.toSet()
-            return rows.filterKeys { it.id !in coloured } + if (memoryMood) mapOf(HomeSection.ON_THIS_DAY to MOOD) else emptyMap()
+            return rows.filterKeys { it.id !in coloured }
         }
     }
 }

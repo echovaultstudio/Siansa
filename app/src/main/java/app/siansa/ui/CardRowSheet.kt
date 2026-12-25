@@ -24,7 +24,6 @@ internal fun CardRowSheet(
     homeColour: PictureColours,
     onChange: (PinnedCard) -> Unit,
     onDismiss: () -> Unit,
-    moodKnown: Boolean = true,
     onContents: (() -> Unit)? = null,
     sheet: Boolean = true,
     opened: Set<String> = emptySet(),
@@ -38,7 +37,7 @@ internal fun CardRowSheet(
         c.homeRow, onRow = { set(c.copy(row = it)) },
         onDismiss = { named(); onDismiss() },
         onHome = c.shown, onOnHome = { set(c.copy(shown = it)) },
-        homeColour = homeColour, moodKnown = moodKnown,
+        homeColour = homeColour,
         // The look it was made with.
         came = c.copy(row = null).homeRow, onReset = { set(c.copy(row = null)) },
         own = if (onContents == null) null else { open, toggle ->

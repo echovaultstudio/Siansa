@@ -27,19 +27,29 @@ class CardPaint(
     val base: Color, val wash: Brush?, val text: Color, val faint: Color,
     /** A glow's three lights over [base] ([glowCardPaint]); none for any other paint. */
     val lights: List<Color> = emptyList(),
+    /** Fade: the card gets darker over its bottom third ([fadeShade]). */
+    val fades: Boolean = false,
+)
+
+/** How dark Fade makes a card's foot: enough to see, the card's own colour still. */
+internal const val FADE_DARK = 0.55f
+
+/** Fade's shade between [top] and [bottom] of a card: nothing over its top two thirds, then darker down to the foot. */
+internal fun fadeShade(top: Float, bottom: Float): Brush = Brush.verticalGradient(
+    0f to Color.Transparent, 2f / 3f to Color.Transparent, 0.85f to Color.Black.copy(alpha = FADE_DARK * 0.6f), 1f to Color.Black.copy(alpha = FADE_DARK),
+    startY = top, endY = bottom,
 )
 
 /**
  * The paint of a card on Home: the colour of the [picture] on it, or its [own] two with none (a radio, a genre). Its
- * Colour ([LocalPictureColours]) may say otherwise: Glow, its picture's colours as soft lights, or Mood, from its songs
- * ([songIds]; [chosenMood]).
+ * Colour ([LocalPictureColours]) may say otherwise: Glow, its picture's colours as soft lights, or Fade, the same
+ * colour darker over its bottom third. [songIds] aren't read: a card's colour is its picture's alone.
  */
 @Composable
 fun cardPaint(own: Pair<Color, Color>, picture: String? = null, songIds: List<String> = emptyList()): CardPaint {
     if (LocalPictureColours.current == PictureColours.GLOW) return glowCardPaint(own, picture)
-    val mood = chosenMood(songIds, own, pictured = picture != null)
-    return if (mood != null) coverCardPaint(mood.first, mood.second, LocalCardStrength.current)
-    else coverCardPaint(if (picture != null) coverSeed(picture) else own.first, strength = LocalCardStrength.current)
+    val paint = coverCardPaint(if (picture != null) coverSeed(picture) else own.first, strength = LocalCardStrength.current)
+    return if (LocalPictureColours.current == PictureColours.FADE) CardPaint(paint.base, paint.wash, paint.text, paint.faint, fades = true) else paint
 }
 
 /**
@@ -87,5 +97,6 @@ internal fun Modifier.cardColour(paint: CardPaint, shape: Shape): Modifier {
     // and paint the wash a padding's width inside the solid.
     val wash = paint.wash?.let { Modifier.background(it, shape) } ?: Modifier
     val glow = if (paint.lights.isEmpty()) Modifier else Modifier.clip(shape).drawBehind { drawGlow(paint.lights, GLOW_STILL, CARD_GLOW) }
-    return background(paint.base, shape).then(wash).then(glow)
+    val fade = if (!paint.fades) Modifier else Modifier.clip(shape).drawBehind { drawRect(fadeShade(0f, size.height)) }
+    return background(paint.base, shape).then(wash).then(glow).then(fade)
 }

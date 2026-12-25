@@ -61,6 +61,7 @@ private class DownBrush(val from: Float, val to: Float, val much: (Float) -> Flo
 internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: Dp? = null): Modifier {
     if (!LocalCardFade.current) return this
     val (a, b) = CoverPaint.card(first, second, LocalCardStrength.current)
+    val fades = LocalPictureColours.current == app.siansa.data.PictureColours.FADE
     return drawWithCache {
         val long = high?.toPx() ?: size.width
         val start = wordsAt.toPx() - WORDS_ON_FADE * long
@@ -69,12 +70,15 @@ internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: D
         val dark = paint(DownBrush(start, start + long, ::shade))
         val ground = paint(Brush.linearGradient(listOf(a, b), start = card.topLeft, end = card.bottomRight))
         val out = paint(DownBrush(start, start + long) { 1f - left(it) }, BlendMode.DstIn)
+        // Fade: the foot is the card's own, so it gets darker over the card's bottom third as the card does.
+        val faded = if (fades) Paint().apply { fadeShade(card.top, card.bottom).applyTo(card.size, this, 1f) } else null
         val layer = Paint()
         onDrawBehind {
             drawIntoCanvas { canvas ->
                 canvas.drawRect(card, dark)
                 canvas.saveLayer(card, layer)
                 canvas.drawRect(card, ground)
+                faded?.let { canvas.drawRect(card, it) }
                 canvas.drawRect(card, out)
                 canvas.restore()
             }

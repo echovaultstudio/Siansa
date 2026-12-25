@@ -122,7 +122,7 @@ fun CardPicture(
         if (beatsDiscs(own)) BoxWithConstraints(modifier) {
             // A picture that isn't square is a part of a card (a hero's top): the discs stand on that card, painted already.
             val square = small || kotlin.math.abs(maxWidth.value - maxHeight.value) <= 1f
-            val paint = (chosenMood(songIds, colors, pictured = true)?.first ?: main).let { PicturePaint.of(it, it) }
+            val paint = main.let { PicturePaint.of(it, it) }
             // A small picture's one disc is enlarged out of the cover, so the cover is asked for a size up.
             BeatsDiscs(drawn, cardPaint(colors, drawn, songIds).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
                 if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
@@ -146,14 +146,12 @@ fun CardPicture(
     val shown = remember(style, distinct, top, mix) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
     }
-    // Where its colours come from, by one rule (pictureGround, issue #1672): its songs' moods when that's its Colour, else
-    // the covers it shows.
-    val chosen = chosenMood(songIds, colors, pictured = top != null)
+    // Where its colours come from, by one rule (pictureGround, issue #1672): the covers it shows.
+    val chosen: PicturePaint? = null
     val strength = LocalCardStrength.current
     @Suppress("NAME_SHADOWING")
     val tone = tone ?: top?.let { coverSeed(it) }
     val paint = remember(glowing, chosen, distinct, top, colors, tone, strength) {
-        // Moods not read yet leave the picture its own colour.
         if (tone != null && chosen == null) PicturePaint.of(tone, tone) else pictureGround(chosen, top, distinct, colors)
             // With Glow a name's fade is the cover's colour lit up, not its deep shade.
             .let { if (glowing) it.copy(deep = CoverPaint.card(it.first, strength = strength).first) else it }

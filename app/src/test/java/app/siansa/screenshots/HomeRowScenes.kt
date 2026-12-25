@@ -131,11 +131,9 @@ internal fun AnyRowScene(look: HomeLook, scale: Float) = WithCovers(scale) {
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {
-    // The day's mood is known, and it's a sea green; the others' aren't, so they keep their own colours.
-    app.siansa.ui.MoodColourStore.put(songs(12), app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
     Column {
         RowScene("On this day", memories(), CardRow(look))
-        RowScene("By mood, its colour alone", memories(PictureStyle.PLAIN), CardRow(look, picture = PictureStyle.PLAIN).withColour(PictureColours.MOOD))
+        RowScene("Fade", memories(), CardRow(look).withColour(PictureColours.FADE))
         RowScene("Glow", memories(), CardRow(look).withColour(PictureColours.GLOW))
         RowScene("Its colour alone, without Play", memories(PictureStyle.PLAIN), CardRow(look, LookVariant.NO_PLAY.takeIf { look == HomeLook.WIDE }, picture = PictureStyle.PLAIN))
     }

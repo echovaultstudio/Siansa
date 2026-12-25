@@ -2,15 +2,12 @@ package app.siansa.data
 
 import androidx.compose.ui.graphics.Color
 import androidx.test.core.app.ApplicationProvider
-import app.siansa.net.TrackFeatures
 import app.siansa.ui.hsl
 import app.siansa.ui.CoverPaint
 import app.siansa.ui.lift
-import app.siansa.ui.moodPaint
 import app.siansa.ui.stickerSpots
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,25 +26,6 @@ class PicturePaintTest {
     @Test fun aGreyCoverTurnsSilverNotGrey() {
         val c = lift(Color(0xFF777777))
         assertTrue("cool and light: $c", c.blue > c.red && CoverPaint.toneOf(c) > 70)
-    }
-
-    private fun song(id: String, arousal: Double?, vararg traits: Pair<String, Double>) =
-        TrackFeatures(id, "", null, null, null, emptyMap(), emptyMap(), arousal = arousal, traits = traits.toMap())
-
-    @Test fun aMixTakesItsStrongestMoodsColours() {
-        val calm = moodPaint(listOf(song("1", 2.0, "relaxed" to 0.9, "happy" to 0.3), song("2", 2.5, "relaxed" to 0.7, "happy" to 0.4)))!!
-        val (h, _, _) = hsl(calm.first)
-        // Relaxed is teal.
-        assertTrue("teal: $h", h in 150f..185f)
-        val loud = moodPaint(listOf(song("1", 8.5, "party" to 0.9, "happy" to 0.6)))!!
-        // A loud mix is brighter than a calm one.
-        assertTrue(hsl(loud.first).third > hsl(calm.first).third)
-        assertNotEquals(calm.first, loud.first)
-    }
-
-    @Test fun noMoodsNoColour() {
-        assertNull(moodPaint(listOf(song("1", null))))
-        assertNull(moodPaint(emptyList()))
     }
 
     @Test fun stickersSitTheSameForOneCardAndDifferentlyForAnother() {

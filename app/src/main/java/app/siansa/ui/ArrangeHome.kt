@@ -10,7 +10,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import app.siansa.data.PictureColours
-import app.siansa.data.moodKnown
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
@@ -118,7 +117,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cardCog by remember { mutableStateOf<String?>(null) }
     cards.firstOrNull { it.id == cardCog }?.let { card ->
-        CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null }, moodKnown = s.moodKnown,
+        CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
             onContents = {
                 cardCog = null
                 onDismiss()
@@ -205,7 +204,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             graph.settings.clearHomeRowColours()
             scope.launch { cards.filter { it.homeRow.ownColour != null }.forEach { graph.pinnedCards.update(it.copy(row = it.homeRow.withColour(null))) } }
         },
-        moodKnown = s.moodKnown,
+       
         colourSamples = colourSamples(graph.recentPlays.state.collectAsStateWithLifecycle().value.orEmpty()),
         onResetLooks = {
             AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
@@ -270,7 +269,6 @@ fun ArrangeHomeSheet(
     onHomeIntensity: (Int) -> Unit = {},
     cardColours: Map<String, PictureColours> = emptyMap(),
     onAllAsHome: () -> Unit = {},
-    moodKnown: Boolean = true,
     colourSamples: List<ColourSample> = emptyList(),
     // Its Colour open at first, for the screenshot test.
     colourOpened: Boolean = false,
@@ -287,7 +285,7 @@ fun ArrangeHomeSheet(
             of(section), rowOf(section), onRow = { onRowChange(section, it) }, onDismiss = { picking = null },
             onHome = section.id !in hiddenItems,
             onOnHome = { hiddenItems = if (it) hiddenItems - section.id else hiddenItems + section.id; onHiddenChange(hiddenSections()) },
-            homeColour = homeColour, moodKnown = moodKnown, onReset = { onResetRow(section) }, needs = own.needsOf(section), own = own.linesOf(section),
+            homeColour = homeColour, onReset = { onResetRow(section) }, needs = own.needsOf(section), own = own.linesOf(section),
         )
     }
     // The colour of its own a row or a card of yours has; null: Home's.
@@ -405,7 +403,7 @@ fun ArrangeHomeSheet(
             SheetLabel("Cards")
             HomeColourPart(
                 homeColour, homeIntensity, onHomeColour, onHomeIntensity, Modifier.padding(horizontal = Space.Page),
-                samples = colourSamples, apart = items.count { ownColour(it) != null }, onAllAsHome = onAllAsHome, moodKnown = moodKnown, opened = colourOpened,
+                samples = colourSamples, apart = items.count { ownColour(it) != null }, onAllAsHome = onAllAsHome, opened = colourOpened,
             )
             // A card of your own.
             if (onCreateCard != null) {

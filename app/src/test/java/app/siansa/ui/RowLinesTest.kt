@@ -148,18 +148,7 @@ class RowLinesTest {
         assertEquals("", rowChanges(albums, was, was))
         assertEquals("card type Stories, title hidden", rowChanges(albums, was, was.copy(look = HomeLook.STORIES, title = false)))
         assertEquals("layout With its pages", rowChanges(HomeSection.TIME_MACHINE, was.copy(variant = LookVariant.HERO), was.copy(variant = LookVariant.OWN)))
-        assertEquals("a grid of 2×4, descriptions hidden, colour Mood", rowChanges(albums, was, was.copy(columns = 2, rows = 4, lines = false).withColour(PictureColours.MOOD)))
+        assertEquals("a grid of 2×4, descriptions hidden, colour Fade", rowChanges(albums, was, was.copy(columns = 2, rows = 4, lines = false).withColour(PictureColours.FADE)))
         assertEquals("colour as Home", rowChanges(albums, was.withColour(PictureColours.GLOW), was))
-    }
-
-    /** Mood for a card with no songs (a radio): the mood nearest its own colour. */
-    @Test fun aRadiosMoodIsTheOneNearestItsColour() {
-        fun mood(id: String) = app.siansa.mix.moodRadios.first { it.id == id }.let { r ->
-            moodName(nearestMoodPaint(androidx.compose.ui.graphics.Color(r.colors.first) to androidx.compose.ui.graphics.Color(r.colors.second)))
-        }
-        assertEquals("Relaxed", mood("chill"))
-        assertEquals("Intense", mood("workout"))
-        assertEquals("Party", mood("party"))
-        assertEquals("Sad", mood("melancholy"))
     }
 }

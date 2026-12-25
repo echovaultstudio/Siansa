@@ -134,10 +134,9 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest(private val scene: Scene, private val dark: Boolean, private val fontScale: Float) {
     @get:Rule val compose = createComposeRule()
 
-    /** Each scene says which covers and moods have been read; none are left from the one before. Only [PRETEND_COVERS] always are. */
+    /** Each scene says which covers have been read; none are left from the one before. Only [PRETEND_COVERS] always are. */
     @org.junit.Before fun nothingReadYet() {
         app.siansa.ui.CoverToneStore.clear()
-        app.siansa.ui.MoodColourStore.clear()
         coversRead(mapOf("sea" to Color(0xFF1F6F78), "city" to Color(0xFFD6453A), "pale" to Color(0xFFF6F4EE)))
     }
 
@@ -682,7 +681,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Shortcut tiles in each Colour, two a row and wide: from the cover (their own colours where they have none),
-            // Glow and Mood.
+            // Glow and Fade.
             Scene("shortcut_colours") {
                 val tiles = listOf(
                     app.siansa.ui.GridTile("s1", "On repeat", null, app.siansa.ui.tileColors("s1"), null, {}, subtitle = "Mix"),
@@ -876,7 +875,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                        for (set in app.siansa.data.PictureColours.OFFERED - app.siansa.data.PictureColours.MOOD) {
+                        for (set in app.siansa.data.PictureColours.OFFERED) {
                             androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides set) {
                                 Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                                     app.siansa.ui.CardPicture(listOf("b", "a", "c", "d"), null, Color(0xFF6B5E4E) to Color(0xFF3B3328), "Dusty Roads",
@@ -1090,7 +1089,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.WEEK, actions) } }
             },
             Scene("listening_colours") {
-                Column(Modifier.padding(Space.Section)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.GLOW, moodKnown = false) {} }
+                Column(Modifier.padding(Space.Section)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.GLOW) {} }
             },
             Scene("arrange_home_time_machine") {
                 app.siansa.ui.ArrangeHomeSheet(
@@ -1127,7 +1126,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
                     rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.QUICK }) },
-                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.MOOD),
+                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.FADE),
                 )
             },
             // The colour of Home's cards, open: three cards as Home draws them now, the swatches, how strong it is, and the
@@ -1154,7 +1153,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     for (colour in app.siansa.data.PictureColours.OFFERED) app.siansa.ui.ColourSamples(emptyList(), colour, app.siansa.ui.CardStrength.FULL)
                     for (intensity in listOf(50, 0)) app.siansa.ui.ColourSamples(emptyList(), app.siansa.data.PictureColours.COVERS, app.siansa.ui.CardStrength.of(intensity))
-                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.MOOD, 0, {}, {}, apart = 1, moodKnown = false, opened = true)
+                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.FADE, 0, {}, {}, apart = 1, opened = true)
                 }
             },
             // A row as a grid (#1263): 3 columns with names (round artists among them, a long name), then 2.
@@ -1737,10 +1736,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_your_listening") { CogScene(app.siansa.data.HomeSection.TIME_MACHINE, opened = setOf("layout", "range")) },
             // A row of mixes: everything at a glance, each choice a line with what's chosen; then with parts opened.
             Scene("row_settings") {
-                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.MOOD))
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.FADE))
             },
             Scene("row_settings_open") {
-                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.MOOD),
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.FADE),
                     opened = setOf("look", "layout", "pictures"))
             },
             // One colour list whatever the card type; As Home shows Home's own, Glow here.
@@ -1778,7 +1777,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Radios' tiles in every colour (in Mood each is the mood nearest its own colour), and pictures without a cover.
+            // Radios' tiles in every colour, and pictures without a cover.
             Scene("colours_on_every_card") {
                 val radios = app.siansa.mix.moodRadios.take(4).map { r -> app.siansa.ui.HomeItem(r.id, r.name, colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {

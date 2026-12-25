@@ -43,8 +43,8 @@ class SiansaApp : Application(), SingletonImageLoader.Factory {
         graph.mixResume.watch()
         // The cover colours kept on the phone, so pages seen before have theirs in their first frame (CoverToneStore).
         Thread({ app.siansa.ui.CoverToneStore.load(this) }, "cover-tones").start()
-        // Mixes' colours by mood, kept the same way (MoodColourStore).
-        Thread({ app.siansa.ui.MoodColourStore.load(this) }, "mood-colours").start()
+        // Mixes' colours by mood were kept here until Mood went: the file isn't read any more.
+        Thread({ java.io.File(filesDir, "mood-colours-v1.tsv").delete() }, "mood-colours").start()
         // A step count each time the app comes to the front, so the next mix can tell walking from sitting
         // (issue #247): one reading, only while movement is switched on for the vibes.
         registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
