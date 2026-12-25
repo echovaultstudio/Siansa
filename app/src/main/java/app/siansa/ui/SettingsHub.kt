@@ -364,7 +364,8 @@ fun HelpScreen(nav: NavController) {
                 // Only in Siansa Dev: a real crash, to see that Send crashes works.
                 if (app.siansa.BuildConfig.VERSION_NAME.endsWith("-dev")) {
                     ActionRow("Crash Siansa", "Crash", "helpCrash", kind = ActionKind.REMOVES, enabled = settings.sendCrashes, hint = "Only in Siansa Dev, to test Send crashes. Open Siansa again to send it.") {
-                        error("A test crash from Help")
+                        // On the TV the whole row can be pressed, also while its button is off.
+                        if (settings.sendCrashes) error("A test crash from Help")
                     }
                 }
             }
