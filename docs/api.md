@@ -83,7 +83,7 @@ its own server.
 | Siansa Beats | Every request to it | The app's name and version and your phone's model (`Siansa/1.4.2 (Pixel 8)`), and a short id for the request, for Siansa Beats' log; the same id is in the app's log |
 | Deezer's pictures (`*.dzcdn.net`) | Discover's artist photos and album covers | Nothing of yours |
 | Deezer's preview files (`*.dzcdn.net`) | Discover's 30-second previews | Nothing of yours: the file is fetched when you tap Preview |
-| Siansa's error tracker (`errors.siansa.app`) | Only with Send crashes on (Settings › Help) | What broke and where in the code, the app version, your device's model and a random ID, after a crash |
+| Siansa's error tracker (`errors.siansa.app`) | Only with Send crashes on (Settings › Help) | What broke and where in the code, the app version, your device's model, the kind of music server and a random ID, after a crash, a freeze or a failed song, sync or download |
 | Radio stations and podcast feeds you add, and your server's radio stations | You add a link, open a podcast, or play a station or episode | A normal web request to that address (your IP address and "Siansa (Android)" as the app); nothing about you or your music |
 | Radio Browser (`all.api.radio-browser.info`, or one of its servers) | Once for each radio station without a picture | The station's stream address, then its name if that finds nothing ("Siansa/" and the app's version as the app) |
 | A radio station's website | Once for each radio station without a picture, when its address is known | A normal request for the page, and for the logo it names, to check it's a picture |

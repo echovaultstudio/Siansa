@@ -16,9 +16,10 @@ unless you share it. Code: `app/src/main/java/app/siansa/log/` (issue #237, buil
 logging state, the files in it with their sizes, and which were cut short or missing). **Save logs** still
 saves the readable log as a text file.
 
-With **Send crashes** on (Settings › Help, off at first), a crash is also written to `logs/crash-to-send.json` and sent to
-errors.siansa.app at the next start (`Crashes.kt`). It's made from the error alone, not from the log: the entries above are
-never in it. See [Crashes](privacy-and-logs.md#crashes).
+With **Send crashes** on (Settings › Help, off at first), crashes, freezes and failures are also written to `logs/to-send/`,
+one file each and 20 at most, and sent to errors.siansa.app (`Crashes.kt`). They're made from the error alone, not from the
+log: the entries above are never in them. `Failures.kt` lists the events that count (`playback.error`, `sync.failed`,
+`download.failed`…) and which of their fields go along. See [Crashes](privacy-and-logs.md#crashes).
 
 ## An entry
 

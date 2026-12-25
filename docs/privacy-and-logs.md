@@ -68,16 +68,23 @@ Android version, the kind of music server you use, and your name if you typed on
 **Settings › Help › Send crashes** is off unless you turn it on. While it's off, nothing about a crash leaves your phone, and
 switching it off forgets one that's still waiting to be sent.
 
-While it's on and Siansa crashes, the next time it opens it sends this to our own error tracker, errors.siansa.app:
+While it's on, Siansa tells our own error tracker, errors.siansa.app, when:
 
-- what kind of error it was and where in Siansa's code it happened, with the error's own message after addresses, file names
-  and quoted words are taken out of it
-- the app version, whether it's the phone or the TV app, your Android version and your device's make and model
+- it crashes or freezes, the next time it opens (freezes and crashes in the audio decoder on Android 11 and newer)
+- a song doesn't play, or a library sync or a download fails, but not when your server just can't be reached; each kind of
+  failure once until Siansa is closed
+
+It sends:
+
+- what kind of error it was and where in Siansa's code it happened, with the error's message only when Android
+  wrote it (such as "index out of bounds"), never your server's words
+- the app version, whether it's the phone or the TV app, your Android version, your device's make and model, and the
+  kind of music server you use (OpenSubsonic, Jellyfin or Emby)
 - the same random ID as [your reports](#your-reports), so we can tell one phone crashing ten times from ten phones
 
 It **never** sends your name, your music, your server's address, your passwords or the log, and the tracker doesn't keep your
 internet address. Crashes are deleted after 90 days. **Delete my reports** makes a new random ID, so older crashes aren't tied
-to your phone any more. Freezes, and crashes inside the audio decoder, aren't sent.
+to your phone any more.
 
 ## Your reports
 

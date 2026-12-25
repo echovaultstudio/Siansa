@@ -104,6 +104,7 @@ import app.siansa.playback.measurer
 import app.siansa.log.logForClipboard
 import app.siansa.log.problemsForClipboard
 import app.siansa.log.logEntries
+import app.siansa.log.testCrash
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -361,6 +362,13 @@ fun HelpScreen(nav: NavController) {
                     graph.crashes.setOn(on)
                     AppLog.i("Help", "Send crashes ${if (on) "on" else "off"}")
                 }
+                // Only in Siansa Dev: a real crash, to see that Send crashes works.
+                if (app.siansa.BuildConfig.VERSION_NAME.endsWith("-dev")) {
+                    ActionRow("Crash Siansa", "Crash", "helpCrash", kind = ActionKind.REMOVES, enabled = settings.sendCrashes, hint = "Only in Siansa Dev, to test Send crashes. Open Siansa again to send it.") {
+                        // On the TV the whole row can be pressed, also while its button is off.
+                        testCrash(settings.sendCrashes)
+                    }
+                }
             }
             // The log's switch once, and the log.
             SettingsGroup("Logs") {
@@ -403,7 +411,7 @@ internal fun HelpReports(sendCrashes: Boolean, onReport: () -> Unit = {}, onRepo
     PageLink("Your reports", "What you sent, and what became of it", "helpMyReports") { onReports() }
     SwitchRow(
         "Send crashes",
-        "If Siansa crashes, tells the Siansa team what broke the next time it opens, with the app version, your device's model and a random ID. Never your name, your music or your server's address.",
+        "If Siansa crashes or freezes, or a song, sync or download fails, tells the Siansa team what broke, with the app version, your device's model, the kind of music server and a random ID. Never your name, your music or your server's address.",
         sendCrashes, tag = "helpSendCrashes", onChange = onSendCrashes,
     )
 }

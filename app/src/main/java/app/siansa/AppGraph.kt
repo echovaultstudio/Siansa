@@ -681,7 +681,7 @@ class AppGraph(val app: Application) {
     /** The reports sent from this phone, and what became of them. */
     val myReports = MyReports(app, http)
     /** Crashes, sent only while Send crashes is on (Settings › Help). */
-    val crashes = Crashes(app, http, myReports)
+    val crashes = Crashes(app, http, myReports, scope) { settings.current.sourceKind.label }
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)
     val player = PlayerConnection(app, source).apply {
