@@ -128,7 +128,7 @@ private fun CarouselPicture(item: HomeItem, modifier: Modifier, named: Modifier)
             item.title, style = TextStyles.Detail, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = NAME_SHADE))))
-                .then(named)
+                .then(named).testTag("carouselName")
                 .padding(start = Space.Medium, end = Space.Medium, top = Space.Section, bottom = Space.Medium),
         )
     }

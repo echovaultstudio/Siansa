@@ -27,9 +27,12 @@ class HomeLookTest {
         assertTrue(HomeLook.parse("notices:list").isEmpty())
     }
 
-    /** Nine types, three to a line in the cog, each for a job of its own. */
-    @Test fun aRowCanBeOneOfNineTypes() {
-        assertEquals(listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts"), HomeLook.OFFERED.map { it.label })
+    /** Twelve types, three to a line in the cog, each for a job of its own: Siansa's nine, then Material's three. */
+    @Test fun aRowCanBeOneOfTwelveTypes() {
+        assertEquals(
+            listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts", "Browse", "Strip", "Plain"),
+            HomeLook.OFFERED.map { it.label },
+        )
         assertEquals(HomeLook.OFFERED.toSet(), HomeLook.entries.filter { it.kept }.toSet())
         // Any row can be any of them, and one of your cards too, whatever it holds.
         for (look in HomeLook.OFFERED) {

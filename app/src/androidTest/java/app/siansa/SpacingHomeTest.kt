@@ -163,7 +163,11 @@ class SpacingHomeTest : SpacingCheck() {
             val nodes = compose.onAllNodesWithTag(piece as String)
             val pieces = (0 until nodes.fetchSemanticsNodes().size).map { nodes[it].getBoundsInRoot() }
             assertTrue("$one, two at least: ${pieces.size}", pieces.size >= 2)
-            assertEven("$one, the first at the page's edge", pieces[0].left - whole.left, Space.Page, tolerance = 1.dp)
+            // What's seen of a carousel's picture is cut by its mask, a little inside its bounds: its name starts where
+            // the mask does.
+            val seenFrom = if (one == app.siansa.data.HomeLook.PLAIN) pieces[0].left
+                else compose.onAllNodesWithTag("carouselName", useUnmergedTree = true)[0].getBoundsInRoot().left
+            assertEven("$one, the first at the page's edge", seenFrom - whole.left, Space.Page, tolerance = 1.dp)
             assertEven("$one, one height", pieces[0].bottom - pieces[0].top, pieces[1].bottom - pieces[1].top, tolerance = 1.dp)
             // A carousel's pictures are as wide as their largest: what's seen of one is cut by its mask, so only a Plain
             // card's gap is its bounds'.
