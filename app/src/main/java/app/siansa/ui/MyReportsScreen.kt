@@ -55,7 +55,7 @@ fun MyReportsScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             MyReportsBody(
-                reports, state,
+                reports, state, canDelete = graph.myReports.anySent,
                 onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 onDelete = { deleting = true },
             )
@@ -85,17 +85,21 @@ private fun ConfirmDelete(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 /** What the page is doing, or what didn't work. */
 internal enum class MyReportsState { ASKING, IDLE, NO_ANSWER, DELETING, NOT_DELETED }
 
-/** The list and its delete button, without the page around them (so they can be drawn and measured on their own). */
+/** The list and its delete button ([canDelete]: something was sent from here), without the page around them (so they can be drawn and measured on their own). */
 @Composable
-internal fun MyReportsBody(reports: List<MyReport>, state: MyReportsState, installed: String = BuildConfig.VERSION_NAME, onOpen: (String) -> Unit = {}, onDelete: () -> Unit = {}) {
-    if (state == MyReportsState.NO_ANSWER) Hint("Siansa's server didn't answer, so this may be out of date.")
+internal fun MyReportsBody(reports: List<MyReport>, state: MyReportsState, canDelete: Boolean = true, installed: String = BuildConfig.VERSION_NAME, onOpen: (String) -> Unit = {}, onDelete: () -> Unit = {}) {
+    if (state == MyReportsState.NO_ANSWER) Hint("Siansa's server didn't answer, so the newest may be missing here.")
     if (reports.isEmpty()) {
-        Hint(if (state == MyReportsState.ASKING) "Looking for your reports…" else "Nothing here yet. What you send with Report or suggest shows here, with what became of it.")
-        return
+        // Without an answer nobody knows whether there are any.
+        if (state == MyReportsState.ASKING) Hint("Looking for your reports…")
+        else if (state != MyReportsState.NO_ANSWER) Hint("Nothing here yet. What you send with Report or suggest shows here, with what became of it.")
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            reports.forEach { ReportCard(it, installed, onOpen) }
+        }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-        reports.forEach { ReportCard(it, installed, onOpen) }
-    }
+    // Also while the list can't be loaded: deleting may still work.
+    if (!canDelete) return
     SettingsGroup("Delete") {
         ActionRow(
             "Delete my reports", "Delete", "deleteReports", kind = ActionKind.REMOVES, enabled = state != MyReportsState.DELETING,

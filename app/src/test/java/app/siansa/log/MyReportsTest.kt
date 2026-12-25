@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.siansa.data.BackupRules
 import app.siansa.mix.NoticeKind
 import app.siansa.mix.Notices
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -20,16 +22,22 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** The reports sent from this phone: whose they are, what became of them, and hearing about it once. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class MyReportsTest {
     private val asked = mutableListOf<Request>()
+    private val askedOnce = CountDownLatch(1)
+    private val mayAnswer = CountDownLatch(1)
     private var code = 200
     private var answer = LIST
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         asked += chain.request()
+        askedOnce.countDown()
+        if (chain.request().url.encodedPath == "/report/forget") mayAnswer.await(HOLD_MS, TimeUnit.MILLISECONDS)
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("x").body(answer.toResponseBody()).build()
     }.build()
     private val context: Context = ApplicationProvider.getApplicationContext<Context>().also {
@@ -82,12 +90,43 @@ class MyReportsTest {
         code = 500
         assertFalse(reports.refresh())
         assertFalse(reports.deleteAll())
-        reports.seen(before)
         assertEquals(before, reports.list.value)
         code = 200
         answer = "not json"
         assertFalse(reports.refresh())
         assertEquals(before, reports.list.value)
+    }
+
+    /** Read offline: not news here from then on, also when the server still thinks so, and it's told with the next look. */
+    @Test fun newsReadOfflineStaysReadAndIsSaidLater() = runBlocking {
+        reports.keyForSending()
+        reports.refresh()
+        code = 500
+        reports.seen(reports.list.value)
+        assertFalse(reports.list.value.any { it.news })
+        val later = MyReports(context, http)
+        assertFalse("News again after a restart", later.list.value.any { it.news })
+        code = 200
+        asked.clear()
+        assertTrue(later.refresh())
+        assertEquals(listOf("/report/seen", "/report/mine"), asked.map { it.url.encodedPath })
+        asked.clear()
+        later.refresh()
+        assertEquals("Told the server twice", listOf("/report/mine"), asked.map { it.url.encodedPath })
+    }
+
+    /** Leaving the page while the server deletes: the key, name and list here go too. */
+    @Test fun deletingFinishesWhenThePageIsLeft() = runBlocking {
+        reports.keyForSending()
+        reports.name = "Anna"
+        assertTrue(reports.anySent)
+        val page = launch(Dispatchers.IO) { reports.deleteAll() }
+        assertTrue("Never asked", askedOnce.await(5, TimeUnit.SECONDS))
+        page.cancel()
+        mayAnswer.countDown()
+        page.join()
+        assertFalse(reports.anySent)
+        assertEquals("", reports.name)
     }
 
     @Test fun deletingForgetsTheKeyAndTheName() = runBlocking {
@@ -129,6 +168,8 @@ class MyReportsTest {
     }
 
     private companion object {
+        /** How long a delete waits for the test to let it answer. */
+        const val HOLD_MS = 500L
         const val LIST = """{"reports":[
             {"id":"r1","kind":"bug","text":"The seek bar stops","time":1700000000,"status":"fixed","version":"2.1.0","note":"Thanks!","issue":7,"url":"https://github.com/echovaultstudio/Siansa/issues/7","news":true},
             {"id":"r2","kind":"new","text":"Later","time":0,"status":"queued","version":"","note":"","issue":null,"url":"https://evil.example/x","news":true}]}"""

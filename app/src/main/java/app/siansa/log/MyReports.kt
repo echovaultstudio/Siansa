@@ -3,6 +3,7 @@ package app.siansa.log
 import android.content.Context
 import app.siansa.update.UpdateCheck
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -84,6 +85,14 @@ class MyReports(context: Context, private val http: OkHttpClient) {
 
     private val key: String? get() = prefs.getString(KEY_KEY, null)
 
+    /** Whether something may have been sent from here, so there may be something to delete, also while the list can't be loaded. */
+    val anySent: Boolean get() = key != null
+
+    /** Seen here, and not yet said to the server. */
+    private var unsaid: Set<String>
+        get() = prefs.getStringSet(KEY_UNSAID, null).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet(KEY_UNSAID, value).apply()
+
     /** This phone's key, made now if there is none. */
     @Synchronized
     fun keyForSending(): String = key ?: newKey().also { prefs.edit().putString(KEY_KEY, it).commit() }
@@ -100,34 +109,52 @@ class MyReports(context: Context, private val http: OkHttpClient) {
     /** Asks the server for this phone's reports; whether it answered. True without asking when nothing was ever sent. */
     suspend fun refresh(): Boolean {
         val key = key ?: return true
+        saySeen(key)
         val body = ask(Request.Builder().url("${Report.URL}/mine").header(HEADER, key).build()) ?: return false
         val fresh = parse(body) ?: return false
         if (this.key != key) return false  // deleted meanwhile
-        prefs.edit().putString(KEY_LIST, body).putLong(KEY_CHECKED, System.currentTimeMillis()).apply()
-        _list.value = fresh
+        prefs.edit().putLong(KEY_CHECKED, System.currentTimeMillis()).apply()
+        keep(withoutNews(fresh, unsaid))
         AppLog.d("Report", "Reports: ${fresh.size}, ${fresh.count { it.news }} with news")
         return true
     }
 
-    /** [shown] have been seen: they aren't news any more, here at once and on the server. */
+    /** [shown] have been seen: they aren't news any more, here at once, and on the server now or with the next look. */
     suspend fun seen(shown: List<MyReport>) {
         val key = key ?: return
         val ids = shown.filter { it.news }.map { it.id }.toSet()
         if (ids.isEmpty()) return
-        val json = JsonObject(mapOf("ids" to JsonArray(ids.map { JsonPrimitive(it) }))).toString()
-        ask(Request.Builder().url("${Report.URL}/seen").header(HEADER, key).post(json.toRequestBody(JSON)).build()) ?: return
-        _list.value = _list.value.map { if (it.id in ids) it.copy(news = false) else it }
-        prefs.edit().putString(KEY_LIST, format(_list.value)).apply()
+        unsaid = unsaid + ids
+        keep(withoutNews(_list.value, ids))
+        saySeen(key)
     }
 
-    /** Deletes everything sent from this phone on the server, then the key and the list here; false when it didn't answer. */
-    suspend fun deleteAll(): Boolean {
-        val key = key ?: return true
-        ask(Request.Builder().url("${Report.URL}/forget").header(HEADER, key).post(ByteArray(0).toRequestBody()).build()) ?: return false
+    private suspend fun saySeen(key: String) {
+        val ids = unsaid
+        if (ids.isEmpty()) return
+        val json = JsonObject(mapOf("ids" to JsonArray(ids.map { JsonPrimitive(it) }))).toString()
+        ask(Request.Builder().url("${Report.URL}/seen").header(HEADER, key).post(json.toRequestBody(JSON)).build()) ?: return
+        unsaid = unsaid - ids
+    }
+
+    private fun withoutNews(reports: List<MyReport>, ids: Set<String>) = reports.map { if (it.id in ids) it.copy(news = false) else it }
+
+    private fun keep(reports: List<MyReport>) {
+        _list.value = reports
+        prefs.edit().putString(KEY_LIST, format(reports)).apply()
+    }
+
+    /**
+     * Deletes everything sent from this phone on the server, then the key and the list here; false when it didn't answer.
+     * Finishes also when the page that asked is left: the server's half alone would leave the rest on the phone.
+     */
+    suspend fun deleteAll(): Boolean = withContext(NonCancellable) {
+        val key = key ?: return@withContext true
+        ask(Request.Builder().url("${Report.URL}/forget").header(HEADER, key).post(ByteArray(0).toRequestBody()).build()) ?: return@withContext false
         prefs.edit().clear().apply()
         _list.value = emptyList()
         AppLog.i("Report", "Reports sent from this phone deleted")
-        return true
+        true
     }
 
     /** A report was sent: the next look asks the server again. */
@@ -151,6 +178,7 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         private const val KEY_KEY = "key"
         private const val KEY_NAME = "name"
         private const val KEY_LIST = "list"
+        private const val KEY_UNSAID = "unsaid"
         private const val KEY_CHECKED = "checked"
         private const val KEY_BYTES = 32
         private val JSON = "application/json".toMediaType()
