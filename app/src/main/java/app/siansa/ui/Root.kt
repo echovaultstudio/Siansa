@@ -878,9 +878,7 @@ internal val MINI_COVER = 44.dp
 internal val MINI_BUTTON = 48.dp
 
 /** The classic mini player's corners. */
-private val MINI_CARD_CORNER = Corner.Piece
-
-
+private val MINI_CARD_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /** How far the tabs sink as they fade, as a share of the mini player's slide. */
 private const val FOLD_SINK = 0.4f
 

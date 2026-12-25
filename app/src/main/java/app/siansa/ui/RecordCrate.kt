@@ -253,4 +253,4 @@ private fun Sleeve(record: CrateRecord, nameOnIt: Boolean, modifier: Modifier) {
 // A soft shadow under the words on a cover, for the odd light cover the fade doesn't darken enough.
 private val CRATE_SHADOW = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 6f)
 
-private val CRATE_CORNER: Dp = Corner.Piece
+private val CRATE_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece

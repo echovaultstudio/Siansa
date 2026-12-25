@@ -51,6 +51,12 @@ its own icon colour under **Settings › Home › Kinds of notice**.
 
 Four corners. Pick by what the thing is, not by how it looks today.
 
+**Piece** and **Card** are the look's: **Settings › Design lab › Shapes and surfaces › Corners** moves them together,
+from nearly square (a card's 4 dp) to round (28 dp), a piece's always half a card's. The sizes below are what they are
+as the look comes. In the app `Corner.Piece` and `Corner.Card` can only be read where something is drawn, so no page
+can keep a corner of its own, and Material's own shapes (a menu, a card, a box to type in) are made from them. **Sheet**
+and **Round** stay as they are. The web pages have the sizes as they come.
+
 | Corner | Size | For |
 |---|---|---|
 | **Piece** | 8 dp / 8 px | A piece of a row or a small thing: a cover, a tile, a chip, a badge, a thumbnail, a small button |

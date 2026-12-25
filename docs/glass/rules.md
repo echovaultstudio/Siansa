@@ -191,6 +191,9 @@ The six parts are spaced evenly down the screen, whatever its height.
   page's colour laid over it: the page behind is rarely one colour.
 - **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
   all. A caller that gives a cover its own shape (round for an artist) keeps it.
+- **Every Piece and every Card corner is the look's** (`Corner.Piece`, `Corner.Card`): a card, a tile, a badge, a small
+  button, a box to type several lines in, and what Material draws by itself (`lookShapes`). Pills, the search bars and
+  sheets keep their shape. `CornersTest` keeps it so.
 
 ## Pages with no picture of their own
 
@@ -256,7 +259,7 @@ tops, the status bar). Shapes and surfaces and Play button have a live preview a
 
 | Slider | Sets |
 |---|---|
-| Corner | Card and Piece together, from square to round |
+| Corner | Card and Piece together, from square to round, wherever either is drawn |
 | Edge | The line around a pane, from none to clear |
 | Play size | Play on cards and pages, within its sizes |
 | Play style | Solid or Glass (a choice, not a slider) |

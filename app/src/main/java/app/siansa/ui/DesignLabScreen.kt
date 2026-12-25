@@ -156,7 +156,7 @@ fun LabShapesScreen(nav: NavController) {
             ) { save(look.copy(pills = it)) }
         }
         SettingsGroup("Shape", tag = "lab-glass") {
-            SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round. Covers follow it too.", label = ::percent) { save(look.copy(corner = it)) }
+            SliderRow("Corners", look.corner, 0..100, "labCorner", step = LAB_STEP, hint = "From nearly square to round, for every card, cover and box.", label = ::percent) { save(look.copy(corner = it)) }
             SliderRow("Edge", look.edge, 0..100, "labEdge", step = LAB_STEP, hint = "The thin line around a card.", label = { if (it == 0) "None" else percent(it) }) { save(look.copy(edge = it)) }
         }
     }
