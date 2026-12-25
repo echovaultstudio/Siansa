@@ -116,7 +116,7 @@ fun noticeIconGroup(notice: Notice): NoticeIconGroup {
         icon == NoticeIcons.of("heart") -> NoticeIconGroup.HEART
         icon == NoticeIcons.of("star") -> NoticeIconGroup.STAR
         notice.kind == app.siansa.mix.NoticeKind.NEEDS_YOU -> NoticeIconGroup.PROBLEM
-        notice.kind == app.siansa.mix.NoticeKind.NEW_ALBUMS || notice.kind == app.siansa.mix.NoticeKind.NEW_ARTISTS -> NoticeIconGroup.NEW
+        notice.kind in setOf(app.siansa.mix.NoticeKind.NEW_ALBUMS, app.siansa.mix.NoticeKind.NEW_ARTISTS, app.siansa.mix.NoticeKind.REPORTS) -> NoticeIconGroup.NEW
         icon == NoticeIcons.of("new") -> NoticeIconGroup.NEW
         icon == NoticeIcons.of("fire") -> NoticeIconGroup.FIRE
         icon == NoticeIcons.of("bolt") -> NoticeIconGroup.BOLT

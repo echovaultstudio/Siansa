@@ -1,6 +1,6 @@
 package app.siansa.update
 
-/** Siansa's version numbers compared, for What's new: which changes the installed version has, and which are new to it. */
+/** Siansa's version numbers compared: what the installed one has (What's new), and whether a fix is in it (Your reports). */
 object VersionNumbers {
     /** Whether [latest] is a higher version than [installed] (1.5.0 over 1.4.2; a "-dev" or "beta" ending is left aside). */
     fun isNewer(latest: String, installed: String): Boolean {

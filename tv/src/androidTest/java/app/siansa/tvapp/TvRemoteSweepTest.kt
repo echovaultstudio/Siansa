@@ -233,6 +233,12 @@ class TvRemoteSweepTest {
     @Test fun services() = check(app.siansa.ui.SettingsTiles.SERVICES.title) { app.siansa.ui.ServicesScreen(LocalNav.current) }
     @Test fun sync() = check("Library sync") { app.siansa.ui.SyncScreen(LocalNav.current) }
     @Test fun report() = check("Report or suggest") { app.siansa.ui.ProblemReportScreen(LocalNav.current) }
+    @Test fun myReports() = check("Your reports") {
+        app.siansa.ui.MyReportsBody(
+            listOf(app.siansa.log.MyReport("r1", app.siansa.log.ReportKind.IDEA, "Words", 0, app.siansa.log.ReportStatus.FIXED, "2.1.0")),
+            app.siansa.ui.MyReportsState.IDLE,
+        )
+    }
     @Test fun logs() = check("Show the log") { TvLog() }
     @Test fun arrangeHome() = check("Arrange Home") { TvArrangeHome() }
     // The colour of Home's cards there, opened: the swatches, the slider and the button for the rows with one of their own.

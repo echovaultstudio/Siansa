@@ -229,6 +229,7 @@ their own: a finished book, albums older than three days or last month's report 
 | Notice | When it shows | Opens |
 |---|---|---|
 | **Library sync failed** | The last library sync didn't finish. | Connections |
+| **A problem you reported is fixed** | Something you sent with Report or suggest is fixed or decided. It goes once you've opened it. | [Your reports](privacy-and-logs.md#your-reports) |
 | **Carry on: …** | A book or podcast episode you played in the last week and haven't finished. | The book |
 | **3 new albums** | Albums added to your library in the last 30 days. It shows as soon as Home opens. | Recently added |
 | **Your October** | The first week of a month: last month's listening. | The month's report |

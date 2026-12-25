@@ -11,12 +11,12 @@ import org.junit.Test
 class ReportWordsTest {
     @Test fun aSentReportIsFollowedInTheSiansaRepository() {
         assertEquals("It's issue #42 in the Siansa repository on GitHub, where you can follow it.", reportFollowUp(42))
-        assertEquals("It will be looked at soon.", reportFollowUp(null))
+        assertTrue(reportFollowUp(null).contains("Your reports"))
     }
 
     /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */
     @Test fun eachKindSaysWhatBecomesOfIt() {
-        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("public GitHub repository")) }
+        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("public GitHub repository, without your name or ID")) }
         assertTrue(reportPrivacy(ReportKind.BUG).contains("The log stays private"))
         listOf(ReportKind.IDEA, ReportKind.FEEDBACK).forEach { assertTrue(reportPrivacy(it).endsWith("No log is sent.")) }
     }

@@ -358,6 +358,17 @@ class SpacingSettingsTest : SpacingCheck() {
         compose.onAllNodesWithTag("report-expected").assertCountEquals(0)
     }
 
+    /** Your reports: the cards sit one even gap apart, all as wide. */
+    @Test fun myReportsAreEvenlySpaced() {
+        val reports = listOf(app.siansa.log.ReportStatus.FIXED, app.siansa.log.ReportStatus.OPEN, app.siansa.log.ReportStatus.RECEIVED).mapIndexed { i, status ->
+            app.siansa.log.MyReport("r$i", app.siansa.log.ReportKind.IDEA, "Words", 0, status, "2.1.0")
+        }
+        compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.MyReportsBody(reports, app.siansa.ui.MyReportsState.IDLE) } } }
+        val cards = reports.indices.map { compose.onAllNodesWithTag("myReport")[it].getBoundsInRoot() }
+        assertEven("Gap between reports", cards[1].top - cards[0].bottom, cards[2].top - cards[1].bottom, 1.dp)
+        cards.zipWithNext().forEach { (a, b) -> assertEven("Report card's width", a.right - a.left, b.right - b.left, 1.dp) }
+    }
+
     /** Settings › Scrobbling (issue #270): the row says what's picked at its right edge, and opens the list of shares. */
     @Test fun scrobblePercentChipsAreEvenlySpaced() {
         compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.ScrobblePercentChips(50) { } } } }
