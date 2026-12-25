@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -225,7 +224,6 @@ internal fun noticeIcon(notice: Notice): ImageVector =
 
 internal fun noticeIcon(kind: NoticeKind): ImageVector = when (kind) {
     NoticeKind.NEEDS_YOU -> Icons.Rounded.Warning
-    NoticeKind.UPDATE -> Icons.Rounded.SystemUpdate
     NoticeKind.REPORTS -> Icons.Rounded.CheckCircle
     NoticeKind.CARRY_ON -> Icons.Rounded.PlayArrow
     NoticeKind.NEW_ALBUMS -> Icons.Rounded.Album
@@ -240,9 +238,6 @@ private suspend fun noticeCandidates(graph: AppGraph, settings: AppSettings, syn
     val today = LocalDate.now()
     if (syncFailed) add(Notices.needsYou())
     Notices.reports(graph.myReports.list.value.filter { it.news })?.let(::add)
-    if (settings.notices.modeOf(NoticeKind.UPDATE) != app.siansa.mix.NoticeMode.OFF) {
-        app.siansa.update.UpdateCheck.newer(graph.app, graph.http)?.let { add(Notices.update(it)) }
-    }
     if (settings.booksReady) {
         try {
             // Progress is only loaded by the Books screens otherwise: without this, Carry on missed on a cold start.
