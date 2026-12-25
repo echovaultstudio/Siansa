@@ -361,6 +361,12 @@ fun HelpScreen(nav: NavController) {
                     graph.crashes.setOn(on)
                     AppLog.i("Help", "Send crashes ${if (on) "on" else "off"}")
                 }
+                // Only in Siansa Dev: a real crash, to see that Send crashes works.
+                if (app.siansa.BuildConfig.VERSION_NAME.endsWith("-dev")) {
+                    ActionRow("Crash Siansa", "Crash", "helpCrash", kind = ActionKind.REMOVES, enabled = settings.sendCrashes, hint = "Only in Siansa Dev, to test Send crashes. Open Siansa again to send it.") {
+                        error("A test crash from Help")
+                    }
+                }
             }
             // The log's switch once, and the log.
             SettingsGroup("Logs") {
