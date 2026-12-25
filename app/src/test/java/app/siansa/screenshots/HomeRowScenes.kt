@@ -131,8 +131,8 @@ internal fun AnyRowScene(look: HomeLook, scale: Float) = WithCovers(scale) {
 /**
  * Colour None, where a card has no colour of its cover's, on a page with a colour at its top: Shortcuts as the page's
  * boxes are, glass and then solid, their pictures filling their end or small on it (and small in each other Colour, on
- * the cover's light); names on their pictures, which go out into the page, a carousel's too; and a hero, stories and a
- * wide card without a box. The page's colour shows through the glass and under every name. With long names.
+ * the cover's light); names on their pictures, which go out into the page, a carousel's too; and a hero and stories
+ * without a box (a wide card without one is in `on_this_day_layouts_wide`). The page's colour shows through the glass and under every name. With long names.
  */
 @Composable
 internal fun NoColourScene(scale: Float) = WithCovers(scale) {
@@ -154,7 +154,6 @@ internal fun NoColourScene(scale: Float) = WithCovers(scale) {
         }
         RowScene("Hero, None", albums.take(1), none.copy(look = HomeLook.BANNER, variant = LookVariant.HERO))
         RowScene("Stories, None", albums, none.copy(look = HomeLook.STORIES))
-        RowScene("Wide, None", albums, none.copy(look = HomeLook.WIDE))
     }
 }
 
