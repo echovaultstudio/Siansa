@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.ui.unit.dp
 import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
@@ -79,6 +80,17 @@ class MaterialLooksTest {
             assertEquals("$look", "No room on these pictures", rowLines(albums, CardRow(look)).descriptions)
             assertNull("$look", rowLines(albums, CardRow(look, names = CardNames.UNDER)).descriptions)
         }
+    }
+
+    /** A Strip with nothing to swipe stands still: its pictures side by side, none squeezed as if more followed. */
+    @Test fun aStripWhosePicturesAllFitIsNoCarousel() {
+        // Two fit a phone with the page's edges; three don't.
+        assertTrue(stripFits(2, 360.dp))
+        assertFalse(stripFits(3, 411.dp))
+        // Five fit a wide screen, to the last dp.
+        assertTrue(stripFits(5, 804.dp))
+        assertFalse(stripFits(5, 803.dp))
+        assertTrue(stripFits(1, 320.dp))
     }
 
     @Test fun onThisDayHasNoHowManyToSet() {

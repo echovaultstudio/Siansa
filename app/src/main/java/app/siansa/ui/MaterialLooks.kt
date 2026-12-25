@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -98,17 +99,31 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
     val shape = glassCardShape
     Column {
         RowTitle(title, onOpenAll)
-        // A carousel keeps how many it has: a row that grows or shrinks starts a new one.
-        key(items.size) {
-            val state = rememberCarouselState { items.size }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             val place = Modifier.fillMaxWidth().height(high + words).testTag(if (browse) "browseCarousel" else "stripCarousel")
-            val edges = PaddingValues(horizontal = Space.Page)
-            val card: @Composable CarouselItemScope.(Int) -> Unit = { i -> CarouselCard(items[i], on, lined, high, shape) }
-            if (browse) HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
-            else HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+            // A Strip whose pictures all fit has nothing to swipe: they stand side by side as they are.
+            if (!browse && stripFits(items.size, maxWidth)) Row(place.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                for (item in items) CarouselCard(item, on, lined, Modifier.width(STRIP_ITEM), Modifier.fillMaxWidth().height(high).clip(shape), Modifier)
+            }
+            // A carousel keeps how many it has: a row that grows or shrinks starts a new one.
+            else key(items.size) {
+                val state = rememberCarouselState { items.size }
+                val edges = PaddingValues(horizontal = Space.Page)
+                val card: @Composable CarouselItemScope.(Int) -> Unit = { i ->
+                    CarouselCard(items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape), Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemInfo))
+                }
+                if (browse) HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                else HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+            }
         }
     }
 }
+
+/**
+ * Whether a Strip of [count] pictures fits a row [wide] with the page's edges, so that none is off the screen: two on a
+ * phone, more on a wide screen. Material's carousel squeezes the last of them there, as if more followed.
+ */
+internal fun stripFits(count: Int, wide: Dp): Boolean = STRIP_ITEM * count + Space.Small * (count - 1).coerceAtLeast(0) + Space.Page * 2 <= wide
 
 /**
  * Where a carousel's words stand: at the start of what's seen of their picture (a carousel shows a part of a picture
@@ -126,17 +141,15 @@ private fun Modifier.tapAndHold(item: HomeItem): Modifier =
     holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
 
 /**
- * One thing in a carousel: its picture [high], its name [on] it or under it, with its line when the row is [lined]. A
- * carousel lays every one out whole and shows a part of some, so what's seen of it is what takes the tap and the hold:
- * the picture where its name is on it, and the picture with its words where they're under it, as a tile does.
+ * One thing in a carousel: its [picture] (its place, cut to its shape), its name [on] it or under it, with its line when
+ * the row is [lined]. A carousel lays every one out [whole] and shows a part of some, so what's seen of it is what takes
+ * the tap and the hold (the picture where its name is on it, the picture with its words where they're under it, as a
+ * tile does), and its words stand where it's [seen] from.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CarouselItemScope.CarouselCard(item: HomeItem, on: Boolean, lined: Boolean, high: Dp, shape: Shape) {
-    val seen = seenFrom(carouselItemInfo)
-    val whole = Modifier.fillMaxSize().maskClip(RectangleShape)
+private fun CarouselCard(item: HomeItem, on: Boolean, lined: Boolean, whole: Modifier, picture: Modifier, seen: Modifier) {
     Column(if (on) whole else whole.tapAndHold(item)) {
-        CarouselPicture(item, Modifier.fillMaxWidth().height(high).maskClip(shape), seen.takeIf { on })
+        CarouselPicture(item, picture, seen.takeIf { on })
         if (!on) Column(seen.padding(top = Space.Small).testTag("carouselWords")) {
             val look = carouselWords()
             Text(item.title, style = look.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
