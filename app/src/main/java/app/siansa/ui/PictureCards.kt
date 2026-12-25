@@ -147,6 +147,9 @@ private fun SpotlightCard(item: HomeItem, modifier: Modifier) {
     }
 }
 
+/** How dark the shade under a glowing wide card's words gets at its foot. */
+private const val GLOW_WORDS_SHADE = 0.5f
+
 /** Wide: a wide card, its picture on the right going out to the left, its words at the foot and Play beside them ([onPlay]). */
 @Composable
 private fun WideCard(item: HomeItem, modifier: Modifier, onPlay: (() -> Unit)?, playing: Boolean) {
@@ -154,8 +157,10 @@ private fun WideCard(item: HomeItem, modifier: Modifier, onPlay: (() -> Unit)?, 
     PictureCard(item, picture, WIDE_HEIGHT, modifier) { paint ->
         if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopEnd).size(WIDE_PICTURE, WIDE_HEIGHT).fadeAcross())
         // The words stand on the card's own colour, wherever they reach the picture. A glowing card has no one colour:
-        // a foot in its ground's would cover its lights, so its words stand on the glow.
-        val foot = if (paint.lights.isEmpty()) Modifier.cardFoot(paint.base, paint.base, Space.Page, WIDE_HEIGHT) else Modifier
+        // a foot in its ground's would cover its lights, so its words stand on a shade that lets the glow through and
+        // keeps them readable where a bright picture is under them.
+        val foot = if (paint.lights.isEmpty()) Modifier.cardFoot(paint.base, paint.base, Space.Page, WIDE_HEIGHT)
+            else Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = GLOW_WORDS_SHADE))))
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().then(foot).padding(Space.Page),
             verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             Column(Modifier.weight(1f)) {

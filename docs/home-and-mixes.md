@@ -179,8 +179,9 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 - **Fade**: the cover's colour, getting darker over the bottom third of the card. No other colour is added, and the
   words at a card's foot stand out more.
 
-All three come from the picture on the card: they need no server, and they're there at once. A row or a card that had
-**Mood** (the colour of its songs' moods, which is gone) has **From the cover**.
+All three come from the picture on the card: they need no server, and they're there at once. **Mood** (the colour of
+a card's songs' moods) is gone: where it was Home's colour, Home has **From the cover**, and a row or a card of your own
+that had it as its own follows Home's colour again.
 
 A radio, a genre or a mix without a cover has a colour of its own, painted in the same strength. A card keeps its colour
 while it's on screen.
