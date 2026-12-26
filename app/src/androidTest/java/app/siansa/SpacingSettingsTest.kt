@@ -810,5 +810,14 @@ class SpacingSettingsTest : SpacingCheck() {
         }
         assertSliderRowLinesUp("The classic bar's opacity", "classicGlass")
         assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+        // The open tab's name's colour: a bar like Style's, as wide and as far in.
+        assertBarIsEven("Chosen tab's name", app.siansa.data.TabNameColour.entries.map { "classicTabName-${it.name}" })
+        val style = compose.onNodeWithTag("navBar").getBoundsInRoot()
+        val name = compose.onNodeWithTag("classicTabName").getBoundsInRoot()
+        assertEven("Chosen tab's name starts where Style does", name.left, style.left, 1.dp)
+        assertEven("Chosen tab's name ends where Style does", name.right, style.right, 1.dp)
+        // One bar under its name and hint, as Style: the same room between a bar and the row after it.
+        val opacity = compose.onNodeWithTag("classicGlass").getBoundsInRoot()
+        assertTrue("Chosen tab's name comes after Opacity", name.top > opacity.bottom)
     }
 }

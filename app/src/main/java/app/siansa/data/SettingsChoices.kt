@@ -36,6 +36,21 @@ enum class NavBarStyle(val id: String, val label: String, val hint: String) {
     }
 }
 
+/**
+ * The colour of the chosen tab's name on the Classic bar (Settings › Navigation): [THEME], as Material's bar comes,
+ * a colour of the theme (its second one); [ACCENT], the accent, as the Floating bar's chosen tab; or [PLAIN], the
+ * colour of the page's own words.
+ */
+enum class TabNameColour(val id: String, val label: String) {
+    THEME("theme", "Theme"),
+    ACCENT("accent", "Accent"),
+    PLAIN("plain", "Plain");
+
+    companion object {
+        fun of(id: String?): TabNameColour = entries.firstOrNull { it.id == id } ?: THEME
+    }
+}
+
 /** "Your colour" starts as a teal until someone picks their own (issue #148). */
 const val DEFAULT_THEME_SEED: Int = 0xFF0E9AA7.toInt()
 

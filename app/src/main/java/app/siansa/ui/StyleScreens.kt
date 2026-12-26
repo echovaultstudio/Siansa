@@ -240,6 +240,11 @@ fun NavBarStyleScreen(nav: NavController) {
                     onGlass = { graph.settings.setFloatingGlass(it) },
                     classicGlass = settings.classicGlass,
                     onClassicGlass = { graph.settings.setClassicGlass(it) },
+                    tabName = settings.classicTabName,
+                    onTabName = { colour ->
+                        AppLog.i("Style", "Classic bar, the chosen tab's name: ${colour.id}")
+                        graph.settings.setClassicTabName(colour)
+                    },
                 )
             }
             SettingsGroup("Tabs") {
@@ -325,6 +330,9 @@ internal fun NavBarRows(
     /** How see-through the classic bar is, 0 to 100. */
     classicGlass: Int,
     onClassicGlass: (Int) -> Unit,
+    /** The colour of the chosen tab's name on the classic bar. */
+    tabName: app.siansa.data.TabNameColour,
+    onTabName: (app.siansa.data.TabNameColour) -> Unit,
 ) {
     PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
     if (selected == app.siansa.data.NavBarStyle.FLOATING) {
@@ -333,6 +341,11 @@ internal fun NavBarRows(
         GlassRow(glass, blurs, onGlass)
     } else {
         ClassicGlassRow(classicGlass, onClassicGlass)
+        PickOne(
+            "Chosen tab's name", tabName, app.siansa.data.TabNameColour.entries, "classicTabName", { it.label },
+            hint = "A colour of the theme, your accent, or plain like the page's words",
+            optionTag = { it.name }, onPick = onTabName,
+        )
     }
 }
 
@@ -369,9 +382,11 @@ internal fun NavBarChoice(
     blurs: Boolean = true,
     classicGlass: Int = app.siansa.data.CLASSIC_GLASS_DEFAULT,
     onClassicGlass: (Int) -> Unit = {},
+    tabName: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.THEME,
+    onTabName: (app.siansa.data.TabNameColour) -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().testTag("navBarChoice"), verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP)) {
-        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass, classicGlass, onClassicGlass) }
+        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass, classicGlass, onClassicGlass, tabName, onTabName) }
         if (selected == app.siansa.data.NavBarStyle.FLOATING) {
             SettingsGroup("Mini player") { FloatingMiniRows(swipe, miniSize, miniGlass, blurs, onSwipe, onMiniSize, onMiniGlass) }
         }

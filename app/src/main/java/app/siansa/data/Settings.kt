@@ -190,6 +190,8 @@ data class AppSettings(
     val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
     /** How see-through the classic bar is, 0 (solid) to 100. */
     val classicGlass: Int = CLASSIC_GLASS_DEFAULT,
+    /** The colour of the chosen tab's name on the classic bar. */
+    val classicTabName: TabNameColour = TabNameColour.THEME,
     /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one). */
     val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
     /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
@@ -688,6 +690,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         floatingSwipe = prefs.getBoolean("floating_swipe", true),
         floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
         classicGlass = prefs.getInt("classic_glass", CLASSIC_GLASS_DEFAULT).coerceIn(0, 100),
+        classicTabName = TabNameColour.of(prefs.getString("classic_tab_name", null)),
         floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
         floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
@@ -1199,6 +1202,11 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val kept = percent.coerceIn(0, 100)
         prefs.edit().putInt("classic_glass", kept).apply()
         _state.value = _state.value.copy(classicGlass = kept)
+    }
+
+    fun setClassicTabName(colour: TabNameColour) {
+        prefs.edit().putString("classic_tab_name", colour.id).apply()
+        _state.value = _state.value.copy(classicTabName = colour)
     }
 
     fun setFloatingMiniSize(percent: Int) {
