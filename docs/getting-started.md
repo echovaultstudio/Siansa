@@ -43,8 +43,9 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
    if it asks for one. **Not now** leaves it for Settings › Services, and **I use AudioMuse-AI** opens that service's
    page instead; saved, the setup goes on from there.
 5. **Use the moment** (after Siansa Beats or AudioMuse-AI). Switch on what your mixes may use: weather, movement, light, charging and
-   the listening device. It steers which songs Today's mix and your vibes pick; Siansa Beats' mixes lean by movement
-   and light too (livelier on a run, calmer in a dark room; Siansa Beats 1.7), and take the weather for their names.
+   the listening device. It steers which songs Today's mix and your vibes pick, and with Siansa Beats 1.7 which songs
+   its mixes of now take from the weather, movement and light: brighter on a sunny morning, calmer in a dark room,
+   livelier on a run.
    **Names by AI** sets up an AI service for mix titles, where Siansa Beats has no AI of its
    own. See [Situation](ai.md#situation).
 6. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
