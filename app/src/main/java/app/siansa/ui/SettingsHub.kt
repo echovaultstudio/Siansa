@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.net.soundSetUp
 import app.siansa.net.soundReady
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -467,6 +468,8 @@ fun RadiosScreen(nav: NavController) {
     val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // Who makes Home's mixes: Siansa Beats, when it can, or the phone; never both.
     val byBeats = settings.beatsReady && beatsMakes
+    // Song radios and Wind down find their songs by sound, as Today's mix, the vibes and Smooth run do.
+    val smart = settings.soundSetUp
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
@@ -477,6 +480,11 @@ fun RadiosScreen(nav: NavController) {
                 // The TV's mixes are Siansa Beats' only (issue #1670): its own Home's mixes.
                 if (app.siansa.BuildConfig.TV_APP) {
                     TvHomesMixes(byBeats, beatsOn, settings.beatsReady, nav)
+                    return@SettingsGroup
+                }
+                // A player alone (no sound service): what it has, and the way to the rest. Nothing here would do anything.
+                if (!smart) {
+                    MixesWithoutSound { nav.navigate(SOUND_SETUP_PAGE) }
                     return@SettingsGroup
                 }
                 if (byBeats) {
@@ -502,11 +510,11 @@ fun RadiosScreen(nav: NavController) {
             SettingsGroup("Your cards") {
                 PageLink("Your cards", "Made for you cards and your own, each with what goes into it", "homeCards") { nav.navigate("settings/cards") }
             }
-            SettingsGroup("Radios", tag = "radio-wandering") {
+            if (smart) SettingsGroup("Radios", tag = "radio-wandering") {
                 RadioDriftChips(settings.radioDrift) { graph.settings.setRadioDrift(it) }
             }
             // The TV app has no sleep timer (issue #860), so nothing to wind down.
-            if (!app.siansa.BuildConfig.TV_APP) {
+            if (smart && !app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Wind down") {
                     WindDownChips(settings.windDownSongs) { graph.settings.save(graph.settings.current.copy(windDownSongs = it)) }
                 }
@@ -518,6 +526,25 @@ fun RadiosScreen(nav: NavController) {
         }
     }
 }
+
+/** Where the sound service this build offers first is set up: Siansa Beats' page, else AudioMuse-AI's. */
+internal val SOUND_SETUP_PAGE = "settings/connections/" + if (app.siansa.data.Offered.beats) "beats" else "audiomuse"
+
+/**
+ * Home's mixes for a player alone: what's made from tags and plays, what waits for a sound service, and the way to
+ * set one up. The page's settings for mixes by sound aren't shown without one.
+ */
+@Composable
+internal fun MixesWithoutSound(beats: Boolean = app.siansa.data.Offered.beats, onSetUp: () -> Unit) {
+    Hint(MIXES_WITHOUT_SOUND)
+    Hint(mixesNeedSound(beats))
+    PageLink("Set up ${smartExtrasName(beats)}", "Next to your music server", "mixesSetUpSound", onClick = onSetUp)
+}
+
+internal const val MIXES_WITHOUT_SOUND = "On repeat and your genre radios are made from your songs' tags and what you play."
+
+internal fun mixesNeedSound(beats: Boolean): String =
+    "Today's mix, vibes, song radios and Wind down pick songs by how they sound. That needs ${app.siansa.data.Offered.soundServices(beats)}."
 
 /**
  * Home's mixes on the TV's Mixes page (issue #1670): the TV's mixes are Siansa Beats' only, so no
