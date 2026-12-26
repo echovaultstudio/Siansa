@@ -257,7 +257,8 @@ with a one-line mini player (the progress line along its bottom) floating just a
 
 Classic has one setting, **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
 the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page
-shows through it, as it is, not blurred. The bar always fades out softly at its top edge.
+shows through it, as it is, not blurred. The bar always fades out softly at its top edge. Classic is Material Design's own navigation bar: the chosen tab stands on a small pill, and its name takes a colour
+of the theme.
 
 Floating has these settings:
 

@@ -147,6 +147,18 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /**
+     * The pieces tagged [tag] that are on the page, as they sit from the left. Material lists a carousel's pictures in
+     * an order of its own (since Material 3 1.4, ones waiting beyond the screen come first, without a size), so the
+     * first listed isn't the first seen.
+     */
+    private fun fromTheLeft(tag: String, merged: Boolean = false): List<androidx.compose.ui.unit.DpRect> {
+        val all = compose.onAllNodesWithTag(tag, useUnmergedTree = !merged)
+        return (0 until all.fetchSemanticsNodes().size).map { all[it].getBoundsInRoot() }
+            .filter { it.right > it.left && it.bottom > it.top }
+            .sortedBy { it.left }
+    }
+
     /** Material's own card types: the first at the page's edge, one height, the same gap between them. */
     @Test fun materialTypesSitEvenly() {
         val items = (1..5).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
@@ -160,13 +172,11 @@ class SpacingHomeTest : SpacingCheck() {
             look = one as app.siansa.data.HomeLook
             compose.waitForIdle()
             val whole = compose.onNodeWithTag(row as String).getBoundsInRoot()
-            val nodes = compose.onAllNodesWithTag(piece as String)
-            val pieces = (0 until nodes.fetchSemanticsNodes().size).map { nodes[it].getBoundsInRoot() }
+            val pieces = fromTheLeft(piece as String, merged = true)
             assertTrue("$one, two at least: ${pieces.size}", pieces.size >= 2)
             // What's seen of a carousel's picture is cut by its mask, a little inside its bounds: its name starts where
             // the mask does.
-            val seenFrom = if (one == app.siansa.data.HomeLook.PLAIN) pieces[0].left
-                else compose.onAllNodesWithTag("carouselName", useUnmergedTree = true)[0].getBoundsInRoot().left
+            val seenFrom = if (one == app.siansa.data.HomeLook.PLAIN) pieces[0].left else fromTheLeft("carouselName")[0].left
             assertEven("$one, the first at the page's edge", seenFrom - whole.left, Space.Page, tolerance = 1.dp)
             assertEven("$one, one height", pieces[0].bottom - pieces[0].top, pieces[1].bottom - pieces[1].top, tolerance = 1.dp)
             // A carousel's pictures are as wide as their largest: what's seen of one is cut by its mask, so only a Plain
@@ -193,8 +203,8 @@ class SpacingHomeTest : SpacingCheck() {
             look = one
             compose.waitForIdle()
             val whole = compose.onNodeWithTag(row).getBoundsInRoot()
-            val picture = compose.onAllNodesWithTag("carouselPicture", useUnmergedTree = true)[0].getBoundsInRoot()
-            val words = compose.onAllNodesWithTag("carouselWords", useUnmergedTree = true)[0].getBoundsInRoot()
+            val picture = fromTheLeft("carouselPicture")[0]
+            val words = fromTheLeft("carouselWords")[0]
             assertEven("$one, the first words at the page's edge", words.left - whole.left, Space.Page, tolerance = 1.dp)
             assertEven("$one, the words under their picture", words.top - picture.bottom, Space.Small, tolerance = 1.dp)
             assertEven("$one, nothing under the words", whole.bottom - words.bottom, 0.dp, tolerance = 1.dp)
