@@ -2,6 +2,7 @@ package app.siansa.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -63,6 +64,12 @@ private val CENTRE_ITEM = BROWSE_HEIGHT * 2
 
 /** A Strip's pictures: squares side by side. */
 private val STRIP_ITEM = 148.dp
+
+/**
+ * A Strip picture's place in its carousel: the picture, which Material made a gap wider than [STRIP_ITEM] when the gap
+ * was the carousel's own (and so it stays), and the gap after it.
+ */
+private val STRIP_PLACE = STRIP_ITEM + Space.Small + Space.Small
 
 /** How wide a Plain card is. */
 private val PLAIN_CARD = 156.dp
@@ -132,13 +139,26 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
             else key(items.size) {
                 val state = rememberCarouselState { items.size }
                 val edges = PaddingValues(horizontal = Space.Page)
+                // A Strip's gap is inside each picture's place, at its right ([gap]): a place cut to what's seen of
+                // it, then the picture and its words in what the gap leaves, the picture cut to its own width too.
+                val gap = if (strip) Space.Small else 0.dp
                 val card: @Composable CarouselItemScope.(Int) -> Unit = { i ->
-                    CarouselCard(items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape), Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemDrawInfo))
+                    CarouselCard(
+                        items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape).absolutePadding(right = gap),
+                        Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemDrawInfo),
+                    )
                 }
                 when (look) {
                     HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                     HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, maxItemWidth = CENTRE_ITEM, itemSpacing = Space.Small, contentPadding = edges, content = card)
-                    HomeLook.STRIP -> HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    // With a gap of the carousel's own between its pictures, Material's Strip is wrong at its end: let
+                    // go there while still moving, the row jumped back and forth for a moment and came to rest short
+                    // of its end. So the carousel has none: each place is a picture and its gap ([STRIP_PLACE]), and
+                    // the last one's gap is part of the page's edge after it.
+                    HomeLook.STRIP -> HorizontalUncontainedCarousel(
+                        state, itemWidth = STRIP_PLACE, modifier = place,
+                        contentPadding = PaddingValues(start = Space.Page, end = Space.Page - gap), content = card,
+                    )
                     else -> error("$look is no carousel")
                 }
             }
