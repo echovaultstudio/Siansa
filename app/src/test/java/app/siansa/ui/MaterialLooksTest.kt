@@ -12,14 +12,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Browse, Strip, Centre and Plain: offered for every row, swiped through, and with the row's Pictures, Names, Descriptions and Colour as every type has them. */
+/** Browse, Strip, Centre, Lead and Plain: offered for every row, swiped through, and with the row's Pictures, Names, Descriptions and Colour as every type has them. */
 class MaterialLooksTest {
-    private val CAROUSELS = listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE)
+    private val CAROUSELS = listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)
 
     @Test fun theyAreOfferedAfterSiansasOwn() {
-        assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.PLAIN), HomeLook.OFFERED.takeLast(4))
-        assertEquals(setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.PLAIN), HomeLook.MATERIAL)
-        // Three across in a cog: the three carousels have a whole line of their own, and Plain starts the next.
+        assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD, HomeLook.PLAIN), HomeLook.OFFERED.takeLast(5))
+        assertEquals(setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD, HomeLook.PLAIN), HomeLook.MATERIAL)
+        // Three across in a cog: three carousels have a whole line of their own, and Lead and Plain the next.
         assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE), HomeLook.OFFERED.chunked(3).first { HomeLook.BROWSE in it })
         for (look in HomeLook.MATERIAL) {
             assertTrue("$look", look.kept)
@@ -91,7 +91,7 @@ class MaterialLooksTest {
 
     /** Each carousel is found by a tag of its own, and only a carousel has one. */
     @Test fun aCarouselHasATagOfItsOwn() {
-        assertEquals(listOf("browseCarousel", "stripCarousel", "centreCarousel"), CAROUSELS.map { carouselTag(it) })
+        assertEquals(listOf("browseCarousel", "stripCarousel", "centreCarousel", "leadCarousel"), CAROUSELS.map { carouselTag(it) })
         for (look in HomeLook.entries - CAROUSELS.toSet()) assertTrue("$look", runCatching { carouselTag(look) }.isFailure)
     }
 
@@ -104,6 +104,17 @@ class MaterialLooksTest {
         assertTrue(stripFits(5, 804.dp))
         assertFalse(stripFits(5, 803.dp))
         assertTrue(stripFits(1, 320.dp))
+    }
+
+    /** Lead's large picture has all the room but the small one's; a wide row has more large ones, none a long band. */
+    @Test fun aLeadsLargePictureTakesTheRoomTheSmallOneLeaves() {
+        val small = 56.dp + Space.Small
+        assertEquals(379.dp - small, leadWidth(5, 379.dp))
+        // Up to twice its height, 416 dp; past that, two large ones share the room.
+        assertEquals(416.dp, leadWidth(5, 416.dp + small))
+        assertEquals((500.dp - small - Space.Small) / 2, leadWidth(5, 500.dp))
+        // Two pictures on a wide row are both large, with none small after them.
+        assertEquals((868.dp - Space.Small) / 2, leadWidth(2, 868.dp))
     }
 
     @Test fun onThisDayHasNoHowManyToSet() {

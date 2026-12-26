@@ -83,7 +83,7 @@ There's nothing to pick there.
 | **Show** | **On Home** | Shows or hides the row, as the eye does. |
 | | **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
 | | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. |
-| **Look** | **Card type** | One of thirteen, for every row ([below](#card-types)). |
+| **Look** | **Card type** | One of fourteen, for every row ([below](#card-types)). |
 | | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play. |
 | | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
@@ -99,7 +99,7 @@ with the same cog. **Contents** there opens the card's page (what it shows, wher
 
 ### Card types
 
-There are thirteen card types, each for a job of its own, and every row can be any of them. A row comes as one of them, and
+There are fourteen card types, each for a job of its own, and every row can be any of them. A row comes as one of them, and
 there's no "As it is": Shortcuts comes as **Shortcuts**; Today's mix, For now, Your books and Your podcasts as a **Hero**;
 Siansa Beats' Made for you and More of you as a **Carousel**; On this day as **Stories**; every other row as **Tiles**.
 
@@ -117,10 +117,11 @@ Siansa Beats' Made for you and More of you as a **Carousel**; On this day as **S
 | **Browse** | see one large and what's next | One of Material Design's carousels: one large picture with a medium and a small one beside it, each growing as you swipe it to the front. A picture's name is on it, or under it with its line. |
 | **Strip** | swipe through pictures | Another of Material Design's carousels: pictures of one size side by side, squeezed at the edge as they leave. A picture's name is on it, or under it with its line. |
 | **Centre** | give one picture the row | The third of Material Design's carousels: one large picture, with the ones beside it peeking in at its sides. A swipe brings the next one to the middle. On a wide screen there are two or three large ones. A picture's name is on it, or under it with its line. |
+| **Lead** | put one picture first | The fourth of Material Design's carousels: one large picture from the page's edge, with a small one after it. A swipe brings the next one to the front. On a wide screen there are two or three large ones. A picture's name is on it, or under it with its line. |
 | **Plain** | keep a row quiet | A card for each: the cover across the top, its name and line under it, the card in the row's Colour. With its name on the picture, the card is the picture. |
 
-**Browse**, **Strip**, **Centre** and **Plain** have the same choices under their cog as the other types: **Pictures** (for a row
-of mixes), **Names** (on the picture or under it: on it in the three carousels, under it in Plain, until you choose),
+**Browse**, **Strip**, **Centre**, **Lead** and **Plain** have the same choices under their cog as the other types: **Pictures** (for a row
+of mixes), **Names** (on the picture or under it: on it in the four carousels, under it in Plain, until you choose),
 **Descriptions** where there's room for a line, and **[Colour](#the-colour-of-homes-cards)**, which follows Home's until
 the row has its own. In the carousels the colour is under a name on a picture, as on a tile: with **None** the
 pictures fade out into the page under their names. A Plain card is in its colour all over: with **None** it's a box as
@@ -460,7 +461,7 @@ on a page of its own. **Duplicate** (the two-sheets button under a card) makes a
   the server's, or its songs' added up when that's higher.
 - **Order**: random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
   added, most played (a song's own plays first), or A to Z; and **How many, at most** (up to 500).
-- **Look**: any of the thirteen [card types](#card-types), with the choices a row has under its cog. A **Hero** and a **Slim**
+- **Look**: any of the fourteen [card types](#card-types), with the choices a row has under its cog. A **Hero** and a **Slim**
   card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
   an album's opens it.
 

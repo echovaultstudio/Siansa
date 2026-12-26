@@ -51,13 +51,13 @@ import app.siansa.data.PictureColours
 import app.siansa.data.PictureStyle
 
 /*
- * Four card types for any row of Home (issue #1953): Browse, Strip and Centre, Material 3's three carousels, and Plain,
+ * Five card types for any row of Home (issue #1953): Browse, Strip, Centre and Lead, Material 3's carousels, and Plain,
  * a card with its cover across the top. Each takes its row's Pictures, Names, Descriptions and Colour as Siansa's own types
  * do: a name is on its picture or under it, and the colour is the card's own (Plain), or the foot under a name on a
  * picture, as a tile's is.
  */
 
-/** How high Browse's and Centre's pictures are, and how wide Browse's large one would like to be: Material fits the rest. */
+/** How high Browse's, Centre's and Lead's pictures are, and how wide Browse's large one would like to be: Material fits the rest. */
 private val BROWSE_HEIGHT = 208.dp
 private val BROWSE_ITEM = 188.dp
 
@@ -67,6 +67,9 @@ private val BROWSE_ITEM = 188.dp
  * fits whole pictures to the row, so one can come out a little wider than this.
  */
 private val CENTRE_ITEM = BROWSE_HEIGHT * 2
+
+/** How wide the small picture after Lead's large one is. */
+private val LEAD_SMALL = 56.dp
 
 /** How high a Strip's pictures are, and how wide where they all fit and stand still: squares side by side. */
 private val STRIP_ITEM = 148.dp
@@ -111,11 +114,35 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
 @Composable
 internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.CENTRE, title, items, onOpenAll)
 
+/**
+ * Lead: Material's start-aligned hero carousel. One large picture from the page's edge, with a small one after it up to
+ * the other edge; a swipe brings the next one to the front. Compose has none by that name: its multi-browse carousel
+ * lays its pictures out so when the large one asks for all the room but the small one's ([leadWidth]).
+ */
+@Composable
+internal fun LeadCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.LEAD, title, items, onOpenAll)
+
+/**
+ * How wide Lead's large picture is, of [count] in a row with [room] between the page's edges: all of it but the small
+ * one's. Where that would be wider than Centre's may be ([CENTRE_ITEM]) there are two or more large ones, and with no
+ * more pictures than that, no small one after them.
+ */
+internal fun leadWidth(count: Int, room: Dp): Dp {
+    fun wide(large: Int): Dp {
+        val rest = if (large < count) LEAD_SMALL + Space.Small else 0.dp
+        return (room - rest - Space.Small * (large - 1)) / large
+    }
+    var large = 1
+    while (large < count && wide(large) > CENTRE_ITEM) large++
+    return wide(large)
+}
+
 /** What a carousel of each type is tagged, for the tests to find it. */
 internal fun carouselTag(look: HomeLook): String = when (look) {
     HomeLook.BROWSE -> "browseCarousel"
     HomeLook.STRIP -> "stripCarousel"
     HomeLook.CENTRE -> "centreCarousel"
+    HomeLook.LEAD -> "leadCarousel"
     else -> error("$look is no carousel")
 }
 
@@ -160,6 +187,12 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 when (look) {
                     HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                     HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, maxItemWidth = CENTRE_ITEM, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    // Between the page's edges, so that whichever is at the front starts where the page's rows do:
+                    // with the edges as the carousel's own, only the first one would.
+                    HomeLook.LEAD -> HorizontalMultiBrowseCarousel(
+                        state, preferredItemWidth = leadWidth(items.size, this@BoxWithConstraints.maxWidth - Space.Page * 2), modifier = place.padding(edges),
+                        itemSpacing = Space.Small, minSmallItemWidth = LEAD_SMALL, maxSmallItemWidth = LEAD_SMALL, content = card,
+                    )
                     // With a gap of the carousel's own between its pictures, Material's Strip is wrong at its end: let
                     // go there while still moving, the row jumped back and forth for a moment and came to rest short
                     // of its end. So the carousel has none: each place is a picture and its gap ([STRIP_PLACE]), and

@@ -295,6 +295,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // screen 900 dp wide has them.
             Scene("home_centre_carousel") { CentreCarouselScene(1f) },
             Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
+            // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
+            Scene("home_lead_carousel") { LeadCarouselScene(1f) },
+            Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
             // Every card type as its cog lists them, three across, Centre chosen.
             Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
