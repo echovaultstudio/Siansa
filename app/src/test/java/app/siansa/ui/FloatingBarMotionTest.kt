@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,25 +30,34 @@ class FloatingBarMotionTest {
     private fun pill(tab: NavTab) = compose.onNodeWithTag("floatingTabPillFill-${tab.route}", useUnmergedTree = true).getBoundsInRoot()
     private fun wide(tab: NavTab) = pill(tab).let { (it.right - it.left).value }
 
-    @Test fun thePillGrowsOnTheTabChosenAndShrinksOnTheOneLeft() {
+    @Test fun thePillGrowsOnTheTabChosenAndShrinksOnTheOneLeft() = moves(labels = true)
+
+    /** With icons only, where the pill is higher, it moves the same way. */
+    @Test fun withIconsOnlyItMovesTheSameWay() = moves(labels = false)
+
+    private fun middleOf(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).getBoundsInRoot().let { (it.left + it.right) / 2 }.value
+
+    private fun moves(labels: Boolean) {
         var current by mutableStateOf(NavTab.HOME.route)
-        compose.setContent { SiansaTheme { FloatingTabs(NavTab.default, current, labels = true, onTab = {}) } }
+        compose.setContent { SiansaTheme { FloatingTabs(NavTab.default, current, labels = labels, onTab = {}) } }
         compose.waitForIdle()
         val full = wide(NavTab.HOME)
         assertEquals("the open tab's pill is whole", 56f, full, 0.5f)
         assertEquals("another tab has none", 0f, wide(NavTab.SEARCH), 0.5f)
-        val middle = compose.onNodeWithTag("floatingTab-${NavTab.SEARCH.route}", useUnmergedTree = true).getBoundsInRoot().let { (it.left + it.right) / 2 }
+        val middle = middleOf("floatingTab-${NavTab.SEARCH.route}")
+        val left = middleOf("floatingTab-${NavTab.HOME.route}")
 
         // Another tab, and a moment later: both pills are on their way, neither whole nor gone.
         compose.mainClock.autoAdvance = false
         current = NavTab.SEARCH.route
-        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(96)
         val growing = wide(NavTab.SEARCH)
         val shrinking = wide(NavTab.HOME)
         assertTrue("the chosen tab's pill is growing: $growing", growing > 2f && growing < full - 2f)
         assertTrue("the pill of the tab left is shrinking: $shrinking", shrinking > 2f && shrinking < full - 2f)
-        assertEquals("it grows from the middle of its tab", middle.value, pill(NavTab.SEARCH).let { (it.left + it.right) / 2 }.value, 0.6f)
+        assertEquals("it grows from the middle of its tab", middle, middleOf("floatingTabPillFill-${NavTab.SEARCH.route}"), 0.6f)
+        assertEquals("and shrinks to the middle of the one left", left, middleOf("floatingTabPillFill-${NavTab.HOME.route}"), 0.6f)
 
         // Come to rest: whole on the tab chosen, gone from the one left.
         compose.mainClock.advanceTimeBy(1_000)

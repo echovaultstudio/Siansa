@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,7 +90,8 @@ internal fun FloatingTabs(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        shown.forEach { tab ->
+        // Each tab keeps its own motion, whichever place it's in: hiding or moving a tab moves no pill.
+        shown.forEach { tab -> key(tab.route) {
             val selected = current == tab.route
             // A change of tab moves as Material's own bar does (the Classic one): the pill grows from its middle on
             // the tab chosen and shrinks away on the one left, fading as it goes, and the icons and names change colour
@@ -114,8 +116,8 @@ internal fun FloatingTabs(
                         .testTag(if (selected) "floatingTabPill" else "floatingTabIcon"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // The pill itself, as wide as it has grown, in the middle of its place. Read where it's laid out
-                    // and drawn, so a change of tab draws nothing else again.
+                    // The pill itself, as wide as it has grown, in the middle of its place. Its width and fade are read
+                    // where it's laid out and drawn; only the colours are set again while they change.
                     Box(
                         Modifier
                             .matchParentSize()
@@ -140,7 +142,7 @@ internal fun FloatingTabs(
                     )
                 }
             }
-        }
+        } }
     }
 }
 
