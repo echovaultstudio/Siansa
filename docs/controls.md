@@ -8,7 +8,7 @@ counts every control in the app, whether made from a piece or by hand with a rol
 |---|---|---|---|
 | A word on a small rounded button: a filter, a tag, a notice, a chip | **Pill** | `SiansaPill`, or `SiansaChip` when it carries an icon of its own | Material's chips |
 | On or off | **Switch** | `SiansaSwitch`, on a row through `SwitchRow` or `SwitchLine` | Material's switch, a checkbox |
-| Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Flow | Material's segmented or radio buttons |
+| Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Create a Vibe | Material's segmented or radio buttons |
 | Pick one of many, or with a line on each | **Pick list** | Rows with `PickMark` | Material's radio button |
 | Pick many rows in a list | **Checkbox** | Material's `Checkbox` | Anywhere but a list |
 | An amount | **Slider** | `SliderRow`, or `SheetSlider` on one line of a sheet | |

@@ -171,8 +171,7 @@ from the sound of one to the other. Choose how many songs. Play it, or save it a
 
 ## Portal
 
-The **Portal** tab holds what's yours to play, in three parts: **Your Sound**, **Create a Vibe** (below, called Flow
-before) and the **Time Machine** ([Your listening](your-listening.md#time-machine)). Swipe the page
+The **Portal** tab holds what's yours to play, in three parts: **Your Sound**, **Create a Vibe** (below) and the **Time Machine** ([Your listening](your-listening.md#time-machine)). Swipe the page
 sideways for the next one. The title says which one you're on, and the three small lines under it where that is: the long
 one is this page. Both stay at the top while the page scrolls. A row that
 scrolls sideways keeps its own swipe; once it's at its end, a new swipe on it turns the page.
@@ -223,7 +222,7 @@ before 1.3 has its daily mixes here, with these.
 
 ### Create a Vibe
 
-**Create a Vibe** is for vibes on the spot (the pages and settings still call it Flow in places). Shape one, say one,
+**Create a Vibe** is for vibes on the spot. Shape one, say one,
 or both, then press the round arrow beside the words box: the mix starts playing and you stay on the page.
 
 - **The mood pad**: drag its dot. Up is more energy, down is calmer; right is faster, left is slower. The pad, your
@@ -252,17 +251,17 @@ or both, then press the round arrow beside the words box: the mix starts playing
   up it reads your words; what you set on the pad and your picks are used with them. Words count when you press
   the arrow.
 
-**One player.** Flow has no bar of its own: the mini player is the same as everywhere, and shows what's playing
-on Flow too. The arrow beside the words starts a vibe, with words or with only what you set on the page.
+**One player.** Create a Vibe has no bar of its own: the mini player is the same as everywhere, and shows what's playing
+on Create a Vibe too. The arrow beside the words starts a vibe, with words or with only what you set on the page.
 
-**Steer it while it plays.** The Flow page stays in charge of its mix: move the dot, change a pick or Artists, and
+**Steer it while it plays.** The Create a Vibe page stays in charge of its mix: move the dot, change a pick or Artists, and
 the songs that come next change, while the one playing carries on. The mix keeps the name it started with. It ends
 when you stop playback or play something else; pausing keeps it. While it plays:
 
 - now playing says **Now playing from** and the mix's name at its top (tap it for the mix's own page), and the
   queue says it under **Up next**;
 - **+** in the mini player and in now playing saves the whole mix as a playlist, under its name;
-- the queue's **Shape your mix** is hidden, as the Flow page shapes this mix, unless a DJ mix is running.
+- the queue's **Shape your mix** is hidden, as the Create a Vibe page shapes this mix, unless a DJ mix is running.
 
 **Reset** puts everything back. Every mix is kept under **Your vibes**, where it can be opened, renamed or
 deleted. On a vibe's own page, the sliders button next to Pin to Home opens the same shaping for that mix: each

@@ -150,7 +150,8 @@ class SpacingHomeTest : SpacingCheck() {
     /**
      * The pieces tagged [tag] that are on the page, as they sit from the left. Material lists a carousel's pictures in
      * an order of its own (since Material 3 1.4, ones waiting beyond the screen come first, without a size), so the
-     * first listed isn't the first seen.
+     * first listed isn't the first seen. [merged] for a piece that is a whole card found by its own tag (a picture that
+     * takes the tap); otherwise the piece is looked for inside a card, among its parts.
      */
     private fun fromTheLeft(tag: String, merged: Boolean = false): List<androidx.compose.ui.unit.DpRect> {
         val all = compose.onAllNodesWithTag(tag, useUnmergedTree = !merged)

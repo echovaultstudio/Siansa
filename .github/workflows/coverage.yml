@@ -35,7 +35,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
 
       - name: Unit tests with coverage
         run: gradle :app:createDebugUnitTestCoverageReport -Pcoverage --stacktrace

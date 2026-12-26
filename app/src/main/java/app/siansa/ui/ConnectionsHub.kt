@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.net.soundSetUp
 import app.siansa.net.beatsPlansReady
 import androidx.compose.material3.HorizontalDivider
 import app.siansa.data.Service
@@ -718,7 +719,7 @@ internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
         use(BeatsUse.GENRES, "Genres by sound", "Genres heard in the music. Off: your songs' tags."),
         use(BeatsUse.SOUND, "Similar music and sound search", "Songs like a song, radios, blends and the search by words.",
             BeatsSound.available, "Needs Siansa Beats 0.25"),
-        use(BeatsUse.MOODS, "Moods in Flow", "Vocals, a woman's or a man's voice, and how songs feel.",
+        use(BeatsUse.MOODS, "Moods in Create a Vibe", "Vocals, a woman's or a man's voice, and how songs feel.",
             BeatsSound.traits.value, "Needs Siansa Beats 0.51"),
         use(BeatsUse.MIXES, "Mixes on Home", "Made from your listening, for the time of day. " +
             // The TV has no mixes of its own (issue #1670): off, Home has none.
@@ -849,6 +850,8 @@ internal fun AiFields(graph: AppGraph, draft: AppSettings, onChange: (AppSetting
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
     Hint("Optional: writes the mix titles and sound searches. Only the vibe's guidance, the time and your last 20 plays are sent.")
+    // The mixes it names are made by sound: without a sound service there are none to name.
+    if (!draft.soundSetUp) Hint(AI_NEEDS_SOUND)
     PickOne("Service", draft.aiProvider, AiProvider.entries, "ai", { it.label }, hint = draft.aiProvider.hint, optionTag = { it.name }) { p ->
         // One service's model means nothing to another: its usual one instead.
         onChange(draft.copy(aiProvider = p, aiModel = aiModelFor(p, draft.aiModel)))
@@ -867,6 +870,9 @@ internal fun AiFields(graph: AppGraph, draft: AppSettings, onChange: (AppSetting
         }
     }
 }
+
+/** Said on the AI's page while no sound service is set up. */
+internal val AI_NEEDS_SOUND = "It names mixes made by how your music sounds, so it does nothing until ${app.siansa.data.Offered.soundServices} is set up."
 
 /** The model when switching to [provider]: its usual one, or what's typed when it has none (another service). */
 internal fun aiModelFor(provider: AiProvider, typed: String): String = provider.defaultModel.ifEmpty { typed }
@@ -928,7 +934,7 @@ private fun usedForEverywhere(service: Service): List<Triple<String, String, Str
     )
     Service.AUDIOMUSE -> listOf(Triple("Similar music and search by words", "Discovery", "settings/discovery"))
     Service.BOOKS -> listOf(Triple("Book skips", "Playback", "settings/sound"))
-    Service.AI -> listOf(Triple("Today's mix, Flow's words and the mood radios", "Mixes", "settings/radios"))
+    Service.AI -> listOf(Triple("Today's mix, Create a Vibe and the mood radios", "Mixes", "settings/radios"))
     Service.LASTFM, Service.LISTENBRAINZ -> listOf(Triple("Your listens", "Scrobbling", "settings/scrobbling"))
 }
 
