@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,8 +105,9 @@ internal fun FloatingTabs(
                 Modifier
                     .weight(1f)
                     .height(FLOATING_ITEM_HEIGHT)
-                    .clip(RoundedCornerShape(Corner.Card))
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onTab(tab) })
+                    // No flash behind the tab on a tap: the pill growing on it is the tap's answer, as on the Classic
+                    // bar, where the flash is in the pill alone.
+                    .selectable(selected = selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = { onTab(tab) })
                     .testTag("floatingTab-${tab.route}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
