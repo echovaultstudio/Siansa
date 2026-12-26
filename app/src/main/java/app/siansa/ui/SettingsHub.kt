@@ -485,6 +485,7 @@ fun RadiosScreen(nav: NavController) {
                 // A player alone (no sound service): what it has, and the way to the rest. Nothing here would do anything.
                 if (!smart) {
                     MixesWithoutSound { nav.navigate(SOUND_SETUP_PAGE) }
+                    StarterCardsRow()
                     return@SettingsGroup
                 }
                 if (byBeats) {
@@ -543,6 +544,28 @@ internal fun MixesWithoutSound(beats: Boolean = app.siansa.data.Offered.beats, o
     Hint(mixesNeedSound(beats))
     PageLink("Set up ${smartExtrasName(beats)}", "Next to your music server", "mixesSetUpSound", onClick = onSetUp)
 }
+
+/**
+ * The cards a player can have on Home without a sound service, in one tap (issue #1981), while any of them is missing.
+ * They're cards like any other afterwards: Your cards, below, has them.
+ */
+@Composable
+private fun StarterCardsRow() {
+    val graph = LocalGraph.current
+    val scope = rememberCoroutineScope()
+    val cards by graph.cards.state.collectAsStateWithLifecycle()
+    var missing by remember { mutableIntStateOf(0) }
+    LaunchedEffect(cards) { missing = withContext(Dispatchers.IO) { graph.cards.missingStarters().size } }
+    if (missing > 0) StarterCardsLink { scope.launch { withContext(Dispatchers.IO) { graph.cards.addStarters() } } }
+}
+
+@Composable
+internal fun StarterCardsLink(onAdd: () -> Unit) {
+    PageLink(STARTER_CARDS, STARTER_CARDS_WORDS, "mixesStarterCards", onClick = onAdd)
+}
+
+internal const val STARTER_CARDS = "Add ready-made cards"
+internal const val STARTER_CARDS_WORDS = "Rediscover, Recently added and your biggest decades, on Home"
 
 internal const val MIXES_WITHOUT_SOUND = "On repeat and your genre radios are made from your songs' tags and what you play."
 

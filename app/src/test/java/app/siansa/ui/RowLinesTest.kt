@@ -57,7 +57,7 @@ class RowLinesTest {
     @Test fun aLayoutWhereThereAreSeveral() {
         val fixed = HomeLook.OFFERED.associateWith { lines(mixes, it).layout }.filterValues { it != null }
         assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Up to four to a card",
-            HomeLook.BROWSE to "One large, the rest smaller", HomeLook.STRIP to "All one size", HomeLook.PLAIN to "Side by side"), fixed)
+            HomeLook.BROWSE to "One large, the rest smaller", HomeLook.STRIP to "All one size", HomeLook.CENTRE to "One large, the ones beside it peeking in", HomeLook.PLAIN to "Side by side"), fixed)
         // Said only of a type with one way to be laid out, and Tiles has its sizes.
         for (look in HomeLook.OFFERED - HomeLook.TILES) assertEquals("$look", LookVariant.of(look).isEmpty(), look in fixed)
     }

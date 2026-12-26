@@ -18,7 +18,6 @@ class CoverPaintPolicyTest {
     private val others = mapOf(
         "Theme.kt" to "the app's own theme and accent",
         "Glass.kt" to "the Play button's glass, in the accent",
-        "PicturePaint.kt" to "the moods' own fixed colours",
         "DjBar.kt" to "the DJ bar's white track",
     )
 

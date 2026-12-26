@@ -12,13 +12,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Browse, Strip and Plain: offered for every row, swiped through, and with the row's Pictures, Names, Descriptions and Colour as every type has them. */
+/** Browse, Strip, Centre and Plain: offered for every row, swiped through, and with the row's Pictures, Names, Descriptions and Colour as every type has them. */
 class MaterialLooksTest {
+    private val CAROUSELS = listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE)
+
     @Test fun theyAreOfferedAfterSiansasOwn() {
-        assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.PLAIN), HomeLook.OFFERED.takeLast(3))
-        assertEquals(setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.PLAIN), HomeLook.MATERIAL)
-        // Three across in a cog: a whole line of their own.
-        assertEquals(0, HomeLook.OFFERED.size % 3)
+        assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.PLAIN), HomeLook.OFFERED.takeLast(4))
+        assertEquals(setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.PLAIN), HomeLook.MATERIAL)
+        // Three across in a cog: the three carousels have a whole line of their own, and Plain starts the next.
+        assertEquals(listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE), HomeLook.OFFERED.chunked(3).first { HomeLook.BROWSE in it })
         for (look in HomeLook.MATERIAL) {
             assertTrue("$look", look.kept)
             assertEquals("$look", look, HomeLook.parse("recent:${look.id}")[HomeSection.RECENT])
@@ -35,7 +37,7 @@ class MaterialLooksTest {
     }
 
     @Test fun namesAreOnACarouselsPicturesAndUnderAPlainCardsUntilTheRowSaysOtherwise() {
-        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP)) assertTrue("$look", namesOn(look, CardNames.AUTO))
+        for (look in CAROUSELS) assertTrue("$look", namesOn(look, CardNames.AUTO))
         assertFalse(namesOn(HomeLook.PLAIN, CardNames.AUTO))
         for (look in HomeLook.MATERIAL) {
             assertTrue("$look", namesOn(look, CardNames.ON))
@@ -60,7 +62,7 @@ class MaterialLooksTest {
         val albums = RowOf(HomeSection.RECENT)
         // A Plain card is in its colour wherever its name is.
         for (names in CardNames.entries) assertNull("$names", rowLines(albums, CardRow(HomeLook.PLAIN, names = names)).colour)
-        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP)) {
+        for (look in CAROUSELS) {
             // A name on a picture stands on the colour, as it comes and when chosen.
             assertNull("$look", rowLines(albums, CardRow(look)).colour)
             assertNull("$look", rowLines(albums, CardRow(look, names = CardNames.ON)).colour)
@@ -76,7 +78,7 @@ class MaterialLooksTest {
     @Test fun aLineWhereTheresRoomForOne() {
         val albums = RowOf(HomeSection.RECENT)
         for (names in CardNames.entries) assertNull("$names", rowLines(albums, CardRow(HomeLook.PLAIN, names = names)).descriptions)
-        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP)) {
+        for (look in CAROUSELS) {
             assertEquals("$look", "No room on these pictures", rowLines(albums, CardRow(look)).descriptions)
             assertNull("$look", rowLines(albums, CardRow(look, names = CardNames.UNDER)).descriptions)
         }
@@ -85,6 +87,12 @@ class MaterialLooksTest {
         val beats = RowOf(HomeSection.MADE_FOR_YOU, beats = true)
         assertEquals("No room on these covers", rowLines(beats, CardRow(HomeLook.PLAIN, picture = PictureStyle.BEATS)).descriptions)
         assertNull(rowLines(beats, CardRow(HomeLook.PLAIN, picture = PictureStyle.BEATS, names = CardNames.UNDER)).descriptions)
+    }
+
+    /** Each carousel is found by a tag of its own, and only a carousel has one. */
+    @Test fun aCarouselHasATagOfItsOwn() {
+        assertEquals(listOf("browseCarousel", "stripCarousel", "centreCarousel"), CAROUSELS.map { carouselTag(it) })
+        for (look in HomeLook.entries - CAROUSELS.toSet()) assertTrue("$look", runCatching { carouselTag(look) }.isFailure)
     }
 
     /** A Strip with nothing to swipe stands still: its pictures side by side, none squeezed as if more followed. */

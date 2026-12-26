@@ -8,7 +8,9 @@ import app.siansa.data.Song
 import app.siansa.data.Users
 import app.siansa.data.isoMillis
 import app.siansa.log.AppLog
+import app.siansa.net.soundSetUp
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
@@ -62,6 +64,36 @@ data class CustomCard(
     }
 }
 
+/**
+ * The cards a player without a sound service starts with (issue #1981): made from tags and play counts alone, so they
+ * work with a music server and nothing else. Rediscover, Recently added, and the decades the library has most of
+ * ([songsByYear]: how many songs each year has), at most [StarterCards.DECADES], each with enough songs to fill a card.
+ */
+object StarterCards {
+    const val DECADES = 2
+    const val MIN_SONGS = 30
+
+    fun of(songsByYear: Map<Int, Int>, thisYear: Int = LocalDate.now().year): List<CustomCard> =
+        listOf(
+            CustomCard.new(CardKind.FORGOTTEN).copy(title = "Rediscover"),
+            CustomCard.new(CardKind.NEWEST),
+        ) + decades(songsByYear, thisYear).map { from ->
+            CustomCard.new(CardKind.YEARS, fromYear = from, toYear = minOf(from + 9, thisYear)).copy(title = "Your %02ds".format(from % 100))
+        }
+
+    /** The first years of the decades with the most songs, the fullest first; years no calendar has are left out. */
+    fun decades(songsByYear: Map<Int, Int>, thisYear: Int = LocalDate.now().year): List<Int> =
+        songsByYear.filterKeys { it in 1900..thisYear }.entries
+            .groupBy({ it.key / 10 * 10 }, { it.value }).mapValues { it.value.sum() }
+            .filterValues { it >= MIN_SONGS }.entries
+            .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenByDescending { it.key })
+            .take(DECADES).map { it.key }
+
+    /** Those of [starters] that [have] has no card like: the same kind, and for years the same first year. */
+    fun missing(have: List<CustomCard>, starters: List<CustomCard>): List<CustomCard> =
+        starters.filter { s -> have.none { it.kind == s.kind && (s.kind != CardKind.YEARS || it.fromYear == s.fromYear) } }
+}
+
 /** What a card needs before it can be added, or null when it's fine. */
 fun cardProblem(card: CustomCard, thisYear: Int = LocalDate.now().year): String? = when {
     card.title.isBlank() -> "Give the card a name."
@@ -97,6 +129,30 @@ class MadeForYouCards(private val graph: AppGraph, context: Context) {
     suspend fun add(card: CustomCard) {
         json.update { it + card }
         AppLog.i("Cards", "Added card \"${card.title}\" (${card.kind.name.lowercase()})")
+    }
+
+    /** The starter cards this library has none like yet ([StarterCards]). */
+    suspend fun missingStarters(): List<CustomCard> {
+        val byYear = runCatching { graph.library.allSongs() }.getOrDefault(emptyList()).mapNotNull { it.year }.groupingBy { it }.eachCount()
+        return StarterCards.missing(all(), StarterCards.of(byYear))
+    }
+
+    /** Adds the starter cards that aren't there yet; how many were added. */
+    suspend fun addStarters(): Int {
+        val add = missingStarters()
+        if (add.isNotEmpty()) json.update { have -> have + StarterCards.missing(have, add) }
+        AppLog.i("Cards", "Starter cards: ${add.size} added" + if (add.isEmpty()) "" else " (" + add.joinToString { it.title } + ")")
+        return add.size
+    }
+
+    /**
+     * A new player's cards, once its first sync has the library: the decades come from the songs' years. Nothing is
+     * added when a sound service was set up meanwhile, which brings mixes of its own.
+     */
+    suspend fun addStartersAfterSync() {
+        graph.sync.progress.first { it.phase == app.siansa.data.SyncPhase.DONE }
+        if (graph.settings.current.soundSetUp) return
+        addStarters()
     }
 
     suspend fun rename(id: String, title: String) {

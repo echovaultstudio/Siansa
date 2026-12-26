@@ -291,6 +291,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Browse, Strip and Plain with a row's choices of pictures, names and colour.
             Scene("home_material_types") { MaterialTypesScene(0.33f) },
+            // Centre, the carousel with one large picture in the middle: two rows as a phone has them, and three as a
+            // screen 900 dp wide has them.
+            Scene("home_centre_carousel") { CentreCarouselScene(1f) },
+            Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
+            // Every card type as its cog lists them, three across, Centre chosen.
+            Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -1475,7 +1481,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Settings › Mixes for a player alone (no sound service): what it makes, and the way to the rest.
             Scene("mixes_without_sound") {
                 Column(Modifier.width(360.dp).padding(Space.Page)) {
-                    app.siansa.ui.SettingsGroup("Home's mixes", tag = "homesMixes") { app.siansa.ui.MixesWithoutSound(beats = true) {} }
+                    app.siansa.ui.SettingsGroup("Home's mixes", tag = "homesMixes") {
+                        app.siansa.ui.MixesWithoutSound(beats = true) {}
+                        app.siansa.ui.StarterCardsLink {}
+                    }
                 }
             },
             // Setup's first page: the servers, then the backup on Siansa Beats, its S in amber.
