@@ -2,6 +2,10 @@ package app.siansa.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
@@ -22,8 +26,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * The setup's second step, how the mixes are made: simple ones by the phone, named by an AI, or smart with Siansa Beats
- * (AudioMuse-AI where this build offers no Siansa Beats); then the moment's switches where they change anything.
+ * The setup's second step: a player, or smart with Siansa Beats (AudioMuse-AI where this build offers no Siansa Beats);
+ * and a smart setup's own pages, Siansa Beats' and the moment's, which come once the server is saved.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi", application = Application::class)
@@ -40,42 +44,69 @@ class SmartExtrasTest {
         assertTrue(setupMixesLine(SetupMixes.SMART, beats = false).contains("AudioMuse-AI"))
     }
 
-    @Test fun eachWayToMakeMixesIsARowInThisOrderWithTheRestBehindItsI() {
+    @Test fun aPlayerOrSmartEachARowWithTheRestBehindItsI() {
         val picked = mutableListOf<SetupMixes>()
         compose.setContent { SiansaTheme { SetupMixesRows(SourceKind.OPENSUBSONIC, beats = true) { picked += it } } }
         val rows = SetupMixes.entries.map { "mixes-${it.name}" }
         val tops = rows.map { compose.onNodeWithTag(it).getBoundsInRoot().top }
-        assertEquals("simple first, smart last", tops.sorted(), tops)
+        assertEquals("the player first", tops.sorted(), tops)
         SetupMixes.entries.forEach { compose.onNodeWithText(setupMixesLine(it, beats = true)).assertExists() }
         rows.forEach { compose.onNodeWithTag(it).performClick() }
         assertEquals(SetupMixes.entries.toList(), picked)
-        compose.onNodeWithTag("mixes-SIMPLE-info").performClick()
-        compose.onNodeWithTag("mixes-SIMPLE-info-text").assertTextEquals(setupMixesInfo(SetupMixes.SIMPLE, true, SourceKind.OPENSUBSONIC))
+        // A player's row says what it does without a sound service, and what waits for one.
+        compose.onNodeWithTag("mixes-PLAYER-info").performClick()
+        compose.onNodeWithTag("mixes-PLAYER-info-text").assertTextEquals(setupMixesInfo(SetupMixes.PLAYER, true, SourceKind.OPENSUBSONIC))
+        assertTrue(setupMixesInfo(SetupMixes.PLAYER, true, SourceKind.OPENSUBSONIC).contains("On repeat"))
     }
 
-    /** A simple mix is picked by genre alone, so nothing of the moment reaches its songs or its title. */
-    @Test fun theMomentIsOfferedOnlyWhereItChangesSomething() {
-        assertFalse(SetupMixes.SIMPLE.usesMoment)
-        assertTrue(SetupMixes.AI.usesMoment)
-        assertTrue(SetupMixes.SMART.usesMoment)
-        // What it changes is said as it is: titles with an AI alone, the phone's mixes by sound, and Siansa Beats' own by the weather only.
-        assertTrue(setupMomentWords(SetupMixes.AI, beats = true).contains("titles"))
-        assertTrue(setupMomentWords(SetupMixes.SMART, beats = true).contains("only the weather"))
-        assertFalse(setupMomentWords(SetupMixes.SMART, beats = false).contains("Siansa Beats"))
+    @Test fun theSetupsPagesHaveNoBarAndTheOthersDo() {
+        listOf(SETUP, "welcome/mixes/EMBY", RESTORE_CONNECT, RESTORE_PICK, SETUP_BEATS, SETUP_MOMENT).forEach { assertTrue(it, isSetupPage(it)) }
+        listOf("home", "sync", "settings/connections/ai", "welcomes", null).forEach { assertFalse("$it", isSetupPage(it)) }
     }
 
-    @Test fun theMomentsStepHasItsSwitchesAndAWayOn() {
-        var options = SituationOptions()
-        var next = 0
+    @Test fun siansaBeatsPageWaitsForAnAddressAndCanBeLeftForLater() {
+        val done = mutableListOf<String>()
+        var ready by mutableStateOf(false)
         compose.setContent {
-            SiansaTheme { Column { SetupMomentParts(SetupMixes.AI, options, note = null, onChange = { options = it }) { next++ } } }
+            SiansaTheme { Column { SetupBeatsParts(asking = false, problem = "Siansa Beats didn't answer", ready = ready, onNext = { done += "next" }, onAudioMuse = { done += "audiomuse" }, onSkip = { done += "skip" }) {} } }
         }
-        compose.onNodeWithText(setupMomentWords(SetupMixes.AI)).assertExists()
+        compose.onNodeWithTag("setupBeatsNext").assertIsNotEnabled()
+        compose.onNodeWithTag("setupBeatsProblem").assertTextEquals("Siansa Beats didn't answer")
+        ready = true
+        compose.onNodeWithTag("setupBeatsNext").performClick()
+        compose.onNodeWithTag("setupBeatsSkip").performClick()
+        compose.onNodeWithTag("setupAudioMuse").performClick()
+        assertEquals(listOf("next", "skip", "audiomuse"), done)
+    }
+
+    @Test fun theMomentsPageHasItsSwitchesTheAiWhereThePhoneNamesAndAWayOn() {
+        var options by mutableStateOf(SituationOptions())
+        var withAi by mutableStateOf(true)
+        val done = mutableListOf<String>()
+        compose.setContent {
+            SiansaTheme { Column { SetupMomentParts(options, note = null, onChange = { options = it }, onAi = if (withAi) ({ done += "ai" }) else null) { done += "next" } } }
+        }
+        compose.onNodeWithText(SETUP_MOMENT_WORDS).assertExists()
         compose.onNodeWithTag("situation-Weather").assertIsOff()
         compose.onNodeWithTag("situation-Listening device").assertIsOn()
         compose.onNodeWithTag("situation-Light").performClick()
         assertTrue(options.light)
+        compose.onNodeWithTag("setupAi").performClick()
         compose.onNodeWithTag("momentNext").performClick()
-        assertEquals(1, next)
+        assertEquals(listOf("ai", "next"), done)
+        // Siansa Beats names the mixes itself: the phone's AI isn't offered.
+        withAi = false
+        compose.onNodeWithTag("setupAi").assertDoesNotExist()
+    }
+
+    /** The first server is asked before it's kept, so a mistyped login doesn't end the setup. */
+    @Test fun aFirstLoginThatCantSignInIsSaidAndOneThatCanIsKept() = kotlinx.coroutines.test.runTest {
+        val login = app.siansa.data.AppSettings(navidromeUrl = "http://music", navidromeUser = "max", navidromePassword = "sesame")
+        assertEquals(null, firstLoginProblem(login) { "Connected" })
+        assertEquals("Siansa couldn't sign in: Wrong username or password", firstLoginProblem(login) { throw app.siansa.net.ApiException("Wrong username or password") })
+        // Nothing to ask with yet: the save itself says what's missing.
+        var asked = false
+        assertEquals(null, firstLoginProblem(login.copy(navidromePassword = "")) { asked = true; "" })
+        assertFalse(asked)
     }
 }

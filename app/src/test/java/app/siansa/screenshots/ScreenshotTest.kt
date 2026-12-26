@@ -1474,12 +1474,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Setup's first page: the servers, then the backup on Siansa Beats, its S in amber.
             Scene("setup_first_page") { app.siansa.ui.SetupRows({}, onRestore = {}) },
-            // Its second: how the mixes are made, each with its line under its name.
+            // Its second: a player or smart, each with its line under its name.
             Scene("setup_mixes") { app.siansa.ui.SetupMixesRows(SourceKind.OPENSUBSONIC, beats = true) {} },
-            // Then what of the moment they may use, here beside an AI, with one switched on.
+            // A smart setup's own pages: Siansa Beats, here not answering, then the moment with one switch on.
+            Scene("setup_beats") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.SetupBeatsParts(asking = false, problem = "Siansa Beats didn't answer: no route to 192.168.1.10", ready = true, onNext = {}, onAudioMuse = {}, onSkip = {}) {
+                        app.siansa.ui.Field("Server address", "192.168.1.10:8090") {}
+                    }
+                }
+            },
             Scene("setup_moment") {
                 Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    app.siansa.ui.SetupMomentParts(app.siansa.ui.SetupMixes.AI, app.siansa.situation.SituationOptions(weather = true), note = null, onChange = {}) {}
+                    app.siansa.ui.SetupMomentParts(app.siansa.situation.SituationOptions(weather = true), note = null, onChange = {}, onAi = {}) {}
                 }
             },
             // Everything back from Siansa Beats at setup, first where it is: here it asked for a key.

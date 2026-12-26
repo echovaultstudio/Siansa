@@ -3,7 +3,7 @@ package app.siansa.net
 import app.siansa.data.AppSettings
 import app.siansa.ui.connectionsRoute
 import app.siansa.ui.SetupMixes
-import app.siansa.ui.afterMixesRoute
+import app.siansa.ui.connectionsRouteFor
 import app.siansa.ui.mixesRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -80,16 +80,17 @@ class MusicSourceTest {
 
     @Test fun setupStepsCarryTheChoice() {
         assertEquals("welcome/mixes/OPENSUBSONIC", mixesRoute(SourceKind.OPENSUBSONIC))
-        assertEquals("settings/connections?source=OPENSUBSONIC&extras=none", connectionsRoute(SourceKind.OPENSUBSONIC, SetupMixes.SIMPLE))
-        assertEquals("settings/connections?source=EMBY&extras=ai", connectionsRoute(SourceKind.EMBY, SetupMixes.AI))
-        // The moment's switches come first only where they change anything.
-        assertEquals("settings/connections?source=JELLYFIN&extras=none", afterMixesRoute(SourceKind.JELLYFIN, SetupMixes.SIMPLE))
-        assertEquals("welcome/moment/JELLYFIN/ai", afterMixesRoute(SourceKind.JELLYFIN, SetupMixes.AI))
-        assertEquals("welcome/moment/JELLYFIN/smart", afterMixesRoute(SourceKind.JELLYFIN, SetupMixes.SMART))
-        // Every address leads back to its choice, the old ones too; an unknown one shows every box, as Settings does.
+        assertEquals("settings/connections?source=OPENSUBSONIC&extras=none", connectionsRoute(SourceKind.OPENSUBSONIC, SetupMixes.PLAYER))
+        assertEquals("settings/connections?source=EMBY&extras=smart", connectionsRoute(SourceKind.EMBY, SetupMixes.SMART))
+        assertEquals("settings/connections?source=EMBY&extras=true", connectionsRoute(SourceKind.EMBY, null))
+        // Smart has pages of its own only with Siansa Beats: with AudioMuse-AI alone its boxes are on the one page.
+        assertEquals(connectionsRoute(SourceKind.JELLYFIN, SetupMixes.SMART), connectionsRouteFor(SourceKind.JELLYFIN, SetupMixes.SMART, beats = true))
+        assertEquals(connectionsRoute(SourceKind.JELLYFIN, null), connectionsRouteFor(SourceKind.JELLYFIN, SetupMixes.SMART, beats = false))
+        assertEquals(connectionsRoute(SourceKind.JELLYFIN, SetupMixes.PLAYER), connectionsRouteFor(SourceKind.JELLYFIN, SetupMixes.PLAYER, beats = false))
+        // Every address leads back to its choice, the old ones too; any other shows every box.
         SetupMixes.entries.forEach { assertEquals(it, SetupMixes.parse(it.arg)) }
-        assertEquals(SetupMixes.SIMPLE, SetupMixes.parse("false"))
-        assertEquals(SetupMixes.SMART, SetupMixes.parse("true"))
-        assertEquals(SetupMixes.SMART, SetupMixes.parse(null))
+        assertEquals(SetupMixes.PLAYER, SetupMixes.parse("false"))
+        assertEquals(null, SetupMixes.parse("true"))
+        assertEquals(null, SetupMixes.parse(null))
     }
 }

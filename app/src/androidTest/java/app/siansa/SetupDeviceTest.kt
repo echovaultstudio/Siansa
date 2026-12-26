@@ -89,23 +89,21 @@ class SetupDeviceTest {
             back()
             waitFor("Where's your music?")
 
-            // With an AI for the mixes' titles, the moment's switches come before the login; Back leads to the choice again.
+            // A server, as someone new sets it: its kind, a player, its address and login, Save.
             compose.onNodeWithTag("source-OPENSUBSONIC").performClick()
             waitFor("Your mixes")
+            compose.onNodeWithTag("mixes-SMART").assertIsDisplayed()
             assertEquals("no bar while the mixes are picked", false, bar())
-            compose.onNodeWithTag("mixes-AI").performClick()
-            waitFor("Use the moment")
-            compose.onNodeWithTag("momentNext").performScrollTo().assertIsDisplayed()
-            assertEquals("no bar on the moment's page", false, bar())
-            back()
-            waitFor("Your mixes")
-
-            // A server, as someone new sets it: its kind, simple mixes, its address and login, Save.
-            compose.onNodeWithTag("mixes-SIMPLE").performClick()
+            compose.onNodeWithTag("mixes-PLAYER").performClick()
             waitFor("Connect your servers")
             assertEquals("no bar while its login is typed", false, bar())
             type("Server address", url)
             type("Username", "admin")
+            // A mistyped password is said on the page, and the setup stays.
+            type("Password", "not the password")
+            compose.onAllNodesWithText("Save").onLast().performScrollTo().performClick()
+            waitFor("why it couldn't sign in") { compose.onAllNodesWithText("Siansa couldn't sign in", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            assertEquals("still setting up", false, bar())
             type("Password", "admin")
             compose.onAllNodesWithText("Save").onLast().performScrollTo().performClick()
             waitFor("Library sync")

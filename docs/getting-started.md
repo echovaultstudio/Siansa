@@ -32,18 +32,21 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby. Each shows
    its logo and name; the **i** beside it says what it covers. Until a server is set, there's only this setup: the bar
    with Home, Search and the rest comes once you're connected.
-2. **Your mixes.** Pick how Siansa makes them. You can change it later in Settings.
-   - **Simple**: by genre, made on the phone from your songs' tags and what you play. Nothing to set up.
-   - **Named by AI**: the same mixes, with titles from an AI service you choose. The songs are still picked by genre.
-   - **Smart**: by how your music sounds. Needs Siansa Beats next to your music server.
-3. **Use the moment** (after Named by AI or Smart). Switch on what your mixes may use: weather, movement, light,
-   charging and the listening device. With an AI alone it shapes the titles; with Siansa Beats it also steers which
-   songs Today's mix and your vibes pick, and Siansa Beats' own mixes use only the weather, for their names. See
-   [Situation](ai.md#situation).
-4. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
-   password. Tap **Test**, then **Save**. After Named by AI the AI service's boxes are on the same page; after Smart,
-   Siansa Beats' address (and its key, if it asks for one), with AudioMuse-AI and AI below it, both optional.
-5. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
+2. **Your mixes.** Pick how you want Siansa. You can change it later in Settings.
+   - **Just my music**: a player for your library, with On repeat and the genre radios from your songs' tags and what
+     you play. Nothing more to set up.
+   - **Smart**: mixes by how your music sounds, song radios, Wind down and the rest. Needs Siansa Beats next to your
+     music server.
+3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
+   password. **Test** checks them, and so does **Save**: a wrong address or password is said on the page.
+4. **Siansa Beats** (after Smart). Enter its address, then tap **Add** to add this phone on its page, or type its key
+   if it asks for one. **Not now** leaves it for Settings › Services, and **I use AudioMuse-AI** opens that service's
+   page instead.
+5. **Use the moment** (after Siansa Beats). Switch on what your mixes may use: weather, movement, light, charging and
+   the listening device. It steers which songs Today's mix and your vibes pick; Siansa Beats' own mixes use only the
+   weather, for their names. **Names by AI** sets up an AI service for mix titles, where Siansa Beats has no AI of its
+   own. See [Situation](ai.md#situation).
+6. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
    and search are instant and mixes build quickly. The first sync of a large library takes a few minutes. Only
    the list is copied, never the music files.
 
