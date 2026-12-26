@@ -36,6 +36,9 @@ class BeatsMixes(
     // What it's like outside ("rain", "snow"…), for the names of the mixes of now (Beats 0.61); null when not known or
     // the weather is off.
     private val weather: suspend () -> String? = { null },
+    // What the listener is doing and the light they're in ("movement" to "running", "room" to "dark"), for which of the
+    // mixes of now come first (Beats 1.7, issue #1982); empty when their switches are off. An older Beats ignores them.
+    private val moment: suspend () -> List<Pair<String, String>> = { emptyList() },
     // Whether they're asked for: a shown user's (issue #1624) follow the user in use's switch, not their own settings.
     private val isOn: (() -> Boolean)? = null,
 ) {
@@ -72,7 +75,8 @@ class BeatsMixes(
         val s = settings()
         val path = "/api/v1/mixes?user=" + URLEncoder.encode(BeatsListens.listener(s), "UTF-8") +
             "&tz=" + URLEncoder.encode(zone().id, "UTF-8") + "&size=$SIZE" +
-            (runCatching { weather() }.getOrNull()?.let { "&weather=" + URLEncoder.encode(it, "UTF-8") } ?: "")
+            (runCatching { weather() }.getOrNull()?.let { "&weather=" + URLEncoder.encode(it, "UTF-8") } ?: "") +
+            runCatching { moment() }.getOrDefault(emptyList()).joinToString("") { (name, word) -> "&$name=" + URLEncoder.encode(word, "UTF-8") }
         asking_.value = had != null
         return runCatching {
             val o = get(path) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer")
