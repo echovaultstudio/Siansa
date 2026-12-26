@@ -448,6 +448,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
+            // The Classic bar with the open tab's name in each of Navigation's three colours: the theme's, the accent, plain.
+            Scene("bottom_tabs_name_colours") {
+                Column(Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface))) {
+                    for (colour in app.siansa.data.TabNameColour.entries) BottomTabs(NavTab.default, "library", colour) {}
+                }
+            },
             // Settings › Navigation's Bar: Floating chosen, with its three switches.
             Scene("nav_bar_choice") {
                 Column(Modifier.padding(Space.Page)) {
@@ -457,7 +463,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style.
+            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style, then the open tab's name's colour.
             Scene("nav_bar_choice_classic") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(

@@ -262,10 +262,13 @@ back.
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page
 with a one-line mini player (the progress line along its bottom) floating just above it.
 
-Classic has one setting, **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
+Classic has two settings. **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
 the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page shows
 through it, as it is, not blurred. The bar always fades out softly at its top edge. Classic is Material Design's own
-navigation bar: the chosen tab stands on a small pill, and its name takes a colour of the theme.
+navigation bar: the chosen tab stands on a small pill.
+
+**Chosen tab's name** is the colour of the open tab's name: **Theme** (as it comes: a colour of the theme, violet in
+Siansa's own), **Accent** (your accent, as the Floating bar's open tab) or **Plain** (the colour of the page's words).
 
 Floating has these settings:
 
