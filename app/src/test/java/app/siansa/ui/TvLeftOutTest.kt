@@ -39,6 +39,6 @@ class TvLeftOutTest {
 
     @Test fun theTvsDiscoveryHasNoFlow() {
         val discovery = File(ui, "DiscoveryScreen.kt").readText()
-        assertTrue(discovery.contains("if (!app.siansa.BuildConfig.TV_APP) SettingsGroup(\"Flow\""))
+        assertTrue(discovery.contains("if (!app.siansa.BuildConfig.TV_APP) SettingsGroup(\"Create a Vibe\""))
     }
 }

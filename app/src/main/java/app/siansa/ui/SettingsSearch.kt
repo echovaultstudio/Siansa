@@ -87,7 +87,7 @@ object SettingsIndex {
         SettingEntry("Previews", "Discovery", "settings/discovery", "discover-page",  "discover preview 30 seconds listen sample deezer"),
         SettingEntry("Genres by sound", "Discovery", "settings/discovery", "genres",  "genres tags siansa beats"),
         SettingEntry("Similar music and search by words", "Discovery", "settings/discovery", "similar-music-search-by-words",  "sound radio blends similar"),
-        SettingEntry("Moods in Flow", "Discovery", "settings/discovery", "moods-in-flow",  "vocals voice female male feel"),
+        SettingEntry("Moods in Create a Vibe", "Discovery", "settings/discovery", "moods-in-flow",  "vocals voice female male feel flow"),
         SettingEntry("Scrobble to Siansa Beats", "Scrobbling", "settings/scrobbling", "your-server", "history listens beats"),
         SettingEntry("Your cards", "Mixes", "settings/cards", words = "made for you your cards custom home"),
         SettingEntry("Light or dark", "Colours", "settings/themes", "light-or-dark",  "auto theme mode night"),
