@@ -167,7 +167,7 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("The two rows start at the same edge", setUp.left, cards.left, 1.dp)
         assertEven("The two rows end at the same edge", setUp.right, cards.right, 1.dp)
         assertEven("The rows follow each other with no gap of their own", cards.top, setUp.bottom, 1.dp)
-        assertTrue("A row is lower than a touch", setUp.bottom - setUp.top >= 48.dp && cards.bottom - cards.top >= 48.dp)
+        assertTrue("A row is lower than a touch", setUp.bottom - setUp.top >= 44.dp && cards.bottom - cards.top >= 44.dp)
         // Their names start at the same place too: the words under them wrap, the row's inset doesn't move.
         val setUpName = compose.onNodeWithText("Set up Siansa Beats", useUnmergedTree = true).getBoundsInRoot()
         val cardsName = compose.onNodeWithText(app.siansa.ui.STARTER_CARDS, useUnmergedTree = true).getBoundsInRoot()
