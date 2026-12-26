@@ -34,7 +34,9 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
    with Home, Search and the rest comes once you're connected.
 2. **Your mixes.** Pick how you want Siansa. You can change it later in Settings.
    - **Just my music**: a player for your library, with On repeat and the genre radios from your songs' tags and what
-     you play. Nothing more to set up.
+     you play. Nothing more to set up. Once the first sync is done, Home also has a few ready-made cards:
+     **Rediscover** (albums you played a lot, but not in the last two months), **Recently added**, and the one or two
+     decades your library has most of ("Your 90s"). They're cards like any other (**Settings › Mixes › Your cards**).
    - **Smart**: mixes by how your music sounds, song radios, Wind down and the rest. Needs Siansa Beats next to your
      music server.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and

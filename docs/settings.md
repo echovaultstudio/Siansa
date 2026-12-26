@@ -109,7 +109,9 @@ See [Playback](playback.md).
 | **Wind down** | How many calm songs Wind down plays without a sleep timer: 10, 20 or 30. |
 
 Without Siansa Beats or AudioMuse-AI, Siansa is a player: **Home's mixes** says what it makes from your songs' tags
-and what you play (On repeat and the genre radios) and has **Set up Siansa Beats**; the settings for mixes by sound,
+and what you play (On repeat and the genre radios) and has **Set up Siansa Beats**, and **Add ready-made cards**
+while Home has no card like them: Rediscover, Recently added and your biggest decades, each a card under **Your
+cards** afterwards; the settings for mixes by sound,
 and **Radios** and **Wind down**, show once one of them is set up. The AI's page under Services says the same: it
 names mixes made by sound, so it does nothing before.
 

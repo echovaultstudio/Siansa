@@ -113,6 +113,8 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
                 // First setup: start the library sync, with Home underneath; a smart setup's own pages come before
                 // the sync's, which runs on behind them.
                 graph.sync.start()
+                // A player alone starts with cards made from its tags and plays (issue #1981).
+                if (mixes == SetupMixes.PLAYER && !app.siansa.BuildConfig.TV_APP) graph.scope.launch { runCatching { graph.cards.addStartersAfterSync() } }
                 if (mixes == SetupMixes.SMART) nav.homeThenSetupBeats() else nav.homeAfterSetup()
             }
             !firstRun -> nav.popBackStack()
