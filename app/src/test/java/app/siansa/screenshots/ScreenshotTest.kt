@@ -291,8 +291,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Browse, Strip and Plain with a row's choices of pictures, names and colour.
             Scene("home_material_types") { MaterialTypesScene(0.33f) },
-            // Centre, the carousel with one large picture in the middle, with a row's choices, as a phone has it; and
-            // one row as a screen 900 dp wide has it.
+            // Centre, the carousel with one large picture in the middle: two rows as a phone has them, and three as a
+            // screen 900 dp wide has them.
             Scene("home_centre_carousel") { CentreCarouselScene(1f) },
             Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
             // Every card type as its cog lists them, three across, Centre chosen.

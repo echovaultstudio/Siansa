@@ -89,6 +89,12 @@ class MaterialLooksTest {
         assertNull(rowLines(beats, CardRow(HomeLook.PLAIN, picture = PictureStyle.BEATS, names = CardNames.UNDER)).descriptions)
     }
 
+    /** Each carousel is found by a tag of its own, and only a carousel has one. */
+    @Test fun aCarouselHasATagOfItsOwn() {
+        assertEquals(listOf("browseCarousel", "stripCarousel", "centreCarousel"), CAROUSELS.map { carouselTag(it) })
+        for (look in HomeLook.entries - CAROUSELS.toSet()) assertTrue("$look", runCatching { carouselTag(look) }.isFailure)
+    }
+
     /** A Strip with nothing to swipe stands still: its pictures side by side, none squeezed as if more followed. */
     @Test fun aStripWhosePicturesAllFitIsNoCarousel() {
         // Two fit a phone with the page's edges; three don't.

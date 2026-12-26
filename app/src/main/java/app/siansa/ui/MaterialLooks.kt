@@ -138,7 +138,8 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 when (look) {
                     HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                     HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, maxItemWidth = CENTRE_ITEM, itemSpacing = Space.Small, contentPadding = edges, content = card)
-                    else -> HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    HomeLook.STRIP -> HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    else -> error("$look is no carousel")
                 }
             }
         }

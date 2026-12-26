@@ -32,7 +32,11 @@ class CentreCarouselTest {
     @get:Rule val compose = createComposeRule()
 
     /** Where the name on picture [n] stands: at the start of what's seen of its picture, and as wide as the picture. */
-    private fun name(n: Int): DpRect = compose.onAllNodesWithText("Album $n", useUnmergedTree = true)[0].getBoundsInRoot()
+    private fun name(n: Int): DpRect {
+        val names = compose.onAllNodesWithText("Album $n", useUnmergedTree = true)
+        assertTrue("Album $n isn't on the page", names.fetchSemanticsNodes().isNotEmpty())
+        return names[0].getBoundsInRoot()
+    }
 
     private fun near(what: String, expected: Float, actual: Float, by: Float) = assertEquals(what, expected, actual, by)
 

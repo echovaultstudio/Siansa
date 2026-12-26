@@ -211,10 +211,10 @@ internal fun MaterialTypesScene(scale: Float) = WithCovers(scale) {
 }
 
 /**
- * Centre, the carousel with one large picture in the middle: as it comes (the first one large at the page's edge, the
- * ones beside it peeking in), with Colour None, its names under the pictures with a line, and a row of mixes in four
- * covers. With a long name, a radio with no cover and a line that doesn't fit. [wide]: one row on a wide screen, where
- * there are two large ones.
+ * Centre, the carousel with one large picture in the middle. As a phone has it: as it comes (the first one large at the
+ * page's edge, the ones beside it peeking in) and with its names under the pictures with a line; with a long name and
+ * a line that doesn't fit. [wide], as a screen 900 dp wide has it, where there are two large ones: as it comes, with
+ * Colour None and a radio with no cover, and a row of mixes in four covers.
  */
 @Composable
 internal fun CentreCarouselScene(scale: Float, wide: Boolean = false) = WithCovers(scale) {
@@ -227,12 +227,15 @@ internal fun CentreCarouselScene(scale: Float, wide: Boolean = false) = WithCove
         .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
     @Composable fun row(title: String, items: List<HomeItem>, row: CardRow) =
         CompositionLocalProvider(app.siansa.ui.LocalCardNames provides row.names) { RowScene(title, items, row) }
-    if (wide) row("Centre on a wide screen", albums, CardRow(HomeLook.CENTRE))
-    else Column {
-        row("Centre", albums, CardRow(HomeLook.CENTRE))
-        row("Centre, None", albums.drop(1), CardRow(HomeLook.CENTRE).withColour(PictureColours.NONE))
-        row("Centre, names under", albums, CardRow(HomeLook.CENTRE, names = app.siansa.data.CardNames.UNDER))
-        row("Centre of mixes, four covers", mixes, CardRow(HomeLook.CENTRE, picture = PictureStyle.MOSAIC, names = app.siansa.data.CardNames.UNDER))
+    Column {
+        if (wide) {
+            row("Centre on a wide screen", albums, CardRow(HomeLook.CENTRE))
+            row("Centre, None", albums.drop(2), CardRow(HomeLook.CENTRE).withColour(PictureColours.NONE))
+            row("Centre of mixes, four covers", mixes, CardRow(HomeLook.CENTRE, picture = PictureStyle.MOSAIC, names = app.siansa.data.CardNames.UNDER))
+        } else {
+            row("Centre", albums, CardRow(HomeLook.CENTRE))
+            row("Centre, names under", albums, CardRow(HomeLook.CENTRE, names = app.siansa.data.CardNames.UNDER))
+        }
     }
 }
 
