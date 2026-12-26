@@ -212,11 +212,12 @@ internal fun MaterialTypesScene(scale: Float) = WithCovers(scale) {
 
 /**
  * Centre, the carousel with one large picture in the middle: as it comes (the first one large at the page's edge, the
- * ones beside it peeking in), with Colour None, its names under the pictures with a line, and a row of mixes in four covers.
- * With a long name, a radio with no cover and a line that doesn't fit.
+ * ones beside it peeking in), with Colour None, its names under the pictures with a line, and a row of mixes in four
+ * covers. With a long name, a radio with no cover and a line that doesn't fit. [wide]: one row on a wide screen, where
+ * there are two large ones.
  */
 @Composable
-internal fun CentreCarouselScene(scale: Float) = WithCovers(scale) {
+internal fun CentreCarouselScene(scale: Float, wide: Boolean = false) = WithCovers(scale) {
     val albums = listOf(
         HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "c", open = {}),
         HomeItem("a1", "Around the Fur", "Deftones", "d", open = {}), HomeItem("a2", "III", "Moderat", "b", open = {}),
@@ -226,7 +227,8 @@ internal fun CentreCarouselScene(scale: Float) = WithCovers(scale) {
         .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
     @Composable fun row(title: String, items: List<HomeItem>, row: CardRow) =
         CompositionLocalProvider(app.siansa.ui.LocalCardNames provides row.names) { RowScene(title, items, row) }
-    Column {
+    if (wide) row("Centre on a wide screen", albums, CardRow(HomeLook.CENTRE))
+    else Column {
         row("Centre", albums, CardRow(HomeLook.CENTRE))
         row("Centre, None", albums.drop(1), CardRow(HomeLook.CENTRE).withColour(PictureColours.NONE))
         row("Centre, names under", albums, CardRow(HomeLook.CENTRE, names = app.siansa.data.CardNames.UNDER))

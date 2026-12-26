@@ -55,8 +55,9 @@ private val BROWSE_HEIGHT = 208.dp
 private val BROWSE_ITEM = 188.dp
 
 /**
- * How wide Centre's large picture gets at most, twice its height: a phone's is narrower, and on a wide screen Material
- * shows two large ones rather than one long band that cuts most of a cover away.
+ * How wide Centre's large picture would like to be at most, twice its height: a phone's is narrower, and on a wide
+ * screen Material shows two or three large ones rather than one long band that cuts most of a cover away. Material
+ * fits whole pictures to the row, so one can come out a little wider than this.
  */
 private val CENTRE_ITEM = BROWSE_HEIGHT * 2
 
