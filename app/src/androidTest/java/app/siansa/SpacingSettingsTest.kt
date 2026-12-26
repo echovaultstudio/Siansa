@@ -152,10 +152,6 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue(songs.bottom - songs.top >= 44.dp)
     }
 
-    /**
-     * A group on a settings page (folding sections before, issue #776): its heading a small step over
-     * its card, the card's rows a step apart with the page's margin around them, and two groups a section apart.
-     */
     /** Issue #1981: the row that adds the ready-made cards sits under the one that sets a sound service up, as its twin. */
     @Test fun theReadyMadeCardsRowIsEvenWithTheRowAboveIt() {
         compose.setContent {
@@ -179,6 +175,10 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("The name's gap from its row's top", setUpName.top - setUp.top, cardsName.top - cards.top, 1.dp)
     }
 
+    /**
+     * A group on a settings page (folding sections before, issue #776): its heading a small step over
+     * its card, the card's rows a step apart with the page's margin around them, and two groups a section apart.
+     */
     @Test fun settingsGroupsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
