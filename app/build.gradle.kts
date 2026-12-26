@@ -169,6 +169,13 @@ dependencies {
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     // FFmpeg audio decoders (ALAC, and FLAC/MP3/AAC/AC-3 as backups) for formats the phone can't play itself.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    // Guava comes in with Media3, at a version with a known fault (GHSA-xxph-c9ww-hj94, issue #1994). This asks for
+    // the first release without it, until a Media3 that brings it by itself.
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") {
+            because("GHSA-xxph-c9ww-hj94 is fixed in 33.7.2")
+        }
+    }
 
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
