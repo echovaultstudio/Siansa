@@ -1472,6 +1472,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     SourceKind.entries.forEach { app.siansa.ui.SourceRow(it) {} }
                 }
             },
+            // Settings › Mixes for a player alone (no sound service): what it makes, and the way to the rest.
+            Scene("mixes_without_sound") {
+                Column(Modifier.width(360.dp).padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Home's mixes", tag = "homesMixes") { app.siansa.ui.MixesWithoutSound(beats = true) {} }
+                }
+            },
             // Setup's first page: the servers, then the backup on Siansa Beats, its S in amber.
             Scene("setup_first_page") { app.siansa.ui.SetupRows({}, onRestore = {}) },
             // Everything back from Siansa Beats at setup, first where it is: here it asked for a key.

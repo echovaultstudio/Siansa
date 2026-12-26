@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.net.soundSetUp
 import app.siansa.net.beatsPlansReady
 import androidx.compose.material3.HorizontalDivider
 import app.siansa.data.Service
@@ -849,6 +850,8 @@ internal fun AiFields(graph: AppGraph, draft: AppSettings, onChange: (AppSetting
     val scope = rememberCoroutineScope()
     var result by remember { mutableStateOf<String?>(null) }
     Hint("Optional: writes the mix titles and sound searches. Only the vibe's guidance, the time and your last 20 plays are sent.")
+    // The mixes it names are made by sound: without a sound service there are none to name.
+    if (!draft.soundSetUp) Hint(AI_NEEDS_SOUND)
     PickOne("Service", draft.aiProvider, AiProvider.entries, "ai", { it.label }, hint = draft.aiProvider.hint, optionTag = { it.name }) { p ->
         // One service's model means nothing to another: its usual one instead.
         onChange(draft.copy(aiProvider = p, aiModel = aiModelFor(p, draft.aiModel)))
@@ -867,6 +870,9 @@ internal fun AiFields(graph: AppGraph, draft: AppSettings, onChange: (AppSetting
         }
     }
 }
+
+/** Said on the AI's page while no sound service is set up. */
+internal val AI_NEEDS_SOUND = "It names mixes made by how your music sounds, so it does nothing until ${app.siansa.data.Offered.soundServices} is set up."
 
 /** The model when switching to [provider]: its usual one, or what's typed when it has none (another service). */
 internal fun aiModelFor(provider: AiProvider, typed: String): String = provider.defaultModel.ifEmpty { typed }
