@@ -51,7 +51,7 @@ jobs:
           for ref in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin/); do
             [ "$ref" = "HEAD" ] && continue
             case "$keep" in *" $ref "*) continue ;; esac
-            if printf '%s\n' "$open" | grep -qx "$ref"; then
+            if printf '%s\n' "$open" | grep -Fqx "$ref"; then
               echo "- kept \`$ref\`: open pull request" >> "$GITHUB_STEP_SUMMARY"
               continue
             fi
@@ -102,7 +102,8 @@ jobs:
           echo "Branches $( [ "$DRY_RUN" = "true" ] && echo 'that would be deleted' || echo deleted ): $deleted"
 
       # An experiment branch's test build is the pre-release dev-experiment-<its name, / as -> (dev-app.yml). Once the
-      # branch is gone, so is the reason for the build.
+      # branch is gone, so is the reason for the build. Two branches can share a build's name (experiment/a/b and
+      # experiment/a-b): the build stays while either is there.
       - name: Delete the test builds of experiments that are gone
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,7 +114,7 @@ jobs:
           alive=$(git for-each-ref --format='%(refname:strip=3)' 'refs/remotes/origin/experiment/' | sed -e 's|^experiment/||' -e 's|/|-|g' -e 's|^|dev-experiment-|')
           gone=0
           for tag in $(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate --jq '.[] | select(.tag_name | startswith("dev-experiment-")) | .tag_name'); do
-            if printf '%s\n' "$alive" | grep -qx "$tag"; then
+            if printf '%s\n' "$alive" | grep -Fqx "$tag"; then
               echo "- kept the test build \`$tag\`: its branch is there" >> "$GITHUB_STEP_SUMMARY"
             elif [ "$DRY_RUN" = "true" ]; then
               echo "- would delete the test build \`$tag\`: its branch is gone" >> "$GITHUB_STEP_SUMMARY"
