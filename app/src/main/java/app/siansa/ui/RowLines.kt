@@ -137,7 +137,7 @@ private fun materialLines(of: RowOf, row: CardRow, picture: PictureStyle): RowLi
             plain || !on -> null
             else -> "No room on these pictures"
         },
-        layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; HomeLook.CENTRE -> "One large, the next peeking in"; else -> "Side by side" },
+        layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; HomeLook.CENTRE -> "One large, the ones beside it peeking in"; else -> "Side by side" },
         // On this day has four at most, and Which cards under its cog to pick them.
         amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
         pictures = picturesLine(of),

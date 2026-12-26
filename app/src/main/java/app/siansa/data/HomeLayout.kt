@@ -183,7 +183,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
     // Material 3's three carousels, and a card with its cover on top.
     BROWSE("browse", "Browse", "One large cover and smaller ones beside it, to swipe through"),
     STRIP("strip", "Strip", "Covers side by side, squeezed at the edges as you swipe"),
-    CENTRE("centre", "Centre", "One large cover in the middle, the next one peeking in at each side"),
+    CENTRE("centre", "Centre", "One large cover, the ones beside it peeking in, to swipe through"),
     PLAIN("plain", "Plain", "A card for each, its cover on top and its name under it");
 
     /** This type, or the one that does a retired one's job. */

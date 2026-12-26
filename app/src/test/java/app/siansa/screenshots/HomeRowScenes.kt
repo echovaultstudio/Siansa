@@ -212,7 +212,7 @@ internal fun MaterialTypesScene(scale: Float) = WithCovers(scale) {
 
 /**
  * Centre, the carousel with one large picture in the middle: as it comes (the first one large at the page's edge, the
- * next two peeking in), with Colour None, its names under the pictures with a line, and a row of mixes in four covers.
+ * ones beside it peeking in), with Colour None, its names under the pictures with a line, and a row of mixes in four covers.
  * With a long name, a radio with no cover and a line that doesn't fit.
  */
 @Composable

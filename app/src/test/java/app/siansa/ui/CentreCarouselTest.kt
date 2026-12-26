@@ -22,9 +22,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Centre, the carousel with one large picture in the middle: the first one starts at the page's edge with the next
- * peeking in, a swipe brings the next one to the middle with as much room at its left as at its right, and the last
- * one ends at the page's other edge.
+ * Centre, the carousel with one large picture in the middle: the first one starts at the page's edge with the ones
+ * beside it peeking in, a swipe brings the next one to the middle with as much room at its left as at its right, and
+ * the last one ends at the page's other edge. On a wide screen a picture is no wider than twice its height.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h900dp-420dpi")
@@ -63,5 +63,19 @@ class CentreCarouselTest {
         // Swiped to the end: the last one large, up to the page's other edge.
         repeat(items.size) { compose.onNodeWithTag(carouselTag(HomeLook.CENTRE)).performTouchInput { swipeLeft() }; compose.waitForIdle() }
         near("the last ends at the page's edge", edge, (whole.right - name(5).right).value, slack)
+    }
+
+    /** A wide screen: no long band that cuts most of a cover away, but two large ones, each no wider than twice its height. */
+    @Config(sdk = [35], application = Application::class, qualifiers = "w900dp-h600dp-420dpi")
+    @Test fun onAWideScreenAPictureIsNoWiderThanTwiceItsHeight() {
+        val items = (1..6).map { HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
+        compose.setContent { SiansaTheme { Box(Modifier.fillMaxWidth()) { HomeLookRow(HomeLook.CENTRE, "row", "Recently added", items) } } }
+        compose.waitForIdle()
+        val seen = (1..6).filter { compose.onAllNodesWithText("Album $it", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }.map { name(it) }
+        val whole = compose.onNodeWithTag(carouselTag(HomeLook.CENTRE)).getBoundsInRoot()
+        val high = (whole.bottom - whole.top).value
+        val wide = seen.map { (it.right - it.left).value }
+        for (one in wide) assertTrue("no wider than twice its height ($high): $wide", one <= high * 2 + 3f)
+        assertEquals("two large ones, the rest peeking in: $wide", 2, wide.count { it > high })
     }
 }

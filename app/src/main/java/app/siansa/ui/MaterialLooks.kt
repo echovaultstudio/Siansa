@@ -54,6 +54,12 @@ import app.siansa.data.PictureStyle
 private val BROWSE_HEIGHT = 208.dp
 private val BROWSE_ITEM = 188.dp
 
+/**
+ * How wide Centre's large picture gets at most, twice its height: a phone's is narrower, and on a wide screen Material
+ * shows two large ones rather than one long band that cuts most of a cover away.
+ */
+private val CENTRE_ITEM = BROWSE_HEIGHT * 2
+
 /** A Strip's pictures: squares side by side. */
 private val STRIP_ITEM = 148.dp
 
@@ -85,8 +91,8 @@ internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
 internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.STRIP, title, items, onOpenAll)
 
 /**
- * Centre: Material's centre-aligned hero carousel. One large picture in the middle, as wide as the row leaves it, with
- * the one before and the one after peeking in at its sides; a swipe brings the next one to the middle.
+ * Centre: Material's centre-aligned hero carousel. One large picture in the middle, as wide as the row leaves it (up to
+ * [CENTRE_ITEM]), with the ones beside it peeking in at its sides; a swipe brings the next one to the middle.
  */
 @Composable
 internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.CENTRE, title, items, onOpenAll)
@@ -125,7 +131,7 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 }
                 when (look) {
                     HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
-                    HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, maxItemWidth = CENTRE_ITEM, itemSpacing = Space.Small, contentPadding = edges, content = card)
                     else -> HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                 }
             }
