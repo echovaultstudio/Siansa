@@ -147,7 +147,8 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 val edges = PaddingValues(horizontal = Space.Page)
                 // A Strip's gap is inside each picture's place ([gap]): the picture and its words have what the gap
                 // leaves, and the picture is cut to what's seen of its place less the gap, so the gap is always at
-                // the right of what's seen, squeezed at an edge or whole.
+                // the right of what's seen, squeezed at an edge or whole. At the right whichever way the phone
+                // reads: the app is laid out left to right only (it doesn't ask for right-to-left layouts).
                 val gap = if (strip) Space.Small else 0.dp
                 val card: @Composable CarouselItemScope.(Int) -> Unit = { i ->
                     val cut = if (strip) Modifier.clip(seenLess(gap, shape)) else Modifier.maskClip(shape)
@@ -165,6 +166,7 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                     // the last one's gap is part of the page's edge after it.
                     HomeLook.STRIP -> HorizontalUncontainedCarousel(
                         state, itemWidth = STRIP_PLACE, modifier = place,
+                        // The page's edge is wider than a gap, so what's left of it after the last picture's gap is too.
                         contentPadding = PaddingValues(start = Space.Page, end = Space.Page - gap), content = card,
                     )
                     else -> error("$look is no carousel")

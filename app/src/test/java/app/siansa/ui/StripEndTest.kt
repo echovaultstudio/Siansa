@@ -79,11 +79,23 @@ class StripEndTest {
         assertEquals("the last picture ends at the page's edge", Space.Page.value, (row.right - ends).value, 2f)
     }
 
+    /**
+     * The pictures stand where they did when the gap was the carousel's own: the first at the page's edge, the second
+     * a picture and a gap after it. Should Material size a Strip's places another way, this says so.
+     */
+    @Test fun thePicturesStandAPictureAndAGapApart() {
+        show(5)
+        val at = starts(5)
+        assertEquals("the first picture starts at the page's edge", Space.Page.value, at.getValue(1), 1f)
+        val step = at.getValue(2) - at.getValue(1)
+        assertTrue("the second starts a picture and a gap after the first: $step dp", step in 156f..164f)
+    }
+
     @Test fun afterAFlickItGlidesOnOneWayAndStops() {
         show(12)
         dragAndLetGo(frames = 6, step = 60f)
         var before = starts(12)
-        val let = before
+        val atLetGo = before
         compose.onNodeWithTag(strip).performTouchInput { up() }
         repeat(120) {
             compose.mainClock.advanceTimeByFrame()
@@ -92,9 +104,9 @@ class StripEndTest {
             for ((n, at) in now) before[n]?.let { was -> assertTrue("picture $n went back from $was to $at in frame $it", at <= was + 0.1f) }
             before = now
         }
-        val both = let.keys.intersect(before.keys)
-        assertTrue("a picture seen when the finger let go is still on the page: $let, $before", both.isNotEmpty())
-        val gone = both.maxOf { let.getValue(it) - before.getValue(it) }
+        val both = atLetGo.keys.intersect(before.keys)
+        assertTrue("a picture seen when the finger let go is still on the page: $atLetGo, $before", both.isNotEmpty())
+        val gone = both.maxOf { atLetGo.getValue(it) - before.getValue(it) }
         assertTrue("it glided on after the finger let go: $gone", gone > 20f)
         // And there it stays.
         val rest = before
