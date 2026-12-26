@@ -41,15 +41,15 @@ a server name is set. See [AudioMuse-AI](audiomuse.md#several-music-servers-in-o
 
 | Call | Used for |
 |---|---|
-| `POST /api/clap/search` | Search by sound, vibes, mood radios, Flow |
-| `GET /api/clap/concepts` | The sound concepts for steering and Flow's list of sounds |
+| `POST /api/clap/search` | Search by sound, vibes, mood radios, Create a Vibe |
+| `GET /api/clap/concepts` | The sound concepts for steering and Create a Vibe's list of sounds |
 | `GET /api/similar_tracks?item_id=…` | Song radio, similar songs, Keep playing |
 | `GET /api/similar_tracks?mood=…&centroid_index=…` | Mood radios around AudioMuse-AI's mood centres |
 | `GET /api/mood_centroids` | The mood centres |
 | `GET /api/find_path` | Song path |
 | `POST /api/alchemy` | The surprise part of mixes |
 | `POST /api/sonic_fingerprint/generate` | Your sound, sonic fingerprint |
-| `GET /api/sync?ids=…` | Each song's tempo, key, energy, moods and genres (DJ order, Flow sliders) |
+| `GET /api/sync?ids=…` | Each song's tempo, key, energy, moods and genres (DJ order, Create a Vibe's mood pad) |
 
 ## The Siansa Analysis plugin
 

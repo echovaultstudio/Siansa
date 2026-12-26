@@ -55,8 +55,8 @@ fun DiscoveryScreen(nav: NavController) {
             }
             if (!settings.beatsReady) {
                 SettingsGroup("Siansa Beats", tag = "discovery-needs") {
-                // No Flow on the TV (issue #1670), so no Flow's moods in what Siansa Beats brings there.
-                val moods = if (app.siansa.BuildConfig.TV_APP) "" else " and Flow's moods"
+                // No Create a Vibe on the TV (issue #1670), so none of its moods in what Siansa Beats brings there.
+                val moods = if (app.siansa.BuildConfig.TV_APP) "" else " and Create a Vibe's moods"
                 Hint(
                     if (settings.audioMuseReady) "Similar music and the search by words come from AudioMuse-AI. With Siansa Beats set up (Settings › Services), genres by sound$moods come too."
                     else "With Siansa Beats set up (Settings › Services): genres heard in the music, similar music and the search by words${if (moods.isEmpty()) "" else ","}$moods. Without it, genres come from your songs' tags.",
@@ -66,7 +66,7 @@ fun DiscoveryScreen(nav: NavController) {
             } else {
                 SettingsGroup("Genres") { BeatsUseSwitch(graph, BeatsUse.GENRES) }
                 SettingsGroup("Finding music", tag = "similar-music-search-by-words") { BeatsUseSwitch(graph, BeatsUse.SOUND) }
-                if (!app.siansa.BuildConfig.TV_APP) SettingsGroup("Flow", tag = "moods-in-flow") { BeatsUseSwitch(graph, BeatsUse.MOODS) }
+                if (!app.siansa.BuildConfig.TV_APP) SettingsGroup("Create a Vibe", tag = "moods-in-flow") { BeatsUseSwitch(graph, BeatsUse.MOODS) }
             }
         }
     }

@@ -7,7 +7,7 @@ pick for mix titles and sound searches, and only if you set one up.
 ## Mix titles and sound searches
 
 **With Siansa Beats:** set the AI up once, on Siansa Beats' page (Setup › **AI**, Siansa Beats 0.57 or newer). It then
-names Siansa Beats' own mixes and also writes the title and sound search of the app's vibes, Today's mix, Flow's words
+names Siansa Beats' own mixes and also writes the title and sound search of the app's vibes, Today's mix, Create a Vibe's words
 and the mood radios. The phone's AI is switched off by itself and isn't listed under Settings › Services; it comes
 back if Siansa Beats is switched off or its AI is turned off. What's sent is the same as below, from Siansa Beats.
 
@@ -31,18 +31,18 @@ A small model is plenty: the answers are a title and a line or two. Some models 
 Other is asked not to, both ways there are, and any thinking in an answer is left out. If a model only ever thinks, Siansa says
 so: choose one without thinking.
 
-With it on, for each vibe or Flow description the AI writes:
+With it on, for each vibe or Create a Vibe description the AI writes:
 
 - a **title** for the mix,
 - a **sound search** for AudioMuse-AI (what the music should sound like),
 - up to three of AudioMuse-AI's **sound concepts** to steer the search towards or away from.
 
-**What's sent:** the vibe's guidance or your Flow words, the day and time, the kind of audio device (for example
+**What's sent:** the vibe's guidance or your words in Create a Vibe, the day and time, the kind of audio device (for example
 "car Bluetooth"), what the Situation panel allows (see below), and the titles and artists of your last 20 plays.
 Your library is never sent.
 
 **Without AI** (or when it's unavailable, or an answer uses one of the vibe's "never use these words"), the
-vibe's fallback sound search is used, or your Flow words as they are. You still get a mix; only the title is
+vibe's fallback sound search is used, or your words in Create a Vibe as they are. You still get a mix; only the title is
 plainer.
 
 ## Situation

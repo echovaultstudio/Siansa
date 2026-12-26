@@ -554,7 +554,7 @@ class MixGenerator(private val graph: AppGraph) {
         if (words.isEmpty()) {
             // With nothing set either, Flow plays the middle: a mix of everything (Play always plays).
             val query = sliderQuery(tuning) ?: "music"
-            return VibePlan(FlowMood.title(tuning), "Made on Flow: " + FlowMood.summary(tuning), query, emptyList(), ai = false)
+            return VibePlan(FlowMood.title(tuning), "Made in Create a Vibe: " + FlowMood.summary(tuning), query, emptyList(), ai = false)
         }
         if (words.length < 3) throw MixException("Describe your aura in a few words")
         var plan = Plan(words.replaceFirstChar { it.uppercase() }, words, "From your description", ai = false)
