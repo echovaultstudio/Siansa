@@ -168,14 +168,15 @@ private fun SongSwipe(
         SwipeToDismissBoxValue.StartToEnd -> rightward
         SwipeToDismissBoxValue.Settled -> null
     }
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value -> value == SwipeToDismissBoxValue.Settled || actionFor(value) != null },
-        positionalThreshold = { width -> width * SWIPE_TO_QUEUE_FRACTION },
-    )
+    // A way with no action can't be swiped at all (the box's own enableDismissFrom… below), so nothing is vetoed here.
+    val state = rememberSwipeToDismissBoxState(positionalThreshold = { width -> width * SWIPE_TO_QUEUE_FRACTION })
     val motion = remember { androidx.compose.animation.core.Animatable(0f) }
     // Let go past the line: the action, its buzz and the icon's motion, then the row comes back (or goes, removed).
-    LaunchedEffect(state.currentValue) {
-        val action = actionFor(state.currentValue) ?: return@LaunchedEffect
+    // By where the row has come to rest (settledValue), not by the side it is nearest to (currentValue): since Material 3
+    // 1.4 that one changes under the finger, so the action ran while still dragging, again each time the row crossed
+    // the middle, and the row's way back was cut short.
+    LaunchedEffect(state.settledValue) {
+        val action = actionFor(state.settledValue) ?: return@LaunchedEffect
         QueueHaptics.vibrate(context, action.done)
         if (!action.removes) action.onDone()
         motion.snapTo(0f)
