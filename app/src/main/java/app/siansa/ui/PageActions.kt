@@ -139,6 +139,9 @@ private fun songKey(id: String) = OfflineItem.key(OfflineKind.SONG, id)
  * the phone (an album, a playlist, an artist); null for a list that has none of its own (a mix), whose songs are then
  * downloaded one by one. [extras] gets a close for its own lines.
  */
+/** What a page says after adding [n] of its songs to the queue, from its sheet or from its buttons. */
+internal fun queuedWords(n: Int): String = if (n == 0) "Nothing to add: none of its songs are downloaded" else "${songsWord(n)} added to the queue"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PageActionsSheet(
@@ -200,7 +203,7 @@ internal fun PageActionsSheet(
                 val n = graph.player.addToQueue(songs)
                 AppLog.i(logTag, "$title: $n songs added to the queue")
                 onDismiss()
-                say(if (n == 0) "Nothing to add: none of its songs are downloaded" else "${songsWord(n)} added to the queue")
+                say(queuedWords(n))
             },
             onPlaylist = { picking = true },
             extras = { extras(onDismiss) },

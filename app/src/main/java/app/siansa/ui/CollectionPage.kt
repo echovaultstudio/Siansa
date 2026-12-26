@@ -531,7 +531,7 @@ private fun ActionRow(
         onQueue = {
             val n = graph.player.addToQueue(songs)
             AppLog.i("Page", "$title: $n songs added to the queue from its buttons")
-            scope.launch { snack.showSnackbar(if (n == 0) "Nothing to add: none of its songs are downloaded" else "${songsWord(n)} added to the queue") }
+            scope.launch { snack.showSnackbar(queuedWords(n)) }
         },
         heart = rowExtras,
         onShuffle = { graph.player.play(songs, shuffle = true); onPlayed() },

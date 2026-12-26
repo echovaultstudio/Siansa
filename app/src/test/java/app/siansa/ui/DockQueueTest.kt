@@ -37,6 +37,7 @@ class DockQueueTest {
         val queue = compose.onNodeWithTag("dockQueue").getBoundsInRoot()
         val shuffle = compose.onNodeWithTag("shuffleAll").getBoundsInRoot()
         val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
+        // Half a dp of slack: bounds are whole pixels, rounded.
         assertTrue("Play, Add to queue, then Shuffle", play.right <= queue.left + 0.5.dp && queue.right <= shuffle.left + 0.5.dp)
         // Play still in the bar's middle: + as far from it as Shuffle.
         val middle = (play.left + play.right) / 2
@@ -55,6 +56,11 @@ class DockQueueTest {
         compose.setContent { SiansaTheme { ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, heart = heart, onNewPicks = {}, onQueue = {}) } }
         compose.onNodeWithTag("newPicks").assertExists()
         assertTrue(compose.onAllNodesWithTag("dockQueue").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun theSheetAndTheButtonSayTheSame() {
+        assertEquals("Nothing to add: none of its songs are downloaded", queuedWords(0))
+        assertEquals("${songsWord(12)} added to the queue", queuedWords(12))
     }
 
     /** A playlist or a mix: + and Shuffle one on each side of Play, nothing to fill. */
