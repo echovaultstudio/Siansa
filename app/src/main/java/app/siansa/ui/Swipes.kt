@@ -34,7 +34,7 @@ import android.os.Build
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBox
 import app.siansa.data.Song
@@ -169,7 +169,11 @@ private fun SongSwipe(
         SwipeToDismissBoxValue.Settled -> null
     }
     // A way with no action can't be swiped at all (the box's own enableDismissFrom… below), so nothing is vetoed here.
-    val state = rememberSwipeToDismissBoxState(positionalThreshold = { width -> width * SWIPE_TO_QUEUE_FRACTION })
+    // Remembered only while the row is on the page, never kept for a row that comes back (rememberSwipeToDismissBoxState
+    // keeps it): a row taken off the page while swiped aside came back swiped aside and ran its action again by itself.
+    // The queue tells rows apart by place and song, so three swipes on a short queue's last song brought each song
+    // back to a place it was swiped at, and they moved each other to play next without end.
+    val state = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold = { width -> width * SWIPE_TO_QUEUE_FRACTION }) }
     val motion = remember { androidx.compose.animation.core.Animatable(0f) }
     // Let go past the line: the action, its buzz and the icon's motion, then the row comes back (or goes, removed).
     // By where the row has come to rest (settledValue), not by the side it is nearest to (currentValue): since Material 3
