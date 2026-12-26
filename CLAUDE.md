@@ -122,7 +122,7 @@ implements them and opens a pull request. Labels show where each one is: `claude
   pull request saying why not; never resolve or dismiss a finding without a fix or an answer.
 - **Only the latest commit counts.** A fix can bring a new problem, so after each push of fixes, wait for the review of
   that new commit and deal with it the same way. When no bot has reviewed the latest commit, ask an installed one with
-  the command its own comment or its documentation gives (Greptile `@greptileai review`, Cubic `@cubic-dev-ai review`,
+  the command its own comment or its documentation gives (Cubic `@cubic-dev-ai review`,
   CodeRabbit `@coderabbitai review`). A review that was skipped, failed or stopped at the bot's limit is no review: ask
   another installed bot, else leave the pull request open and tell the owner. A merge of `dev` into the branch that
   needed no change by hand needs no new review. A pull request is ready to merge (by the owner, or by you where this file
