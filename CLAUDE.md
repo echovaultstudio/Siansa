@@ -35,8 +35,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 ## Every change
 
 - **Never write the owner's words into either repository.** No quotes of what the owner said or asked, and no "the
-  owner said / asked / wants" with a date, in code, comments, tests, commit messages, changelog notes, docs, issues,
-  pull requests or the running list. Say what the code does and why, in your own words; point to an issue number
+  owner said / asked / wants" with a date, in code, comments, tests, commit messages, changelog notes, docs, issues
+  or pull requests. Say what the code does and why, in your own words; point to an issue number
   when the reason needs a source. This holds for both repositories (this one and `echovaultstudio/siansa-beats`).
 - Build and test before opening a pull request: `gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
   Lint errors fail the build.
@@ -50,6 +50,10 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   `### Added` / `### Changed`, written for the app's user in plain words. Don't edit `CHANGELOG.md` or
   `version.txt`: the release does that, so pull requests never conflict over them. Use `### Added` only for
   something new to the user: it makes the release a new feature version (0.1.x → 0.2.0).
+- **A note says the finished result, not the steps on the way.** The changelog lists what a release brings, so
+  something no release has yet has one note: a later pull request that reshapes it (a height, a name, a place, one
+  more choice) edits that note instead of adding its own, a fix to it adds none, and taking it out again deletes its
+  note. A change nobody would notice gets no note.
 - Update the user docs for anything a user would notice (every `### Added` or `### Changed` note, a new or renamed
   setting, a changed default, a new requirement or a new service the app talks to). They live in
   `docs/` of this repository (see `docs/MAINTAINING.md` for which page). Change them in the same pull request, and say
@@ -143,9 +147,6 @@ implements them and opens a pull request. Labels show where each one is: `claude
   fold away once it's closed, so after each round of fixes post one comment in the pull request's conversation:
   each review bot and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
   that comment, or add another, after the next round.
-- Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
-  today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
-  `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
 - Don't merge: the owner reviews, and CI (`.github/workflows/ci.yml`) must pass. Pull requests run the build,
   Lint, unit tests and secret scan, and compile the emulator tests; the emulator tests run on the pull request
   itself for anything a user sees (above), and again after merging to main.
