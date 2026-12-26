@@ -56,18 +56,3 @@ internal fun hsl(c: Color): Triple<Float, Float, Float> {
     return Triple(hue(c), s.coerceIn(0f, 1f), l)
 }
 
-internal fun hslColor(h: Float, s: Float, l: Float): Color {
-    val c = (1f - abs(2f * l - 1f)) * s
-    val x = c * (1f - abs((h / 60f).mod(2f) - 1f))
-    val m = l - c / 2f
-    val (r, g, b) = when ((h.mod(360f) / 60f).toInt()) {
-        0 -> Triple(c, x, 0f)
-        1 -> Triple(x, c, 0f)
-        2 -> Triple(0f, c, x)
-        3 -> Triple(0f, x, c)
-        4 -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
-    return Color((r + m).coerceIn(0f, 1f), (g + m).coerceIn(0f, 1f), (b + m).coerceIn(0f, 1f))
-}
-

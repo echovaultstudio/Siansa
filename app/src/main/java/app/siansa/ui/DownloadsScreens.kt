@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
@@ -75,45 +74,10 @@ import app.siansa.data.Song
 import app.siansa.data.cover
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
-import app.siansa.offline.OfflinePlan
-import app.siansa.offline.OfflineState
 import app.siansa.offline.likedOfflineItem
 import app.siansa.offline.offlineItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/**
- * The download button on an album or playlist page: an outlined arrow to keep it on the phone, a ring
- * while its songs download, and a filled arrow once they're all here. Tapping a chosen one asks to remove it.
- */
-@Composable
-fun DownloadButton(item: OfflineItem, songs: List<Song>) {
-    val graph = LocalGraph.current
-    val ids by graph.downloads.ids.collectAsStateWithLifecycle()
-    val chosen = item.key in ids.items
-    val songIds = remember(songs) { songs.map { it.id } }
-    val state = OfflinePlan.state(songIds, ids.done, ids.waiting)
-    var confirm by remember { mutableStateOf(false) }
-    IconButton(
-        onClick = { if (chosen) confirm = true else graph.downloads.choose(item, songs) },
-        enabled = songs.isNotEmpty() || chosen,
-    ) {
-        when {
-            !chosen -> Icon(Icons.Outlined.ArrowCircleDown, "Download", Modifier.size(IconSize.Big))
-            state == OfflineState.ALL -> Icon(Icons.Rounded.DownloadForOffline, "Downloaded", tint = DoneGreen, modifier = Modifier.size(IconSize.Big))
-            else -> Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    progress = { if (songIds.isEmpty()) 0f else songIds.count { it in ids.done }.toFloat() / songIds.size },
-                    modifier = Modifier.size(26.dp),
-                    color = Accent,
-                    strokeWidth = 2.5.dp,
-                )
-                Icon(Icons.Rounded.DownloadForOffline, "Downloading", tint = DoneGreen.copy(alpha = 0.5f), modifier = Modifier.size(IconSize.Small))
-            }
-        }
-    }
-    if (confirm) RemoveDialog(item.name, onDismiss = { confirm = false }) { graph.downloads.drop(item.key) }
-}
 
 /** A small filled arrow next to a song that's on the phone. */
 @Composable

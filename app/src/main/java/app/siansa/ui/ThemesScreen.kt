@@ -301,17 +301,6 @@ private fun PreviewTile(name: String, modifier: Modifier, art: Brush, heart: Boo
     }
 }
 
-/** The swatch grid for the spacing check: two rows (Siansa to Rose, Sunset and Mono). */
-@Composable
-internal fun SwatchGridForTest() {
-    SwatchGrid(
-        listOf(ThemeColours.SIANSA, ThemeColours.OCEAN, ThemeColours.FOREST, ThemeColours.ROSE, ThemeColours.SUNSET, ThemeColours.MONO),
-        selected = ThemeColours.SIANSA,
-        dark = false,
-        onPick = {},
-    )
-}
-
 /** The accent colours, as circles four to a row (issues #313, #404); "Match theme" shows the theme's own. */
 @Composable
 internal fun SelectionSwatches(selected: SelectionColour, onPick: (SelectionColour) -> Unit, modifier: Modifier = Modifier) {
