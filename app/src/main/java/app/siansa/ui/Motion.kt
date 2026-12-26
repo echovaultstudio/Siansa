@@ -123,7 +123,7 @@ object Motion {
     /** What slides up from the bottom and follows the finger: the queue, the player, the DJ bar. Calm, no bounce. */
     fun <T> sheet(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 450f)
 
-    /** What keeps close to the finger: a letter bubble, the TV's focus. Quick, no bounce. */
+    /** What keeps close to the finger: a letter bubble, the TV's focus; the Floating bar's pill on a change of tab. Quick, no bounce. */
     fun <T> snappy(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 1400f)
 
     /** A menu or a dot moving to a new place: soft, with a hint of bounce. */

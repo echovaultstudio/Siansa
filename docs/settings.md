@@ -271,6 +271,9 @@ navigation bar: the chosen tab stands on a small pill.
 in Siansa's own), **Accent** (your accent, as the Floating bar's chosen tab) or **Plain** (the colour of the page's
 words).
 
+In both, a change of tab moves the same way: the pill grows from its middle on the tab you chose and shrinks away on
+the one you left, and the icons and names change colour with it.
+
 Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
