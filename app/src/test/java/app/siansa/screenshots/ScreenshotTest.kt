@@ -295,6 +295,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // screen 900 dp wide has them.
             Scene("home_centre_carousel") { CentreCarouselScene(1f) },
             Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
+            // Home's Edge: a row in line, then rows edge to edge, their titles still in line.
+            Scene("home_edge_rows") { EdgeRowsScene() },
+            // Arrange Home's Edge, open: as it comes, and edge to edge with two rows that have their own.
+            Scene("home_edge_part") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.IN_LINE, {}, opened = true)
+                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.EDGE, {}, apart = 2, opened = true)
+                }
+            },
+            // A row's cog with its Edge open, its own chosen.
+            Scene("row_settings_edge") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.TILES, edge = app.siansa.data.HomeEdge.EDGE), opened = setOf("edge")) },
             // Every card type as its cog lists them, three across, Centre chosen.
             Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and

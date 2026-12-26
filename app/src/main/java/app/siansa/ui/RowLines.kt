@@ -52,6 +52,7 @@ data class RowLines(
     val pictures: String? = null,
     val names: String? = null,
     val colour: String? = null,
+    val edge: String? = null,
 )
 
 /** Pictures that fill their place with covers as they are: with the name under them, no card's colour shows. Auto may set one on it. */
@@ -61,7 +62,17 @@ private val COVERS_ALONE = setOf(PictureStyle.MOSAIC, PictureStyle.COVER)
 private val PAINTED = setOf(HomeLook.BANNER, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)
 
 /** How [of]'s lines stand while it's set as [row]. */
-fun rowLines(of: RowOf, row: CardRow): RowLines {
+fun rowLines(of: RowOf, row: CardRow): RowLines = linesOf(of, row).copy(edge = edgeLine(of, row))
+
+/** Why a row has no Edge to choose: only a list of cards swiped from side to side can start at the screen's very edge. */
+private fun edgeLine(of: RowOf, row: CardRow): String? = when {
+    row.layout(of.section) == LookVariant.OWN -> "Nothing to swipe"
+    edged(row.look) -> null
+    row.look.now == HomeLook.CAROUSEL -> "Its front cover is in the middle"
+    else -> "Nothing to swipe"
+}
+
+private fun linesOf(of: RowOf, row: CardRow): RowLines {
     val layout = row.layout(of.section)
     if (layout == LookVariant.OWN) return ownCardLines(of)
     val picture = row.picture.shown(of.beats)
@@ -192,4 +203,5 @@ internal fun rowChanges(section: HomeSection, was: CardRow, now: CardRow): Strin
     "pictures ${now.picture.label}".takeIf { now.picture != was.picture },
     "names ${now.names.label}".takeIf { now.names != was.names },
     "colour ${now.ownColour?.label ?: "as Home"}".takeIf { now.ownColour != was.ownColour },
+    "edge ${now.edge?.label ?: "as Home"}".takeIf { now.edge != was.edge },
 ).joinToString(", ")

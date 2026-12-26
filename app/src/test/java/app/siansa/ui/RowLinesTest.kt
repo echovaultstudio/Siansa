@@ -103,6 +103,20 @@ class RowLinesTest {
         for (look in listOf(HomeLook.LIST, HomeLook.GRID)) assertEquals("$look", "Beside the picture", lines(mixes, look).names)
     }
 
+    @Test fun aChangeOfEdgeIsSaidInTheLog() {
+        val was = CardRow(HomeLook.TILES)
+        assertEquals("edge Edge to edge", rowChanges(albums, was, was.copy(edge = app.siansa.data.HomeEdge.EDGE)))
+        assertEquals("edge as Home", rowChanges(albums, was.copy(edge = app.siansa.data.HomeEdge.IN_LINE), was))
+    }
+
+    @Test fun anEdgeOnlyWhereTheRowIsSwipedFromSideToSide() {
+        for (look in listOf(HomeLook.TILES, HomeLook.LIST, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.PLAIN)) {
+            assertNull("$look", lines(albums, look).edge)
+        }
+        assertEquals("Its front cover is in the middle", lines(albums, HomeLook.CAROUSEL).edge)
+        for (look in listOf(HomeLook.BANNER, HomeLook.COVER_GRID, HomeLook.GRID)) assertEquals("$look", "Nothing to swipe", lines(albums, look).edge)
+    }
+
     @Test fun colourOnlyWhereACardShowsOne() {
         // Covers as they are, with the names under them, show none.
         for (look in listOf(HomeLook.TILES, HomeLook.COVER_GRID)) assertEquals("$look", "Covers as they are", lines(albums, look).colour)
