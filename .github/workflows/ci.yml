@@ -93,7 +93,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
 
       # Notes waiting in changelog.d/ become the next version's section (see scripts/release_notes.py);
       # the APK is built with that version.

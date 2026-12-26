@@ -204,7 +204,7 @@ fun ServicesScreen(nav: NavController) {
                 SettingsCard(tag = "doneByBeats") {
                     HubGroupLabel("DONE BY SIANSA BEATS")
                     Hint("AudioMuse-AI isn't listed while Siansa Beats is on: Beats does all it did. Switch Siansa Beats off and it comes back here.")
-                    if (settings.beatsPlansReady) Hint("AI isn't listed either: Siansa Beats' AI names Today's mix, the vibes, Flow's words and the mood radios, so the phone's AI is off. Turn AI off on Siansa Beats and the phone's comes back.")
+                    if (settings.beatsPlansReady) Hint("AI isn't listed either: Siansa Beats' AI names Today's mix, the vibes, Create a Vibe's words and the mood radios, so the phone's AI is off. Turn AI off on Siansa Beats and the phone's comes back.")
                 }
             }
             SettingsCard(tag = "bestSiansa") {
