@@ -113,7 +113,7 @@ android {
     }
 }
 
-// Material 3 is the Compose BOM's own (1.4): a trial of the step kept apart until now (echovaultstudio/siansa-dev#110).
+// Material 3 is the Compose BOM's own (1.4), no longer held at 1.3.1.
 
 dependencies {
     // The phone app's dependencies, at the same versions (see app/build.gradle.kts and issue #23).
