@@ -1,5 +1,11 @@
 package app.siansa.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.absolutePadding
@@ -62,14 +68,14 @@ private val BROWSE_ITEM = 188.dp
  */
 private val CENTRE_ITEM = BROWSE_HEIGHT * 2
 
-/** A Strip's pictures: squares side by side. */
+/** How high a Strip's pictures are, and how wide where they all fit and stand still: squares side by side. */
 private val STRIP_ITEM = 148.dp
 
-/**
- * A Strip picture's place in its carousel: the picture, which Material made a gap wider than [STRIP_ITEM] when the gap
- * was the carousel's own (and so it stays), and the gap after it.
- */
+/** A Strip picture's place in its carousel: a picture a gap wider than [STRIP_ITEM], and the gap after it. */
 private val STRIP_PLACE = STRIP_ITEM + Space.Small + Space.Small
+
+/** Less than a pixel: two places that differ by rounding alone are the same place. */
+private const val HALF_A_PIXEL = 0.5f
 
 /** How wide a Plain card is. */
 private val PLAIN_CARD = 156.dp
@@ -139,13 +145,15 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
             else key(items.size) {
                 val state = rememberCarouselState { items.size }
                 val edges = PaddingValues(horizontal = Space.Page)
-                // A Strip's gap is inside each picture's place, at its right ([gap]): a place cut to what's seen of
-                // it, then the picture and its words in what the gap leaves, the picture cut to its own width too.
+                // A Strip's gap is inside each picture's place ([gap]): the picture and its words have what the gap
+                // leaves, and the picture is cut to what's seen of its place less the gap, so the gap is always at
+                // the right of what's seen, squeezed at an edge or whole.
                 val gap = if (strip) Space.Small else 0.dp
                 val card: @Composable CarouselItemScope.(Int) -> Unit = { i ->
+                    val cut = if (strip) Modifier.clip(seenLess(gap, shape)) else Modifier.maskClip(shape)
                     CarouselCard(
                         items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape).absolutePadding(right = gap),
-                        Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemDrawInfo),
+                        Modifier.fillMaxWidth().height(high).then(cut), seenFrom(carouselItemDrawInfo),
                     )
                 }
                 when (look) {
@@ -162,6 +170,35 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                     else -> error("$look is no carousel")
                 }
             }
+        }
+    }
+}
+
+/**
+ * [shape] over what's seen of a carousel's item, with a [gap] kept after a picture that starts where its item does and
+ * is the item's width less the gap: Material's own cut for an item (maskClip) with room left for the gap after it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CarouselItemScope.seenLess(gap: Dp, shape: Shape): Shape {
+    val density = LocalDensity.current
+    val info = carouselItemDrawInfo
+    return remember(info, density, gap, shape) {
+        GenericShape { size, direction ->
+            val seen = info.maskRect
+            val gapPx = with(density) { gap.toPx() }
+            // What's seen of a whole item is in the item's middle, as wide as Material's largest ([info]'s maxSize).
+            val item = size.width + gapPx
+            val wholeFrom = (item - info.maxSize) / 2f
+            val wholeTo = (item + info.maxSize) / 2f
+            // Going out at the row's start an item is cut from its left, and its gap stays after what's left of it.
+            // Whole, or coming in at the row's end (cut by the row from its right), a picture ends where a whole
+            // one's gap begins at the latest.
+            val leaving = seen.left > wholeFrom + HALF_A_PIXEL
+            val right = (if (leaving) seen.right - gapPx else minOf(seen.right, wholeTo - gapPx)).coerceIn(0f, size.width)
+            val rect = Rect(seen.left.coerceIn(0f, right), 0f, right, size.height)
+            addOutline(shape.createOutline(rect.size, direction, density))
+            translate(rect.topLeft)
         }
     }
 }

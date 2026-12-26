@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
@@ -38,6 +39,9 @@ class StripEndTest {
         names[0].getBoundsInRoot().takeIf { it.right > it.left }?.let { n to it.left.value }
     }.toMap()
 
+    /** Where the last of [count] pictures' name starts; it has to be on the page. */
+    private fun last(count: Int): Float = starts(count)[count] ?: throw AssertionError("picture $count isn't on the page: ${starts(count)}")
+
     private fun show(count: Int) {
         val items = (1..count).map { HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
         compose.setContent { SiansaTheme { Box(Modifier.fillMaxWidth()) { HomeLookRow(HomeLook.STRIP, "row", "Recently added", items) } } }
@@ -63,13 +67,16 @@ class StripEndTest {
         show(count)
         // Far past the last picture: the row is at its end long before the finger stops.
         dragAndLetGo(frames = 150, step = 40f)
-        val held = starts(count).getValue(count)
+        val held = last(count)
         compose.onNodeWithTag(strip).performTouchInput { up() }
-        val after = (1..40).map { compose.mainClock.advanceTimeByFrame(); starts(count).getValue(count) }
+        val after = (1..40).map { compose.mainClock.advanceTimeByFrame(); last(count) }
         val moved = after.maxOf { abs(it - held) }
         assertTrue("$count pictures: the last one stays where it was held ($held), moved by $moved: $after", moved < 0.5f)
-        // And that is its end: the first picture has gone, the last one is whole.
-        assertTrue("the first picture is off the page", 1 !in starts(count))
+        // And that is its end: the last picture ends at the page's edge (its place is cut a little inside its bounds).
+        val row = compose.onNodeWithTag(strip).getBoundsInRoot()
+        val pictures = compose.onAllNodesWithTag("carouselPicture", useUnmergedTree = true)
+        val ends = (0 until pictures.fetchSemanticsNodes().size).map { pictures[it].getBoundsInRoot() }.filter { it.right > it.left }.maxOf { it.right }
+        assertEquals("the last picture ends at the page's edge", Space.Page.value, (row.right - ends).value, 2f)
     }
 
     @Test fun afterAFlickItGlidesOnOneWayAndStops() {
@@ -85,7 +92,9 @@ class StripEndTest {
             for ((n, at) in now) before[n]?.let { was -> assertTrue("picture $n went back from $was to $at in frame $it", at <= was + 0.1f) }
             before = now
         }
-        val gone = let.keys.intersect(before.keys).maxOfOrNull { let.getValue(it) - before.getValue(it) } ?: Float.MAX_VALUE
+        val both = let.keys.intersect(before.keys)
+        assertTrue("a picture seen when the finger let go is still on the page: $let, $before", both.isNotEmpty())
+        val gone = both.maxOf { let.getValue(it) - before.getValue(it) }
         assertTrue("it glided on after the finger let go: $gone", gone > 20f)
         // And there it stays.
         val rest = before
