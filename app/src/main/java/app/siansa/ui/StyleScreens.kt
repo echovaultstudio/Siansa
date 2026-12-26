@@ -436,16 +436,6 @@ internal fun HomeMenuItem.icon(): ImageVector = when (this) {
     HomeMenuItem.ARRANGE -> Icons.Rounded.Reorder
 }
 
-@Composable
-private fun StyleHint(text: String) {
-    Text(
-        text,
-        style = TextStyles.Small,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Medium),
-    )
-}
-
 /**
  * A short list to put in order and show or hide, as Home's Arrange does (issue #372): hold a row, or grab its 6-dot
  * handle, and move it; the others make room. Hidden rows stay, dimmed, below the shown ones. [onChange] gets the
@@ -594,9 +584,6 @@ internal fun dragTarget(from: Int, offset: Float, slotPx: Float, count: Int): In
     if (from < 0 || slotPx <= 0f || count <= 0) return from
     return (from + (offset / slotPx).roundToInt()).coerceIn(0, count - 1)
 }
-
-/** Each mini player button's slot, the same as the player's own 48 dp buttons. */
-private val MINI_SLOT = 48.dp
 
 internal fun MiniButton.icon(): ImageVector = when (this) {
     MiniButton.PLAY -> Icons.Rounded.PlayArrow

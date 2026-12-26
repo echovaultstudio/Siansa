@@ -152,6 +152,29 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue(songs.bottom - songs.top >= 44.dp)
     }
 
+    /** Issue #1981: the row that adds the ready-made cards sits under the one that sets a sound service up, as its twin. */
+    @Test fun theReadyMadeCardsRowIsEvenWithTheRowAboveIt() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.MixesWithoutSound(beats = true) { }
+                    app.siansa.ui.StarterCardsLink { }
+                }
+            }
+        }
+        val setUp = compose.onNodeWithTag("mixesSetUpSound").getBoundsInRoot()
+        val cards = compose.onNodeWithTag("mixesStarterCards").getBoundsInRoot()
+        assertEven("The two rows start at the same edge", setUp.left, cards.left, 1.dp)
+        assertEven("The two rows end at the same edge", setUp.right, cards.right, 1.dp)
+        assertEven("The rows follow each other with no gap of their own", cards.top, setUp.bottom, 1.dp)
+        assertTrue("A row is lower than a touch", setUp.bottom - setUp.top >= 44.dp && cards.bottom - cards.top >= 44.dp)
+        // Their names start at the same place too: the words under them wrap, the row's inset doesn't move.
+        val setUpName = compose.onNodeWithText("Set up Siansa Beats", useUnmergedTree = true).getBoundsInRoot()
+        val cardsName = compose.onNodeWithText(app.siansa.ui.STARTER_CARDS, useUnmergedTree = true).getBoundsInRoot()
+        // (Not their height in the row: a row with one line under its name is a touch high and centres its words.)
+        assertEven("The names start at the same edge", setUpName.left, cardsName.left, 1.dp)
+    }
+
     /**
      * A group on a settings page (folding sections before, issue #776): its heading a small step over
      * its card, the card's rows a step apart with the page's margin around them, and two groups a section apart.

@@ -1,0 +1,2 @@
+### Added
+- **Ready-made cards for a player without Siansa Beats or AudioMuse-AI.** A new setup that picks Just my music starts with Rediscover (albums you played a lot, but not lately), Recently added and the one or two decades your library has most of, on Home once the first sync is done. Anyone else without a sound service can add them in one tap: Settings › Mixes › Add ready-made cards. They are cards like any other: rename, move or remove them under Your cards.
