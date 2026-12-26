@@ -267,6 +267,9 @@ the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs
 through it, as it is, not blurred. The bar always fades out softly at its top edge. Classic is Material Design's own
 navigation bar: the chosen tab stands on a small pill, and its name takes a colour of the theme.
 
+In both, a change of tab moves the same way: the pill grows from its middle on the tab you chose and shrinks away on
+the one you left, and the icons and names change colour with it.
+
 Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
