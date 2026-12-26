@@ -54,10 +54,18 @@ data class Weather(val sky: Sky, val celsius: Double, val isDay: Boolean, val mi
     }
 }
 
-enum class Movement(val words: String) { STILL("sitting still"), WALKING("walking"), RUNNING("running") }
+enum class Movement(val words: String) {
+    STILL("sitting still"), WALKING("walking"), RUNNING("running");
+
+    /** The word Siansa Beats takes (1.7): its mixes of now lead with the livelier kinds on a run (issue #1982). */
+    val forBeats: String get() = name.lowercase()
+}
 
 enum class Light(val words: String) {
     DARK("in a dark room"), DIM("in dim light"), BRIGHT("in bright light");
+
+    /** The word Siansa Beats takes for the room (1.7): calmer first in the dark. */
+    val forBeats: String get() = name.lowercase()
 
     companion object {
         fun ofLux(lux: Float): Light = when {
