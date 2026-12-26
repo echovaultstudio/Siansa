@@ -36,6 +36,7 @@ The app is never published as a file on GitHub: it reaches people only through F
 | **Real servers** (`.github/workflows/servers.yml`) | What the app asks of Navidrome, Emby and Jellyfin, against real ones with a test library. |
 | **Emulator tests** (`app/src/androidTest`) | The app on an Android emulator against a real Navidrome: spacing, scrolling, gestures and playback. They run nightly, after merges to `main`, and on a pull request labelled `ui`. |
 | **TV remote sweep** (`tv/src/androidTest`) | Every TV page walked with the remote, checking each control can be reached and works. On a pull request labelled `tv`. |
+| **Coverage** (`.github/workflows/coverage.yml`) | Not a check that fails: once a week it says which share of the app's lines the unit tests reach, and the least tested packages, in the run's summary. |
 | **Dependabot** | Pull requests for outdated libraries and alerts for known vulnerabilities. |
 
 ## Building it yourself

@@ -68,6 +68,14 @@ jobs:
           # just stopped. The emulator draws with SwiftShader on the machine's processor.
           cpu="$(lscpu | sed -n 's/^Model name: *//p' | head -1)"
           echo "::notice::Emulator: $device on ${cpu:-an unknown processor}"
+          # What the machine had left, into this log: an emulator the machine itself stopped (out of memory) shows here.
+          machine() {
+            echo "::group::The machine when the emulator went"
+            free -m || true
+            df -h / "$HOME" 2>/dev/null || true
+            sudo dmesg 2>/dev/null | grep -iE "out of memory|oom-kill|killed process" | tail -5 || true
+            echo "::endgroup::"
+          }
           tests() {
             gradle ":app:${device}DebugAndroidTest" \
               -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
@@ -77,12 +85,17 @@ jobs:
           if tests; then exit 0; fi
           # A test that fails is a failure. An emulator that went offline is not a test's fault: the test running then
           # is marked failed with no message and the rest never run. Once more on a new emulator, and said so.
-          if ! grep -q "device offline" gradle.txt; then exit 1; fi
-          echo "::warning::The emulator went offline part-way through ($cpu). Running the tests once more on a new one."
+          # It leaves in two ways: "device offline", or adb no longer knowing it ("device 'emulator-5554' not found"),
+          # which is how the Android 16 emulator went on most nights of December 2026, minutes into the first test.
+          if ! grep -qE "device offline|device 'emulator-[0-9]+' not found" gradle.txt; then exit 1; fi
+          echo "::warning::The emulator went away part-way through ($cpu). Running the tests once more on a new one."
+          machine
           cp gradle.txt gradle-first.txt
           rm -rf app/build/outputs/androidTest-results
-          tests
-          
+          if tests; then exit 0; fi
+          if grep -qE "device offline|device 'emulator-[0-9]+' not found" gradle.txt; then machine; fi
+          exit 1
+
       # Results as annotations, so they can be read without downloading logs. GitHub shows only the first 10 errors and
       # 10 notices of a step, so the ones that explain a failure come first: failed tests, then a crash, then the build.
       - name: Test output
@@ -114,10 +127,10 @@ jobs:
               gradle = open("gradle.txt", errors="ignore").read()
           except OSError:
               gradle = ""
-          if "device offline" in gradle:
+          if re.search(r"device offline|device 'emulator-\d+' not found", gradle):
               # The test running as it went is marked failed with no message: that one isn't the test's doing.
               errors = [e for e in errors if not e.endswith(": ")]
-              errors.insert(0, "The emulator went offline part-way through: the tests after it didn't run. Not a failed test.")
+              errors.insert(0, "The emulator went away part-way through, twice: the tests after it didn't run. Not a failed test.")
           if "Process crashed" in gradle:
               errors.append("The app's process crashed during the run: the tests after it didn't run.")
           errors += [f"e: {m}" for m in sorted(set(re.findall(r"^e: file://\S*/app/(src/\S+ .*)$", gradle, re.M)))][:5]
