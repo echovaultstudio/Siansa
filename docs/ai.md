@@ -47,14 +47,14 @@ plainer.
 
 ## Situation
 
-The **Use the moment** panel (in **Settings › Mixes › Today's mix and vibes**) lets today's mixes suit what's going on
+The **Use the moment** panel (in **Settings › Mixes › Today's mix and vibes**, or **Settings › Mixes › Use the moment** while Siansa Beats makes Home's mixes) lets today's mixes suit what's going on
 around you. Each part is switched on by itself, and is read once when a mix is made, never in the background:
 
 | Part | How it's read |
 |---|---|
-| **Weather** | Rain, sun, cold, sunset. From Open-Meteo, with your approximate location rounded to about 10 km, only to ask it. The location isn't kept. Off until you switch it on. With it on, Siansa Beats gets one word for the weather (rain, snow, clear…), never the location, for the names of its mixes of now ("Rainy Folk"). |
-| **Movement** | Sitting, walking or running, from the phone's step counter. Stays on the phone. Off until you switch it on. |
-| **Light** | A dark room or daylight, from the light sensor. Off until you switch it on. |
+| **Weather** | Rain, sun, cold, sunset. From Open-Meteo, with your approximate location rounded to about 10 km, only to ask it. The location isn't kept. Off until you switch it on. With it on, Siansa Beats gets one word for the weather (rain, snow, clear…), never the location: it names its mixes of now ("Rainy Folk") and, from 1.7, a clear sky brings their brighter songs and leaves the darkest out. |
+| **Movement** | Sitting, walking or running, from the phone's step counter. Off until you switch it on. With it on, Siansa Beats (1.7) gets one word (still, walking or running) with the app's ask for its mixes: on a run its mixes of now lead with the livelier kinds of what you play at this hour and leave each kind's slowest songs out, and one can be named for it ("Running Indie Rock"). |
+| **Light** | A dark room or daylight, from the light sensor. Off until you switch it on. With it on, Siansa Beats (1.7) gets one word (dark, dim or bright): in a dark room the calmer mixes of now come first, with their calmer songs. |
 | **Charging** | Whether the phone is charging, or its battery is low. Off until you switch it on. |
 | **Listening device** | Phone speaker, headphones or Bluetooth (a car suggests driving). On by default. |
 

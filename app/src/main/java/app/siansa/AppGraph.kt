@@ -614,6 +614,7 @@ class AppGraph(val app: Application) {
         loadKept = { beatsMixesFile.takeIf { it.exists() }?.readText() },
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+        moment = { situation.momentForMixes(settings.current.situation) },
     )
     /** Portal › Your Sound, as Siansa Beats makes it from a stretch of your listening (1.3); each stretch kept on the phone. */
     private val portalPrefs by lazy { app.getSharedPreferences("portal", android.content.Context.MODE_PRIVATE) }
@@ -652,6 +653,7 @@ class AppGraph(val app: Application) {
             loadKept = { file.takeIf { it.exists() }?.readText() },
             saveKept = { text -> file.writeText(text) },
             weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+            moment = { situation.momentForMixes(settings.current.situation) },
             isOn = { beatsMixes.on },
         )
     }

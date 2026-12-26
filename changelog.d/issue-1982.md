@@ -1,0 +1,2 @@
+### Added
+- **Siansa Beats' mixes fit the moment.** With Weather, Movement or Light switched on under Use the moment, the app tells Siansa Beats the weather in a word, whether you're sitting, walking or running and whether the room is dark or bright. Its mixes of now then lead with what fits and pick their songs by it: brighter on a sunny morning, calmer in a dark room, livelier on a run. Needs Siansa Beats 1.7. Nothing about where you are is sent.

@@ -7,7 +7,8 @@ has the full conventions; the short version is below.
 ## Pull requests
 
 - Branch from `dev` and open the pull request against `dev`, one issue per pull request (`Fixes #N`).
-- Add a note in `changelog.d/` for anything a user notices (see [its README](changelog.d/README.md)). Don't edit
+- Add a note in `changelog.d/` for anything a user notices (see [its README](changelog.d/README.md)): the finished
+  result, not each step, so a change to something not yet released edits that thing's note. Don't edit
   `CHANGELOG.md` or `version.txt`: the release writes them.
 - Add or update unit tests for any logic you change, and update the [docs](docs/README.md) for anything a user notices,
   in the same pull request.

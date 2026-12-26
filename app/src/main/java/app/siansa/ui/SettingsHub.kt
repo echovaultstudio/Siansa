@@ -499,6 +499,9 @@ fun RadiosScreen(nav: NavController) {
                 if (beatsOn) {
                     Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you. Today's mix is still the phone's.")
                     PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
+                    // Issue #1982: Siansa Beats' mixes of now take the movement, the light and the weather, so their
+                    // switches (on the page of Today's mix, which stays the phone's) have a way in from here too.
+                    PageLink(USE_THE_MOMENT, USE_THE_MOMENT_WORDS, "radiosMoment") { nav.navigate("vibes") }
                 } else {
                     PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = if (settings.dailyMix.autoUpdate) "Auto update on" else "Auto update off") { nav.navigate("vibes") }
                     // Issue #1389: the phone's own Smooth run, in More of you.
@@ -961,3 +964,7 @@ private suspend fun shareLogs(context: Context) {
  */
 fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
     settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
+
+/** The way to the moment's switches while Siansa Beats makes Home's mixes (issue #1982). */
+internal const val USE_THE_MOMENT = "Use the moment"
+internal const val USE_THE_MOMENT_WORDS = "Movement, light and weather, for Today's mix and the mixes of now"
