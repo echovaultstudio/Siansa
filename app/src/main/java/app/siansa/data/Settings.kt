@@ -52,8 +52,8 @@ enum class NavBarStyle(val id: String, val label: String, val hint: String) {
 }
 
 /**
- * The colour of the open tab's name on the Classic bar (Settings › Design lab › Navigation): [THEME], as Material's bar
- * comes, the theme's second colour; [ACCENT], the accent, as the Floating bar's open tab; or [PLAIN], the colour of the
+ * The colour of the chosen tab's name on the Classic bar (Settings › Navigation): [THEME], as Material's bar comes,
+ * a colour of the theme (its second one); [ACCENT], the accent, as the Floating bar's chosen tab; or [PLAIN], the colour of the
  * page's own words.
  */
 enum class TabNameColour(val id: String, val label: String) {
@@ -323,7 +323,7 @@ data class AppSettings(
     val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
     /** How see-through the classic bar is, 0 (solid) to 100. */
     val classicGlass: Int = CLASSIC_GLASS_DEFAULT,
-    /** The colour of the open tab's name on the classic bar. */
+    /** The colour of the chosen tab's name on the classic bar. */
     val classicTabName: TabNameColour = TabNameColour.THEME,
     /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one). */
     val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,

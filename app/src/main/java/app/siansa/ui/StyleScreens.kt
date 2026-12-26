@@ -242,7 +242,7 @@ fun NavBarStyleScreen(nav: NavController) {
                     onClassicGlass = { graph.settings.setClassicGlass(it) },
                     tabName = settings.classicTabName,
                     onTabName = { colour ->
-                        AppLog.i("Style", "Classic bar, the open tab's name: ${colour.id}")
+                        AppLog.i("Style", "Classic bar, the chosen tab's name: ${colour.id}")
                         graph.settings.setClassicTabName(colour)
                     },
                 )
@@ -330,9 +330,9 @@ internal fun NavBarRows(
     /** How see-through the classic bar is, 0 to 100. */
     classicGlass: Int,
     onClassicGlass: (Int) -> Unit,
-    /** The colour of the open tab's name on the classic bar. */
-    tabName: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.THEME,
-    onTabName: (app.siansa.data.TabNameColour) -> Unit = {},
+    /** The colour of the chosen tab's name on the classic bar. */
+    tabName: app.siansa.data.TabNameColour,
+    onTabName: (app.siansa.data.TabNameColour) -> Unit,
 ) {
     PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
     if (selected == app.siansa.data.NavBarStyle.FLOATING) {
@@ -343,7 +343,7 @@ internal fun NavBarRows(
         ClassicGlassRow(classicGlass, onClassicGlass)
         PickOne(
             "Chosen tab's name", tabName, app.siansa.data.TabNameColour.entries, "classicTabName", { it.label },
-            hint = "The colour of the open tab's name: the theme's own, your accent, or plain like the page's words.",
+            hint = "A colour of the theme, your accent, or plain like the page's words",
             optionTag = { it.name }, onPick = onTabName,
         )
     }

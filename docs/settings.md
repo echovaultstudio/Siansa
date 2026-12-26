@@ -267,8 +267,9 @@ the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs
 through it, as it is, not blurred. The bar always fades out softly at its top edge. Classic is Material Design's own
 navigation bar: the chosen tab stands on a small pill.
 
-**Chosen tab's name** is the colour of the open tab's name: **Theme** (as it comes: a colour of the theme, violet in
-Siansa's own), **Accent** (your accent, as the Floating bar's open tab) or **Plain** (the colour of the page's words).
+**Chosen tab's name** (Theme at first) is the colour of the chosen tab's name: **Theme** (a colour of the theme, violet
+in Siansa's own), **Accent** (your accent, as the Floating bar's chosen tab) or **Plain** (the colour of the page's
+words).
 
 Floating has these settings:
 

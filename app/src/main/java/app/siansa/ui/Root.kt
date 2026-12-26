@@ -130,7 +130,7 @@ internal fun NavTab.icon(): ImageVector = when (this) {
 }
 
 /**
- * The colour of the open tab's name on the Classic bar, as Navigation's Chosen tab's name says: Material's own for the
+ * The colour of the chosen tab's name on the Classic bar, as Navigation's Chosen tab's name says: Material's own for the
  * theme (unspecified, so its bar takes the theme's second colour), the accent, or the colour of the page's words.
  */
 @Composable

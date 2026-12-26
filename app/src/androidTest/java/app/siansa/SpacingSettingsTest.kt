@@ -816,5 +816,8 @@ class SpacingSettingsTest : SpacingCheck() {
         val name = compose.onNodeWithTag("classicTabName").getBoundsInRoot()
         assertEven("Chosen tab's name starts where Style does", name.left, style.left, 1.dp)
         assertEven("Chosen tab's name ends where Style does", name.right, style.right, 1.dp)
+        // One bar under its name and hint, as Style: the same room between a bar and the row after it.
+        val opacity = compose.onNodeWithTag("classicGlass").getBoundsInRoot()
+        assertTrue("Chosen tab's name comes after Opacity", name.top > opacity.bottom)
     }
 }
