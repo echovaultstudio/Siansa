@@ -41,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -518,11 +519,20 @@ private fun ActionRow(
         // A mix, radio or card: its songs as a new playlist, named like it.
         if (saveAs != null) ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") { close(); saving = true }
     }
+    val snack = LocalSnack.current
+    val scope = rememberCoroutineScope()
     ActionButtons(
         enabled = songs.isNotEmpty(),
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
         onNewPicks = onNewPicks,
+        // In their place where a page has neither (no sound service to find similar albums with): the sheet's Add to
+        // queue, one tap away.
+        onQueue = {
+            val n = graph.player.addToQueue(songs)
+            AppLog.i("Page", "$title: $n songs added to the queue from its buttons")
+            scope.launch { snack.showSnackbar(queuedWords(n)) }
+        },
         heart = rowExtras,
         onShuffle = { graph.player.play(songs, shuffle = true); onPlayed() },
         // Play continues where you stopped, when you did (issue #965); held, it starts from the top.
@@ -550,6 +560,9 @@ internal fun ActionButtons(
     onSimilar: (() -> Unit)? = null,
     // In Similar's place, with none: a new set of songs (a radio, a card).
     onNewPicks: (() -> Unit)? = null,
+    // In their place on a page with a heart and neither of them: all its songs to the end of the queue. Without it Play
+    // had an empty place beside it there, facing the heart.
+    onQueue: (() -> Unit)? = null,
     // The heart beside Play on the left (an album's); null for none (a playlist, a mix).
     heart: (@Composable () -> Unit)? = null,
     playing: Boolean = false,
@@ -565,7 +578,8 @@ internal fun ActionButtons(
         heart = heart,
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
         similar = onSimilar?.let { open -> { DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", open) } }
-            ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } },
+            ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } }
+            ?: onQueue?.takeIf { heart != null }?.let { add -> { DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", add) } },
         onShuffle = onShuffle,
         play = {
             BigPlayButton(
@@ -599,19 +613,25 @@ fun PlayButtonRow(
     )
 }
 
-/** A genre page's Play, in the dock's middle: round, in the genre's [colour]; it plays the genre's radio. */
+/**
+ * A genre page's Play, in the dock's middle: round, with the genre's [colour] for its own, in the look's Play style as
+ * every big Play is (solid in that colour, or glass with it for its ring and mark); it plays the genre's radio.
+ */
 @Composable
 fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(BIG_PLAY_SIZE)
-            .clip(CircleShape)
-            .background(if (enabled) colour else colour.copy(alpha = 0.4f))
-            .clickable(enabled = enabled, onClick = onClick)
-            .testTag("genreRadioButton"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
+    WithAccent(colour, Color.White) {
+        Box(
+            Modifier
+                .size(BIG_PLAY_SIZE)
+                .clip(CircleShape)
+                .alpha(if (enabled) 1f else 0.4f)
+                .playDisc()
+                .clickable(enabled = enabled, onClick = onClick)
+                .testTag("genreRadioButton"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = playDiscMark, modifier = Modifier.size(IconSize.Big))
+        }
     }
 }
 
