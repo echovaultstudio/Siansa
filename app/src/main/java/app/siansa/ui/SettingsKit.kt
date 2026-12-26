@@ -512,8 +512,9 @@ internal class RowCut(private val shape: Shape) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val row = Path().apply { addOutline(shape.createOutline(size, layoutDirection, density)) }
         val room = with(density) { ROW_CUT_ROOM.toPx() }
-        // Between the corners: a round corner stays as it is.
-        val corner = ((shape as? CornerBasedShape)?.topStart?.toPx(size, density) ?: 0f).coerceAtMost(size.height / 2f)
+        // Between the corners, by the roundest of them: a round corner stays as it is.
+        val corner = ((shape as? CornerBasedShape)?.let { listOf(it.topStart, it.topEnd, it.bottomStart, it.bottomEnd).maxOf { c -> c.toPx(size, density) } } ?: 0f)
+            .coerceAtMost(size.height / 2f)
         val sides = Path().apply { addRect(Rect(-room, corner, size.width + room, size.height - corner)) }
         return Outline.Generic(Path.combine(PathOperation.Union, row, sides))
     }
