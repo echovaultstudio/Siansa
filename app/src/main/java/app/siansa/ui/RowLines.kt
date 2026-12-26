@@ -78,7 +78,7 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
         // So does a mix's anywhere, with Auto where its covers don't sit well together, and one Siansa Beats drew; a photo is as it is.
         else -> of.kind == RowKind.MIXES && picture !in COVERS_ALONE && picture != PictureStyle.ARTISTS
     }
-    if (row.look in HomeLook.MATERIAL) return materialLines(of, row.look)
+    if (row.look in HomeLook.MATERIAL) return materialLines(of, row, picture)
     return RowLines(
         title = if (oneSlim) "The card says it" else null,
         descriptions = when {
@@ -104,36 +104,46 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
             of.section != HomeSection.ON_THIS_DAY && swiped(row.look) -> null
             else -> "All of them"
         },
-        pictures = when {
-            of.kind == RowKind.MIXES -> null
-            of.kind == RowKind.COLOURED -> "Its colour"
-            of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
-            of.section == HomeSection.TIME_MACHINE -> "Covers and photos"
-            else -> "Its cover"
-        },
+        pictures = picturesLine(of),
         names = if (apart) null else if (row.look in PAINTED || featured) "On the card" else "Beside the picture",
         colour = if (coloured) null else "Covers as they are",
     )
 }
 
+/** What a row's things have for a picture, where there's none to choose: null for a row of mixes, which has its Pictures. */
+private fun picturesLine(of: RowOf): String? = when {
+    of.kind == RowKind.MIXES -> null
+    of.kind == RowKind.COLOURED -> "Its colour"
+    of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
+    of.section == HomeSection.TIME_MACHINE -> "Covers and photos"
+    else -> "Its cover"
+}
+
 /**
- * The lines of a row in one of Material's own types ([HomeLook.MATERIAL]): they come as Material draws them, each
- * thing's picture and its name, so there's nothing of Siansa's cards to choose.
+ * The lines of a row in Browse, Strip or Plain ([HomeLook.MATERIAL]). Their names can go either way ([namesOn]): on a
+ * carousel's pictures as they come, under a Plain card's. A Plain card always has a colour. A carousel's picture has
+ * one where its name is on it (the foot under the name), where the thing has no cover (a radio, On this day's colour
+ * alone), and under the artists Siansa Beats drew for a mix.
  */
-private fun materialLines(of: RowOf, look: HomeLook): RowLines = RowLines(
-    descriptions = if (look == HomeLook.PLAIN) null else "No room on these pictures",
-    layout = when (look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; else -> "Side by side" },
-    // On this day has four at most, and Which cards under its cog to pick them.
-    amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
-    pictures = when {
-        of.kind == RowKind.COLOURED -> "Its colour"
-        of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
-        of.kind == RowKind.MIXES || of.section == HomeSection.TIME_MACHINE -> "Its covers"
-        else -> "Its cover"
-    },
-    names = if (look == HomeLook.PLAIN) "Under the picture" else "On the picture",
-    colour = if (look == HomeLook.PLAIN) "Your theme's colours" else "Pictures as they are",
-)
+private fun materialLines(of: RowOf, row: CardRow, picture: PictureStyle): RowLines {
+    val plain = row.look == HomeLook.PLAIN
+    val on = namesOn(row.look, row.names.shown(picture))
+    val pictured = of.kind != RowKind.COLOURED && picture != PictureStyle.PLAIN && picture != PictureStyle.BEATS
+    return RowLines(
+        // On a carousel's picture there's room for a name alone; under it, and on a Plain card, for its line too. Not
+        // where Siansa Beats writes the name on its cover, which is all a Plain card then is.
+        descriptions = when {
+            plain && on && picture == PictureStyle.BEATS -> "No room on these covers"
+            plain || !on -> null
+            else -> "No room on these pictures"
+        },
+        layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; else -> "Side by side" },
+        // On this day has four at most, and Which cards under its cog to pick them.
+        amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
+        pictures = picturesLine(of),
+        colour = if (plain || on || !pictured) null else "Pictures as they are",
+    )
+}
 
 /** The lines of a row shown as the card it comes with ([HomeSection.ownCard]), which has its words where they belong. */
 private fun ownCardLines(of: RowOf): RowLines {
@@ -153,7 +163,7 @@ private fun ownCardLines(of: RowOf): RowLines {
  * other row; On this day has two of its own.
  */
 fun pictureChoices(of: RowOf, row: CardRow): List<PictureStyle> {
-    if (of.kind != RowKind.MIXES || row.look in HomeLook.MATERIAL) return emptyList()
+    if (of.kind != RowKind.MIXES) return emptyList()
     val offered = PictureStyle.entries.filter { style ->
         style.kept && when (style) {
             PictureStyle.AUTO -> !of.beats

@@ -109,10 +109,6 @@ fun CardPicture(
     onCard: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit = {},
 ) {
-    // With no colour its name's foot is the page itself, so its foot has no corners to round: round ones drawn twice
-    // (the picture's, then the foot's over them) leave a thin dark line on a light page.
-    @Suppress("NAME_SHADOWING")
-    val shape = if ((names == true || nameOver) && LocalPictureColours.current == app.siansa.data.PictureColours.NONE) shape.squareFoot() else shape
     if (style == PictureStyle.BEATS && own != null) {
         // Siansa Beats' cover as every other card is: its pictures, with the card's own colour, fade and name.
         val small = px <= TINY_PICTURE
@@ -142,13 +138,17 @@ fun CardPicture(
     }
     val draw = LocalCoverDraw.current
     val glowing = LocalPictureColours.current == app.siansa.data.PictureColours.GLOW
+    // With no colour nothing here is painted in the cover's: a cover has no light of its own to stand on, and fills its
+    // picture; a photo stands on nothing; and something without a cover is a box of the page's.
+    val none = LocalPictureColours.current == app.siansa.data.PictureColours.NONE
     val ownName = names != false && !nameOver
     val distinct = remember(covers) { covers.filterNotNull().distinct() }
     val top = remember(covers, cover) { topCover(covers, cover) }
     val mix = covers.isNotEmpty()
     // Decided once for these covers, so a card doesn't change while it's on screen.
-    val shown = remember(style, distinct, top, mix) {
+    val shown = remember(style, distinct, top, mix, none) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
+            .let { if (none && it == PictureStyle.GLOW) PictureStyle.COVER else it }
     }
     // Where its colours come from, by one rule (pictureGround, issue #1672): the covers it shows.
     val chosen: PicturePaint? = null
@@ -162,10 +162,11 @@ fun CardPicture(
     }
     // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
     val lights = remember(glowing, paint, strength) { if (glowing) cardLights(paint.first, listOf(paint.second), strength) else emptyList() }
-    // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
-    Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
+    // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too. With no colour a name's foot is
+    // cut out of it, so the page shows under the name.
+    Box(modifier.clip(shape).meltLayer(LocalPictureColours.current == app.siansa.data.PictureColours.NONE).testTag("cardPicture-${shown.id}")) {
         if (round && top != null) {
-            Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
+            if (!none) Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
             draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(ROUND_PHOTO).aspectRatio(1f).shadow(GLOW_SHADOW, CircleShape).testTag("cardPictureRound"), CircleShape, null)
         } else when (shown) {
             PictureStyle.MOSAIC -> Column(Modifier.fillMaxSize()) {
@@ -175,7 +176,7 @@ fun CardPicture(
             }
             // Siansa Beats' own cover comes here as One cover (above), and On this day's own two as Auto ([PictureStyle.drawn]).
             PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS, PictureStyle.ARTISTS, PictureStyle.PLAIN -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
-            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength)
+            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength, plain = none)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
             PictureStyle.GLOW -> {
@@ -242,9 +243,6 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
         }
     }
 }
-
-/** [this] with its two lower corners square. */
-internal fun Shape.squareFoot(): Shape = if (this is RoundedCornerShape) copy(bottomStart = androidx.compose.foundation.shape.CornerSize(0), bottomEnd = androidx.compose.foundation.shape.CornerSize(0)) else this
 
 /** Where the cards of the row being drawn show their names. */
 val LocalCardNames = androidx.compose.runtime.compositionLocalOf { app.siansa.data.CardNames.AUTO }
@@ -351,14 +349,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.grain() {
 /**
  * Aura (after Apple Music's moving mixes): layers of its colours drifting like light through water,
  * slow for a calm mix and quicker for a loud one ([PicturePaint.energy]), fine grain over them, its name big and tight
- * at the foot.
+ * at the foot. [plain]: where its row has no colour, a box of the page's, still, with its name in the theme's ink.
  */
 @Composable
-private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength) {
+private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength, plain: Boolean = false) {
     val period = (AURA_SLOW_MS - (AURA_SLOW_MS - AURA_QUICK_MS) * paint.energy).toInt()
     val drift = rememberDrift(period, title.hashCode())
+    val box = glassBoxFill
+    val ink = if (plain) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else Color.White
     BoxWithConstraints(
         Modifier.fillMaxSize().drawBehind {
+            if (plain) { drawRect(box); return@drawBehind }
             val a = drift.value * 2f * Math.PI.toFloat()
             val w = size.width
             val h = size.height
@@ -376,7 +377,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, ligh
         if (named && maxWidth >= COLOUR_SMALLEST) {
             val type = if (maxWidth >= COLOUR_BIG) TextStyles.Headline else if (roomy) TextStyles.Title else TextStyles.Detail.medium
             WholeWordsText(title, type.copy(fontWeight = FontWeight.Black, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = type.fontSize * 1.02f),
-                Modifier.align(Alignment.BottomStart).padding(inset), color = Color.White, maxLines = 3)
+                Modifier.align(Alignment.BottomStart).padding(inset), color = ink, maxLines = 3)
         }
     }
 }

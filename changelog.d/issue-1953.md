@@ -1,4 +1,5 @@
 ### Added
-- **Three card types from Material Design: Browse, Strip and Plain.** In a row's cog on Arrange Home. Browse and Strip
-  are Material's own carousels, and Plain is its plain card in your theme's colours. They don't use Home's Colour, so
-  you can set one row to them and compare it with Siansa's coloured cards. (#1953)
+- **Three more card types: Browse, Strip and Plain.** In a row's cog on Arrange Home. Browse and Strip are Material
+  Design's carousels, and Plain is a card with the cover on top. They have the choices the other types have: Pictures,
+  Names on the picture or under it, Descriptions and Colour. With Colour None, Browse and Strip fade out into the page
+  under their names. (#1953)

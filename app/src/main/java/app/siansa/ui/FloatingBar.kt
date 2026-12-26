@@ -256,8 +256,7 @@ private val UP_NEXT_ROW = 56.dp
 private val UP_NEXT_COVER = 40.dp
 
 /** The mini player's cover corners. */
-internal val MINI_COVER_CORNER = Corner.Piece
-
+internal val MINI_COVER_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /**
  * The frosted glass's light: a sheen from the top down and a bright rim, lit from above, over a bar or mini player
  * [glass] see-through (0 none, 1 clearest).

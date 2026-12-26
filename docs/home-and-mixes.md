@@ -114,13 +114,16 @@ Siansa Beats' Made for you and More of you as a **Carousel**; On this day as **S
 | **Grid** | see them all at once | The covers across the screen, with nothing to swipe. Its **Layout**: **Even**, with 2 or 3 columns and 1 to 6 rows under **How many**, or **One featured**: the first card two by two, five smaller ones around it, names on their covers. What doesn't fit is left out (the title opens the rest). |
 | **List** | read before you choose | Up to four lines to a card, each a small picture, the name, up to two lines about it, and ▶ where it can be played; swipe sideways for more. The card takes its colour from the first cover on it that has one, else from another near the top of the list. A tap on a line opens it. Books and podcasts show how far you are along the cover. |
 | **Shortcuts** | go back to something you know | Small tiles two to a row, 1 to 4 rows of them under **How many**. Its **Layout**: **Two a row**, **Two a row, small picture** (the cover small on its end of the tile, room round it, on the cover's own light where the tile has a colour), or **Slim, with Play**: a slim card as wide as the page, whose ▶ plays it and which opens when you tap it anywhere else. Shortcuts has a slim card for each shortcut; any other row is one slim card, and a tap on it opens the whole row. |
-| **Browse** | see one large and what's next | Material's own carousel: one large picture with a medium and a small one beside it, each growing as you swipe it to the front. A picture's name is on it. |
-| **Strip** | swipe through pictures | Material's other carousel: pictures of one size side by side, squeezed at the edge as they leave. A picture's name is on it. |
-| **Plain** | keep a row quiet | Material's own card, in your theme's colours: the cover across the top, its name and line under it. |
+| **Browse** | see one large and what's next | Material Design's carousel: one large picture with a medium and a small one beside it, each growing as you swipe it to the front. A picture's name is on it, or under it with its line. |
+| **Strip** | swipe through pictures | Material Design's other carousel: pictures of one size side by side, squeezed at the edge as they leave. A picture's name is on it, or under it with its line. |
+| **Plain** | keep a row quiet | A card for each: the cover across the top, its name and line under it, the card in the row's Colour. With its name on the picture, the card is the picture. |
 
-**Browse**, **Strip** and **Plain** are Material Design's own, as they come. They take nothing from Home's
-**[Colour](#the-colour-of-homes-cards)** or its Intensity, and their cog has no Picture, Names or Colour to choose: a row
-in one of them shows how Home looks with Material's defaults, beside the rows in Siansa's coloured cards.
+**Browse**, **Strip** and **Plain** have the same choices under their cog as the other types: **Pictures** (for a row
+of mixes), **Names** (on the picture or under it: on it in Browse and Strip, under it in Plain, until you choose),
+**Descriptions** where there's room for a line, and **[Colour](#the-colour-of-homes-cards)**, which follows Home's until
+the row has its own. In Browse and Strip the colour is under a name on a picture, as on a tile: with **None** the
+pictures fade out into the page under their names. A Plain card is in its colour all over: with **None** it's a box as
+the Design lab's Surfaces has them. Their corners follow the Design lab's Corners, as every card's do.
 
 An artist's picture (Artist radios, Your listening) is a round photo wherever it's a picture of its own, and fills the
 card's picture in Stories, Spotlight and Wide. Something without a picture (a radio, a genre) has a card in its own
@@ -183,10 +186,14 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
   one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
-- **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box in
-  your theme's **Boxes** colour. A card whose name stands on its picture (a hero, Stories, Spotlight, Wide, or any row
-  with **Names** set to **On the picture**) has no box: its picture goes out into the page itself, under its name in the
-  page's own ink. Your listening and the Portal's cards keep their cover's colour: they're drawn for white words.
+- **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box as
+  every other box in the app is: glass or solid, as **Settings › Design lab › Shapes and surfaces** says. A card whose
+  name stands on its picture (a hero, Stories, Spotlight, Wide, or any row with **Names** set to **On the picture**) has
+  no box: its picture goes out into the page itself, under its name in the page's own ink. Glass and these pictures are
+  see-through, so a colour at the top of the page (the Design lab's **Page tops**) shows in them. Nothing in a picture
+  is painted in the cover's colour either: a cover fills its picture where it would have stood on its own light, and
+  something without a cover is a box. Your listening and the
+  Portal's cards keep their cover's colour: they're drawn for white words.
 
 To have pictures that fade out at the bottom with their names on them, as a grid of covers: set a row's **Names** to
 **On the picture** and its **Colour** to **None**.

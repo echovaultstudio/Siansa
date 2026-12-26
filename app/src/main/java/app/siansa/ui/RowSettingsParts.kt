@@ -352,4 +352,4 @@ internal fun stopLabelLeft(index: Int, count: Int, width: Int, own: Int): Int {
     return (centre - own / 2f).toInt().coerceIn(0, (width - own).coerceAtLeast(0))
 }
 
-private val STOP_LABEL_CORNER = Corner.Piece
+private val STOP_LABEL_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece

@@ -204,8 +204,7 @@ private val QUICK_INSET = 36.dp
 
 /** A quick access tile's height and corners: Home's menu takes them too, so it lies on the tiles. */
 val QUICK_TILE_HEIGHT = 56.dp
-val QUICK_TILE_CORNER = Corner.Piece
-
+val QUICK_TILE_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /** A shortcut's square where it has no cover: a lighter step of the card itself. */
 internal val NO_COVER = Color.White.copy(alpha = 0.12f)
 
