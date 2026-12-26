@@ -1,3 +1,3 @@
 ### Added
-- **A colour for the Classic bar's chosen tab's name.** Settings › Navigation has **Chosen tab's name**
-  under the Classic bar's Opacity: **Theme** (as it comes), **Accent** or **Plain**.
+- **A colour for the chosen tab's name.** Settings › Navigation has **Chosen tab's name** for the bar you use:
+  **Theme**, **Accent** or **Plain**. The Classic bar comes with Theme, the Floating bar with Accent.

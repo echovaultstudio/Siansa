@@ -21,8 +21,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Navigation's Chosen tab's name: a choice of the Classic bar alone, which gives the open tab's name the theme's own
- * colour (Material's, left to its bar), the accent, or the colour of the page's words.
+ * Navigation's Chosen tab's name: a choice each bar has as its own, which gives the open tab's name the theme's own
+ * colour (on the Classic bar Material's, left to its bar), the accent, or the colour of the page's words.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h900dp-420dpi")
@@ -59,9 +59,44 @@ class TabNameColourShownTest {
         compose.onNodeWithTag("classicTabName-ACCENT").performClick()
         compose.waitForIdle()
         assertEquals(TabNameColour.ACCENT, picked)
-        // The Floating bar's open tab is the accent all over: it has no such choice.
+        // The Floating bar has the same choice, as its own.
         style = NavBarStyle.FLOATING
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithTag("classicTabName").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("floatingTabName-PLAIN").performClick()
+        compose.waitForIdle()
+        assertEquals(TabNameColour.PLAIN, picked)
+    }
+
+    @Test fun theFloatingBarsChoiceGoesWithItsNames() {
+        var labels by mutableStateOf(true)
+        compose.setContent {
+            SiansaTheme { NavBarChoice(NavBarStyle.FLOATING, labels = labels, fold = true, swipe = true, onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {}) }
+        }
+        compose.onNodeWithTag("floatingTabName").assertExists()
+        // Icons only: there's no name to colour.
+        labels = false
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithTag("floatingTabName").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun theFloatingBarsColoursAreTheThemesTheAccentAndThePagesWords() {
+        var colours = emptyMap<TabNameColour, Color>()
+        var theme = Color.Unspecified
+        var accent = Color.Unspecified
+        var words = Color.Unspecified
+        compose.setContent {
+            SiansaTheme {
+                colours = TabNameColour.entries.associateWith { floatingTabNameColour(it) }
+                theme = MaterialTheme.colorScheme.secondary
+                accent = Accent
+                words = MaterialTheme.colorScheme.onSurface
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(theme, colours[TabNameColour.THEME])
+        assertEquals(accent, colours[TabNameColour.ACCENT])
+        assertEquals(words, colours[TabNameColour.PLAIN])
+        assertTrue("three colours, each another", setOf(theme, accent, words).size == 3)
     }
 }

@@ -358,6 +358,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
                 }
             },
+            // The Floating bar with the open tab's name in each of Navigation's three colours: the theme's, the accent, plain.
+            Scene("floating_tabs_name_colours") {
+                Column(
+                    Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface)).padding(Space.Medium),
+                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                ) {
+                    for (colour in app.siansa.data.TabNameColour.entries) app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {}, name = colour)
+                }
+            },
             // The floating bar's glass at 70 % over a busy page (the blur needs a phone: here, see-through only).
             Scene("floating_tabs_glass") {
                 Box {
@@ -454,7 +463,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     for (colour in app.siansa.data.TabNameColour.entries) BottomTabs(NavTab.default, "library", colour) {}
                 }
             },
-            // Settings › Navigation's Bar: Floating chosen, with its three switches.
+            // Settings › Navigation's Bar: Floating chosen, with its switches and the open tab's name's colour.
             Scene("nav_bar_choice") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(

@@ -268,8 +268,8 @@ through it, as it is, not blurred. The bar always fades out softly at its top ed
 navigation bar: the chosen tab stands on a small pill.
 
 **Chosen tab's name** (Theme at first) is the colour of the chosen tab's name: **Theme** (a colour of the theme, violet
-in Siansa's own), **Accent** (your accent, as the Floating bar's chosen tab) or **Plain** (the colour of the page's
-words).
+in Siansa's own), **Accent** (your accent) or **Plain** (the colour of the page's words). Each bar keeps its own
+choice.
 
 In both, a change of tab moves the same way: the pill grows from its middle on the tab you chose and shrinks away on
 the one you left, and the icons and names change colour with it.
@@ -277,6 +277,8 @@ the one you left, and the icons and names change colour with it.
 Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
+- **Chosen tab's name** (Accent at first; shown while the names are on): the colour of the chosen tab's name, the same
+  three as on the Classic bar: **Theme**, **Accent** or **Plain**. Its icon stays your accent.
 - **Shrink while scrolling** (on at first): scrolling down a page hides the tabs and the mini player slides down into
   their place, looking just as it did; scrolling up brings the tabs back.
 - **Opacity** (70 % at first): how solid the bar is, from **Solid** (100 %, black in the dark theme) down to 0 %, the

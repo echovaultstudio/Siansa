@@ -820,4 +820,27 @@ class SpacingSettingsTest : SpacingCheck() {
         val opacity = compose.onNodeWithTag("classicGlass").getBoundsInRoot()
         assertTrue("Chosen tab's name comes after Opacity", name.top > opacity.bottom)
     }
+
+    /** The floating bar's Chosen tab's name: a bar like Style's, as wide and as far in, under the switch its names are set by. */
+    @Test fun floatingBarTabNameLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
+            }
+        }
+        assertBarIsEven("Chosen tab's name", app.siansa.data.TabNameColour.entries.map { "floatingTabName-${it.name}" })
+        val style = compose.onNodeWithTag("navBar").getBoundsInRoot()
+        val name = compose.onNodeWithTag("floatingTabName").getBoundsInRoot()
+        assertEven("Chosen tab's name starts where Style does", name.left, style.left, 1.dp)
+        assertEven("Chosen tab's name ends where Style does", name.right, style.right, 1.dp)
+        val names = compose.onNodeWithTag("floatingLabels").getBoundsInRoot()
+        val shrink = compose.onNodeWithTag("floatingFold").getBoundsInRoot()
+        assertTrue("Chosen tab's name comes after Names under the icons", name.top >= names.bottom)
+        assertTrue("and before Shrink while scrolling", shrink.top >= name.bottom)
+    }
 }
