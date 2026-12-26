@@ -34,11 +34,11 @@ class SwipeSettlesTest {
     private var removed = 0
     private var next = 0
 
-    private fun row() {
+    private fun row(playNext: Boolean = true) {
         compose.setContent {
             SiansaTheme {
                 Box(Modifier.width(360.dp).testTag("queued")) {
-                    QueueSwipes(rowColour = QUEUE_ROW, onRemove = { removed++ }, onPlayNext = { next++ }) { background ->
+                    QueueSwipes(rowColour = QUEUE_ROW, onRemove = { removed++ }, onPlayNext = if (playNext) ({ next++ }) else null) { background ->
                         Box(Modifier.then(background).fillMaxWidth().height(56.dp))
                     }
                 }
@@ -85,5 +85,16 @@ class SwipeSettlesTest {
         }
         compose.waitForIdle()
         assertEquals("play next once, nothing taken out", 1 to 0, next to removed)
+    }
+
+    /** A row with only one way to swipe: the other way does nothing and doesn't stand in the one way's way. */
+    @Test fun aWayWithNoActionDoesNothing() {
+        row(playNext = false)
+        compose.onNodeWithTag("queued").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        assertEquals("nothing after a right swipe, which this row doesn't have", 0 to 0, next to removed)
+        compose.onNodeWithTag("queued").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals("taken out by the left swipe after it", 0 to 1, next to removed)
     }
 }
