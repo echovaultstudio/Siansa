@@ -375,10 +375,10 @@ internal fun SetupMomentParts(options: SituationOptions, note: String?, onChange
     Button(onClick = onNext, modifier = Modifier.focusRing().fillMaxWidth().testTag("momentNext")) { Text("Done") }
 }
 
-/** What the moment changes, said as it is: it steers the phone's mixes, and reaches Siansa Beats' own as the weather alone. */
+/** What the moment changes: the songs of the phone's mixes and, with Siansa Beats 1.7, of its mixes of now (issue #1982). */
 internal const val SETUP_MOMENT_WORDS =
-    "Today's mix and your vibes can fit what's going on around you: calmer in the rain, livelier on a run. Switch on " +
-        "what you like. Siansa Beats' mixes lean by movement and light too, and take the weather for their names."
+    "Your mixes can fit what's going on around you: brighter on a sunny morning, calmer in a dark room, livelier on " +
+        "a run. Switch on what you like."
 
 /** One of the setup's pages after the server is saved, framed as its others. */
 @Composable
