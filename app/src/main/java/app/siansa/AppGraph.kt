@@ -653,6 +653,7 @@ class AppGraph(val app: Application) {
             loadKept = { file.takeIf { it.exists() }?.readText() },
             saveKept = { text -> file.writeText(text) },
             weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+            moment = { situation.momentForMixes(settings.current.situation) },
             isOn = { beatsMixes.on },
         )
     }
