@@ -2,7 +2,9 @@ package app.siansa.net
 
 import app.siansa.data.AppSettings
 import app.siansa.ui.connectionsRoute
-import app.siansa.ui.extrasRoute
+import app.siansa.ui.SetupMixes
+import app.siansa.ui.connectionsRouteFor
+import app.siansa.ui.mixesRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,7 +79,18 @@ class MusicSourceTest {
     }
 
     @Test fun setupStepsCarryTheChoice() {
-        assertEquals("welcome/extras/OPENSUBSONIC", extrasRoute(SourceKind.OPENSUBSONIC))
-        assertEquals("settings/connections?source=OPENSUBSONIC&extras=false", connectionsRoute(SourceKind.OPENSUBSONIC, extras = false))
+        assertEquals("welcome/mixes/OPENSUBSONIC", mixesRoute(SourceKind.OPENSUBSONIC))
+        assertEquals("settings/connections?source=OPENSUBSONIC&extras=none", connectionsRoute(SourceKind.OPENSUBSONIC, SetupMixes.PLAYER))
+        assertEquals("settings/connections?source=EMBY&extras=smart", connectionsRoute(SourceKind.EMBY, SetupMixes.SMART))
+        assertEquals("settings/connections?source=EMBY&extras=true", connectionsRoute(SourceKind.EMBY, null))
+        // Smart has pages of its own only with Siansa Beats: with AudioMuse-AI alone its boxes are on the one page.
+        assertEquals(connectionsRoute(SourceKind.JELLYFIN, SetupMixes.SMART), connectionsRouteFor(SourceKind.JELLYFIN, SetupMixes.SMART, beats = true))
+        assertEquals(connectionsRoute(SourceKind.JELLYFIN, null), connectionsRouteFor(SourceKind.JELLYFIN, SetupMixes.SMART, beats = false))
+        assertEquals(connectionsRoute(SourceKind.JELLYFIN, SetupMixes.PLAYER), connectionsRouteFor(SourceKind.JELLYFIN, SetupMixes.PLAYER, beats = false))
+        // Every address leads back to its choice, the old ones too; any other shows every box.
+        SetupMixes.entries.forEach { assertEquals(it, SetupMixes.parse(it.arg)) }
+        assertEquals(SetupMixes.PLAYER, SetupMixes.parse("false"))
+        assertEquals(null, SetupMixes.parse("true"))
+        assertEquals(null, SetupMixes.parse(null))
     }
 }
