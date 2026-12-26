@@ -99,7 +99,12 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
 internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.CENTRE, title, items, onOpenAll)
 
 /** What a carousel of each type is tagged, for the tests to find it. */
-internal fun carouselTag(look: HomeLook): String = when (look) { HomeLook.BROWSE -> "browseCarousel"; HomeLook.CENTRE -> "centreCarousel"; else -> "stripCarousel" }
+internal fun carouselTag(look: HomeLook): String = when (look) {
+    HomeLook.BROWSE -> "browseCarousel"
+    HomeLook.STRIP -> "stripCarousel"
+    HomeLook.CENTRE -> "centreCarousel"
+    else -> error("$look is no carousel")
+}
 
 /** How a carousel sets a name and its line under a picture: one line each, so the row is as high whatever is at its front. */
 @Composable

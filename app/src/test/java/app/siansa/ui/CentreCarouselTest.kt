@@ -60,7 +60,7 @@ class CentreCarouselTest {
         assertTrue("room at its sides for the ones beside it: ${second.left - whole.left}", second.left - whole.left > Space.Page + Space.Small)
         assertTrue("one swipe moves one along, no further: ${second.right - second.left}", second.right - second.left > (whole.right - whole.left) / 2)
 
-        // Swiped to the end: the last one large, up to the page's other edge.
+        // Swiped to the end, and on: the carousel stops at its last one, large, up to the page's other edge.
         repeat(items.size) { compose.onNodeWithTag(carouselTag(HomeLook.CENTRE)).performTouchInput { swipeLeft() }; compose.waitForIdle() }
         near("the last ends at the page's edge", edge, (whole.right - name(5).right).value, slack)
     }
