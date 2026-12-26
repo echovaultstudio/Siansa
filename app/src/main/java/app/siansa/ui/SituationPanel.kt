@@ -33,37 +33,9 @@ import app.siansa.situation.SituationOptions
  */
 @Composable
 fun SituationPanel() {
-    val graph = LocalGraph.current
-    val context = LocalContext.current
-    val settings by graph.settings.state.collectAsStateWithLifecycle()
-    val options = settings.situation
+    val options = LocalGraph.current.settings.state.collectAsStateWithLifecycle().value.situation
     var note by remember { mutableStateOf<String?>(null) }
-    var pending by remember { mutableStateOf<SituationOptions?>(null) }
-
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        val wanted = pending
-        pending = null
-        if (wanted == null) return@rememberLauncherForActivityResult
-        if (ok) graph.settings.setSituation(wanted)
-        else note = "Android didn't allow it, so it stays off. You can allow it in the phone's settings for Siansa."
-    }
-
-    fun has(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-    fun change(next: SituationOptions) {
-        note = null
-        val permission = when {
-            next.weather && !options.weather -> Manifest.permission.ACCESS_COARSE_LOCATION
-            next.movement && !options.movement && Build.VERSION.SDK_INT >= 29 -> Manifest.permission.ACTIVITY_RECOGNITION
-            else -> null
-        }
-        if (permission != null && !has(permission)) {
-            pending = next
-            ask.launch(permission)
-        } else {
-            graph.settings.setSituation(next)
-        }
-    }
+    val change = rememberSituationChange { note = it }
 
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -74,7 +46,7 @@ fun SituationPanel() {
                 style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SituationSwitches(options, ::change)
+            SituationSwitches(options, change)
             note?.let { Text(it, style = TextStyles.Small, color = MaterialTheme.colorScheme.error) }
         }
     }
@@ -105,4 +77,41 @@ internal fun SituationSwitches(options: SituationOptions, onChange: (SituationOp
 @Composable
 private fun SituationRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     SwitchRow(title, detail, checked, tag = "situation-$title", onChange = onChange)
+}
+
+/**
+ * Keeps a change to the moment's switches, asking first for the Android permission that weather and movement need;
+ * refused, the switch stays off and [onNote] says why (null: nothing to say). For the panel and the setup's step.
+ */
+@Composable
+internal fun rememberSituationChange(onNote: (String?) -> Unit): (SituationOptions) -> Unit {
+    val graph = LocalGraph.current
+    val context = LocalContext.current
+    val options = graph.settings.state.collectAsStateWithLifecycle().value.situation
+    var pending by remember { mutableStateOf<SituationOptions?>(null) }
+
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val wanted = pending
+        pending = null
+        if (wanted == null) return@rememberLauncherForActivityResult
+        if (ok) graph.settings.setSituation(wanted)
+        else onNote("Android didn't allow it, so it stays off. You can allow it in the phone's settings for Siansa.")
+    }
+
+    fun has(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    return { next ->
+        onNote(null)
+        val permission = when {
+            next.weather && !options.weather -> Manifest.permission.ACCESS_COARSE_LOCATION
+            next.movement && !options.movement && Build.VERSION.SDK_INT >= 29 -> Manifest.permission.ACTIVITY_RECOGNITION
+            else -> null
+        }
+        if (permission != null && !has(permission)) {
+            pending = next
+            ask.launch(permission)
+        } else {
+            graph.settings.setSituation(next)
+        }
+    }
 }

@@ -286,7 +286,8 @@ fun SiansaRoot(restored: Boolean = false) {
         }
     }
 
-    AskForNotifications()
+    // Asked once there's a server, not over the setup's first page before Siansa has said anything.
+    if (!settingUp) AskForNotifications()
 
     // The floating bar (Settings › Design lab › Navigation): folded into the mini player while a page scrolls
     // down, back as it scrolls up; the mini player held shows Up next.
@@ -332,7 +333,7 @@ fun SiansaRoot(restored: Boolean = false) {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             snackbarHost = { SnackbarHost(snack) },
             bottomBar = {
-                if (settingUp) {
+                if (settingUp || isSetupPage(route)) {
                     // Nothing to go to yet: only the room of the phone's own bar, so the setup's pages end clear of it.
                     Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
                 } else if (floating) {
@@ -544,6 +545,12 @@ internal fun KeepToSetup(nav: NavController, settingUp: Boolean) {
 internal fun NavController.homeAfterSetup() {
     startAt("home")
     navigate("sync")
+}
+
+/** A first server is set in a smart setup: Home, with Siansa Beats' page of the setup over it. */
+internal fun NavController.homeThenSetupBeats() {
+    startAt("home")
+    navigate(SETUP_BEATS)
 }
 
 /** Opens another tab where it was left, keeping each tab's own history. */

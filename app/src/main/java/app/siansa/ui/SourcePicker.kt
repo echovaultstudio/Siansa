@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,13 +19,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.siansa.situation.SituationOptions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import app.siansa.AppGraph
+import app.siansa.data.AppSettings
 import app.siansa.data.UserEntry
 import app.siansa.data.Users
 import app.siansa.log.AppLog
@@ -57,7 +73,7 @@ fun SourcePickerScreen(nav: NavController) {
             SetupRows(
                 onPick = { kind ->
                     AppLog.i("Setup", "Source picked: ${kind.name}")
-                    nav.navigate(extrasRoute(kind))
+                    nav.navigate(mixesRoute(kind))
                 },
                 // A restore replaces every login's settings: not beside others already set up.
                 onRestore = if (BEATS_OFFERED && others.isEmpty()) {
@@ -76,7 +92,7 @@ fun SourcePickerScreen(nav: NavController) {
 @Composable
 internal fun SetupRows(onPick: (SourceKind) -> Unit, onRestore: (() -> Unit)?) {
     Column {
-        SetupWords("Welcome to Siansa! Pick where your music lives. You can add smart extras on the next step.")
+        SetupWords("Welcome to Siansa! Pick where your music lives.")
         SourceKind.entries.forEach { kind -> SourceRow(kind) { onPick(kind) } }
         if (onRestore != null) {
             Spacer(Modifier.height(Space.Section))
@@ -109,10 +125,14 @@ internal const val BEATS_RESTORE_INFO =
     "If Siansa backed up to Siansa Beats on this phone or another, everything can come back from there: your servers and logins, " +
         "settings, vibes, mixes and play history.\n\nYou need Siansa Beats' address and your backup password."
 
-/** A row of the setup's first page: a [logo] in a soft circle of [circle] (or filling it), [name], and [about] it behind an "i". */
+/**
+ * A row of the setup's pages: a [logo] in a soft circle of [circle] (or filling it), [name], and [about] it behind an
+ * "i". [line]: what picking it means in a few words, under the name (the mixes' page); the first page has the name alone.
+ */
 @Composable
 private fun SetupRow(
-    tag: String, name: AnnotatedString, colour: Color, circle: Color, about: String, onPick: () -> Unit, logo: @Composable () -> Unit,
+    tag: String, name: AnnotatedString, colour: Color, circle: Color, about: String, onPick: () -> Unit, line: String? = null,
+    logo: @Composable () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onPick).padding(horizontal = Space.Page, vertical = Space.Medium).testTag(tag),
@@ -121,56 +141,255 @@ private fun SetupRow(
         Box(Modifier.size(44.dp).clip(CircleShape).background(circle.copy(alpha = 0.18f)).testTag("$tag-icon"), contentAlignment = Alignment.Center) {
             logo()
         }
-        // Just the name beside the logo, centred on it.
-        Text(
-            name, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = Space.Medium).testTag("$tag-words"),
-        )
+        // The name beside the logo, centred on it, with its line under it where it has one.
+        Column(Modifier.weight(1f).padding(start = Space.Medium).testTag("$tag-words")) {
+            Text(name, style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, color = colour, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (line != null) Text(line, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         InfoButton(name.text, about, "$tag-info")
     }
 }
 
-internal fun extrasRoute(kind: SourceKind) = "welcome/extras/${kind.name}"
+/** What Siansa is set up as, picked on the setup's second page: what its next pages ask for. */
+enum class SetupMixes(val arg: String) {
+    /** A player: the music server alone, with the mixes that need nothing more (On repeat, the genre radios). */
+    PLAYER("none"),
+    /** With mixes by how the music sounds: the server, then Siansa Beats and what goes with it. */
+    SMART("smart"),
+    ;
 
-/** Where the connection details open after the extras step: for [kind], with or without the AI fields. */
-internal fun connectionsRoute(kind: SourceKind, extras: Boolean) = "settings/connections?source=${kind.name}&extras=$extras"
+    companion object {
+        /**
+         * From the connection page's address. Null for any other: every box on one page, as before the setup had pages
+         * of its own for them (Settings with no server yet, and a build that offers no Siansa Beats).
+         */
+        fun parse(arg: String?): SetupMixes? = when (arg) {
+            PLAYER.arg, "false" -> PLAYER
+            SMART.arg -> SMART
+            else -> null
+        }
+    }
+}
+
+internal fun mixesRoute(kind: SourceKind) = "welcome/mixes/${kind.name}"
+
+/** Siansa Beats' page of the setup, and the moment's after it: both open once the server is saved, over Home. */
+internal const val SETUP_BEATS = "welcome/beats"
+internal const val SETUP_MOMENT = "welcome/moment"
+
+/** Whether [route] is one of the setup's pages, which have no bar to leave them by. */
+internal fun isSetupPage(route: String?): Boolean = route != null && (route == SETUP || route.startsWith("$SETUP/"))
 
 /**
- * The second step of a new setup (issue #113): Siansa Beats where this build offers it, else AudioMuse-AI, and AI
- * titles, which the rest of Siansa works without. Either way the connection details come next.
+ * Where the connection details open after the setup's second page: for [kind], and what comes after them ([mixes];
+ * null: every box on that one page).
+ */
+internal fun connectionsRoute(kind: SourceKind, mixes: SetupMixes?) = "settings/connections?source=${kind.name}&extras=${mixes?.arg ?: "true"}"
+
+/** Smart mixes have pages of their own only where this build offers Siansa Beats; with AudioMuse-AI alone, its boxes are on the connection page. */
+internal fun connectionsRouteFor(kind: SourceKind, mixes: SetupMixes, beats: Boolean = BEATS_OFFERED) =
+    connectionsRoute(kind, mixes.takeIf { it == SetupMixes.PLAYER || beats })
+
+/**
+ * The second step of a new setup (issue #113): a player with what tags and plays can do, or smart, with mixes by how
+ * the music sounds. Nothing is offered that the app can't do with what's picked.
  */
 @Composable
-fun SmartExtrasScreen(nav: NavController, sourceName: String) {
+fun SetupMixesScreen(nav: NavController, sourceName: String) {
     val kind = SourceKind.parse(sourceName)
-    Screen(title = "Smart extras", nav = nav) { padding ->
+    Screen(title = "Your mixes", nav = nav) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
-            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(Corner.Card)).background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-                Text(
-                    smartExtrasName(BEATS_OFFERED),
-                    style = TextStyles.Heading,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = Space.Medium),
-                )
+            SetupMixesRows(kind) { mixes ->
+                AppLog.i("Setup", "Mixes picked: ${mixes.name}")
+                nav.navigate(connectionsRouteFor(kind, mixes))
             }
-            Text(smartExtrasWords(BEATS_OFFERED, kind), style = TextStyles.Detail)
-            Button(
-                onClick = { AppLog.i("Setup", "Smart extras: yes"); nav.navigate(connectionsRoute(kind, extras = true)) },
-                modifier = Modifier.focusRing().fillMaxWidth().testTag("extrasYes"),
-            ) { Text("Add ${smartExtrasName(BEATS_OFFERED)}") }
-            OutlinedButton(
-                onClick = { AppLog.i("Setup", "Smart extras: not now"); nav.navigate(connectionsRoute(kind, extras = false)) },
-                modifier = Modifier.focusRing().fillMaxWidth().testTag("extrasNo"),
-            ) { Text("Not now") }
         }
+    }
+}
+
+/** What the second page says: a line of welcome, then the two ways to use Siansa. */
+@Composable
+internal fun SetupMixesRows(kind: SourceKind, beats: Boolean = BEATS_OFFERED, onPick: (SetupMixes) -> Unit) {
+    Column {
+        SetupWords("Pick how you want Siansa. You can change it later in Settings.")
+        val plain = MaterialTheme.colorScheme.onSurface
+        val accent = MaterialTheme.colorScheme.primary
+        SetupMixes.entries.forEach { mixes ->
+            val beatsRow = mixes == SetupMixes.SMART && beats
+            SetupRow(
+                "mixes-${mixes.name}", AnnotatedString(setupMixesName(mixes)), plain, if (beatsRow) beatsAmber() else accent,
+                setupMixesInfo(mixes, beats, kind), { onPick(mixes) }, line = setupMixesLine(mixes, beats),
+            ) {
+                if (beatsRow) BeatsLogo(Modifier.fillMaxSize())
+                else Icon(if (mixes == SetupMixes.SMART) Icons.Rounded.AutoAwesome else Icons.Rounded.MusicNote, null, Modifier.size(IconSize.Normal), tint = accent)
+            }
+        }
+    }
+}
+
+internal fun setupMixesName(mixes: SetupMixes): String = when (mixes) {
+    SetupMixes.PLAYER -> "Just my music"
+    SetupMixes.SMART -> "Smart"
+}
+
+/** What picking [mixes] means, in a line under its name. */
+internal fun setupMixesLine(mixes: SetupMixes, beats: Boolean): String = when (mixes) {
+    SetupMixes.PLAYER -> "A player for your library. Nothing more to set up."
+    SetupMixes.SMART -> "Mixes by how your music sounds. Needs ${smartExtrasName(beats)} on your server."
+}
+
+/** The rest about [mixes], behind its row's "i". */
+internal fun setupMixesInfo(mixes: SetupMixes, beats: Boolean, kind: SourceKind): String = when (mixes) {
+    SetupMixes.PLAYER ->
+        "Your library, playlists, downloads and everything about playing. On repeat and the genre radios come from your " +
+            "songs' tags and what you play. Mixes by sound, song radios and Wind down need ${smartExtrasName(beats)}: " +
+            "add it any time in Settings › Services."
+    SetupMixes.SMART -> smartExtrasWords(beats, kind)
+}
+
+/** After Siansa Beats' page of the setup: the moment's switches. */
+internal fun NavController.setupMoment() = navigate(SETUP_MOMENT) { popUpTo("home") }
+
+/** The setup's own pages are done: the library's first sync, with Home under it and none of them to go back to. */
+internal fun NavController.setupDone() = navigate("sync") { popUpTo("home") }
+
+/**
+ * Siansa Beats' page of a smart setup, once the server is saved: its address, and this phone added on its page or its
+ * key typed. Continue asks Siansa Beats before it keeps them, so a wrong address isn't kept; Not now leaves it for
+ * Settings. The library's first sync is already running behind it.
+ */
+@Composable
+fun SetupBeatsScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    val scope = rememberCoroutineScope()
+    var draft by remember { mutableStateOf(graph.settings.current) }
+    var asking by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+
+    fun keep(typed: AppSettings) {
+        if (asking) return
+        asking = true
+        problem = null
+        scope.launch {
+            val wrong = keepBeatsAtSetup(graph, typed)
+            withContext(Dispatchers.Main) {
+                asking = false
+                problem = wrong
+                if (wrong == null) nav.setupMoment()
+            }
+        }
+    }
+
+    // AudioMuse-AI in Siansa Beats' place is set up on its own page in Settings, over this one. Back here with it set
+    // up, the setup goes on to the moment's page as it does after Siansa Beats; left unset, this page is here again.
+    var toAudioMuse by rememberSaveable { mutableStateOf(false) }
+    val saved by graph.settings.state.collectAsStateWithLifecycle()
+    LaunchedEffect(toAudioMuse, saved.audioMuseReady) {
+        if (goesOnAfterAudioMuse(toAudioMuse, saved.audioMuseReady)) {
+            toAudioMuse = false
+            AppLog.i("Setup", "AudioMuse-AI set up")
+            nav.setupMoment()
+        }
+    }
+
+    SetupStepPage("Siansa Beats", nav) {
+        SetupBeatsParts(
+            asking, problem, ready = draft.beatsUrl.isNotBlank(), onNext = { keep(draft) },
+            onAudioMuse = { AppLog.i("Setup", "AudioMuse-AI in place of Siansa Beats"); toAudioMuse = true; nav.navigate("settings/connections/audiomuse") },
+            onSkip = { AppLog.i("Setup", "Siansa Beats: not now"); nav.setupDone() },
+        ) {
+            BeatsLogin(graph, draft, { draft = it; problem = null }, onAdded = ::keep)
+        }
+    }
+}
+
+/** Back on Siansa Beats' page from AudioMuse-AI's ([opened]) with it set up ([ready]): the setup goes on. */
+internal fun goesOnAfterAudioMuse(opened: Boolean, ready: Boolean): Boolean = opened && ready
+
+/** What [SetupBeatsScreen] says around Siansa Beats' [login]; Continue waits for an address ([ready]). */
+@Composable
+internal fun SetupBeatsParts(
+    asking: Boolean, problem: String?, ready: Boolean, onNext: () -> Unit, onAudioMuse: () -> Unit, onSkip: () -> Unit, login: @Composable () -> Unit,
+) {
+    Text("Your music server is connected. Now Siansa Beats: enter its address, then add this phone on its page or type its key.", style = TextStyles.Detail)
+    login()
+    problem?.let { ErrorText(it, Modifier.testTag("setupBeatsProblem")) }
+    Button(onClick = onNext, enabled = ready && !asking, modifier = Modifier.focusRing().fillMaxWidth().testTag("setupBeatsNext")) {
+        Text(if (asking) "Asking Siansa Beats…" else "Continue")
+    }
+    OutlinedButton(onClick = onSkip, modifier = Modifier.focusRing().fillMaxWidth().testTag("setupBeatsSkip")) { Text("Not now") }
+    TextButton(onClick = onAudioMuse, modifier = Modifier.focusRing().testTag("setupAudioMuse")) { Text("I use AudioMuse-AI") }
+}
+
+/**
+ * Keeps the Siansa Beats [typed] once it answers ([testBeats]), so a wrong address or key leaves nothing behind.
+ * What's wrong in words, or null.
+ */
+private suspend fun keepBeatsAtSetup(graph: AppGraph, typed: AppSettings): String? {
+    return try {
+        val clean = graph.settings.clean(typed)
+        testBeats(graph, clean)
+        graph.settings.save(graph.settings.current.copy(beatsUrl = clean.beatsUrl, beatsKey = clean.beatsKey))
+        AppLog.i("Setup", "Siansa Beats set up: ${AppLog.redact(clean.beatsUrl)}")
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        AppLog.i("Setup", "Siansa Beats not kept: ${AppLog.redact(e.message.orEmpty())}")
+        e.message ?: "Siansa Beats didn't answer"
+    }
+}
+
+/**
+ * The last page of a smart setup, once Siansa Beats is connected: what of the moment the mixes may use, each on its
+ * own, as in Settings ([SituationPanel]), and a way to the phone's own AI where Siansa Beats names no mixes itself.
+ */
+@Composable
+fun SetupMomentScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val beatsNames by app.siansa.net.BeatsSound.plans.collectAsStateWithLifecycle()
+    var note by remember { mutableStateOf<String?>(null) }
+    val change = rememberSituationChange { note = it }
+    SetupStepPage("Use the moment", nav) {
+        SetupMomentParts(
+            settings.situation, note, change,
+            // Siansa Beats' own AI names the mixes where it has one: the phone's isn't used then.
+            onAi = if (settings.beatsReady && beatsNames) null else { { nav.navigate("settings/connections/ai") } },
+        ) {
+            AppLog.i("Setup", "The moment: ${settings.situation}")
+            nav.setupDone()
+        }
+    }
+}
+
+/** What [SetupMomentScreen] shows: what the moment changes, its switches, the AI for names ([onAi]; null: not offered), and the way on. */
+@Composable
+internal fun SetupMomentParts(options: SituationOptions, note: String?, onChange: (SituationOptions) -> Unit, onAi: (() -> Unit)?, onNext: () -> Unit) {
+    Text(SETUP_MOMENT_WORDS, style = TextStyles.Detail)
+    SituationSwitches(options, onChange)
+    note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
+    if (onAi != null) PageLink("Names by AI", "Titles for your mixes from an AI service of your choice", "setupAi", onClick = onAi)
+    Button(onClick = onNext, modifier = Modifier.focusRing().fillMaxWidth().testTag("momentNext")) { Text("Done") }
+}
+
+/** What the moment changes, said as it is: it steers the phone's mixes, and reaches Siansa Beats' own as the weather alone. */
+internal const val SETUP_MOMENT_WORDS =
+    "Today's mix and your vibes can fit what's going on around you: calmer in the rain, livelier on a run. Switch on " +
+        "what you like. Siansa Beats' own mixes use only the weather, for their names."
+
+/** One of the setup's pages after the server is saved, framed as its others. */
+@Composable
+private fun SetupStepPage(title: String, nav: NavController, content: @Composable ColumnScope.() -> Unit) {
+    Screen(title = title, nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().aboveKeyboard()
+                .verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+            content = content,
+        )
     }
 }
 
@@ -185,7 +404,7 @@ private fun SwitchBackButtons(others: List<UserEntry>) {
     }
 }
 
-/** The service the Smart extras step offers: Siansa Beats where this build has a page for it, else AudioMuse-AI. */
+/** The service the setup's smart mixes need: Siansa Beats where this build has a page for it, else AudioMuse-AI. */
 internal fun smartExtrasName(beats: Boolean): String = if (beats) "Siansa Beats" else "AudioMuse-AI"
 
 /** What that service gives, and that Siansa works without it. */
