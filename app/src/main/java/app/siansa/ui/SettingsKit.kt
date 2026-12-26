@@ -1,5 +1,15 @@
 package app.siansa.ui
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -331,7 +341,7 @@ private fun <T> PickFromList(
 ) {
     var open by remember { mutableStateOf(false) }
     Row(
-        modifier.fillMaxWidth().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
+        modifier.fillMaxWidth().heightIn(min = PICK_HEIGHT).clip(rowCut(MaterialTheme.shapes.small))
             .clickable(onClickLabel = "Change $name", role = Role.DropdownList) { open = true }.testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
@@ -466,7 +476,7 @@ internal fun ActionRow(
 @Composable
 internal fun PageLink(title: String, line: String?, tag: String, value: String? = null, leaves: Boolean = false, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = PICK_HEIGHT).clip(MaterialTheme.shapes.small)
+        Modifier.fillMaxWidth().heightIn(min = PICK_HEIGHT).clip(rowCut(MaterialTheme.shapes.small))
             .clickable(onClickLabel = "Open $title", onClick = onClick).focusRing(MaterialTheme.shapes.small).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
@@ -485,6 +495,31 @@ internal fun PageLink(title: String, line: String?, tag: String, value: String? 
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** How far past a row's sides its words may show ([rowCut]). */
+internal val ROW_CUT_ROOM = Space.Tight
+
+/**
+ * What a settings row that is tapped is cut to: its [shape], for the tap's highlight, with room at each side between
+ * its corners. A row's words begin right at its edge, and cut to the shape alone a line's first letter (an I, an A)
+ * lost a sliver there. The highlight is the row's own place, so it keeps the shape's round corners.
+ */
+@Composable
+internal fun rowCut(shape: Shape): Shape = remember(shape) { RowCut(shape) }
+
+internal class RowCut(private val shape: Shape) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val row = Path().apply { addOutline(shape.createOutline(size, layoutDirection, density)) }
+        val room = with(density) { ROW_CUT_ROOM.toPx() }
+        // Between the corners: a round corner stays as it is.
+        val corner = ((shape as? CornerBasedShape)?.topStart?.toPx(size, density) ?: 0f).coerceAtMost(size.height / 2f)
+        val sides = Path().apply { addRect(Rect(-room, corner, size.width + room, size.height - corner)) }
+        return Outline.Generic(Path.combine(PathOperation.Union, row, sides))
+    }
+
+    override fun equals(other: Any?) = other is RowCut && other.shape == shape
+    override fun hashCode() = shape.hashCode()
 }
 
 /** An "i" that shows [text], notes about [title], in a dialog. */
