@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.CarouselItemInfo
+import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
@@ -110,7 +110,7 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 val state = rememberCarouselState { items.size }
                 val edges = PaddingValues(horizontal = Space.Page)
                 val card: @Composable CarouselItemScope.(Int) -> Unit = { i ->
-                    CarouselCard(items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape), Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemInfo))
+                    CarouselCard(items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape), Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemDrawInfo))
                 }
                 if (browse) HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                 else HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
@@ -130,7 +130,7 @@ internal fun stripFits(count: Int, wide: Dp): Boolean = STRIP_ITEM * count + Spa
  * that isn't at the front, and words at the picture's own start were cut), fading out as the picture gets small.
  */
 @OptIn(ExperimentalMaterial3Api::class)
-private fun seenFrom(info: CarouselItemInfo): Modifier = Modifier.graphicsLayer {
+private fun seenFrom(info: CarouselItemDrawInfo): Modifier = Modifier.graphicsLayer {
     translationX = info.maskRect.left
     val grows = info.maxSize - info.minSize
     alpha = if (grows <= 0f) 1f else ((info.size - info.minSize) / grows).coerceIn(0f, 1f)
