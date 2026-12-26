@@ -120,14 +120,18 @@ implements them and opens a pull request. Labels show where each one is: `claude
   Read each summary and every inline comment, each one opened, not only the headline, nitpicks and suggestions
   included. A green check or a high score doesn't mean it approved. Fix each finding on the branch, or answer it on the
   pull request saying why not; never resolve or dismiss a finding without a fix or an answer.
-- **Only the latest commit counts.** A fix can bring a new problem, so after each push of fixes, wait for the review of
-  that new commit and deal with it the same way. When no bot has reviewed the latest commit, ask an installed one with
-  the command its own comment or its documentation gives (Cubic `@cubic-dev-ai review`,
-  CodeRabbit `@coderabbitai review`). A review that was skipped, failed or stopped at the bot's limit is no review: ask
-  another installed bot, else leave the pull request open and tell the owner. A merge of `dev` into the branch that
-  needed no change by hand needs no new review. A pull request is ready to merge (by the owner, or by you where this file
-  lets you) only when the latest commit's reviews have no open findings: each one fixed or answered. Findings dealt with
-  on an older commit don't make a newer one clean. A finding in code already merged gets fixed in a new pull request.
+- **Only the latest commit counts.** A fix can bring a new problem, so after each push of fixes, wait for the review
+  of that new commit and deal with it the same way. A bot that reviews each push by itself needs no asking: Mira
+  rewrites its one walkthrough comment for the new commit within a few minutes, and that is its review. Don't ask by
+  command after a push as a matter of course: it spends the bot's quota on a second review of the same commit. Only
+  when a bot's review still hasn't caught up with the latest commit some ten minutes after the push, ask an installed
+  one, once per commit, with the command its own comment or its documentation gives (Mira `@siansa-review review`,
+  Cubic `@cubic-dev-ai review`, CodeRabbit `@coderabbitai review`). A review that was skipped, failed or stopped at
+  the bot's limit is no review: ask another installed bot, else leave the pull request open and tell the owner. A
+  merge of `dev` into the branch that needed no change by hand needs no new review. A pull request is ready to merge
+  (by the owner, or by you where this file lets you) only when the latest commit's reviews have no open findings: each
+  one fixed or answered. Findings dealt with on an older commit don't make a newer one clean. A finding in code
+  already merged gets fixed in a new pull request.
 - **At most three review rounds for small findings.** When, after three rounds of fixes, the bots still find only
   nitpicks (wording, style, naming, small refactors), stop: list what's left in the pull request comment and leave
   the call to the owner. Bugs, security findings and failed checks are never left this way: they always get fixed.
