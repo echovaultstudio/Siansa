@@ -74,7 +74,7 @@ its own page. A service's page has its switch (off: left alone and shown nowhere
 - **Audiobookshelf**: address, API token or user name and password, and **Scan for new books**. See
   [Audiobooks and podcasts](books.md).
 - **Last.fm** and **ListenBrainz / Koito**: set on [Scrobbling](#scrobbling).
-- **AI** (optional): which service writes Today's mix, Flow's words and the mood radios (OpenRouter, OpenAI,
+- **AI** (optional): which service writes Today's mix, Create a Vibe and the mood radios (OpenRouter, OpenAI,
   Anthropic, Google Gemini, Mistral, Groq, Ollama or another, such as Hetzner), its key and its model. Not listed while Siansa Beats'
   own AI does this (Siansa Beats 0.57 or newer, with AI set up on its page). See [AI features](ai.md).
 
@@ -117,7 +117,7 @@ Search's box is gone. **Artists like yours**, **New releases**, **Missing albums
 **Previews** each turn only that part off.
 
 With Siansa Beats set up: **Genres** by sound (off: your songs' tags), **Similar music & search by words**, and
-**Moods in Flow** (vocals, a woman's or a man's voice, how songs feel). Without it, what AudioMuse-AI does.
+**Moods in Create a Vibe** (vocals, a woman's or a man's voice, how songs feel). Without it, what AudioMuse-AI does.
 
 ## Storage
 

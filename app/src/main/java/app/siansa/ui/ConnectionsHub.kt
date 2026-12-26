@@ -718,7 +718,7 @@ internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
         use(BeatsUse.GENRES, "Genres by sound", "Genres heard in the music. Off: your songs' tags."),
         use(BeatsUse.SOUND, "Similar music and sound search", "Songs like a song, radios, blends and the search by words.",
             BeatsSound.available, "Needs Siansa Beats 0.25"),
-        use(BeatsUse.MOODS, "Moods in Flow", "Vocals, a woman's or a man's voice, and how songs feel.",
+        use(BeatsUse.MOODS, "Moods in Create a Vibe", "Vocals, a woman's or a man's voice, and how songs feel.",
             BeatsSound.traits.value, "Needs Siansa Beats 0.51"),
         use(BeatsUse.MIXES, "Mixes on Home", "Made from your listening, for the time of day. " +
             // The TV has no mixes of its own (issue #1670): off, Home has none.
@@ -928,7 +928,7 @@ private fun usedForEverywhere(service: Service): List<Triple<String, String, Str
     )
     Service.AUDIOMUSE -> listOf(Triple("Similar music and search by words", "Discovery", "settings/discovery"))
     Service.BOOKS -> listOf(Triple("Book skips", "Playback", "settings/sound"))
-    Service.AI -> listOf(Triple("Today's mix, Flow's words and the mood radios", "Mixes", "settings/radios"))
+    Service.AI -> listOf(Triple("Today's mix, Create a Vibe and the mood radios", "Mixes", "settings/radios"))
     Service.LASTFM, Service.LISTENBRAINZ -> listOf(Triple("Your listens", "Scrobbling", "settings/scrobbling"))
 }
 
