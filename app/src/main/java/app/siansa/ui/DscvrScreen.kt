@@ -216,7 +216,7 @@ fun DscvrScreen(nav: NavController, top: Dp? = null) {
             item(key = "top") {
                 Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (top == null) Text("Flow", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
+                        if (top == null) Text("Create a Vibe", style = TextStyles.Headline, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f).testTag("flowTitle"))
                         else Spacer(Modifier.weight(1f))
                         if (aiProblem == null) {
                             TextButton(onClick = { flow.reset() }, enabled = !tuning.isNeutral || text.isNotEmpty(), modifier = Modifier.testTag("flowReset")) {

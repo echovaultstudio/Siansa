@@ -51,7 +51,7 @@ Song radio, similar songs or similar albums say "AudioMuse doesn't know this son
    Without it, Similar albums says so: "The Siansa Analysis plugin isn't installed on this AudioMuse", and Home's
    artist radios and "Fans also like" quietly do without (the log says why, once an hour).
 
-## Mixes or Flow come out empty
+## Mixes or Create a Vibe come out empty
 
 - Is Siansa Beats (or AudioMuse-AI) set up under **Settings › Services**, and does **Test** work?
 - With AudioMuse-AI: do the songs it finds belong to music you're showing? With your own music hidden in the source filter,

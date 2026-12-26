@@ -14,10 +14,10 @@ servers, and nothing is ever changed on them.
 | Genre list, genre pages and genre radios | Each song's genres, heard from its sound |
 | Song radio, Similar songs, Keep playing, Wind down | Songs that sound like a song |
 | Similar albums and "Fans also like" | Albums and artists that sound alike |
-| Song path and Flow | A run of songs from one sound to another, or to a mood |
+| Song path and Create a Vibe | A run of songs from one sound to another, or to a mood |
 | Mood radios, vibes, today's mix, cards made from a sound, "Songs that sound like…" in Search | Music found from a description in words |
 | Your sound (the sonic fingerprint) and the mixes made from it | What your most played songs sound like |
-| Flow's **Moods** list, and vibes asked for in words ("female vocals") | Whether each song is sung, by a woman or a man, and how it feels (0.51) |
+| Create a Vibe's **Moods** list, and vibes asked for in words ("female vocals") | Whether each song is sung, by a woman or a man, and how it feels (0.51) |
 | DJ blends that never lay two voices over each other | Where each song sings at its ends (0.60; from 0.61 optional, off until you switch on **Find vocals** under Setup, as it's slow) |
 | Your listening, Time Machine | Your listens, kept on your own server ("Scrobble to Siansa Beats"), and all of them on your phone too (1.4.6): see [Your play history](your-listening.md#your-play-history) |
 | [Portal › Your Sound](discovery.md#your-sound): your sides, where you're heading, the sound map, then and now, forgotten favourites, your times and your charts | A stretch of your listening read as kinds of music, each a mix (1.3) |
@@ -50,14 +50,14 @@ page where it's switched:
   1.4.3 the colour round and over it is the card's own, as on Home's other cards. Every
   other look is made of the albums' covers. See [Pictures and names](home-and-mixes.md#pictures-and-names).
 - **Genres, similar music, moods**: Discovery (**Genres** by sound, off: your songs' tags; **Similar music & search
-  by words**; **Moods in Flow**).
+  by words**; **Moods in Create a Vibe**).
 - **Your listens**: Scrobbling (**Scrobble to Siansa Beats**). Other players and tools (Navidrome, Jellyfin, Pano
   Scrobbler for Spotify and Apple Music, Web Scrobbler) can send theirs too, from Siansa Beats 1.1: see
   [Your listening](your-listening.md#scrobbling).
 - **Discover**: Discovery › Discover page (each part on or off).
 
 With an AI set up on its page (Setup › **AI**, 0.57 or newer), it also writes the names and sound searches of the app's
-vibes, Today's mix, Flow's words and the mood radios, and the phone's own AI is switched off and left out of Settings ›
+vibes, Today's mix, Create a Vibe's words and the mood radios, and the phone's own AI is switched off and left out of Settings ›
 Services. See [AI features](ai.md).
 
 A switch your Siansa Beats is too old for says which version it needs. Everything that worked by itself before

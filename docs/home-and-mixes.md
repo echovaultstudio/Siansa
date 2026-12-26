@@ -575,7 +575,7 @@ The line under the title says **Downloaded**, or how far the download has got.
 
 Every list of music that's longer than the screen has a scroll bar on the right, the same on every page: albums,
 playlists, Liked songs, genres and mixes, an artist's page, search results, the queue, Downloads, Your listening and
-Time Machine, Discover and Flow, Song path, and books, podcasts and stations. It shows only while you drag by the edge, not when you swipe through the list. To use it,
+Time Machine, Discover and Create a Vibe, Song path, and books, podcasts and stations. It shows only while you drag by the edge, not when you swipe through the list. To use it,
 put your finger near the right edge anywhere on the page (on a cover, a title or a song's ⋮ too) and drag up or down:
 the list follows smoothly, and wherever you start, the bottom of the screen is the end of the list and the top is its
 start. The bar's handle sits right under your finger while you drag, and slides back to where the list is when you
