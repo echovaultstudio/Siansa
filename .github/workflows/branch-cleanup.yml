@@ -2,8 +2,11 @@ name: Branch cleanup
 
 # Deletes branches whose work is already in main or dev and that have no open pull request, so the branch list shows
 # only work in progress: a branch with every commit in main, or one whose pull request was merged (squashed too) and
-# that has nothing newer than what that pull request merged. Others are listed, never deleted. `dev` is always kept:
-# right after it goes to main, every commit of it is in main.
+# that has nothing newer than what that pull request merged. A branch whose pull request was closed without merging
+# goes too, once that is 30 days ago and nothing was pushed since (issue #1997): GitHub keeps its commits with the pull
+# request, whose "Restore branch" button brings it back. Others are listed, never deleted: a branch with no pull request
+# holds work that exists nowhere else. `dev` is always kept: right after it goes to main, every commit of it is in main.
+# The test builds of experiment branches that are gone (the pre-releases `dev-experiment-…` of dev-app.yml) go as well.
 # Runs weekly and on demand (Actions → Branch cleanup → Run workflow; "dry run" only lists).
 on:
   workflow_dispatch:
@@ -33,6 +36,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          # How long a pull request closed without merging keeps its branch.
+          CLOSED_DAYS: "30"
         run: |
           set -euo pipefail
           # Branches the workflows and the release use, kept whatever their state.
@@ -72,9 +77,51 @@ jobs:
                 fi
                 deleted=$((deleted + 1))
               else
-                ahead=$(git rev-list --count "origin/main..origin/$ref")
-                echo "- kept \`$ref\`: $ahead commits not in main, no merged pull request at its tip" >> "$GITHUB_STEP_SUMMARY"
+                # Closed without merging: its newest pull request, when that was closed long enough ago and its head
+                # is still the branch's tip. "number sha days", or nothing.
+                closed=$(gh api -X GET "repos/${GITHUB_REPOSITORY}/pulls" -f state=closed -f head="${GITHUB_REPOSITORY_OWNER}:$ref" -f per_page=30 \
+                  --jq 'max_by(.number) | select(. != null and .merged_at == null) | "\(.number) \(.head.sha) \(((now - (.closed_at | fromdate)) / 86400) | floor)"')
+                read -r number head days <<< "${closed:-0 none 0}"
+                if [ "$head" = "$tip" ] && [ "$days" -ge "$CLOSED_DAYS" ]; then
+                  if [ "$DRY_RUN" = "true" ]; then
+                    echo "- would delete \`$ref\` (#$number was closed $days days ago; Restore branch there brings it back)" >> "$GITHUB_STEP_SUMMARY"
+                  else
+                    git push origin --delete "$ref"
+                    echo "- deleted \`$ref\` (#$number was closed $days days ago; Restore branch there brings it back)" >> "$GITHUB_STEP_SUMMARY"
+                  fi
+                  deleted=$((deleted + 1))
+                elif [ "$head" = "$tip" ]; then
+                  echo "- kept \`$ref\`: #$number was closed $days days ago, deleted after $CLOSED_DAYS" >> "$GITHUB_STEP_SUMMARY"
+                else
+                  ahead=$(git rev-list --count "origin/main..origin/$ref")
+                  echo "- kept \`$ref\`: $ahead commits not in main, no merged or closed pull request at its tip" >> "$GITHUB_STEP_SUMMARY"
+                fi
               fi
             fi
           done
-          echo "Merged branches $( [ "$DRY_RUN" = "true" ] && echo 'that would be deleted' || echo deleted ): $deleted"
+          echo "Branches $( [ "$DRY_RUN" = "true" ] && echo 'that would be deleted' || echo deleted ): $deleted"
+
+      # An experiment branch's test build is the pre-release dev-experiment-<its name, / as -> (dev-app.yml). Once the
+      # branch is gone, so is the reason for the build.
+      - name: Delete the test builds of experiments that are gone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          git fetch -q --prune origin
+          alive=$(git for-each-ref --format='%(refname:strip=3)' 'refs/remotes/origin/experiment/' | sed -e 's|^experiment/||' -e 's|/|-|g' -e 's|^|dev-experiment-|')
+          gone=0
+          for tag in $(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate --jq '.[] | select(.tag_name | startswith("dev-experiment-")) | .tag_name'); do
+            if printf '%s\n' "$alive" | grep -qx "$tag"; then
+              echo "- kept the test build \`$tag\`: its branch is there" >> "$GITHUB_STEP_SUMMARY"
+            elif [ "$DRY_RUN" = "true" ]; then
+              echo "- would delete the test build \`$tag\`: its branch is gone" >> "$GITHUB_STEP_SUMMARY"
+              gone=$((gone + 1))
+            else
+              gh release delete "$tag" --cleanup-tag -y
+              echo "- deleted the test build \`$tag\`: its branch is gone" >> "$GITHUB_STEP_SUMMARY"
+              gone=$((gone + 1))
+            fi
+          done
+          echo "Test builds $( [ "$DRY_RUN" = "true" ] && echo 'that would be deleted' || echo deleted ): $gone"
