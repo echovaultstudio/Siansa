@@ -53,7 +53,7 @@ More in [Getting started](docs/getting-started.md).
   podcasts, and audio passthrough.
 - **Yours to arrange**: a **Design lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
   and colours part by part), two bottom bars to pick from (Classic, or a Floating one the page shows through), Home's
-  rows with nine card types and one colour for all, several servers and users, and a source filter.
+  rows with thirteen card types and one colour for all, several servers and users, and a source filter.
 
 The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
 never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.

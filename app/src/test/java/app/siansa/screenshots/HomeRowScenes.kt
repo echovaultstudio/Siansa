@@ -210,6 +210,35 @@ internal fun MaterialTypesScene(scale: Float) = WithCovers(scale) {
     }
 }
 
+/**
+ * Centre, the carousel with one large picture in the middle. As a phone has it: as it comes (the first one large at the
+ * page's edge, the ones beside it peeking in) and with its names under the pictures with a line; with a long name and
+ * a line that doesn't fit. [wide], as a screen 900 dp wide has it, where there are two large ones: as it comes, with
+ * Colour None and a radio with no cover, and a row of mixes in four covers.
+ */
+@Composable
+internal fun CentreCarouselScene(scale: Float, wide: Boolean = false) = WithCovers(scale) {
+    val albums = listOf(
+        HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "c", open = {}),
+        HomeItem("a1", "Around the Fur", "Deftones", "d", open = {}), HomeItem("a2", "III", "Moderat", "b", open = {}),
+        HomeItem("a4", "Melancholy radio", colors = Color(0xFF4B2BD6) to Color(0xFF2A1470), open = {}), HomeItem("a5", "Koi No Yokan", "Deftones", "a", open = {}),
+    )
+    val mixes = listOf("Daily mix" to listOf("a", "b", "c", "d"), "Deep cuts" to listOf("d", "c", "b", "a"), "On repeat" to listOf("b", "a", "d", "c"))
+        .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
+    @Composable fun row(title: String, items: List<HomeItem>, row: CardRow) =
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides row.names) { RowScene(title, items, row) }
+    Column {
+        if (wide) {
+            row("Centre on a wide screen", albums, CardRow(HomeLook.CENTRE))
+            row("Centre, None", albums.drop(2), CardRow(HomeLook.CENTRE).withColour(PictureColours.NONE))
+            row("Centre of mixes, four covers", mixes, CardRow(HomeLook.CENTRE, picture = PictureStyle.MOSAIC, names = app.siansa.data.CardNames.UNDER))
+        } else {
+            row("Centre", albums, CardRow(HomeLook.CENTRE))
+            row("Centre, names under", albums, CardRow(HomeLook.CENTRE, names = app.siansa.data.CardNames.UNDER))
+        }
+    }
+}
+
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {

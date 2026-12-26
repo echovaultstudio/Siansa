@@ -27,10 +27,10 @@ class HomeLookTest {
         assertTrue(HomeLook.parse("notices:list").isEmpty())
     }
 
-    /** Twelve types, three to a line in the cog, each for a job of its own: Siansa's nine, then Material's three. */
-    @Test fun aRowCanBeOneOfTwelveTypes() {
+    /** Thirteen types, three to a line in the cog, each for a job of its own: Siansa's nine, then Material's four. */
+    @Test fun aRowCanBeOneOfThirteenTypes() {
         assertEquals(
-            listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts", "Browse", "Strip", "Plain"),
+            listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts", "Browse", "Strip", "Centre", "Plain"),
             HomeLook.OFFERED.map { it.label },
         )
         assertEquals(HomeLook.OFFERED.toSet(), HomeLook.entries.filter { it.kept }.toSet())
