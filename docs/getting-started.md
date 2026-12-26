@@ -32,12 +32,18 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby. Each shows
    its logo and name; the **i** beside it says what it covers. Until a server is set, there's only this setup: the bar
    with Home, Search and the rest comes once you're connected.
-2. **Smart extras.** Choose **Add Siansa Beats** if you have it, or **Not now**. You can add it later in
-   Settings › Services.
-3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
-   password. Tap **Test**, then **Save**. If you added Siansa Beats, enter its address too (and its key, if
-   it asks for one). AudioMuse-AI's address and login are optional, below it.
-4. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
+2. **Your mixes.** Pick how Siansa makes them. You can change it later in Settings.
+   - **Simple**: by genre, made on the phone from your songs' tags and what you play. Nothing to set up.
+   - **Named by AI**: the same mixes, with titles from an AI service you choose. The songs are still picked by genre.
+   - **Smart**: by how your music sounds. Needs Siansa Beats next to your music server.
+3. **Use the moment** (after Named by AI or Smart). Switch on what your mixes may use: weather, movement, light,
+   charging and the listening device. With an AI alone it shapes the titles; with Siansa Beats it also steers which
+   songs Today's mix and your vibes pick, and Siansa Beats' own mixes use only the weather, for their names. See
+   [Situation](ai.md#situation).
+4. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
+   password. Tap **Test**, then **Save**. After Named by AI the AI service's boxes are on the same page; after Smart,
+   Siansa Beats' address (and its key, if it asks for one), with AudioMuse-AI and AI below it, both optional.
+5. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
    and search are instant and mixes build quickly. The first sync of a large library takes a few minutes. Only
    the list is copied, never the music files.
 

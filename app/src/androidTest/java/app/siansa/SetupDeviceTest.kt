@@ -89,10 +89,19 @@ class SetupDeviceTest {
             back()
             waitFor("Where's your music?")
 
-            // A server, as someone new sets it: its kind, no extras, its address and login, Save.
+            // With an AI for the mixes' titles, the moment's switches come before the login; Back leads to the choice again.
             compose.onNodeWithTag("source-OPENSUBSONIC").performClick()
-            waitFor("Smart extras")
-            compose.onNodeWithTag("extrasNo").performClick()
+            waitFor("Your mixes")
+            assertEquals("no bar while the mixes are picked", false, bar())
+            compose.onNodeWithTag("mixes-AI").performClick()
+            waitFor("Use the moment")
+            compose.onNodeWithTag("momentNext").performScrollTo().assertIsDisplayed()
+            assertEquals("no bar on the moment's page", false, bar())
+            back()
+            waitFor("Your mixes")
+
+            // A server, as someone new sets it: its kind, simple mixes, its address and login, Save.
+            compose.onNodeWithTag("mixes-SIMPLE").performClick()
             waitFor("Connect your servers")
             assertEquals("no bar while its login is typed", false, bar())
             type("Server address", url)

@@ -43,10 +43,11 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
         // Setting up a server (the first run, or a user being added) is its own form; after that, one page
         // for every server and service (issue #665).
         if (source == null && LocalGraph.current.settings.current.navidromeReady) ConnectionsHub(nav)
-        else ConnectionsScreen(nav, source, it.arguments?.getString("extras") != "false")
+        else ConnectionsScreen(nav, source, SetupMixes.parse(it.arguments?.getString("extras")))
     }
     page(SETUP) { SourcePickerScreen(nav) }
-    page("welcome/extras/{source}") { SmartExtrasScreen(nav, it.arguments?.getString("source").orEmpty()) }
+    page("welcome/mixes/{source}") { SetupMixesScreen(nav, it.arguments?.getString("source").orEmpty()) }
+    page("welcome/moment/{source}/{mixes}") { SetupMomentScreen(nav, it.arguments?.getString("source").orEmpty(), it.arguments?.getString("mixes")) }
     page(RESTORE_CONNECT) { RestoreConnectScreen(nav) }
     page(RESTORE_PICK) { RestorePickScreen(nav) }
     page("settings/users") { ConnectionsHub(nav, open = "server") }

@@ -63,7 +63,7 @@ import kotlin.math.roundToInt
 import app.siansa.net.SourceKind
 
 @Composable
-fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Boolean = true) {
+fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: SetupMixes = SetupMixes.SMART) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val firstRun = !graph.settings.current.navidromeReady
@@ -180,8 +180,10 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             TestRow(navidromeTest) {
                 runTest({ navidromeTest = it }) { s -> testServer(graph, s, kind) }
             }
-            // Smart extras turned down on the first run (issue #113): only the server. They're here later in Settings.
-            if (extras || !firstRun) {
+            // On the first run only what the mixes picked need (issue #113): the server alone, with the AI, or with
+            // everything smart. The rest is here later in Settings.
+            val everything = !firstRun || mixes == SetupMixes.SMART
+            if (everything) {
                 if (BEATS_OFFERED) {
                     HorizontalDivider()
                     Heading("Siansa Beats")
@@ -201,9 +203,10 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
                     else "Only if AudioMuse-AI has more than one music server: this server's name as it is in AudioMuse-AI. Leave empty for its main one. Each user keeps their own."
                 )
                 TestRow(audioMuseTest) { runTest({ audioMuseTest = it }) { s -> testAudioMuse(graph, s) } }
-
+            }
+            if (everything || mixes == SetupMixes.AI) {
                 HorizontalDivider()
-                Heading("AI (optional)")
+                Heading(if (everything) "AI (optional)" else "AI")
                 AiFields(graph, draft) { draft = it }
             }
 
@@ -295,7 +298,7 @@ internal fun NoServerYetScreen(nav: NavController) {
         ) {
             NoServerYetRows { kind ->
                 AppLog.i("Settings", "Server to add picked: ${kind.name}")
-                nav.navigate(connectionsRoute(kind, extras = true))
+                nav.navigate(connectionsRoute(kind, SetupMixes.SMART))
             }
         }
     }

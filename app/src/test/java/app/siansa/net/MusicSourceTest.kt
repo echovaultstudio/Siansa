@@ -2,7 +2,9 @@ package app.siansa.net
 
 import app.siansa.data.AppSettings
 import app.siansa.ui.connectionsRoute
-import app.siansa.ui.extrasRoute
+import app.siansa.ui.SetupMixes
+import app.siansa.ui.afterMixesRoute
+import app.siansa.ui.mixesRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,7 +79,17 @@ class MusicSourceTest {
     }
 
     @Test fun setupStepsCarryTheChoice() {
-        assertEquals("welcome/extras/OPENSUBSONIC", extrasRoute(SourceKind.OPENSUBSONIC))
-        assertEquals("settings/connections?source=OPENSUBSONIC&extras=false", connectionsRoute(SourceKind.OPENSUBSONIC, extras = false))
+        assertEquals("welcome/mixes/OPENSUBSONIC", mixesRoute(SourceKind.OPENSUBSONIC))
+        assertEquals("settings/connections?source=OPENSUBSONIC&extras=none", connectionsRoute(SourceKind.OPENSUBSONIC, SetupMixes.SIMPLE))
+        assertEquals("settings/connections?source=EMBY&extras=ai", connectionsRoute(SourceKind.EMBY, SetupMixes.AI))
+        // The moment's switches come first only where they change anything.
+        assertEquals("settings/connections?source=JELLYFIN&extras=none", afterMixesRoute(SourceKind.JELLYFIN, SetupMixes.SIMPLE))
+        assertEquals("welcome/moment/JELLYFIN/ai", afterMixesRoute(SourceKind.JELLYFIN, SetupMixes.AI))
+        assertEquals("welcome/moment/JELLYFIN/smart", afterMixesRoute(SourceKind.JELLYFIN, SetupMixes.SMART))
+        // Every address leads back to its choice, the old ones too; an unknown one shows every box, as Settings does.
+        SetupMixes.entries.forEach { assertEquals(it, SetupMixes.parse(it.arg)) }
+        assertEquals(SetupMixes.SIMPLE, SetupMixes.parse("false"))
+        assertEquals(SetupMixes.SMART, SetupMixes.parse("true"))
+        assertEquals(SetupMixes.SMART, SetupMixes.parse(null))
     }
 }
