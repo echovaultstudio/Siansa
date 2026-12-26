@@ -265,6 +265,32 @@ jobs:
       # Your own runner when the RUNS_ON variable names it (e.g. ["self-hosted", "siansa"]), else GitHub's.
       runs-on: ${{ vars.RUNS_ON || '"ubuntu-latest"' }}
 
+  # A nightly run that fails is said in an issue, so it's looked at instead of staying red: one open issue at a time,
+  # each later night a comment on it. It's closed by hand once the cause is fixed.
+  nightly-failed:
+    name: Nightly emulator run failed
+    needs: device-tests
+    if: always() && github.event_name == 'schedule' && needs.device-tests.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="The nightly emulator run on Android 16 failed"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Failed again on $(date -u +%F): $run"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The nightly emulator tests on main (Android 16, the version the app targets) failed. The run's annotations name the tests that failed, or say the emulator went away: $run
+
+          Find the cause and fix it, or the test when the test is wrong, before the next release. Each later failed night is a comment here."
+          fi
+
   release:
     name: Publish release
     needs: [checks, quick]
