@@ -56,7 +56,9 @@ import app.siansa.net.ApiException
 import app.siansa.net.AudioMuseApi
 import app.siansa.net.AudiobookshelfApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
@@ -130,12 +132,13 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                problem = e.message ?: "That address can't be used"
+                withContext(Dispatchers.Main) { problem = e.message ?: "That address can't be used" }
                 return@launch
             } finally {
                 saving = false
             }
-            saveNow()
+            // The server's answer can come back on another thread; the page changes on the main one.
+            withContext(Dispatchers.Main) { saveNow() }
         }
     }
 
