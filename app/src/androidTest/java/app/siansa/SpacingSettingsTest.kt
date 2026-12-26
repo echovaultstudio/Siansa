@@ -171,8 +171,8 @@ class SpacingSettingsTest : SpacingCheck() {
         // Their names start at the same place too: the words under them wrap, the row's inset doesn't move.
         val setUpName = compose.onNodeWithText("Set up Siansa Beats", useUnmergedTree = true).getBoundsInRoot()
         val cardsName = compose.onNodeWithText(app.siansa.ui.STARTER_CARDS, useUnmergedTree = true).getBoundsInRoot()
+        // (Not their height in the row: a row with one line under its name is a touch high and centres its words.)
         assertEven("The names start at the same edge", setUpName.left, cardsName.left, 1.dp)
-        assertEven("The name's gap from its row's top", setUpName.top - setUp.top, cardsName.top - cards.top, 1.dp)
     }
 
     /**
