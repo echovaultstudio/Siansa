@@ -185,6 +185,8 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
 private fun CarouselItemScope.seenLess(gap: Dp, shape: Shape): Shape {
     val density = LocalDensity.current
     val info = carouselItemDrawInfo
+    // One shape for the item: what's seen of it is read each time the shape is drawn, as Material's own cut does, so
+    // it follows the item as the row moves without being made again.
     return remember(info, density, gap, shape) {
         GenericShape { size, direction ->
             val seen = info.maskRect
