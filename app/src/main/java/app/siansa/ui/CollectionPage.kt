@@ -599,19 +599,25 @@ fun PlayButtonRow(
     )
 }
 
-/** A genre page's Play, in the dock's middle: round, in the genre's [colour]; it plays the genre's radio. */
+/**
+ * A genre page's Play, in the dock's middle: round, with the genre's [colour] for its own, in the look's Play style as
+ * every big Play is (solid in that colour, or glass with it for its ring and mark); it plays the genre's radio.
+ */
 @Composable
 fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(BIG_PLAY_SIZE)
-            .clip(CircleShape)
-            .background(if (enabled) colour else colour.copy(alpha = 0.4f))
-            .clickable(enabled = enabled, onClick = onClick)
-            .testTag("genreRadioButton"),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = Color.White, modifier = Modifier.size(IconSize.Big))
+    WithAccent(colour, Color.White) {
+        Box(
+            Modifier
+                .size(BIG_PLAY_SIZE)
+                .clip(CircleShape)
+                .alpha(if (enabled) 1f else 0.4f)
+                .playDisc()
+                .clickable(enabled = enabled, onClick = onClick)
+                .testTag("genreRadioButton"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = playDiscMark, modifier = Modifier.size(IconSize.Big))
+        }
     }
 }
 
