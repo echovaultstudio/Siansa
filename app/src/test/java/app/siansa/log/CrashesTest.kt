@@ -190,15 +190,17 @@ class CrashesTest {
         val held = object : CoroutineDispatcher() {
             override fun dispatch(context: CoroutineContext, block: Runnable) { queued += block }
         }
-        val slow = Crashes(context, http, reports, CoroutineScope(held)) { "Emby" }
+        val work = kotlinx.coroutines.Job()
+        val slow = Crashes(context, http, reports, CoroutineScope(held + work)) { "Emby" }
         slow.setOn(true)
         slow.failed("sync.failed", emptyMap(), IllegalStateException("x"))
         slow.setOn(false)
         slow.setOn(true)
-        // The work goes on only now; it comes back to the same queue after each step.
+        // The work goes on only now, to its end. It comes back to the same queue after a step, but not after every one:
+        // a step that's done before the work has let go of its thread goes straight on, so how many come isn't fixed
+        // (waiting for two of them timed out when only one came).
         withTimeout(10_000) {
-            var steps = 0
-            while (steps < 2) { if (queued.isEmpty()) delay(5) else { queued.removeAt(0).run(); steps++ } }
+            while (work.children.any { it.isActive }) { if (queued.isEmpty()) delay(5) else queued.removeAt(0).run() }
         }
         slow.sendKept()
         assertEquals(emptyList<Request>(), asked)

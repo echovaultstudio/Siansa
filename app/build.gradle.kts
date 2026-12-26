@@ -69,6 +69,9 @@ android {
         debug {
             // The same key as the release when there is one, so a debug build installs over a release build.
             signingConfigs.findByName("siansa")?.let { signingConfig = it }
+            // Which lines the unit tests reach (issue #1970): only when asked for with -Pcoverage, as
+            // .github/workflows/coverage.yml does. Every other build and test run is as before.
+            enableUnitTestCoverage = providers.gradleProperty("coverage").isPresent
         }
         // Siansa Dev (issue #824): a release build of a test branch, installed next to Siansa with its own app id,
         // name and purple icon (src/dev/res), so a new audio engine can be tried without touching the app in use.
