@@ -171,6 +171,7 @@ fun HomeLookRow(
         HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE -> PictureCards(look, title, items, all)
         HomeLook.BROWSE -> BrowseCarousel(title, items, all)
         HomeLook.STRIP -> StripCarousel(title, items, all)
+        HomeLook.CENTRE -> CentreCarousel(title, items, all)
         HomeLook.PLAIN -> PlainCards(title, items, all)
         HomeLook.COVER_GRID -> if (variant == LookVariant.FEATURED) HomeFeaturedGrid(title, items, all)
             else HomeCoverGrid(title, items, LocalCoverGridSize.current, all)

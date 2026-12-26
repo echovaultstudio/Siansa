@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Browse, Strip and Plain draw a thing's picture whole, so in the row's own Pictures: Auto is a mix's four covers where
+ * Browse, Strip, Centre and Plain draw a thing's picture whole, so in the row's own Pictures: Auto is a mix's four covers where
  * they sit well together and one cover on its own light where they don't, as on a tile; the others are what they say.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -31,7 +31,7 @@ class MaterialLooksDrawnTest {
         return HomeItem(key, "Mix $key", "50 songs", covers.first(), open = {}, mosaic = covers)
     }
 
-    /** How many pictures of each kind are drawn for the three types, with the row's Pictures set to [style]. */
+    /** How many pictures of each kind are drawn for the four types, with the row's Pictures set to [style]. */
     private fun drawn(style: PictureStyle): Map<String, Int> {
         val well = mix("well", listOf(0xFF203F80, 0xFF24468A, 0xFF1E3A78, 0xFF284C92))
         val apart = mix("apart", listOf(0xFFFFFFFF, 0xFF000000, 0xFFC02020, 0xFF20C040))
@@ -49,11 +49,11 @@ class MaterialLooksDrawnTest {
     }
 
     @Test fun withAutoAMixHasItsFourCoversWhereTheySitWellTogether() {
-        // One of each in every one of the three types: neither is made one cover before the picture can choose.
-        assertEquals(mapOf("mosaic" to 3, "glow" to 3, "cover" to 0), drawn(PictureStyle.AUTO))
+        // One of each in every one of the four types: neither is made one cover before the picture can choose.
+        assertEquals(mapOf("mosaic" to 4, "glow" to 4, "cover" to 0), drawn(PictureStyle.AUTO))
     }
 
     @Test fun oneCoverAndFourCoversAreWhatTheySay() {
-        assertEquals(mapOf("mosaic" to 0, "glow" to 0, "cover" to 6), drawn(PictureStyle.COVER))
+        assertEquals(mapOf("mosaic" to 0, "glow" to 0, "cover" to 8), drawn(PictureStyle.COVER))
     }
 }

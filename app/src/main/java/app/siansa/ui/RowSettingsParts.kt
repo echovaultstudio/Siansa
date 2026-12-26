@@ -235,6 +235,12 @@ private fun LookPicture(look: HomeLook, modifier: Modifier) {
                 repeat(2) { Box(Modifier.weight(1f).height(LOOK_BLOCK).clip(block).background(ink)) }
                 Box(Modifier.weight(0.5f).height(LOOK_BLOCK).clip(block).background(soft))
             }
+            // Its centred one: a large one in the middle, a sliver of the next at each side.
+            HomeLook.CENTRE -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
+                Box(Modifier.weight(0.5f).height(LOOK_BLOCK_BIG).clip(block).background(soft))
+                Box(Modifier.weight(3f).height(LOOK_BLOCK_BIG).clip(block).background(ink))
+                Box(Modifier.weight(0.5f).height(LOOK_BLOCK_BIG).clip(block).background(soft))
+            }
             // Its card: a picture with its words under it, on a card of its own.
             HomeLook.PLAIN -> Row(horizontalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 repeat(2) {

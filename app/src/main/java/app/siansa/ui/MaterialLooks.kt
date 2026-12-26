@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselItemDrawInfo
 import androidx.compose.material3.carousel.CarouselItemScope
+import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
@@ -43,13 +44,13 @@ import app.siansa.data.PictureColours
 import app.siansa.data.PictureStyle
 
 /*
- * Three card types for any row of Home (issue #1953): Browse and Strip, Material 3's two carousels, and Plain, a card
- * with its cover across the top. Each takes its row's Pictures, Names, Descriptions and Colour as Siansa's own types
+ * Four card types for any row of Home (issue #1953): Browse, Strip and Centre, Material 3's three carousels, and Plain,
+ * a card with its cover across the top. Each takes its row's Pictures, Names, Descriptions and Colour as Siansa's own types
  * do: a name is on its picture or under it, and the colour is the card's own (Plain), or the foot under a name on a
  * picture, as a tile's is.
  */
 
-/** How high Browse's pictures are, and how wide its large one would like to be: Material fits the rest. */
+/** How high Browse's and Centre's pictures are, and how wide Browse's large one would like to be: Material fits the rest. */
 private val BROWSE_HEIGHT = 208.dp
 private val BROWSE_ITEM = 188.dp
 
@@ -83,6 +84,16 @@ internal fun BrowseCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
 @Composable
 internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.STRIP, title, items, onOpenAll)
 
+/**
+ * Centre: Material's centre-aligned hero carousel. One large picture in the middle, as wide as the row leaves it, with
+ * the one before and the one after peeking in at its sides; a swipe brings the next one to the middle.
+ */
+@Composable
+internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.CENTRE, title, items, onOpenAll)
+
+/** What a carousel of each type is tagged, for the tests to find it. */
+internal fun carouselTag(look: HomeLook): String = when (look) { HomeLook.BROWSE -> "browseCarousel"; HomeLook.CENTRE -> "centreCarousel"; else -> "stripCarousel" }
+
 /** How a carousel sets a name and its line under a picture: one line each, so the row is as high whatever is at its front. */
 @Composable
 private fun carouselWords(): TileWordsLook = TileWordsLook(TextStyles.Detail.medium, 1, TextStyles.Small, 1)
@@ -90,19 +101,19 @@ private fun carouselWords(): TileWordsLook = TileWordsLook(TextStyles.Detail.med
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) {
-    val browse = look == HomeLook.BROWSE
+    val strip = look == HomeLook.STRIP
     val on = namesOn(look, LocalCardNames.current)
     // A line under a name where the row shows them and one of its things has one.
     val lined = !on && LocalCardLines.current && items.any { it.subtitle.isNotBlank() }
-    val high = if (browse) BROWSE_HEIGHT else STRIP_ITEM
-    val words = if (on) 0.dp else Space.Small + tileWordsHeight(listOf(TileWords(A_LINE, if (lined) A_LINE else "")), if (browse) BROWSE_ITEM else STRIP_ITEM, carouselWords())
+    val high = if (strip) STRIP_ITEM else BROWSE_HEIGHT
+    val words = if (on) 0.dp else Space.Small + tileWordsHeight(listOf(TileWords(A_LINE, if (lined) A_LINE else "")), if (strip) STRIP_ITEM else BROWSE_ITEM, carouselWords())
     val shape = glassCardShape
     Column {
         RowTitle(title, onOpenAll)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val place = Modifier.fillMaxWidth().height(high + words).testTag(if (browse) "browseCarousel" else "stripCarousel")
+            val place = Modifier.fillMaxWidth().height(high + words).testTag(carouselTag(look))
             // A Strip whose pictures all fit has nothing to swipe: they stand side by side as they are.
-            if (!browse && stripFits(items.size, maxWidth)) Row(place.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+            if (strip && stripFits(items.size, maxWidth)) Row(place.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 for (item in items) CarouselCard(item, on, lined, Modifier.width(STRIP_ITEM), Modifier.fillMaxWidth().height(high).clip(shape), Modifier)
             }
             // A carousel keeps how many it has: a row that grows or shrinks starts a new one.
@@ -112,8 +123,11 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 val card: @Composable CarouselItemScope.(Int) -> Unit = { i ->
                     CarouselCard(items[i], on, lined, Modifier.fillMaxSize().maskClip(RectangleShape), Modifier.fillMaxWidth().height(high).maskClip(shape), seenFrom(carouselItemDrawInfo))
                 }
-                if (browse) HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
-                else HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                when (look) {
+                    HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                    else -> HorizontalUncontainedCarousel(state, itemWidth = STRIP_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
+                }
             }
         }
     }

@@ -120,7 +120,7 @@ private fun picturesLine(of: RowOf): String? = when {
 }
 
 /**
- * The lines of a row in Browse, Strip or Plain ([HomeLook.MATERIAL]). Their names can go either way ([namesOn]): on a
+ * The lines of a row in Browse, Strip, Centre or Plain ([HomeLook.MATERIAL]). Their names can go either way ([namesOn]): on a
  * carousel's pictures as they come, under a Plain card's. A Plain card always has a colour. A carousel's picture has
  * one where its name is on it (the foot under the name), where the thing has no cover (a radio, On this day's colour
  * alone), and under the artists Siansa Beats drew for a mix.
@@ -137,7 +137,7 @@ private fun materialLines(of: RowOf, row: CardRow, picture: PictureStyle): RowLi
             plain || !on -> null
             else -> "No room on these pictures"
         },
-        layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; else -> "Side by side" },
+        layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; HomeLook.CENTRE -> "One large, the next peeking in"; else -> "Side by side" },
         // On this day has four at most, and Which cards under its cog to pick them.
         amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
         pictures = picturesLine(of),

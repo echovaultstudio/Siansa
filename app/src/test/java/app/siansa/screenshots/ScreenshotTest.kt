@@ -291,6 +291,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Browse, Strip and Plain with a row's choices of pictures, names and colour.
             Scene("home_material_types") { MaterialTypesScene(0.33f) },
+            // Centre, the carousel with one large picture in the middle, with a row's choices.
+            Scene("home_centre_carousel") { CentreCarouselScene(0.33f) },
+            // Every card type as its cog lists them, three across, Centre chosen.
+            Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
