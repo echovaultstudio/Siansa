@@ -43,7 +43,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
 
       # Signed with Siansa's key, so a later Siansa Dev installs over the last one.
       - name: Signing key

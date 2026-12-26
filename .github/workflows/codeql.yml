@@ -1,7 +1,7 @@
 name: CodeQL
 
 # GitHub's code scanning (Security › Code scanning). CodeQL's default setup couldn't scan the Kotlin: it builds with
-# a Gradle wrapper, and Siansa has none (CI installs Gradle 8.14.3 itself). This is the advanced setup: Kotlin is
+# a Gradle wrapper, and Siansa has none (CI installs Gradle 8.14.9 itself). This is the advanced setup: Kotlin is
 # compiled the way CI compiles it, the phone and TV apps both, while CodeQL watches; the workflows, the Python
 # scripts and the Cast TV screen's JavaScript need no build. The default setup must be off (Settings › Code security
 # › CodeQL analysis › Switch to advanced) for this one to report.
@@ -60,7 +60,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         if: matrix.language == 'java-kotlin'
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
 
       # Compiled from scratch (no build cache), so CodeQL sees every Kotlin file: the phone app, and the TV app where
       # the branch has it. The same file is on main and dev.

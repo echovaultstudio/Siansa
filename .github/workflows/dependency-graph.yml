@@ -1,8 +1,8 @@
 name: Dependency graph
 
 # Sends GitHub the full list of Gradle libraries the app is built with (Insights › Dependency graph), so Dependabot
-# alerts cover everything, including what other libraries bring in. GitHub's automatic submission builds with a
-# Gradle wrapper, which Siansa doesn't have; this uses Gradle 8.14.3 as CI does.
+# alerts cover everything the apps ship, including what other libraries bring in. GitHub's automatic submission builds with a
+# Gradle wrapper, which Siansa doesn't have; this uses Gradle 8.14.9 as CI does.
 on:
   push:
     branches: [main, dev]
@@ -30,4 +30,10 @@ jobs:
 
       - uses: gradle/actions/dependency-submission@v6
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
+          # Only what the apps are built from and ship (issue #1975): the runtime classpaths of the phone and TV
+          # apps, not their tests'. Left out: what the build tools themselves run on (the Android Gradle Plugin's
+          # netty, Bouncy Castle and protobuf), which never reaches the apps and moves only with the plugin
+          # (CLAUDE.md, Don'ts). Those were 54 of 57 open alerts, and hid the ones about the apps.
+          dependency-graph-include-configurations: '.*[Rr]untimeClasspath'
+          dependency-graph-exclude-configurations: '.*[Tt]est.*'
