@@ -419,7 +419,9 @@ same day; Siansa tells you which one already has them.
   than jolt. Needs AudioMuse-AI and Siansa Beats (or the Siansa plugin) for the songs' keys and tempos; switch it off
   in **Settings › Mixes › Home's mixes**.
 - **Cards of your own** (**Settings › Mixes › Your cards › Made for you**): pick what a card shows (for example a genre or a
-  period) and name it. Each card gets new songs every day.
+  period) and name it. Each card gets new songs every day. Without Siansa Beats or AudioMuse-AI, a new setup starts
+  with a few of them ready-made (**Rediscover**, **Recently added** and the one or two decades your library has most
+  of), and **Settings › Mixes › Add ready-made cards** adds the ones that are missing.
 
 ## Your cards
 

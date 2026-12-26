@@ -53,4 +53,29 @@ class MadeForYouCardsTest {
         val serializer = ListSerializer(CustomCard.serializer())
         assertEquals(cards, AppJson.decodeFromString(serializer, AppJson.encodeToString(serializer, cards)))
     }
+
+    /** Issue #1981: what a player without a sound service starts with. */
+    @Test fun starterCardsAreRediscoverRecentlyAddedAndTheFullestDecades() {
+        // 1994 and 1997 make the 90s the fullest; the 2020s come second; the 80s have too few to fill a card.
+        val years = mapOf(1994 to 200, 1997 to 150, 2021 to 120, 2025 to 60, 1985 to 10, 2003 to 100, 0 to 500, 2999 to 500)
+        assertEquals(listOf(1990, 2020), StarterCards.decades(years, thisYear = 2026))
+        val cards = StarterCards.of(years, thisYear = 2026)
+        assertEquals(listOf("Rediscover", "Recently added", "Your 90s", "Your 20s"), cards.map { it.title })
+        assertEquals(listOf(CardKind.FORGOTTEN, CardKind.NEWEST, CardKind.YEARS, CardKind.YEARS), cards.map { it.kind })
+        // A decade still running ends this year, so the card is one that can be saved.
+        assertEquals(listOf(1990 to 1999, 2020 to 2026), cards.filter { it.kind == CardKind.YEARS }.map { it.fromYear to it.toYear })
+        cards.forEach { assertNull(it.title, cardProblem(it, thisYear = 2026)) }
+        // The 2000s read "Your 00s"; a library without years has no decade card.
+        assertEquals("Your 00s", StarterCards.of(mapOf(2004 to 90), thisYear = 2026).last().title)
+        assertEquals(2, StarterCards.of(emptyMap(), thisYear = 2026).size)
+    }
+
+    @Test fun starterCardsAreAddedOnceEach() {
+        val starters = StarterCards.of(mapOf(1994 to 200, 2021 to 120), thisYear = 2026)
+        assertEquals(starters, StarterCards.missing(emptyList(), starters))
+        // A card of the same kind counts, whatever it's called; for years, the same decade.
+        val have = listOf(CustomCard.new(CardKind.FORGOTTEN).copy(title = "Old gold"), CustomCard.new(CardKind.YEARS, fromYear = 1990, toYear = 1999), CustomCard.new(CardKind.GENRE, genre = "Rock"))
+        assertEquals(listOf("Recently added", "Your 20s"), StarterCards.missing(have, starters).map { it.title })
+        assertEquals(emptyList<CustomCard>(), StarterCards.missing(starters, starters))
+    }
 }

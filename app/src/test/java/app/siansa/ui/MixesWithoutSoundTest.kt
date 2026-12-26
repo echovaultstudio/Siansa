@@ -53,6 +53,20 @@ class MixesWithoutSoundTest {
         assertFalse(mixesNeedSound(beats = false).contains("Siansa Beats"))
     }
 
+    /** Issue #1981: the ready-made cards, in one tap. */
+    @Test fun aPlayerCanAddTheReadyMadeCards() {
+        var added = 0
+        compose.setContent { SiansaTheme { Column { StarterCardsLink { added++ } } } }
+        compose.onNodeWithText(STARTER_CARDS).assertExists()
+        compose.onNodeWithText(STARTER_CARDS_WORDS).assertExists()
+        compose.onNodeWithTag("mixesStarterCards").performClick()
+        assertEquals(1, added)
+        val page = File("src/main/java/app/siansa/ui/SettingsHub.kt").readText()
+        assertTrue("offered to a player only", page.substringAfter("if (!smart) {").substringBefore("return@SettingsGroup").contains("StarterCardsRow()"))
+        // The setup's player gets them once its first sync has the library; a smart setup and the TV don't.
+        assertTrue(File("src/main/java/app/siansa/ui/SettingsScreens.kt").readText().contains("if (mixes == SetupMixes.PLAYER && !app.siansa.BuildConfig.TV_APP) graph.scope.launch { runCatching { graph.cards.addStartersAfterSync() } }"))
+    }
+
     /** Everything on the page that picks songs by sound is behind the one rule. */
     @Test fun thePagesSoundSettingsShowOnlyWithASoundService() {
         val page = File("src/main/java/app/siansa/ui/SettingsHub.kt").readText().substringAfter("fun RadiosScreen(").substringBefore("/** 10 to 90 seconds")
