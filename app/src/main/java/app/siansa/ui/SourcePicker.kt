@@ -378,7 +378,7 @@ internal fun SetupMomentParts(options: SituationOptions, note: String?, onChange
 /** What the moment changes, said as it is: it steers the phone's mixes, and reaches Siansa Beats' own as the weather alone. */
 internal const val SETUP_MOMENT_WORDS =
     "Today's mix and your vibes can fit what's going on around you: calmer in the rain, livelier on a run. Switch on " +
-        "what you like. Siansa Beats' own mixes use only the weather, for their names."
+        "what you like. Siansa Beats' mixes lean by movement and light too, and take the weather for their names."
 
 /** One of the setup's pages after the server is saved, framed as its others. */
 @Composable

@@ -144,6 +144,26 @@ class BeatsMixesTest {
         assertNull(BeatsMixes({ AppJson.parseToJsonElement(answer) }, { settings }, loadKept = { "{broken" }).state.value)
     }
 
+    /** Issue #1982, Beats 1.7: what the listener is doing and the light they're in, for which mixes of now come first. */
+    @Test fun movementAndLightGoAlongWhenTheyreOn() = runBlocking {
+        var moment = listOf("movement" to "running", "room" to "dark")
+        val mixes = BeatsMixes({ path -> asked += path; AppJson.parseToJsonElement(answer) }, { settings },
+            { ZoneId.of("Europe/Helsinki") }, { clock.toInstant().toEpochMilli() }, weather = { "rain" }, moment = { moment })
+        BeatsSound.restoreMixes(true)
+        mixes.refresh(force = true)
+        assertTrue(asked.last(), asked.last().endsWith("&weather=rain&movement=running&room=dark"))
+        // Only what's switched on and could be read; with neither, the ask is as it always was.
+        moment = listOf("room" to "bright")
+        mixes.refresh(force = true)
+        assertTrue(asked.last(), asked.last().endsWith("&weather=rain&room=bright"))
+        moment = emptyList()
+        mixes.refresh(force = true)
+        assertTrue(asked.last(), asked.last().endsWith("&weather=rain"))
+        // The words are Siansa Beats' own: still, walking, running; dark, dim, bright.
+        assertEquals(listOf("still", "walking", "running"), app.siansa.situation.Movement.entries.map { it.forBeats })
+        assertEquals(listOf("dark", "dim", "bright"), app.siansa.situation.Light.entries.map { it.forBeats })
+    }
+
     @Test fun theWeatherGoesAlongForTheNames() = runBlocking {
         // Beats 0.61: names that take the weather, the place and the season into account.
         var weather: String? = "rain"

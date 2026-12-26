@@ -79,6 +79,7 @@ its own server.
 | Last.fm | Connected | Plays, now playing, loved tracks; top artists and songs this month for your taste (nothing else is read back) |
 | ListenBrainz / Koito | Connected | Plays, now playing; top artists and songs |
 | Open-Meteo | Weather in Use the moment on | Your location rounded to about 10 km |
+| Siansa Beats | Weather, Movement or Light in Use the moment on, with its mixes on Home | One word each: the weather (rain, clear…), what you're doing (still, walking, running) and the room's light (dark, dim, bright). Never where you are |
 | Siansa Beats | Discover: artists like yours, new releases, missing albums, previews | Your listener name; Siansa Beats asks Deezer (`api.deezer.com`) with artist names only |
 | Siansa Beats | Every request to it | The app's name and version and your phone's model (`Siansa/1.4.2 (Pixel 8)`), and a short id for the request, for Siansa Beats' log; the same id is in the app's log |
 | Deezer's pictures (`*.dzcdn.net`) | Discover's artist photos and album covers | Nothing of yours |
