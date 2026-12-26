@@ -79,6 +79,13 @@ class SmartExtrasTest {
         assertEquals(listOf("next", "skip", "audiomuse"), done)
     }
 
+    /** AudioMuse-AI in Siansa Beats' place leads on to the moment's page too, once it's set up; left unset, the setup waits. */
+    @Test fun afterAudioMuseIsSetUpTheSetupGoesOnToTheMoment() {
+        assertTrue(goesOnAfterAudioMuse(opened = true, ready = true))
+        assertFalse("its page left with nothing saved", goesOnAfterAudioMuse(opened = true, ready = false))
+        assertFalse("set up before, and its page never opened from here", goesOnAfterAudioMuse(opened = false, ready = true))
+    }
+
     @Test fun theMomentsPageHasItsSwitchesTheAiWhereThePhoneNamesAndAWayOn() {
         var options by mutableStateOf(SituationOptions())
         var withAi by mutableStateOf(true)

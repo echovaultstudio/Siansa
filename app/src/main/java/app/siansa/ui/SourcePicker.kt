@@ -26,10 +26,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.situation.SituationOptions
@@ -280,16 +282,31 @@ fun SetupBeatsScreen(nav: NavController) {
         }
     }
 
+    // AudioMuse-AI in Siansa Beats' place is set up on its own page in Settings, over this one. Back here with it set
+    // up, the setup goes on to the moment's page as it does after Siansa Beats; left unset, this page is here again.
+    var toAudioMuse by rememberSaveable { mutableStateOf(false) }
+    val saved by graph.settings.state.collectAsStateWithLifecycle()
+    LaunchedEffect(toAudioMuse, saved.audioMuseReady) {
+        if (goesOnAfterAudioMuse(toAudioMuse, saved.audioMuseReady)) {
+            toAudioMuse = false
+            AppLog.i("Setup", "AudioMuse-AI set up")
+            nav.setupMoment()
+        }
+    }
+
     SetupStepPage("Siansa Beats", nav) {
         SetupBeatsParts(
             asking, problem, ready = draft.beatsUrl.isNotBlank(), onNext = { keep(draft) },
-            onAudioMuse = { AppLog.i("Setup", "AudioMuse-AI in place of Siansa Beats"); nav.navigate("settings/connections/audiomuse") { popUpTo("home") } },
+            onAudioMuse = { AppLog.i("Setup", "AudioMuse-AI in place of Siansa Beats"); toAudioMuse = true; nav.navigate("settings/connections/audiomuse") },
             onSkip = { AppLog.i("Setup", "Siansa Beats: not now"); nav.setupDone() },
         ) {
             BeatsLogin(graph, draft, { draft = it; problem = null }, onAdded = ::keep)
         }
     }
 }
+
+/** Back on Siansa Beats' page from AudioMuse-AI's ([opened]) with it set up ([ready]): the setup goes on. */
+internal fun goesOnAfterAudioMuse(opened: Boolean, ready: Boolean): Boolean = opened && ready
 
 /** What [SetupBeatsScreen] says around Siansa Beats' [login]; Continue waits for an address ([ready]). */
 @Composable
