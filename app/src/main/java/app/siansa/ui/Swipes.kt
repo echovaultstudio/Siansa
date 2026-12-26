@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import android.os.VibratorManager
 import android.os.Vibrator
@@ -34,7 +35,7 @@ import android.os.Build
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBox
 import app.siansa.data.Song
@@ -168,10 +169,19 @@ private fun SongSwipe(
         SwipeToDismissBoxValue.StartToEnd -> rightward
         SwipeToDismissBoxValue.Settled -> null
     }
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value -> value == SwipeToDismissBoxValue.Settled || actionFor(value) != null },
-        positionalThreshold = { width -> width * SWIPE_TO_QUEUE_FRACTION },
-    )
+    // Remembered only while the row is on the page, never kept for a row that comes back (rememberSwipeToDismissBoxState
+    // keeps it): a row taken off the page while swiped aside came back swiped aside and ran its action again by itself.
+    // The queue tells rows apart by place and song, so three swipes on a short queue's last song brought each song
+    // back to a place it was swiped at, and they moved each other to play next without end.
+    val density = LocalDensity.current
+    val state = remember(density) {
+        SwipeToDismissBoxState(
+            initialValue = SwipeToDismissBoxValue.Settled,
+            density = density,
+            confirmValueChange = { value -> value == SwipeToDismissBoxValue.Settled || actionFor(value) != null },
+            positionalThreshold = { width -> width * SWIPE_TO_QUEUE_FRACTION },
+        )
+    }
     val motion = remember { androidx.compose.animation.core.Animatable(0f) }
     // Let go past the line: the action, its buzz and the icon's motion, then the row comes back (or goes, removed).
     LaunchedEffect(state.currentValue) {
