@@ -41,7 +41,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
 
       # Draws every scene again; pictures of scenes that no longer exist are removed.
       - name: Record
