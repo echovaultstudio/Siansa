@@ -80,6 +80,9 @@ every picture at once, when you press it.
   for a picture it does have, when many covers are asked for at once), in lists, the mini player, Now playing and the
   notification alike. A song whose picture stays a disc everywhere, in Navidrome's own web page too, needs a full
   scan there (Navidrome only re-reads a file whose modification time changed).
+- **An empty grey card or square** is a picture that couldn't be had just then: the server was busy or away, or
+  Siansa Beats hadn't its mix's cover. Siansa asks again by itself while it's on screen, after the same 5 and 30
+  seconds, then every two minutes. Nothing needs refreshing.
 - **A cover you replaced on the server** shows after the next sync. **Sync all** (the music source at the top of
   Home) checks every cover kept on the phone: stand-ins kept by older versions are removed, and a cover that changed
   on Navidrome, Emby or Jellyfin is fetched fresh. Nothing else in the image cache is thrown away.
