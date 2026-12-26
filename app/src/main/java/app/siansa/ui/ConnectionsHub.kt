@@ -645,17 +645,6 @@ internal fun AudioMuseFields(graph: AppGraph, draft: AppSettings, onChange: (App
 /** Whether Siansa Beats' card shows: in every build now ([app.siansa.data.Offered]). */
 internal val BEATS_OFFERED: Boolean = app.siansa.data.Offered.beats
 
-/** The Siansa Beats card's line: how many of the things it can do the app uses ([beatsUses]), or not set up. */
-@Composable
-internal fun beatsCardLine(): String {
-    val s by LocalGraph.current.settings.state.collectAsStateWithLifecycle()
-    BeatsSound.traits.collectAsStateWithLifecycle().value
-    BeatsSound.mixes.collectAsStateWithLifecycle().value
-    if (!s.beatsReady) return "Not set up"
-    val uses = beatsUses(s)
-    return "Set up · ${uses.count { it.on && it.offered }} of ${uses.count { it.offered }} in use"
-}
-
 /**
  * One thing the app can ask Siansa Beats for, as its card lists it: [offered] when this Siansa Beats has it (else [needs] says which one does); [on]
  * reads, and [set] writes, the setting its own page uses too, so the two always agree.
