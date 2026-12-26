@@ -171,6 +171,12 @@ object BeatsSound {
 val AppSettings.soundReady: Boolean get() = audioMuseReady || (beatsSoundReady && BeatsSound.available)
 
 /**
+ * A service that works out what songs sound like is set up, whether or not it has heard the library yet: Siansa is
+ * smart, not a player alone. Settings show what needs one only then ([soundReady] is whether it can answer now).
+ */
+val AppSettings.soundSetUp: Boolean get() = audioMuseReady || beatsReady
+
+/**
  * Whether music can be found by describing it in words (mixes from a description, the mood radios, vibes and their
  * sliders, cards made from a sound, the sound search): AudioMuse-AI does it, and Siansa Beats from 0.26, with the
  * same models, once it has the songs' vectors for it.

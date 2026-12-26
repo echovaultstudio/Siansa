@@ -367,11 +367,13 @@ class AppTourTest {
                 else if (compose.onAllNodesWithText("Radios").fetchSemanticsNodes().isEmpty()) problems += "Back from a search didn't return to the search page"
             }
             step("vibes") {
+                // The tour's server has no Siansa Beats or AudioMuse-AI: Mixes says what needs one and offers to set
+                // it up, with no row for Today's mix and vibes (issue #1969).
                 settingsRow("Mixes")
-                click("Today's mix and vibes")
                 idle(1000)
                 shot("17-vibes")
-                back()
+                if (compose.onAllNodesWithTag("mixesSetUpSound").fetchSemanticsNodes().isEmpty()) problems += "Mixes without a sound service doesn't offer to set one up"
+                if (exists("Today's mix and vibes")) problems += "Mixes without a sound service still lists Today's mix and vibes"
             }
             step("settings") {
                 tab("Settings")

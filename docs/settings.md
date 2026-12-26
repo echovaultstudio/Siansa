@@ -108,6 +108,11 @@ See [Playback](playback.md).
 | **Radios** | **Radio wandering**: how far a song radio may wander: Stay close, A little, Wander. |
 | **Wind down** | How many calm songs Wind down plays without a sleep timer: 10, 20 or 30. |
 
+Without Siansa Beats or AudioMuse-AI, Siansa is a player: **Home's mixes** says what it makes from your songs' tags
+and what you play (On repeat and the genre radios) and has **Set up Siansa Beats**; the settings for mixes by sound,
+and **Radios** and **Wind down**, show once one of them is set up. The AI's page under Services says the same: it
+names mixes made by sound, so it does nothing before.
+
 What plays when the queue ends is under [Playback](#playback).
 
 ## Discovery
