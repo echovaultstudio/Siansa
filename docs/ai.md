@@ -53,7 +53,9 @@ movement and the light, as genres that suit them); while Siansa Beats makes Home
 its mixes of now, and from 1.8 its Today's mix, take the weather, the movement and the light too, and each switch says what Siansa Beats does with it.
 Change one of those three and Siansa Beats' mixes are asked for again as you leave the page; a pull down on Home asks
 at any time. Each part is switched on by itself,
-and is read once when a mix is made, never in the background:
+and is read once when a mix is made, never in the background. Weather needs Android's permission for your approximate
+location, Movement the one for physical activity: the page says so when one is switched on without it, with **Allow** to
+give it:
 
 | Part | How it's read |
 |---|---|
