@@ -19,11 +19,9 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -129,9 +127,8 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    SiansaSheet(
+        onDismiss = onDismiss,
         containerColor = DarkColours.surfaceContainer,
         contentColor = SheetText,
     ) {
