@@ -66,7 +66,8 @@ internal fun ListShelf(title: String, actions: List<CoverRowAction>, open: () ->
             val most = panes.first().size
             LazyRow(
                 state = state,
-                contentPadding = PaddingValues(horizontal = Space.Page),
+                // One card alone is as wide as the page and in line, with nothing to swipe.
+                contentPadding = PaddingValues(horizontal = if (panes.size > 1) LocalRowInset.current else Space.Page),
                 horizontalArrangement = Arrangement.spacedBy(Space.Small),
                 flingBehavior = rememberSnapFlingBehavior(state),
             ) {

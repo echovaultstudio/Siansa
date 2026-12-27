@@ -78,7 +78,7 @@ object SettingsIndex {
         SettingEntry("Your own notices", "Home", "settings/home", "your-own-notices", "custom notice add a notice rules filter new releases"),
         SettingEntry("Home menu", "Home", "settings/home", "home-menu", "order roll the dice play on sources arrange"),
         SettingEntry("Play on tap", "Navigation", "settings/bottom-bar", "taps-and-holds", "cards tap hold open play press buzz vibrate gestures swipe queue"),
-        SettingEntry("Arrange Home", "Home", "settings/home/arrange", words = "order rows show hide look title spacing cards colour"),
+        SettingEntry("Arrange Home", "Home", "settings/home/arrange", words = "order rows show hide look title spacing cards colour edge to edge in line"),
         SettingEntry("Home's mixes", "Mixes", "settings/radios", "homesMixes", "siansa beats this phone for now made for you more of you who makes"),
         SettingEntry("Discover", "Discovery", "settings/discovery", "discover-page",  "discover page new artists suggestions like yours map servers off"),
         SettingEntry("Artists like yours", "Discovery", "settings/discovery", "discover-page",  "discover suggested artists deezer similar"),

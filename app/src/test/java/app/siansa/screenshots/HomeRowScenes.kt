@@ -239,6 +239,25 @@ internal fun CentreCarouselScene(scale: Float, wide: Boolean = false) = WithCove
     }
 }
 
+/**
+ * Rows edge to edge: each starts at the very edge of the screen, its title in line with the page. [first]: Tiles in
+ * line, then Tiles and Browse edge to edge; else Strip and Plain cards edge to edge. With a long name.
+ */
+@Composable
+internal fun EdgeRowsScene(first: Boolean) = WithCovers(1f) {
+    val albums = listOf(
+        HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "c", open = {}),
+        HomeItem("a1", "Around the Fur", "Deftones", "d", open = {}), HomeItem("a2", "III", "Moderat", "b", open = {}),
+        HomeItem("a4", "Melancholy radio", colors = Color(0xFF4B2BD6) to Color(0xFF2A1470), open = {}), HomeItem("a5", "Koi No Yokan", "Deftones", "a", open = {}),
+    )
+    @Composable fun row(title: String, look: HomeLook, edge: app.siansa.data.HomeEdge) =
+        CompositionLocalProvider(app.siansa.ui.LocalRowInset provides app.siansa.ui.insetOf(edge)) { RowScene(title, albums, CardRow(look)) }
+    Column {
+        if (first) row("Tiles, in line", HomeLook.TILES, app.siansa.data.HomeEdge.IN_LINE)
+        for (look in if (first) listOf(HomeLook.TILES, HomeLook.BROWSE) else listOf(HomeLook.STRIP, HomeLook.PLAIN)) row("${look.label}, edge to edge", look, app.siansa.data.HomeEdge.EDGE)
+    }
+}
+
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {

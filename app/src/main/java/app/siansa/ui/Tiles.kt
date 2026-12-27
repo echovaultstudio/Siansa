@@ -304,9 +304,10 @@ fun <T> Shelf(
         } else {
             SectionTitle(title)
         }
-        // Every row the same (#560): tiles start at the page's edge, a medium gap apart, with nothing added around them.
+        // Every row the same (#560): tiles start at the page's edge (on Home, where the row's Edge says), a medium gap apart,
+        // with nothing added around them.
         CompositionLocalProvider(LocalTileInset provides 0.dp) {
-            LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium),
+            LazyRow(contentPadding = PaddingValues(horizontal = LocalRowInset.current), horizontalArrangement = Arrangement.spacedBy(Space.Medium),
                 modifier = Modifier.keepTallest(items.size, LocalCardLines.current).testTag("shelfRow")) {
                 items(items, key = key) { content(it) }
             }
