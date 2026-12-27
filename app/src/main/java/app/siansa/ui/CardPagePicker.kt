@@ -92,7 +92,7 @@ internal fun CardPageChoices(
             OutlinedTextField(
                 query, onQuery, singleLine = true, shape = FieldShape.Line,
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                placeholder = { Text("Find a playlist, artist or album") },
+                placeholder = { Text("Find in your library") },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("cardPageSearch"),
             )
         }

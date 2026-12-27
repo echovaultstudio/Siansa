@@ -69,7 +69,7 @@ enum class NewCard(val id: String, val label: String, val hint: String) {
     }
 }
 
-/** Which card to create: each kind with a line on what it is. A new card shows on Home in Your cards. */
+/** Which card to create: each kind with a line on what it is. A new card gets a row of its own on Home. */
 @Composable
 internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
@@ -83,7 +83,7 @@ internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                         Text(kind.hint, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("It shows on Home in Your cards.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("It gets a row of its own on Home.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Space.Small))
             }
         },
