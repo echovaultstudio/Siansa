@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.siansa.data.Mix
+import app.siansa.data.NoVibe
+import app.siansa.data.Selector
 import app.siansa.data.cover
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
@@ -59,6 +61,40 @@ internal fun MakeTodayCard(onMake: () -> Unit) {
             }
             Spacer(Modifier.width(Space.Page))
             FilledTonalButton(onClick = onMake) { Text("Make it") }
+        }
+    }
+}
+
+/**
+ * Today's mix with no vibe to make it from: the hour's vibe is off, which [onTurnOn] turns on, or none is set for the
+ * hour, and [onVibes] opens their page.
+ */
+@Composable
+internal fun NoVibeCard(none: NoVibe, onTurnOn: (Selector) -> Unit, onVibes: () -> Unit) {
+    val off = none.off
+    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("noVibe")) {
+        Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        none.allOff -> "Your vibes are off"
+                        off != null -> "${off.name} is off"
+                        else -> "No vibe for this hour"
+                    },
+                    style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    when {
+                        off == null -> "Today's mix is made from the vibe set for the time of day, and none is on for now."
+                        none.allOff -> "Turn on ${off.name}, the one for now, to get Today's mix. The others are in Settings › Mixes › Today's mix and vibes."
+                        else -> "Turn it on to get Today's mix now."
+                    },
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(Space.Page))
+            if (off != null) FilledTonalButton(onClick = { onTurnOn(off) }) { Text("Turn on") }
+            else FilledTonalButton(onClick = onVibes) { Text("Open vibes") }
         }
     }
 }
