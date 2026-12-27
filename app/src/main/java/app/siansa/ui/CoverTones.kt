@@ -237,21 +237,23 @@ internal fun rememberCardTones(picture: String): CoverTones? {
  */
 internal fun readDiscs(pixels: IntArray, wide: Int, high: Int): CoverTones {
     val read = DISC_SQUARES.asSequence().map { CoverPaint.read(it.of(pixels, wide, high)) }
-    var middle: CoverTones? = null
+    var grey: CoverTones? = null
     for (tones in read) {
-        if (tones.main != Color.Unspecified && !CoverPaint.isGrey(tones.main)) return tones
-        if (middle == null) middle = tones
+        if (tones.main == Color.Unspecified) continue
+        if (!CoverPaint.isGrey(tones.main)) return tones
+        if (grey == null) grey = tones
     }
-    return middle ?: CoverTones.UNREADABLE
+    return grey ?: CoverTones.UNREADABLE
 }
 
 /** A part of a cover, its edges as shares of the cover's sides. */
 private class Part(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     fun of(pixels: IntArray, wide: Int, high: Int): IntArray {
-        val columns = (left * wide).toInt() until (right * wide).toInt()
-        return ((top * high).toInt() until (bottom * high).toInt()).flatMap { y -> columns.map { x -> pixels[y * wide + x] } }.toIntArray()
+        val (x, y) = (left * wide).toInt() to (top * high).toInt()
+        val across = (right * wide).toInt() - x
+        return IntArray(across * ((bottom * high).toInt() - y)) { pixels[(y + it / across) * wide + x + it % across] }
     }
 }
 
-/** What is only artist on such a cover: a square inside the disc in the middle, then in the ones at its left and right (`DISCS`, cut off by the edge). */
-private val DISC_SQUARES = listOf(Part(0.29f, 0.29f, 0.71f, 0.71f), Part(0f, 0.085f, 0.225f, 0.345f), Part(0.775f, 0.085f, 1f, 0.345f))
+/** What is only artist on such a cover, in the order they're asked: a square inside the disc in the middle, then in the ones at its left and right (`DISCS`, cut off by the edge). */
+private val DISC_SQUARES = listOf(Part(0.3f, 0.3f, 0.7f, 0.7f), Part(0f, 0.085f, 0.225f, 0.345f), Part(0.775f, 0.085f, 1f, 0.345f))

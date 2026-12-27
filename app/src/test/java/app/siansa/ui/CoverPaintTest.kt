@@ -175,7 +175,7 @@ class CoverPaintTest {
         assertFalse(beatsDiscs(null))
     }
 
-    /** A cover of artists as Siansa Beats draws it: its grey ground, with the discs in these colours (null: none there). */
+    /** A cover of artists as Siansa Beats draws it: its grey ground, with the discs in these colours (null: none there), where its `cover.py` has them (DISCS). */
     private fun artists(middle: Int, left: Int?, right: Int?, foot: Int? = null): CoverTones {
         val side = 120
         val pixels = IntArray(side * side) { 0xFF808080.toInt() }
@@ -201,5 +201,9 @@ class CoverPaintTest {
         val none = artists(grey, null, null, foot = red)
         assertTrue(CoverPaint.isGrey(none.main))
         assertEquals(CoverPaint.toneOf(Color(grey)), CoverPaint.toneOf(none.main), 1.5)
+        // One that can't be read (see-through) is passed over; with none that can, nothing is read.
+        assertTrue(CoverPaint.isGrey(artists(0, grey, grey).main))
+        assertHue(green, artists(0, grey, green))
+        assertEquals(CoverTones.UNREADABLE, artists(0, 0, 0))
     }
 }
