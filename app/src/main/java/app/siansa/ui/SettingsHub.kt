@@ -310,7 +310,7 @@ object SettingsTiles {
     val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
     val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
     val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
-    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design lab", "settings/design-lab")
+    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design Lab", "settings/design-lab")
     val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
     val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
     val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")

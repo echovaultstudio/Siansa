@@ -59,7 +59,7 @@ Arrange is a sheet of its own (the Sources sheet is another), in three parts: **
 - **Where the colour comes from**: **None**, **From the cover** (at first) or **Glow** ([below](#the-colour-of-homes-cards)).
 - **Intensity**: how strong it is, from 0 (dark, with a touch of colour) to 100 (the most, at first). It changes the cards
   on Home only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
-  **Settings › Design lab › Now playing**.
+  **Settings › Design Lab › Now playing**.
 - **All as Home** shows when some rows have a colour of their own, with how many. It puts them all back to Home's. In the
   list, such a row says so under its name ("Its own colour: Glow").
 
@@ -126,13 +126,13 @@ of mixes), **Names** (on the picture or under it: on it in the four carousels, u
 **Descriptions** where there's room for a line, and **[Colour](#the-colour-of-homes-cards)**, which follows Home's until
 the row has its own. In the carousels the colour is under a name on a picture, as on a tile: with **None** the
 pictures fade out into the page under their names. A Plain card is in its colour all over: with **None** it's a box as
-the Design lab's Surfaces has them. Their corners follow the Design lab's Corners, as every card's do.
+the Design Lab's Surfaces has them. Their corners follow the Design Lab's Corners, as every card's do.
 
 An artist's picture (Artist radios, Your listening) is a round photo wherever it's a picture of its own, and fills the
 card's picture in Stories, Spotlight and Wide. Something without a picture (a radio, a genre) has a card in its own
 colour.
 
-Every card's **Play** is the same round button, in the style and at the size the Design lab's Play button has: a Hero's,
+Every card's **Play** is the same round button, in the style and at the size the Design Lab's Play button has: a Hero's,
 a Wide card's, Your listening's, and on the Portal one of your sides', Where you're heading's and the sound map's.
 Only a line inside a list (a List card's, the lines under a Hero) has a plain ▶, so a row of them doesn't crowd the
 card, and a slim tile a smaller Play that fits it.
@@ -190,10 +190,10 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
   one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
 - **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box as
-  every other box in the app is: glass or solid, as **Settings › Design lab › Shapes and surfaces** says. A card whose
+  every other box in the app is: glass or solid, as **Settings › Design Lab › Shapes and surfaces** says. A card whose
   name stands on its picture (a hero, Stories, Spotlight, Wide, or any row with **Names** set to **On the picture**) has
   no box: its picture goes out into the page itself, under its name in the page's own ink. Glass and these pictures are
-  see-through, so a colour at the top of the page (the Design lab's **Page tops**) shows in them. Nothing in a picture
+  see-through, so a colour at the top of the page (the Design Lab's **Page tops**) shows in them. Nothing in a picture
   is painted in the cover's colour either: a cover fills its picture where it would have stood on its own light, and
   something without a cover is a box. Your listening and the
   Portal's cards keep their cover's colour: they're drawn for white words.
@@ -296,7 +296,7 @@ tap the eyedropper beside it to choose from its colours. **Auto**
 (the circle marked A) is the colour that suits the icon: a heart red, a star gold, a failed sync the Problem colour
 (red), what's new in your library and the New icon the Done colour (green), fire orange,
 a bolt amber, a moon violet, a party pink, a compass teal, the rest your accent. Or pick the **Accent**, the **Icon colour**, or one of nine
-colours. The colours themselves are the theme's (Settings › Design lab › Text and icons › Status colours), so a notice follows when you change them there.
+colours. The colours themselves are the theme's (Settings › Design Lab › Text and icons › Status colours), so a notice follows when you change them there.
 
 **Notices of your own**: under **Your own notices** in Settings › Home, **Add a notice**. Choose
 songs or albums, then rules on their details to keep or leave out: a genre, an artist, an album, a record label, a
@@ -602,7 +602,7 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture and the name (an artist's name is on the picture): **Play** in
 the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
 **heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
-between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design lab › Shapes and surfaces**
+between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design Lab › Shapes and surfaces**
 says.
 
 The **+** opens one sheet with the same lines on every page, in the same order: **Add to Shortcuts** and **Pin as a card**

@@ -25,7 +25,7 @@ class SurfacePolicyTest {
 
     @Test fun aChipIsSiansaChip() {
         val raw = lines(Regex("""(?<![\w.])FilterChip\("""))
-        if (raw.isNotEmpty()) fail("Use SiansaChip (GlassPieces.kt), which follows the Design lab's Surfaces, not FilterChip, at: $raw")
+        if (raw.isNotEmpty()) fail("Use SiansaChip (GlassPieces.kt), which follows the Design Lab's Surfaces, not FilterChip, at: $raw")
     }
 
     @Test fun aCardIsFilledFromTheSharedPiece() {

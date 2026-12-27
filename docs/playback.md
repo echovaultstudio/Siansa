@@ -407,7 +407,7 @@ biography, **Open artist**), a thin line, then the song (your rating, how it's p
 the file). It sits on the player's own background, with no boxes, and scrolls when there's more than fits. The name,
 the seek bar and the buttons don't move. Drag right on the name or on the page, or press Back, for the cover again;
 **About this song** in the ⋮ menu opens the page too. A radio station or a podcast has no second page. The cover's
-corners follow **Corners** in the Design lab.
+corners follow **Corners** in the Design Lab.
 
 **Swipe up** on now playing and the queue comes up under your finger, as its button brings it; a short swipe is
 enough, it carries on up when you let go. Swipe the queue down to close it. On the second page a swipe up on the page
