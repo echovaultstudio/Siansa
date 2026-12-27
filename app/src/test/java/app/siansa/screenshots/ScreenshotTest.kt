@@ -897,6 +897,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // As Siansa Beats makes it, with the covers it drew: its own three card types and the Portal's tiles, then the others.
             Scene("on_this_day_beats") { BeatsMemoriesScene(listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE), 0.5f, portal = true) },
+            // The row's own Pictures where Siansa Beats made it, and a carousel's four covers.
+            Scene("home_rows_own_pictures") { RowsOwnPicturesScene(0.55f) },
             Scene("on_this_day_beats_any_type") { BeatsMemoriesScene(listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.LIST, HomeLook.GRID), 0.33f) },
             // Each of its three in each Colour, top to bottom, and with its colour alone.
             Scene("home_colour_none") { NoColourScene(0.38f) },
@@ -1926,6 +1928,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // One colour list whatever the card type; As Home shows Home's own, Glow here.
             Scene("row_settings_colours_all") {
                 CogScene(app.siansa.data.HomeSection.RADIOS, app.siansa.mix.CardRow(HomeLook.CAROUSEL), opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
+            },
+            // Covers that fill their cards (Browse) leave no room for Glow's lights: the list is the other three.
+            Scene("row_settings_colours_filled") {
+                CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.BROWSE), opened = setOf("colour"))
             },
             // Siansa Beats' own covers (1.4) in every card type: the name written on the cover by Siansa Beats (here a stand-in
             // for its picture), its line alone under it, and no name on the pictures that have it beside them. The last

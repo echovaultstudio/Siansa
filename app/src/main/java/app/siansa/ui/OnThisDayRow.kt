@@ -54,7 +54,15 @@ private fun memoryItems(nav: NavController, day: String?, lists: List<TimeCardLi
 /** [day]'s [lists] as Home's [row] has them, with the covers Siansa Beats drew where it made them. */
 @Composable
 internal fun OnThisDayRow(nav: NavController, title: String, day: String?, lists: List<TimeCardList>, row: CardRow) =
-    BeatsPictures(drawn = OnThisDay.byBeats(lists)) { HomeLookRow(row.look, "on-this-day", title, memoryItems(nav, day, lists, row.picture)) }
+    MemoryCards(title, memoryItems(nav, day, lists, row.picture), row, OnThisDay.byBeats(lists))
+
+/**
+ * On this day's cards ([items], made for [row]'s Pictures) as its row draws them. [beats]: Siansa Beats made them, so
+ * they come with the covers it drew, unless the row's Pictures are one of On this day's own two ([OnThisDay.drawnByBeats]).
+ */
+@Composable
+internal fun MemoryCards(title: String, items: List<HomeItem>, row: CardRow, beats: Boolean) =
+    BeatsPictures(drawn = OnThisDay.drawnByBeats(beats, row.picture)) { HomeLookRow(row.look, "on-this-day", title, items) }
 
 /** On this day on the Portal: the cards Home's row has, as the Portal's tiles. Brought up to date here too, as the row may be off Home. */
 @Composable

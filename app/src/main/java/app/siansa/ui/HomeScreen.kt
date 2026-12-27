@@ -815,6 +815,22 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
     heightKey: String = key,
     content: @Composable androidx.compose.foundation.lazy.LazyItemScope.() -> Unit,
 ) = item(key = key) {
+    RowChoices(row, homeColour) {
+        // As tall as it was while it loads: the page is laid out as it was left. In a column, as
+        // a list's item sets what it holds one under the other.
+        val scope = this
+        Column(Modifier.keepRowHeight(heightKey)) { scope.content() }
+    }
+}
+
+/**
+ * [content] drawn with everything [row]'s cog sets, as every row of Home is: its title and lines shown or not, its
+ * layout, sizes and how many, where its names go, its pictures, in black and white or not, and its colour, the row's
+ * own, else [homeColour]. The one place a row's choices reach its cards from, so Home and the pictures of it in the
+ * tests can't differ.
+ */
+@Composable
+internal fun RowChoices(row: app.siansa.mix.CardRow, homeColour: app.siansa.data.PictureColours, content: @Composable () -> Unit) {
     // On a cover Siansa Beats drew, a name is on it unless the row puts it under.
     val names = row.names.shown(row.picture)
     CompositionLocalProvider(
@@ -823,12 +839,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
         LocalCardNames provides names, LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON),
         LocalPictureStyle provides row.picture.drawn, LocalPictureColours provides (row.ownColour ?: homeColour).now,
         LocalBlackWhite provides row.blackWhite,
-    ) {
-        // As tall as it was while it loads: the page is laid out as it was left. In a column, as
-        // a list's item sets what it holds one under the other.
-        val scope = this
-        Column(Modifier.keepRowHeight(heightKey)) { scope.content() }
-    }
+        content = content,
+    )
 }
 
 /** One of Home's own parts that no cog sets, as tall as it was while it loads ([keepRowHeight]): the page is laid out as it was left. */

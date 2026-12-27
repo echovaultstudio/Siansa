@@ -288,6 +288,25 @@ internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale
     }
 }
 
+/**
+ * A row's own pictures where Siansa Beats fills it, drawn as Home draws a row ([RowChoices]): On this day's artists and
+ * its colour alone in place of the covers Siansa Beats drew; and a carousel of mixes with four covers each, then one.
+ */
+@Composable
+internal fun RowsOwnPicturesScene(scale: Float) = WithCovers(scale) {
+    val mixes = listOf("Daily mix" to listOf("a", "b", "c", "d"), "Deep cuts with a long name to fit" to listOf("d", "c", "b", "a"), "On repeat" to listOf("b", "a", "d", "c"))
+        .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
+    @Composable fun row(row: CardRow, content: @Composable () -> Unit) = app.siansa.ui.RowChoices(row, PictureColours.COVERS) { Column { content() } }
+    Column {
+        for (pictures in listOf(PictureStyle.ARTISTS, PictureStyle.PLAIN)) CardRow(HomeLook.STORIES, picture = pictures).let { stories ->
+            row(stories) { app.siansa.ui.MemoryCards(pictures.label, memories(pictures, kinds = OnThisDay.KINDS, beats = true), stories, beats = true) }
+        }
+        for (pictures in listOf(PictureStyle.MOSAIC, PictureStyle.COVER)) CardRow(HomeLook.CAROUSEL, picture = pictures).let { carousel ->
+            row(carousel) { HomeLookRow(carousel.look, pictures.label, "Carousel, ${pictures.label}", mixes) }
+        }
+    }
+}
+
 /** A row's cog on a page of its own. */
 @Composable
 internal fun CogScene(section: HomeSection, row: CardRow = cameAs(RowOf(section)), beats: Boolean = false, opened: Set<String> = emptySet(), own: RowOwn = RowOwn(), homeColour: PictureColours = PictureColours.COVERS) =

@@ -62,10 +62,10 @@ internal enum class RowColour(val id: String, val label: String, val own: Pictur
     }
 }
 
-/** The swatches of a row's Colour: As Home (drawn as [home] is) and the three of its own. [onPick] gets null for As Home. */
+/** The swatches of a row's Colour: As Home (drawn as [home] is) and those of its own it's [offered] ([rowColours]). [onPick] gets null for As Home. */
 @Composable
-internal fun RowColourPicker(own: PictureColours?, home: PictureColours, modifier: Modifier = Modifier, onPick: (PictureColours?) -> Unit) {
-    ColourSwatches(RowColour.entries, RowColour.of(own), { it.own ?: home }, { it.label }, { "rowColour-${it.id}" }, modifier.fillMaxWidth().testTag("rowColours")) { onPick(it.own) }
+internal fun RowColourPicker(own: PictureColours?, home: PictureColours, modifier: Modifier = Modifier, offered: List<RowColour> = RowColour.entries, onPick: (PictureColours?) -> Unit) {
+    ColourSwatches(offered, RowColour.of(own), { it.own ?: home }, { it.label }, { "rowColour-${it.id}" }, modifier.fillMaxWidth().testTag("rowColours")) { onPick(it.own) }
 }
 
 /**

@@ -204,7 +204,8 @@ fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.Co
     val columns = size.onPhone.columns
     val shown = items.take(size.onPhone.count)
     if (shown.isEmpty()) return
-    val named = LocalCardNames.current != app.siansa.data.CardNames.ON
+    // A round photo has its name under it wherever the row's names go, so a row of them is spaced as one with names under.
+    val named = LocalCardNames.current != app.siansa.data.CardNames.ON || shown.all { it.round }
     Column(Modifier.testTag("homeCoverGrid")) {
         RowTitle(title, onOpenAll)
         // Pictures with their names on them stand one gap apart both ways; a name under one needs more room below it.
@@ -307,6 +308,9 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
 @Composable
 private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
     val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece)
+    // A round photo has no name on it: an artist's is under it wherever the row's names go.
+    @Suppress("NAME_SHADOWING")
+    val named = named || item.round
     Column(
         modifier
             .holdClickable(onClickLabel = "Open ${item.title}", onClick = item.open, onLongClick = item.hold)
@@ -316,7 +320,7 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
         val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)
         when {
             // An artist keeps its round photo whatever the row's pictures.
-            item.round && item.coverArt != null -> Cover(item.coverArt, 300, square, shape)
+            item.round && item.coverArt != null -> LocalCoverDraw.current(item.coverArt, 300, square, shape, null)
             item.round -> Box(square.background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
             else -> CardPicture(item.mosaic, item.coverArt, item.colors, item.title, square, shape, 300, showName = !named, songIds = item.songIds, artists = item.artists, own = item.own,
                 // Under it, it's not on it as well.
@@ -340,12 +344,13 @@ private fun HomeCarouselLook(title: String, items: List<HomeItem>, openAll: (() 
     RecordCrate(items.map(::crateRecordOf), Modifier.testTag("homeLookCarousel"))
 }
 
-/** A Home item as a carousel's sleeve: its cover, else its colours; under it the small line, else the third. */
+/** A Home item as a carousel's sleeve: a mix's covers or its one cover, else its colours; under it the small line, else the third. */
 internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     key = item.key,
     name = item.title,
     caption = item.subtitle.ifBlank { item.meta },
-    covers = listOf(item.coverArt),
+    // All of a mix's covers, so that the row's Pictures can show four of them, as its tiles do.
+    covers = item.mosaic.ifEmpty { listOf(item.coverArt) },
     songs = emptyList(),
     onOpen = item.open,
     colors = item.colors,

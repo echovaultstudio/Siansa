@@ -136,6 +136,61 @@ class RowLinesTest {
         }
     }
 
+    /** Shortcuts holds things with no cover, which are all colour: its Colour is a choice whatever its pictures. */
+    @Test fun shortcutsAlwaysHaveAColour() {
+        for (look in HomeLook.OFFERED) for (picture in listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER)) for (names in CardNames.entries) {
+            assertNull("$look $picture $names", lines(HomeSection.QUICK, look, picture = picture, names = names).colour)
+        }
+    }
+
+    /** A round photo has its name under it in tiles and an even grid, so there its row has no Names to choose, nor a colour for them to stand on. */
+    @Test fun aRowOfPhotosHasItsNamesUnderThem() {
+        val radios = HomeSection.ARTIST_RADIOS
+        for ((look, variant) in listOf(HomeLook.TILES to null, HomeLook.COVER_GRID to LookVariant.EVEN)) {
+            assertEquals("$look", "Under the photo", lines(radios, look, variant).names)
+            assertEquals("$look", "Under the photo", lines(HomeSection.ON_THIS_DAY, look, variant, picture = PictureStyle.ARTISTS).names)
+            assertNull("$look", lines(HomeSection.ON_THIS_DAY, look, variant).names)
+            // Names on the picture, chosen while it was another card type, paints nothing here.
+            assertNotNull("$look", lines(radios, look, variant, names = CardNames.ON).colour)
+        }
+        // In a carousel its name can be on the photo.
+        for (look in listOf(HomeLook.CAROUSEL) + HomeLook.MATERIAL) assertNull("$look", lines(radios, look).names)
+    }
+
+    /** A radio and a genre are a name alone, so there are no descriptions to hide; a row's one slim card names its first three. */
+    @Test fun aRadioHasNoDescriptions() {
+        for (section in listOf(coloured, HomeSection.GENRES)) for (look in HomeLook.OFFERED) for (v in LookVariant.of(look).ifEmpty { listOf(null) }) {
+            assertEquals("$section $look $v", v != LookVariant.WIDE, lines(section, look, v).descriptions != null)
+        }
+    }
+
+    /** Wide's two layouts are with and without Play, which a radio, a genre and an artist's radio have none of: a tap plays them. */
+    @Test fun wideHasNoPlayToLeaveOutWhereATapPlays() {
+        for (section in listOf(coloured, HomeSection.GENRES, HomeSection.ARTIST_RADIOS)) assertEquals("$section", "A tap plays it", lines(section, HomeLook.WIDE).layout)
+        for (section in listOf(mixes, albums, HomeSection.ON_THIS_DAY, HomeSection.QUICK)) assertNull("$section", lines(section, HomeLook.WIDE).layout)
+    }
+
+    /** Glow is left out of a row's Colour where a cover fills its card with the name on it, and kept while it's the one chosen. */
+    @Test fun glowOnlyWhereThereIsRoomForIt() {
+        fun offered(section: HomeSection, row: CardRow) = RowColour.GLOW in rowColours(RowOf(section), row)
+        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)) {
+            assertFalse("$look", offered(albums, CardRow(look)))
+            assertFalse("$look", offered(mixes, CardRow(look, picture = PictureStyle.MOSAIC)))
+            // Auto sets a mix's one cover on its own light, and a radio is all colour.
+            assertTrue("$look", offered(mixes, CardRow(look)))
+            assertTrue("$look", offered(coloured, CardRow(look)))
+            assertTrue("$look", offered(HomeSection.QUICK, CardRow(look, picture = PictureStyle.COVER)))
+            assertTrue("$look: the one chosen stays", offered(albums, CardRow(look).withColour(PictureColours.GLOW)))
+        }
+        assertFalse(offered(albums, CardRow(HomeLook.COVER_GRID, LookVariant.FEATURED)))
+        assertFalse(offered(albums, CardRow(HomeLook.TILES, names = CardNames.ON)))
+        assertTrue(offered(albums, CardRow(HomeLook.CAROUSEL, names = CardNames.ON)))
+        assertFalse(offered(mixes, CardRow(HomeLook.CAROUSEL, picture = PictureStyle.COVER, names = CardNames.ON)))
+        // A card painted in its colour has room for it, whatever its picture.
+        for (look in listOf(HomeLook.BANNER, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST, HomeLook.GRID, HomeLook.PLAIN)) assertTrue("$look", offered(albums, CardRow(look)))
+        assertEquals(RowColour.entries, rowColours(RowOf(albums), CardRow(HomeLook.STORIES)))
+    }
+
     /** Your listening's pages, where you're heading and the sound map: the card says most of it by itself; as any other type they're like the rest. */
     @Test fun theCardARowComesWithHasItsOwnWords() {
         for (section in HomeSection.entries.filter { it.ownCard }) {

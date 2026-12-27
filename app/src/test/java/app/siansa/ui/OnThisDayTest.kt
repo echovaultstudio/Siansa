@@ -116,6 +116,12 @@ class OnThisDayTest {
         assertEquals(listOf("al-1"), OnThisDay.pagePictures(month.copy(covers = listOf("al-1")), PictureStyle.AUTO))
     }
 
+    /** A row Siansa Beats made shows the covers it drew, but not in place of the artists or the colour alone its row chose. */
+    @Test fun siansaBeatsCoversGiveWayToTheRowsOwnPictures() {
+        for (style in PictureStyle.entries) assertEquals("$style", style !in PictureStyle.MEMORIES, OnThisDay.drawnByBeats(true, style))
+        for (style in PictureStyle.entries) assertFalse("$style", OnThisDay.drawnByBeats(false, style))
+    }
+
     /** What any card type needs of it: its words, its date, its songs, and what a tap and a hold do. */
     @Test fun aCardIsAThingLikeAnyOtherRows() {
         val did = mutableListOf<String>()
