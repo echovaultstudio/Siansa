@@ -81,7 +81,7 @@ internal class StartPrefs(private val saved: SharedPreferences?, private val sta
     override fun getBoolean(key: String, default: Boolean): Boolean = from(key, default) { getBoolean(key, default) }
     override fun getLong(key: String, default: Long): Long = from(key, default) { getLong(key, default) }
     override fun getFloat(key: String, default: Float): Float = from(key, default) { getFloat(key, default) }
-    override fun getStringSet(key: String, default: MutableSet<String>?): MutableSet<String>? = saved?.getStringSet(key, default) ?: default
+    override fun getStringSet(key: String, default: MutableSet<String>?): MutableSet<String>? = from(key, default) { getStringSet(key, default) }
 
     /** Only what's saved: a start's value isn't. */
     override fun contains(key: String): Boolean = saved?.contains(key) == true
