@@ -123,6 +123,26 @@ class RowColourTest {
         }
     }
 
+    /** Where you're heading goes by its row's Colour: white words on its cover's colour, the theme's ink on a box with None. */
+    @Test fun whereYoureHeadingFollowsNone() {
+        val mix = app.siansa.net.BeatsMixes.BeatsMix("next", "Next steps", "", false, emptyList(), emptyList(), null, listOf("s1"), 1)
+        val heading = app.siansa.net.BeatsPortal.Heading("Faster", 118.0 to 128.0, 0.4 to 0.6, 0.6 to 0.4, mix)
+        val inks = mutableMapOf<PictureColours, Color>()
+        var ink = Color.Unspecified
+        compose.setContent { SiansaTheme(ThemeChoice(mode = ThemeMode.LIGHT)) {
+            ink = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+            androidx.compose.foundation.layout.Column {
+                for (colour in PictureColours.OFFERED) CompositionLocalProvider(
+                    LocalPictureColours provides colour,
+                    // What the card's words are drawn in, asked where its picture is.
+                    LocalCoverDraw provides { _, _, _, _, _ -> inks[colour] = androidx.compose.material3.LocalContentColor.current },
+                ) { HeadingCard("Where you're heading", heading, CrateRecord("next", "Next steps", "", listOf("a-cover"), emptyList(), onOpen = {}), pin = null) }
+            }
+        } }
+        compose.waitForIdle()
+        assertEquals(mapOf(PictureColours.NONE to ink, PictureColours.COVERS to Color.White, PictureColours.GLOW to Color.White), inks)
+    }
+
     @Test fun fadeFromBeforeIsReadAsTheCoversColour() {
         assertEquals(PictureColours.COVERS, PictureColours.FADE.now)
         assertFalse(PictureColours.FADE in PictureColours.OFFERED)
