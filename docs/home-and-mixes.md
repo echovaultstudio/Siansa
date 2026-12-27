@@ -347,14 +347,15 @@ vibe makes it:
 **With Siansa Beats 1.8 or newer, Siansa Beats picks Today's mix's songs.** The vibe, its title and its line stay
 the phone's (and the AI's, when it's on): the phone sends Siansa Beats the vibe's sound in words, how many songs,
 and the moment as far as **Use the moment**'s switches allow. Siansa Beats takes the songs nearest that sound and picks
-among them as it does for its own mixes, from your listening on every device: by its **Mix settings** (how many songs
+among them as it does for its own mixes, knowing what you played on every device: by its **Mix settings** (how many songs
 you know, how many by one artist, what's left out, how long after a play), leaning livelier on a run, calmer in a dark
 room, darker for rain. Today's mix's card then shows **Songs** and a line to **Mix settings** in place of Surprise,
 Leave out most played and Days before a repeat, which are for the phone's own pick and stay as you set them. The
 mix's line ends with "Picked by Siansa Beats.", and refresh asks for another pick. When Siansa Beats can't answer,
 is older, or fewer than half the songs asked for are in the music shown, the phone picks as before. The mix of the
-vibe for this hour is Today's mix however it's made (**Make a mix now** too); another vibe's mix and the carousels
-are picked on the phone. It's asked while Siansa
+vibe for this hour is Siansa Beats' pick however it's made (**Make a mix now** on that vibe too, with the vibe's own
+number of songs); a mix made for a vibe of another time and the carousels are picked on the phone. With Auto update
+off, the mix you made last stays as Today's mix whoever picked it: its line says who did. It's asked while Siansa
 Beats is on with **Similar music and sound search** in use, whoever makes Home's other mixes.
 
 **When mixes are made.** With Auto update on, today's mix is made when Home or the background first needs it, and

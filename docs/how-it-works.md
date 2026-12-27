@@ -40,8 +40,8 @@ artist names in the AI prompt, never your history.
 of step 1, the number of songs and the moment's words to Siansa Beats, which takes the songs nearest that sound and
 picks among them by its own Mix settings and your listening from every device. The phone matches the songs to your
 library as in step 4. If Siansa Beats can't answer, or fewer than half the songs asked for are in the music shown,
-steps 2 to 5 run as written. Today's mix is the mix of the vibe for this hour, however it's made; another vibe's mix
-("Make a mix now" on a vibe for another time) and the carousels are always picked on the phone.
+steps 2 to 5 run as written. This goes for the mix of the vibe for this hour, however it's made; a mix made for a
+vibe of another time ("Make a mix now" there) and the carousels are always picked on the phone.
 
 A mix is made once per vibe per day and kept. **Make a mix now** makes it again.
 
