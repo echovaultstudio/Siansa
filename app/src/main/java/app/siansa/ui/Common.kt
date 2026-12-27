@@ -260,8 +260,8 @@ fun bareGap(): Dp = LocalSectionGap.current + headingAir()
 val SECTION_GAP = Space.Section
 
 /**
- * The gap above a section's title. Home sets it from Arrange Home's spacing slider (#554); everywhere else it's
- * [SECTION_GAP].
+ * The gap above a section's title. Home sets it from Arrange Home's spacing slider (#554); the Portal's
+ * Your Sound has the same ([AsHomeIs]); everywhere else it's [SECTION_GAP].
  */
 val LocalSectionGap = compositionLocalOf { SECTION_GAP }
 

@@ -19,7 +19,7 @@ import app.siansa.data.PictureColours
  * and how strong it is Home's Intensity ([LocalCardStrength]).
  */
 
-/** How strong the cards being drawn are: Home's Intensity on Home, [CardStrength.FULL] everywhere else. */
+/** How strong the cards being drawn are: Home's Intensity on Home and the Portal's Your Sound, [CardStrength.FULL] everywhere else. */
 val LocalCardStrength = compositionLocalOf { CardStrength.FULL }
 
 /** How to fill a card: a solid under a wash (either may be all there is), and what its words are drawn in. */

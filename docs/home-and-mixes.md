@@ -58,7 +58,7 @@ Arrange is a sheet of its own (the Sources sheet is another), in three parts: **
 - **Three cards**, drawn as Home draws them now, with the covers you played last. They change as you try things.
 - **Where the colour comes from**: **None**, **From the cover** (at first) or **Glow** ([below](#the-colour-of-homes-cards)).
 - **Intensity**: how strong it is, from 0 (dark, with a touch of colour) to 100 (the most, at first). It changes the cards
-  on Home only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
+  on Home and on [Portal › Your Sound](discovery.md#your-sound) only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
   **Settings › Design Lab › Now playing**.
 - **All as Home** shows when some rows have a colour of their own, with how many. It puts them all back to Home's. In the
   list, such a row says so under its name ("Its own colour: Glow").
@@ -68,7 +68,7 @@ a sound or a favourite radio) or **Siansa Beats mixes**, which open the card's p
 [Your cards](#your-cards)), or **Something from your library**, a playlist, album, artist or your favourites as a card
 (see [Pinning to Home](#pinning-to-home)).
 
-**Spacing** sets the gap between every section at once, from Tight to Airy. **Sections** is a row per section, with
+**Spacing** sets the gap between every section at once, from Tight to Airy, on Portal › Your Sound too. **Sections** is a row per section, with
 the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the
 order Home shows them; hidden ones move under a **Hidden** heading at the foot, and one shown again goes back to its
 place. **Reset** puts the order, the hidden
@@ -188,6 +188,9 @@ picture** (two lines for the name and two for what it is, so long genres aren't 
 **On the picture** (on a soft fade of the picture's own colour).
 
 ### The colour of Home's cards
+
+Home's **Colour** and **Intensity** paint the cards on [Portal › Your Sound](discovery.md#your-sound) too, except your sides, which
+each keep their own colour on the sound map. A row's own colour is that row's on Home alone.
 
 Every card on Home is painted the same way: a strong colour at the top left running into a deep one at the bottom right,
 with white words, on a light theme as on a dark one. A yellow card is as bright as a blue one, and no card is stronger than
