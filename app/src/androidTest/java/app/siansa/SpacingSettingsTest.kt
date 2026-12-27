@@ -523,6 +523,28 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
+    /** Arrange Home: a pinned page's button to take it off stands before the eye, so the cogs stay under each other, the three as far apart as any two buttons. */
+    @Test fun arrangeTakeOffLeavesTheEyesAndCogsInLine() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK)),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    cardTitles = mapOf("c1" to "Gym"), pinnedPages = setOf("c1"),
+                )
+            }
+        }
+        val cogs = compose.onAllNodesWithTag("homeLookCog").fetchSemanticsNodes().map { it.boundsInRoot }
+        val off = compose.onAllNodesWithTag("arrangeTakeOff").fetchSemanticsNodes().single().boundsInRoot
+        assertEquals(2, cogs.size)
+        with(compose.density) {
+            assertEven("The cogs' left edges", cogs[0].left.toDp(), cogs[1].left.toDp(), 1.dp)
+            assertEven("The button's middle and its row's cog's", off.center.y.toDp(), cogs[0].center.y.toDp(), 1.dp)
+            // Each button takes a 48 dp touch area, wider than it's drawn: two of them from this one's middle to the cog's.
+            assertEven("Two buttons' width from it to the cog, the eye between", (cogs[0].center.x - off.center.x).toDp(), 96.dp, 1.dp)
+        }
+    }
+
     /**
      * Settings and every Screen page (issue #1674; they stopped above the mini player in a black band):
      * the page runs on to the screen's bottom edge behind the bars, and scrolled to its end its last row sits clear above

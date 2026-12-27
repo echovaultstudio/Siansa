@@ -91,6 +91,18 @@ internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** Asks before the card of a pinned page, called [name], goes off Home. */
+@Composable
+internal fun TakeOffHomeDialog(name: String, onDismiss: () -> Unit, onTakeOff: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Take it off Home?") },
+        text = { Text("Only the card of \"$name\" goes, with its look. It stays in your library, and you can pin it again.") },
+        confirmButton = { TextButton(onClick = { onDismiss(); onTakeOff() }, modifier = Modifier.testTag("takeOffHome")) { Text("Take off") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
+    )
+}
+
 /** A small capital label over a part of the sheet ("CARDS"), with a quiet note after it when given. */
 @Composable
 internal fun SheetLabel(text: String, note: String? = null) {

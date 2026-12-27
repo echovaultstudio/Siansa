@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.siansa.data.Album
 import app.siansa.data.Artist
+import app.siansa.data.HomeRow
+import app.siansa.data.HomeSection
 import app.siansa.data.PictureColours
 import app.siansa.data.Playlist
 import app.siansa.data.SearchResults
@@ -79,6 +81,28 @@ class PinToHomeTest {
         compose.setContent { SiansaTheme { CardRowSheet(pinned, PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = { removed++ }, sheet = false) } }
         compose.onNodeWithTag("cardRemove").performScrollTo().performClick()
         assertEquals(1, removed)
+    }
+
+    @Test fun aPinnedPageIsTakenOffFromItsRowInArrangeHome() {
+        var order by mutableStateOf(listOf(HomeRow.card("c1"), HomeRow.of(HomeSection.QUICK), HomeRow.card("c2")))
+        var asked by mutableStateOf<String?>(null)
+        compose.setContent {
+            SiansaTheme {
+                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    cardTitles = mapOf("c1" to "Gym", "c2" to "By rules"), pinnedPages = setOf("c1"), onTakeOff = { asked = it })
+                asked?.let { id -> TakeOffHomeDialog("Gym", { asked = null }) { order = order.filter { it.card != id } } }
+            }
+        }
+        // Only the pinned page has the button; Keep keeps it.
+        compose.onNodeWithTag("arrangeTakeOff").performClick()
+        compose.onNodeWithText("Keep").performClick()
+        compose.onNodeWithText("Gym").assertExists()
+        // Taken off, its row leaves the open list; the others stay.
+        compose.onNodeWithTag("arrangeTakeOff").performClick()
+        compose.onNodeWithTag("takeOffHome").performClick()
+        compose.onNodeWithText("Gym").assertDoesNotExist()
+        compose.onNodeWithTag("arrangeTakeOff").assertDoesNotExist()
+        compose.onNodeWithText("By rules").assertExists()
     }
 
     @Test fun whatThePickerOffersAndFinds() {
