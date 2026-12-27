@@ -820,4 +820,26 @@ class SpacingSettingsTest : SpacingCheck() {
         val opacity = compose.onNodeWithTag("classicGlass").getBoundsInRoot()
         assertTrue("Chosen tab's name comes after Opacity", name.top > opacity.bottom)
     }
+
+    /** Settings › Mixes › Home's mixes: each panel's lines start and end in line, one under the other. */
+    @Test fun homesMixesPanelsLineUp() {
+        val beats = androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.HomesMixesPanel(beats.value, autoUpdate = true, smoothRun = true, moment = "3 on", onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                }
+            }
+        }
+        for ((panel, tags) in listOf(true to listOf("radiosMixSettings", "radiosMoment", "radiosVibes"), false to listOf("radiosVibes", "radiosMoment", "phoneSmoothRun"))) {
+            beats.value = panel
+            compose.waitForIdle()
+            val lines = tags.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+            lines.zipWithNext().forEach { (a, b) ->
+                assertEven("Home's mixes: lines start in line", a.left, b.left, 1.dp)
+                assertEven("Home's mixes: lines end in line", a.right, b.right, 1.dp)
+                assertTrue("Home's mixes: one line under the other", b.top >= a.bottom)
+            }
+        }
+    }
 }

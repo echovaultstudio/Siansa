@@ -7,72 +7,128 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.siansa.log.AppLog
 import app.siansa.situation.SituationOptions
+import kotlinx.coroutines.launch
 
 /**
- * "Use the moment" in the Vibes panel (issue #247): what of the moment today's mixes may use, each on its own.
+ * "Use the moment" (issue #247), a page of its own under Settings › Mixes (issue #2005): what of the moment mixes may
+ * use, each on its own. The mixes made on this phone (Today's mix, a vibe's) take all of them; while Siansa Beats makes Home's mixes its
+ * mixes of now take the weather, the movement and the light too (issue #1982), and are asked for again when one of
+ * those changes.
  * Weather and movement ask for their Android permission when switched on; if it's refused they stay off.
  */
 @Composable
-fun SituationPanel() {
-    val options = LocalGraph.current.settings.state.collectAsStateWithLifecycle().value.situation
+fun MomentScreen(nav: androidx.navigation.NavController) {
+    val graph = LocalGraph.current
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
+    val beats = beatsMakesHomeMixes(settings, beatsMakes)
     var note by remember { mutableStateOf<String?>(null) }
     val change = rememberSituationChange { note = it }
-
-    Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) {
-        Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Text("Use the moment", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
-            Text(
-                "Today's mixes can suit what's going on around you. Each is read once when a mix is made, never in " +
-                    "between, so it costs next to no battery. The AI gets the weather and what you're doing, never where you are.",
-                style = TextStyles.Small,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            SituationSwitches(options, change)
-            note?.let { Text(it, style = TextStyles.Small, color = MaterialTheme.colorScheme.error) }
+    // Siansa Beats' mixes of now go by the moment as it was when Home last asked: asked again once it's changed here.
+    val shown = settings.situation
+    val first = remember { shown }
+    val byBeats by rememberUpdatedState(beats)
+    DisposableEffect(Unit) {
+        onDispose {
+            val now = graph.settings.current.situation
+            if (byBeats && momentForBeats(now) != momentForBeats(first)) {
+                AppLog.i("Beats", "The moment's switches changed: asking for the mixes again")
+                graph.scope.launch { runCatching { graph.beatsMixes.refresh(force = true) } }
+            }
+        }
+    }
+    Screen(title = USE_THE_MOMENT, nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            MomentParts(shown, beats, note, change)
         }
     }
 }
 
-/** The switches of [SituationPanel], without permissions, so their layout can be checked on its own (SpacingTest). */
+/** What [MomentScreen] shows: what the moment is for, its switches, and who takes them when. */
 @Composable
-internal fun SituationSwitches(options: SituationOptions, onChange: (SituationOptions) -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("situationSwitches")) {
-        SituationRow("Weather", "Rain, sun, cold, sunset. Uses your approximate location, rounded to about 10 km, only to ask Open-Meteo.", options.weather) {
+internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String?, onChange: (SituationOptions) -> Unit) {
+    SettingsGroup("What mixes may use", tag = "moment") {
+        Hint(
+            "Mixes can suit what's going on around you. Each is read once when a mix is made, never in between, so it " +
+                "costs next to no battery. The AI gets the weather and what you're doing, never where you are.",
+        )
+        // As far apart as a group's rows are (the group spaces what's straight in it; these are in a column of their own).
+        SituationSwitches(options, beats, Space.Medium, onChange)
+        note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
+    }
+    SettingsGroup("Who uses it", tag = "momentWho") {
+        Hint(momentWhoWords(beats))
+    }
+}
+
+/** Who takes the moment, and when: the mixes made on this phone (Today's mix, a vibe's) either way; Siansa Beats' mixes of now while it makes Home's mixes. */
+internal fun momentWhoWords(beats: Boolean): String =
+    "Today's mix and your vibes' mixes, made on this phone, take all that's switched on when they're made." + if (beats) {
+        " Siansa Beats' mixes of now take the weather, the movement and the light, never where you are: change one of " +
+            "those three and they're asked for again as you leave this page, and a pull down on Home asks at any time."
+    } else {
+        " With Siansa Beats making Home's mixes, its mixes of now take the weather, the movement and the light too."
+    }
+
+/** The part of the moment Siansa Beats is told: a change to it is a reason to ask for its mixes again. */
+internal fun momentForBeats(options: SituationOptions): List<Boolean> = listOf(options.weather, options.movement, options.light)
+
+/**
+ * The moment's switches, without permissions, so their layout can be checked on its own (SpacingHomeTest). [beats]: Siansa
+ * Beats makes Home's mixes, so each says what it does with it too, or that it's for the phone's own mixes alone. [gap]
+ * between them: a settings group's own gap between its rows, where they're in one.
+ */
+@Composable
+internal fun SituationSwitches(options: SituationOptions, beats: Boolean = false, gap: androidx.compose.ui.unit.Dp = NO_GAP, onChange: (SituationOptions) -> Unit) {
+    Column(Modifier.fillMaxWidth().testTag("situationSwitches"), verticalArrangement = Arrangement.spacedBy(gap)) {
+        SituationRow("Weather", "Rain, sun, cold, sunset. Uses your approximate location, rounded to about 10 km, only to ask Open-Meteo." + beatsWords(beats, "Siansa Beats gets one word of it, like rain or clear."), options.weather) {
             onChange(options.copy(weather = it))
         }
-        SituationRow("Movement", "Sitting, walking or running, from the step counter.", options.movement) {
+        SituationRow("Movement", "Sitting, walking or running, from the step counter." + beatsWords(beats, "On a run, Siansa Beats' livelier mixes come first."), options.movement) {
             onChange(options.copy(movement = it))
         }
-        SituationRow("Light", "A dark room or daylight, from the light sensor.", options.light) {
+        SituationRow("Light", "A dark room or daylight, from the light sensor." + beatsWords(beats, "In a dark room, Siansa Beats' calmer mixes come first."), options.light) {
             onChange(options.copy(light = it))
         }
-        SituationRow("Charging", "Whether the phone is charging, or its battery is low.", options.charging) {
+        SituationRow("Charging", "Whether the phone is charging, or its battery is low." + beatsWords(beats, TODAYS_ALONE), options.charging) {
             onChange(options.copy(charging = it))
         }
-        SituationRow("Listening device", "Phone speaker, headphones or Bluetooth (a car suggests driving).", options.device) {
+        SituationRow("Listening device", "Phone speaker, headphones or Bluetooth (a car suggests driving)." + beatsWords(beats, TODAYS_ALONE), options.device) {
             onChange(options.copy(device = it))
         }
     }
 }
+
+/** The switches one straight under the other, as the setup's step has them. */
+private val NO_GAP = androidx.compose.ui.unit.Dp(0f)
+
+/** A switch whose part of the moment Siansa Beats isn't told. */
+private const val TODAYS_ALONE = "Only for mixes made on this phone."
+
+/** [words] after a switch's own, while Siansa Beats makes Home's mixes. */
+private fun beatsWords(beats: Boolean, words: String): String = if (beats) " $words" else ""
 
 @Composable
 private fun SituationRow(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {

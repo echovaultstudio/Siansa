@@ -325,8 +325,8 @@ the source filter doesn't make mixes again; tap refresh to make one for the musi
 **Without AudioMuse-AI** set up for the user in use, the AI mixes are hidden: today's mix, the carousel, the vibe
 tiles, Your sound and Discover for you. On repeat, made from your plays, stays.
 
-The **Use the moment** panel on the same page lets vibes take the weather, whether you're moving, the light and your
-headphones or car into account. See [AI features](ai.md#situation).
+**Settings › Mixes › Use the moment** lets Today's mix and your vibes' mixes take the weather, whether you're moving, the
+light, charging and your headphones or car into account. See [AI features](ai.md#situation).
 
 ## Saving a mix as a playlist
 

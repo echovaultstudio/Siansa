@@ -710,6 +710,20 @@ class SpacingHomeTest : SpacingCheck() {
         gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between switch rows", a, b, 1.dp) }
     }
 
+    /** Use the moment's page with Siansa Beats' words on each switch: the rows are still the same distance apart, and as wide. */
+    @Test fun situationSwitchesWithSiansaBeatsWordsAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme { app.siansa.ui.SituationSwitches(app.siansa.situation.SituationOptions(weather = true), beats = true) { } }
+        }
+        val rows = listOf("Weather", "Movement", "Light", "Charging", "Listening device").map { compose.onNodeWithTag("situation-$it").getBoundsInRoot() }
+        val gaps = rows.zipWithNext().map { (a, b) -> b.top - a.bottom }
+        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between switch rows", a, b, 1.dp) }
+        rows.zipWithNext().forEach { (a, b) ->
+            assertEven("Switch rows start in line", a.left, b.left, 1.dp)
+            assertEven("Switch rows end in line", a.right, b.right, 1.dp)
+        }
+    }
+
     /** Daily vibes (issue #348): the day chips sit one even gap apart. */
     @Test fun dayChipsAreEvenlySpaced() {
         compose.setContent { SiansaTheme { DayChips(setOf(5)) { } } }
