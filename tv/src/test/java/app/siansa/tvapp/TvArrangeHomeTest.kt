@@ -44,6 +44,9 @@ class TvArrangeHomeTest {
         assertEquals(HomeLook.TILES, nextLook(TV_LOOKS.last()))
     }
 
+    /** The TV's rows in Home's order. */
+    private fun tvOrder(s: AppSettings) = s.homeOrder.filter { it in TV_SECTIONS }
+
     @Test fun movingARowSkipsTheRowsTheTvDoesntHave() {
         val order = HomeSection.default
         // For now moves up past the phone's rows the TV hasn't (Today's mix is between them), above Shortcuts.

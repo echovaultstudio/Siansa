@@ -66,8 +66,6 @@ class LongListFastScrollTest {
         assertFalse(FastScroll.inLetterOrder(listOf("Coldplay", "Abba", "Daft Punk")))
         // One or two letters don't help.
         assertFalse(FastScroll.inLetterOrder(listOf("Abba", "Air", "Beck")))
-        assertEquals("C", FastScroll.nameLabel(2, 4, listOf("A", "B", "Coldplay", "D")))
-        assertEquals("3 of 40", FastScroll.nameLabel(2, 40, null))
     }
 
     @Test fun aListThatScrollsAtAllGetsTheHandle() {

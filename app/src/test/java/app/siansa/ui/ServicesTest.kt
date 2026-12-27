@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import androidx.compose.ui.graphics.luminance
 import app.siansa.data.AppSettings
 import app.siansa.data.Service
 import org.junit.Assert.assertEquals
@@ -71,17 +70,6 @@ class ServicesTest {
         ServiceHealth.check("probe") { throw java.io.IOException("No route to host") }
         assertEquals(ServiceCheck(false, "No route to host").words, ServiceHealth.state.value["probe"]?.words)
         assertEquals(false, ServiceHealth.state.value["probe"]?.ok)
-    }
-
-    /** The green of "working" can be seen on a light page as well as a dark one (3 to 1 at least). */
-    @Test fun theWorkingGreenShowsOnLightAndDark() {
-        fun contrast(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float {
-            val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
-            return (hi + 0.05f) / (lo + 0.05f)
-        }
-        for (page in listOf(androidx.compose.ui.graphics.Color(0xFFFBF8FF), androidx.compose.ui.graphics.Color.White, androidx.compose.ui.graphics.Color(0xFF110D1C), androidx.compose.ui.graphics.Color.Black)) {
-            assertTrue("on $page", contrast(okGreen(page), page) >= 3f)
-        }
     }
 
     /** A service switched off isn't asked whether it's there. */

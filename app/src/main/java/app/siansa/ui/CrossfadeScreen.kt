@@ -54,9 +54,6 @@ import app.siansa.playback.measurers
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** The gap between the pieces of this screen. */
-internal val CROSSFADE_GAP = Space.Medium
-
 /** The TV app's Audio passthrough page (TvRoutes.PASSTHROUGH there), opened from Playback (issue #1686). */
 internal const val TV_PASSTHROUGH = "tv/passthrough"
 
@@ -198,12 +195,6 @@ internal fun AiBlendPicksRow(on: Boolean, available: Boolean, onChange: (Boolean
 internal const val AI_BLEND_PICKS_HINT = "When two ways to blend fit about as well, the AI set up on Siansa Beats picks the one that sounds most natural. Only numbers about where the songs meet are sent, never their names. Without an answer in time, Smart picks as usual."
 internal const val AI_BLEND_PICKS_NEEDS = "Needs an AI service set up on Siansa Beats, on its Setup page."
 
-/** What the Fades section says folded: each fade's length, or that it's off. */
-internal fun fadesSummary(s: AppSettings): String = when {
-    s.fadeInMs == 0 && s.fadeOutMs == 0 -> "Off"
-    else -> "In ${fadeLabel(s.fadeInMs)} · out ${fadeLabel(s.fadeOutMs)}"
-}
-
 /** A fade's length as its chip says it: "Off", or its milliseconds. */
 internal fun fadeLabel(ms: Int): String = if (ms == 0) "off" else "$ms ms"
 
@@ -249,16 +240,6 @@ private fun levellingHint(s: AppSettings): String = when {
     else -> "Uses the songs' ReplayGain tags (${s.replayGain.label.lowercase()})."
 }
 
-/**
- * What the length means with Smart on: a ceiling, not the length of every fade ("do we still
- * need the fade length?"). Null when the mode's own hint already says it.
- */
-internal fun crossfadeLengthHint(s: AppSettings): String? =
-    if (s.crossfade != CrossfadeMode.SMART || s.loudnessSource != LoudnessSource.PLUGIN) null
-    else "The longest a fade can be. Most are shorter: the songs decide. The full length is used for songs not measured yet" +
-        " and for a quiet intro without a beat in DJ blends."
-
-/** The section's summary: Smart has nothing to set; Fixed says its length and bars. */
 /** What Untouched playback does, and what it switches off. */
 /** Under the switch: what it does, or that it's set aside while a DJ mix plays (issue #1345). */
 internal fun untouchedHint(s: AppSettings): String = if (s.untouchedPlayback && s.untouchedPaused) DjNeedsBlends.PAUSED else UNTOUCHED_HINT
@@ -286,12 +267,6 @@ internal fun equaliserSummary(s: AppSettings, on: Boolean, preset: String): Stri
     on -> "On · $preset"
     else -> "Off"
 }
-
-internal fun crossfadeFoldSummary(s: AppSettings): String = when (s.crossfade) {
-    CrossfadeMode.OFF -> "Off"
-    CrossfadeMode.SMART -> "Smart"
-    CrossfadeMode.FIXED -> "Fixed · ${s.crossfadeSeconds} s" + if (s.loudnessSource == LoudnessSource.PLUGIN) " · ${s.blendBars} bars" else ""
-} + if (s.untouchedNow && s.crossfade != CrossfadeMode.OFF) " · DJ mixes only, while Untouched playback is on" else ""
 
 internal fun crossfadeHint(s: AppSettings): String = when (s.crossfade) {
     CrossfadeMode.OFF -> "Songs play back to back, with no gap."

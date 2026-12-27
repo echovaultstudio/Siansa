@@ -172,15 +172,6 @@ object UserFiles {
      */
     fun shownAfterSwitch(shown: Set<Int>, old: Int, new: Int): Set<Int> =
         if (shown - old - new == emptySet<Int>() && new !in shown) setOf(new) else shown + new
-
-    /**
-     * Hiding the user in use: the app switches to another shown user, who then becomes the one in use.
-     * Null when nobody else is shown (someone has to stay).
-     */
-    fun afterHidingActive(shown: Set<Int>, active: Int): Pair<Int, Set<Int>>? {
-        val rest = shown - active
-        return rest.minOrNull()?.let { it to rest }
-    }
 }
 
 /** One Navidrome login on this phone. */

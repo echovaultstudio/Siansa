@@ -3,7 +3,6 @@ package app.siansa.playback.engine
 import androidx.media3.exoplayer.audio.AudioSink
 import app.siansa.data.AppSettings
 import app.siansa.playback.CrossfadeMode
-import app.siansa.ui.crossfadeFoldSummary
 import app.siansa.ui.equaliserSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,10 +114,6 @@ class SwitchSinkTest {
         assertFalse(AppSettings().untouchedPlayback)  // off as it comes: crossfades and DJ blends work as before
         val on = AppSettings(untouchedPlayback = true, crossfade = CrossfadeMode.SMART)
         // Crossfade & DJ blends can still be set: a DJ mix pauses Untouched playback and blends with them.
-        assertEquals("Smart · DJ mixes only, while Untouched playback is on", crossfadeFoldSummary(on))
-        assertEquals("Smart", crossfadeFoldSummary(on.copy(untouchedPaused = true)))
-        assertEquals("Off", crossfadeFoldSummary(on.copy(crossfade = CrossfadeMode.OFF)))
-        assertEquals("Smart", crossfadeFoldSummary(on.copy(untouchedPlayback = false)))
         assertNull(app.siansa.ui.untouchedBlendsHint(on.copy(untouchedPlayback = false)))
         assertTrue(app.siansa.ui.untouchedBlendsHint(on)!!.contains("used in DJ mixes"))
         assertTrue(app.siansa.ui.untouchedBlendsHint(on.copy(untouchedPaused = true))!!.contains("in use now"))

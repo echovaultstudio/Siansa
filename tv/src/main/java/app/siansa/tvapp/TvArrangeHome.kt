@@ -210,9 +210,6 @@ internal fun cardSummary(card: PinnedCard): String {
     return listOfNotNull("Your card", "Shown", lookWords, "no title".takeIf { !r.title }, "no lines".takeIf { !r.lines }, ownColour(r.ownColour)).joinToString(" · ")
 }
 
-/** The TV's rows in Home's order. */
-internal fun tvOrder(s: AppSettings): List<HomeSection> = s.homeOrder.filter { it in TV_SECTIONS }
-
 /** "Shown · Tiles", "Shown · Cover grid 3×2 · no title", "Shown · List · its own colour: Glow", "Hidden". */
 internal fun rowSummary(section: HomeSection, s: AppSettings): String {
     if (section in s.homeHidden) return "Hidden"

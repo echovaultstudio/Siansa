@@ -442,18 +442,6 @@ internal fun syncSummary(progress: app.siansa.data.SyncProgress, library: app.si
     else -> "Not synced yet"
 }
 
-/** A settings entry: its icon and name, the whole row opening its page (issue #375: no arrow, no summary). */
-@Composable
-internal fun HubRow(icon: ImageVector, title: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Page).testTag("hubRow"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-        Text(title, style = TextStyles.Body, modifier = Modifier.weight(1f).padding(start = Space.Page))
-    }
-}
-
 internal fun formatMb(mb: Int): String = if (mb >= 1024) "${"%.0f".format(mb / 1024.0)} GB" else "$mb MB"
 internal fun formatBytes(bytes: Long): String = when {
     bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toDouble())

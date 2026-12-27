@@ -244,17 +244,6 @@ fun CollectionPage(
         if (dynamicOn && coverId == null) CoverPaint.play(coverColour ?: color, backdrop) else null
     }
     val playColours = fromCover ?: ownColours
-    // The page's Play (or its radio), also in the title bar once its buttons have scrolled under it.
-    val pagePlayback = rememberListPlayback(songs.orEmpty())
-    fun playPage() {
-        val list = songs.orEmpty()
-        if (list.isEmpty()) return
-        if (playAs != null) playAs(null) else pagePlayback.press {
-            val at = resume?.index?.takeIf { it in list.indices } ?: 0
-            graph.player.play(list, at)
-        }
-        notePlayed()
-    }
     CompositionLocalProvider(LocalPlayColours provides playColours) {
     GlassType {
     // The page's scroll bar (issue #1780): by the edge anywhere, smooth from top to bottom; a sorted list's letter or

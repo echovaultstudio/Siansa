@@ -2,7 +2,6 @@ package app.siansa.mix
 
 import app.siansa.data.HomeSection
 import app.siansa.data.NoticeStore
-import app.siansa.ui.noticesLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -149,13 +148,6 @@ class NoticesTest {
         assertEquals(HomeSection.NOTICES, HomeSection.parse("quick,today").first())
     }
 
-    @Test fun settingsLineSaysWhatsSet() {
-        assertEquals("Hidden", noticesLine(false, NoticePrefs()))
-        assertEquals("Shown", noticesLine(true, NoticePrefs()))
-        val prefs = NoticePrefs().with(NoticeKind.CARRY_ON, NoticeMode.PINNED).with(NoticeKind.YOUR_MONTH, NoticeMode.OFF).with(NoticeKind.NEW_ARTISTS, NoticeMode.OFF)
-        assertEquals("Shown · 1 pinned · 2 off", noticesLine(true, prefs))
-    }
-
     @Test fun likedSongsIsOffUntilAdded() {
         // Issue #935: Liked songs is a notice you add yourself.
         assertEquals(NoticeMode.OFF, NoticePrefs().modeOf(NoticeKind.LIKED))
@@ -171,8 +163,6 @@ class NoticesTest {
         // Pinned, it comes first.
         val pinned = NoticePrefs().with(NoticeKind.LIKED, NoticeMode.PINNED)
         assertEquals(NoticeKind.LIKED, Notices.order(listOf(sync, Notices.liked()), pinned, emptyMap()).first().kind)
-        // It isn't counted as turned off while it's simply not added.
-        assertEquals("Shown", noticesLine(true, NoticePrefs()))
     }
 
     @Test fun aNoticeOfYourOwnSaysHowManyItFoundAndOpensThem() {
