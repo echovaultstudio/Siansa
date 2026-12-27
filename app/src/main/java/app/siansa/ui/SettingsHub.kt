@@ -406,7 +406,7 @@ fun HelpScreen(nav: NavController) {
 
 /** What Send crashes sends and what it never does: under its switch, and on the setup's page that asks. */
 internal const val SEND_CRASHES_WORDS =
-    "If Siansa crashes or freezes, or a song, sync or download fails, tells the Siansa team what broke, with the app version, your device's model, the kind of music server and a random ID. Never your name, your music or your server's address."
+    "If Siansa crashes or freezes, or a song, sync or download fails, it tells the Siansa team what broke, with the app and Android version, your device's model, the kind of music server and a random ID. Never your name, your music or your server's address."
 
 /** Help's first group: writing to the Siansa team, what became of it, and whether crashes are sent (off until switched on). */
 @Composable
