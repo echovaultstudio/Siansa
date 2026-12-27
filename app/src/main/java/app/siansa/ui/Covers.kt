@@ -176,16 +176,37 @@ fun Cover(
                     )
                 }
                 // Draws over the stand-in once loaded (and nothing until then).
-                AsyncImage(
-                    model = request,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                colorFilter = colorFilter,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                AskedAgain(request, loader, colorFilter, Modifier.fillMaxSize())
             }
             else -> Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * [request]'s picture, asked for again while it's on screen when it couldn't be had: after 5 s, 30 s, then every two
+ * minutes ([app.siansa.covers.StandIns.waitMs]), as a stand-in is. A picture that failed once (its server was busy or
+ * away, a mix's cover not there yet) stayed an empty box until the page was left or refreshed.
+ */
+@Composable
+internal fun AskedAgain(request: ImageRequest, loader: coil3.ImageLoader, colorFilter: androidx.compose.ui.graphics.ColorFilter?, modifier: Modifier = Modifier) {
+    var failed by remember(request) { androidx.compose.runtime.mutableIntStateOf(0) }
+    var asked by remember(request) { androidx.compose.runtime.mutableIntStateOf(0) }
+    if (failed > asked) LaunchedEffect(request, failed) {
+        delay(app.siansa.covers.StandIns.waitMs(failed))
+        asked = failed
+    }
+    // A new picture each time: the same request in the same one isn't asked for twice.
+    androidx.compose.runtime.key(request, asked) {
+        AsyncImage(
+            model = request,
+            contentDescription = null,
+            imageLoader = loader,
+            onError = { failed = asked + 1 },
+            contentScale = ContentScale.Crop,
+            colorFilter = colorFilter,
+            modifier = modifier,
+        )
     }
 }
 

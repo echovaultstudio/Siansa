@@ -136,7 +136,10 @@ object StandIns {
     }
 
     /** How long [cacheId]'s stand-in is shown before the server is asked again: [SOON_MS] in turn, then [AGAIN_MS]. */
-    fun waitMs(cacheId: String): Long = SOON_MS.getOrElse((times[cacheId] ?: 1) - 1) { AGAIN_MS }
+    fun waitMs(cacheId: String): Long = waitMs(times[cacheId] ?: 1)
+
+    /** The same for a picture that wasn't the real one, or didn't come at all, the [time]th time running. */
+    fun waitMs(time: Int): Long = SOON_MS.getOrElse(time - 1) { AGAIN_MS }
 
     /** How long until [cacheId]'s stand-in is asked for again, or null when it isn't showing one. */
     fun dueIn(cacheId: String, now: Long = System.currentTimeMillis()): Long? =
