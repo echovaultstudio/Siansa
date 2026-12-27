@@ -58,7 +58,7 @@ Arrange is a sheet of its own (the Sources sheet is another), in three parts: **
 - **Three cards**, drawn as Home draws them now, with the covers you played last. They change as you try things.
 - **Where the colour comes from**: **None**, **From the cover** (at first) or **Glow** ([below](#the-colour-of-homes-cards)).
 - **Intensity**: how strong it is, from 0 (dark, with a touch of colour) to 100 (the most, at first). It changes the cards
-  on Home only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
+  on Home and on [Portal › Your Sound](discovery.md#your-sound) only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
   **Settings › Design Lab › Now playing**.
 - **All as Home** shows when some rows have a colour of their own, with how many. It puts them all back to Home's. In the
   list, such a row says so under its name ("Its own colour: Glow").
@@ -68,7 +68,7 @@ a sound or a favourite radio) or **Siansa Beats mixes**, which open the card's p
 [Your cards](#your-cards)), or **Something from your library**, a playlist, album, artist or your favourites as a card
 (see [Pinning to Home](#pinning-to-home)).
 
-**Spacing** sets the gap between every section at once, from Tight to Airy. **Sections** is a row per section, with
+**Spacing** sets the gap between every section at once, from Tight to Airy, on Portal › Your Sound too. **Sections** is a row per section, with
 the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the
 order Home shows them; hidden ones move under a **Hidden** heading at the foot, and one shown again goes back to its
 place. **Reset** puts the order, the hidden
@@ -189,13 +189,16 @@ picture** (two lines for the name and two for what it is, so long genres aren't 
 
 ### The colour of Home's cards
 
+Home's **Colour** and **Intensity** paint the cards on [Portal › Your Sound](discovery.md#your-sound) too, except your sides, which
+each keep their own colour on the sound map. A row's own colour is that row's on Home alone.
+
 Every card on Home is painted the same way: a strong colour at the top left running into a deep one at the bottom right,
 with white words, on a light theme as on a dark one. A yellow card is as bright as a blue one, and no card is stronger than
 another. The picture on a card fades into that colour, the same way on each. This goes for heroes, tiles, shortcuts, lists,
 radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
-  one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead). A page you open from it has the same colour, always at its strongest.
+  one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead, and a mix with a group of artists on it the colour of the artist beside the middle one). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
 - **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box as
   every other box in the app is: glass or solid, as **Settings › Design Lab › Shapes and surfaces** says. A card whose
@@ -203,8 +206,8 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
   no box: its picture goes out into the page itself, under its name in the page's own ink. Glass and these pictures are
   see-through, so a colour at the top of the page (the Design Lab's **Page tops**) shows in them. Nothing in a picture
   is painted in the cover's colour either: a cover fills its picture where it would have stood on its own light, and
-  something without a cover is a box. Your listening and the
-  Portal's cards keep their cover's colour: they're drawn for white words.
+  something without a cover is a box. Your listening
+  keeps its cover's colour: it's drawn for white words.
 
 To have pictures that fade out at the bottom with their names on them, as a grid of covers: set a row's **Names** to
 **On the picture** and its **Colour** to **None**.
@@ -419,7 +422,8 @@ of one kind of music; Today's mix brings a few songs of each of the kinds that s
 ("Rainy Sunday evening", "Friday afternoon run"), and its page says what's in it and why.
 
 - **Settings › Mixes › Today's mix** has **Auto update** (on: a new one for each part of the day; off: the one you last
-  made stays until you press refresh) and the ways to Mix settings and Use the moment. Refresh on Home's card makes another at any time.
+  made stays until you press refresh) and the ways to Mix settings and Use the moment. Refresh on Home's card makes another at any time,
+  with other songs than the one before. With Siansa Beats 1.8.2 or newer its name says how it sounds ("Smoky Sunday evening").
 - **Your vibes** and Today's mix's own tuning (Songs, Surprise, Leave out most played, Days before a repeat) aren't used
   or shown then. They're kept, and back as you left them when **Home's mixes** is set to **This phone** or Siansa Beats is
   switched off.

@@ -29,7 +29,7 @@ import app.siansa.net.BeatsPortal
 
 /**
  * A card of Your Sound about one mix ([item]): a pane in its picture's colour, as a hero on Home is, or in a colour [own]
- * to it, which opens the mix when tapped. Without a mix (its songs aren't on this phone) it only says what it says.
+ * to it, which opens the mix when tapped. It goes by Home's Colour, None too, or its row's own there. Without a mix (its songs aren't on this phone) it only says what it says.
  */
 @Composable
 private fun MixPane(
@@ -37,7 +37,7 @@ private fun MixPane(
     content: @Composable ColumnScope.(CardPaint) -> Unit,
 ) {
     val cover = item?.let { beatsCover(it.own) ?: topCover(it.mosaic, it.coverArt) }
-    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty(), plainable = false)
+    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty())
     val shape = glassCardShape
     Box(
         modifier.fillMaxWidth().clip(shape).cardFill(paint, shape)
@@ -56,7 +56,7 @@ internal fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: Crate
     val item = notedMixes(listOfNotNull(mix)).firstOrNull()?.let { homeItemOf(it).tapped(LocalTapPlays.current) }
     val playback = rememberRowPlayback(listOfNotNull(item))
     // The pin is over the card's corner, so the title keeps its place with it or without.
-    Box(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Section)) {
+    Box(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap())) {
         MixPane(item, heading.mix.name, PaddingValues(Space.Page), Modifier.testTag("portalHeading")) { paint ->
             // The row's name, where its title shows: on Home it can be hidden.
             if (LocalSectionTitleShown.current) Text(title.uppercase(), style = TextStyles.Small.copy(letterSpacing = CARD_KICKER, fontWeight = FontWeight.Bold), color = paint.text.copy(alpha = 0.9f),
@@ -76,7 +76,7 @@ internal fun HeadingCard(title: String, heading: BeatsPortal.Heading, mix: Crate
                 }
             }
         }
-        if (pin != null) CompositionLocalProvider(LocalContentColor provides Color.White) { Box(Modifier.align(Alignment.TopEnd)) { PinButton(title, pin, off = Color.White) } }
+        if (pin != null) Box(Modifier.align(Alignment.TopEnd)) { PinButton(title, pin, off = nameInk()) }
     }
 }
 

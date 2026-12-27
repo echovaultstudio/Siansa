@@ -744,6 +744,24 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /** Use the moment's page with permissions missing: the rows that allow them line up, one under the other, above the switches. */
+    @Test fun missingPermissionsLineUpAboveTheSwitches() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column {
+                    app.siansa.ui.MomentParts(
+                        app.siansa.situation.SituationOptions(weather = true, movement = true), beats = true, note = null,
+                        missing = app.siansa.ui.MomentPermission.entries,
+                    ) { }
+                }
+            }
+        }
+        val switches = compose.onNodeWithTag("situationSwitches").getBoundsInRoot()
+        val (weather, movement) = listOf("WEATHER", "MOVEMENT").map { compose.onNodeWithTag("momentAllow-$it").getBoundsInRoot() }
+        assertEven("Allow buttons end in line", weather.right, movement.right, 1.dp)
+        assertTrue("One under the other, above the switches", movement.top >= weather.bottom && switches.top >= movement.bottom)
+    }
+
     /** Daily vibes (issue #348): the day chips sit one even gap apart. */
     @Test fun dayChipsAreEvenlySpaced() {
         compose.setContent { SiansaTheme { DayChips(setOf(5)) { } } }

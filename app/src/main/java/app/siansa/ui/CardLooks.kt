@@ -19,7 +19,7 @@ import app.siansa.data.PictureColours
  * and how strong it is Home's Intensity ([LocalCardStrength]).
  */
 
-/** How strong the cards being drawn are: Home's Intensity on Home, [CardStrength.FULL] everywhere else. */
+/** How strong the cards being drawn are: Home's Intensity on Home and the Portal's Your Sound, [CardStrength.FULL] everywhere else. */
 val LocalCardStrength = compositionLocalOf { CardStrength.FULL }
 
 /** How to fill a card: a solid under a wash (either may be all there is), and what its words are drawn in. */
@@ -37,7 +37,7 @@ class CardPaint(
  * The paint of a card on Home: the colour of the [picture] on it, or its [own] two with none (a radio, a genre). Its
  * Colour ([LocalPictureColours]) may say otherwise: Glow, its picture's colours as soft lights, or None, no colour
  * ([plainCardPaint]; [melts]: its words stand on its picture's fade). A card drawn for white words all over (Your
- * listening, the Portal's) isn't [plainable]: with None it keeps its cover's colour. [songIds] aren't read: a card's
+ * listening) isn't [plainable]: with None it keeps its cover's colour. [songIds] aren't read: a card's
  * colour is its picture's alone.
  */
 @Composable

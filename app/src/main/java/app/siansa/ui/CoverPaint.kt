@@ -10,7 +10,7 @@ import com.materialkolor.score.Score
 /**
  * How strong a card is painted: how much colour it has ([chroma]) and how bright it is at its [top] left and its [foot]
  * (tones, 0 black to 100 white). [FULL] is the strongest white words still read on (4.5 to 1), and what every card
- * outside Home has; Home's Intensity takes its cards down from it ([of]).
+ * outside Home and the Portal's Your Sound has; Home's Intensity takes its cards down from it ([of]).
  */
 @androidx.compose.runtime.Immutable
 data class CardStrength(val chroma: Double, val top: Double, val foot: Double) {

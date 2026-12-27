@@ -6,6 +6,7 @@ import app.siansa.data.BeatsUse
 import app.siansa.data.DailyMix
 import app.siansa.data.Mix
 import app.siansa.data.Song
+import app.siansa.net.ApiException
 import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsSound
 import app.siansa.servers.EveryServer
@@ -14,6 +15,9 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -88,6 +92,47 @@ class BeatsTodayTest {
         assertEquals(clock.toEpochSecond().toString(), sent()["seed"]!!.jsonPrimitive.content)
         // In place of the first: one mix for the evening.
         assertEquals(1, kept.size)
+    }
+
+    private fun left(n: Int = asked.lastIndex) = sent(n)["exclude"]?.jsonArray?.map { it.jsonPrimitive.content }
+
+    @Test fun refreshLeavesOutTheSongsOfTheMixItReplaces() = runBlocking {
+        today.mix()
+        assertNull("the first has none before it", left())
+        clock = clock.plusMinutes(1)
+        answer = { answerOf(listOf("s3", "s4")) }
+        assertEquals(listOf("s3", "s4"), today.mix(force = true)!!.songs.map { it.id })
+        assertEquals(listOf("s1", "s2"), left())
+        assertEquals(2, asked.size)
+        // The next part of the day's isn't a refresh: Siansa Beats picks it freely.
+        clock = clock.plusHours(6)
+        today.mix()
+        assertNull(left())
+        assertNull(sent()["seed"])
+    }
+
+    @Test fun withTooLittleMusicARefreshMayBringSongsBack() = runBlocking {
+        today.mix()
+        // Fewer without them than the mix had, or none at all: asked again with nothing left out.
+        for (short in listOf<() -> JsonElement>({ answerOf(listOf("s3")) }, { throw ApiException("Too few songs' sound is known", 503) })) {
+            asked.clear()
+            answer = { if (left() != null) short() else answerOf(listOf("s2", "s3")) }
+            assertEquals(listOf("s2", "s3"), today.mix(force = true)!!.songs.map { it.id })
+            assertEquals(2, asked.size)
+        }
+        // A login it doesn't take is said at once, not asked twice.
+        asked.clear()
+        answer = { throw ApiException("The key is wrong", 401) }
+        try { today.mix(force = true); fail("a failed ↻ says so") } catch (e: ApiException) { assertEquals(401, e.code) }
+        assertEquals(1, asked.size)
+    }
+
+    @Test fun aSmallerMixSettingIsNoShortMix() = runBlocking {
+        answer = { answerOf(listOf("s1", "s2", "s3")) }
+        today.mix()
+        answer = { JsonObject(answerOf(listOf("s4", "s5")).jsonObject + ("size" to JsonPrimitive(2))) }
+        assertEquals(listOf("s4", "s5"), today.mix(force = true)!!.songs.map { it.id })
+        assertEquals(2, asked.size)
     }
 
     @Test fun withAutoUpdateOffTheLastOneStaysUntilAsked() = runBlocking {

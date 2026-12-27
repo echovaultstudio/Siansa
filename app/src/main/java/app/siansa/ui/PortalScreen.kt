@@ -48,14 +48,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.AppSettings
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.Mix
@@ -287,14 +290,27 @@ internal fun PinButton(title: String, pin: PartPin, off: Color = MaterialTheme.c
     }
 }
 
-/** A part's title on the Portal with its [pin]; none for a part that can't be a row of Home. */
+/**
+ * A part's title on the Portal with its [pin]; none for a part that can't be a row of Home. As far from what's over and
+ * under it as a row's title on Home ([SectionTitle]): the pin's touch area is taller than the words, and takes no room for it.
+ */
 @Composable
 internal fun PartTitle(title: String, pin: PartPin?) {
-    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Tight).heightIn(min = IconSize.TapArea), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (pin != null) PinButton(title, pin)
+    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("partTitle"))
+        if (pin != null) Box(Modifier.layout { measurable, constraints ->
+            val button = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            layout(button.width, 0) { button.place(0, -button.height / 2) }
+        }) { PinButton(title, pin) }
     }
 }
+
+/** [content] with its cards and the gap over each part as Home has them: Home's Colour, its Intensity and its Spacing. */
+@Composable
+internal fun AsHomeIs(settings: AppSettings, content: @Composable () -> Unit) = CompositionLocalProvider(
+    LocalSectionGap provides homeGap(settings.homeGap), LocalPictureColours provides settings.homeColour.now,
+    LocalCardStrength provides CardStrength.of(settings.homeIntensity), content = content,
+)
 
 /** A part of the Portal: its title with its pin, and its mixes as a row of tiles to swipe through ([MixTiles]). Nothing without mixes. */
 @Composable
@@ -306,14 +322,14 @@ private fun PartRow(title: String, row: HomeSection, mixes: List<CrateRecord>) {
     }
 }
 
-/** Mixes Siansa Beats made as tiles with the covers it drew, the row as tall as its tallest tile from the start. */
+/** Mixes Siansa Beats made as tiles with the covers it drew, from the page's edge and as far apart as a row of Home's ([Shelf]), the row as tall as its tallest tile from the start. */
 @Composable
 internal fun MixTiles(given: List<CrateRecord>) = BeatsPictures(given) {
     val mixes = notedMixes(given)
     SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) {
         LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium),
             modifier = Modifier.keepTallest(mixes.size).testTag("portalRow")) {
-            items(mixes, key = { it.key }) { MixMosaicTile(it) }
+            items(mixes, key = { it.key }) { CompositionLocalProvider(LocalTileInset provides 0.dp) { MixMosaicTile(it) } }
         }
     }
 }
@@ -370,7 +386,7 @@ private fun PhoneMixes(nav: NavController) {
 /**
  * Portal › Your Sound: Siansa Beats' reading of a stretch of your listening, each part a row of mixes that open as any
  * mix does (so each can be pinned to Home, downloaded or queued from its page), with a pin on the part to have it as
- * a row of Home. Your daily mixes come first, then On this day. With other users shown, a bar picks whose it is. Without
+ * a row of Home, whose Colour and Spacing it has ([AsHomeIs]). Your daily mixes come first, then On this day. With other users shown, a bar picks whose it is. Without
  * Siansa Beats the mixes this phone makes are all there is, with a line on what Siansa Beats would add. The page begins under the
  * Portal's title, [top] high.
  */
@@ -429,7 +445,7 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
     OnTabTappedAgain("dscvr") { state.animateScrollToItem(0) }
     ListScrollBox(state, Modifier.fillMaxSize().testTag("portalSound"), top = top) {
         PageTopWash()
-        LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(top = top), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+        AsHomeIs(settings) { LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(top = top), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             if (users.size > 1) {
                 item(key = "users") {
                     GlassPickBar(
@@ -489,7 +505,7 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
                     }
                 }
             }
-        }
+        } }
     }
 }
 
