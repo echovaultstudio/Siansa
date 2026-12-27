@@ -1900,6 +1900,10 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_colours_all") {
                 CogScene(app.siansa.data.HomeSection.RADIOS, app.siansa.mix.CardRow(HomeLook.CAROUSEL), opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
             },
+            // Covers that fill their cards (Browse) leave no room for Glow's lights: the list is the other three.
+            Scene("row_settings_colours_filled") {
+                CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.BROWSE), opened = setOf("colour"))
+            },
             // Siansa Beats' own covers (1.4) in every card type: the name written on the cover by Siansa Beats (here a stand-in
             // for its picture), its line alone under it, and no name on the pictures that have it beside them. The last
             // tile's name has letters Siansa Beats can't write: the app writes it, on its fade.
