@@ -877,6 +877,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // As Siansa Beats makes it, with the covers it drew: its own three card types and the Portal's tiles, then the others.
             Scene("on_this_day_beats") { BeatsMemoriesScene(listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE), 0.5f, portal = true) },
+            // The row's own Pictures where Siansa Beats made it, and a carousel's four covers.
+            Scene("home_rows_own_pictures") { RowsOwnPicturesScene(0.55f) },
             Scene("on_this_day_beats_any_type") { BeatsMemoriesScene(listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.LIST, HomeLook.GRID), 0.33f) },
             // Each of its three in each Colour, top to bottom, and with its colour alone.
             Scene("home_colour_none") { NoColourScene(0.38f) },

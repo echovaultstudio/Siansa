@@ -83,13 +83,13 @@ There's nothing to pick there.
 |---|---|---|
 | **Show** | **On Home** | Shows or hides the row, as the eye does. |
 | | **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
-| | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. |
+| | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so there it says **They have none**. |
 | **Look** | **Card type** | One of fourteen, for every row ([below](#card-types)). |
-| | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play. |
+| | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play (not for radios, genres and artist radios, where a tap on the card plays it). |
 | | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | | **Black and white** | Shows the row's covers and artist photos without their colour ([below](#pictures-and-names)). Off as every row comes. |
-| | **Names** | In tiles, a carousel and a grid: under the picture, or on it. |
+| | **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
 | | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Shortcuts come with **None**. |
 | **This row** | | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time**, Artist radios' **Artists from**, and the **Name** and **Contents** of a card of yours. |
 
@@ -157,7 +157,7 @@ items listed (Shortcuts, For now, Siansa Beats' rows).
 or a genre its colour. **Auto** (as it comes) shows a mix's four covers two by
 two only when they sit well together, and otherwise one cover. Or pick one for the row:
 **Mosaic** (four covers) or **One cover** (its top album). On this day has two more: **Artists** (the artist you played most
-then) and **Colour alone** (no picture). A row Siansa Beats fills (For now, Made for you, More of you,
+then) and **Colour alone** (no picture); they take the place of the covers Siansa Beats drew, too. A row Siansa Beats fills (For now, Made for you, More of you,
 the Portal's rows, a card of its mixes, and On this day with 1.5 or newer) has no Auto: it comes with **Siansa Beats**, the cover Siansa Beats drew for each
 mix (0.85 or newer), until you pick another. With Siansa
 Beats 1.4 or newer it has one look for each group of mixes, made from the mix's own pictures: **For now** three of its

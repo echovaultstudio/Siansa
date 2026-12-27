@@ -71,6 +71,8 @@ class HomeLookTest {
         assertEquals(listOf("al-1"), sleeve.covers)
         assertEquals("11 songs · 2024", sleeve.caption)  // no small line: the third
         assertEquals("Radio", app.siansa.ui.crateRecordOf(item.copy(subtitle = "Radio")).caption)
+        // A mix's sleeve has all its covers, for its row's Pictures to show four of them.
+        assertEquals(listOf("al-1", "al-2", "al-3", "al-4"), app.siansa.ui.crateRecordOf(item.copy(mosaic = listOf("al-1", "al-2", "al-3", "al-4"))).covers)
     }
 
     /** A list on Home (issue #789): a Home item becomes a line, colours standing in where there's no cover. */

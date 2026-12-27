@@ -136,6 +136,40 @@ class RowLinesTest {
         }
     }
 
+    /** Shortcuts holds things with no cover, which are all colour: its Colour is a choice whatever its pictures. */
+    @Test fun shortcutsAlwaysHaveAColour() {
+        for (look in HomeLook.OFFERED) for (picture in listOf(PictureStyle.AUTO, PictureStyle.MOSAIC, PictureStyle.COVER)) for (names in CardNames.entries) {
+            assertNull("$look $picture $names", lines(HomeSection.QUICK, look, picture = picture, names = names).colour)
+        }
+    }
+
+    /** A round photo has its name under it in tiles and an even grid, so there its row has no Names to choose, nor a colour for them to stand on. */
+    @Test fun aRowOfPhotosHasItsNamesUnderThem() {
+        val radios = HomeSection.ARTIST_RADIOS
+        for ((look, variant) in listOf(HomeLook.TILES to null, HomeLook.COVER_GRID to LookVariant.EVEN)) {
+            assertEquals("$look", "Under the photo", lines(radios, look, variant).names)
+            assertEquals("$look", "Under the photo", lines(HomeSection.ON_THIS_DAY, look, variant, picture = PictureStyle.ARTISTS).names)
+            assertNull("$look", lines(HomeSection.ON_THIS_DAY, look, variant).names)
+            // Names on the picture, chosen while it was another card type, paints nothing here.
+            assertNotNull("$look", lines(radios, look, variant, names = CardNames.ON).colour)
+        }
+        // In a carousel its name can be on the photo.
+        for (look in listOf(HomeLook.CAROUSEL) + HomeLook.MATERIAL) assertNull("$look", lines(radios, look).names)
+    }
+
+    /** A radio and a genre are a name alone, so there are no descriptions to hide; a row's one slim card names its first three. */
+    @Test fun aRadioHasNoDescriptions() {
+        for (section in listOf(coloured, HomeSection.GENRES)) for (look in HomeLook.OFFERED) for (v in LookVariant.of(look).ifEmpty { listOf(null) }) {
+            assertEquals("$section $look $v", v != LookVariant.WIDE, lines(section, look, v).descriptions != null)
+        }
+    }
+
+    /** Wide's two layouts are with and without Play, which a radio, a genre and an artist's radio have none of: a tap plays them. */
+    @Test fun wideHasNoPlayToLeaveOutWhereATapPlays() {
+        for (section in listOf(coloured, HomeSection.GENRES, HomeSection.ARTIST_RADIOS)) assertEquals("$section", "A tap plays it", lines(section, HomeLook.WIDE).layout)
+        for (section in listOf(mixes, albums, HomeSection.ON_THIS_DAY, HomeSection.QUICK)) assertNull("$section", lines(section, HomeLook.WIDE).layout)
+    }
+
     /** Your listening's pages, where you're heading and the sound map: the card says most of it by itself; as any other type they're like the rest. */
     @Test fun theCardARowComesWithHasItsOwnWords() {
         for (section in HomeSection.entries.filter { it.ownCard }) {
