@@ -2779,6 +2779,8 @@ private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
         number("per_artist", 1, 5, 2), number("fresh_days", 0, 180, 45), words("leave_genres"), words("leave_artists"),
         on("time_of_day"), on("weekend_apart"), on("daylight"), on("season"), on("skips"), number("half_life", 14, 730, 120),
         number("repeat_days", 7, 90, 30), number("forgotten_days", 30, 730, 180), on("ai_names"),
+        // How often new mixes come: as it comes, at each part of the day.
+        number("renew_hours", 0, 168, 0), on("renew_listening", false),
     )
     val values = settings.associate { it.name to it.default } + mapOf(
         "now_count" to app.siansa.net.BeatsMixSettings.Value(number = 3), "daily" to app.siansa.net.BeatsMixSettings.Value(on = false),

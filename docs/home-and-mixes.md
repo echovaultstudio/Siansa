@@ -396,8 +396,10 @@ The page has three parts, one line each:
   and says **AUTO** while it's as it comes, **TUNED** once you've changed something of it.
 - **For all mixes**: **What's in a mix** (songs in a mix, how many you know, songs by one artist), **Leave out**
   (songs played lately, genres, artists), **Made around** (the part of the day, weekends, the dark, this time of year,
-  **Songs you skip count for less**, how far back your listening counts) and **In Siansa** (all in one row, names from the AI service, how long a mix is
-  kept).
+  **Songs you skip count for less**, how far back your listening counts), **How often** (Siansa Beats 0.86 or newer:
+  new mixes at most every so many hours, 0 for each part of the day as it comes; and only when you're back to
+  listening after a break, so a set never changes while you listen) and **In Siansa** (all in one row, names from the
+  AI service, how long a mix is kept).
 
 **Skips** (Siansa Beats 0.64 or newer, with **Scrobble to Siansa Beats** on): each skip halves what that song's
 listens count for in your mixes, a song skipped lately doesn't come back as a new find (in a mix or in New for you),

@@ -57,6 +57,33 @@ class BeatsMixSettingsTest {
         assertTrue(app.siansa.ui.shown("size", got))
     }
 
+    /** How often new mixes come (Siansa Beats 0.86) has a line of its own under For all mixes, not More, and says what's chosen. */
+    @Test fun howOftenHasALineOfItsOwn() {
+        val described = """{"schema_version":1,"user":"max","keep_days":7,
+            "settings":{"size":40,"renew_hours":0,"renew_listening":false},
+            "described":[
+              {"name":"size","kind":"number","default":40,"low":10,"high":100,"label":"Songs in a mix"},
+              {"name":"renew_hours","kind":"number","default":0,"low":0,"high":168,"label":"New mixes at most every … hours (0: at each part of the day)"},
+              {"name":"renew_listening","kind":"on","default":false,"low":null,"high":null,"label":"New mixes only when you come back to listening after a break"}]}"""
+        val got = BeatsMixSettings.parse(AppJson.parseToJsonElement(described).jsonObject)
+        val parts = got.parts()
+        assertEquals("nothing is left for More", listOf("For all mixes"), parts.map { it.title })
+        val often = parts.single().lines.last()
+        assertEquals("How often", often.name)
+        assertEquals(listOf("renew_hours", "renew_listening"), got.under(often).map { it.name })
+        assertEquals("At each part of the day", got.note(often))
+        assertFalse(got.tuned(often))
+        fun with(hours: Int, listening: Boolean) = got.copy(values = got.values + ("renew_hours" to Value(number = hours)) + ("renew_listening" to Value(on = listening)))
+        assertEquals("At most every 6 hours", with(6, false).note(often))
+        assertEquals("At most every 1 hour", with(1, false).note(often))
+        assertEquals("When you're back after a break", with(0, true).note(often))
+        assertEquals("At most every 6 hours · after a break", with(6, true).note(often))
+        assertTrue(with(6, false).tuned(often))
+        // A Siansa Beats from before 0.86 has neither: no empty line.
+        val older = BeatsMixSettings.parse(AppJson.parseToJsonElement(answer).jsonObject)
+        assertFalse(older.parts().flatMap { it.lines }.any { it.key == "often" })
+    }
+
     @Test fun onlyWhatChangedIsSentEachAsItsKind() = runBlocking {
         client.load("Max B")
         assertEquals("/api/v1/mixes/settings?user=Max+B", sent.single().first)
