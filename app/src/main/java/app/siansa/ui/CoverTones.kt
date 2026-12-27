@@ -76,7 +76,7 @@ data class CoverTones(val seed: Color?, val average: Color, val others: List<Col
  */
 object CoverToneStore {
     /** Raised whenever [CoverPaint.read] or [CoverTones.main] change: the colours kept before are read again. */
-    const val VERSION = 4
+    const val VERSION = 5
 
     private val tones = ConcurrentHashMap<String, CoverTones>()
     private val reading = ConcurrentHashMap.newKeySet<String>()
@@ -158,9 +158,9 @@ object CoverToneStore {
     }
 
     /**
-     * Reads [coverId]'s colours from its small cover (on the phone after it has shown once). Of a group of artists Siansa
-     * Beats drew ([beatsDiscs]) only the big picture in the middle is read, as the rest is Siansa Beats' own ground. Null
-     * when it can't be read.
+     * Reads [coverId]'s colours from its small cover (on the phone after it has shown once). A group of artists
+     * Siansa Beats drew ([beatsDiscs]) is read picture by picture ([readDiscs]), as the rest is Siansa Beats' own ground.
+     * Null when it can't be read.
      */
     suspend fun read(context: Context, graph: AppGraph, coverId: String): CoverTones? = withContext(Dispatchers.IO) {
         runCatching {
@@ -173,12 +173,8 @@ object CoverToneStore {
                 .size(120)
                 .build()
             val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return@runCatching null
-            val whole = result.image.toBitmap()
-            val bitmap = if (!beatsDiscs(coverId)) whole else {
-                val side = (minOf(whole.width, whole.height) * MIDDLE_DISC).toInt().coerceAtLeast(1)
-                android.graphics.Bitmap.createBitmap(whole, (whole.width - side) / 2, (whole.height - side) / 2, side, side)
-            }
-            CoverPaint.read(pixelsOf(bitmap))
+            val bitmap = result.image.toBitmap()
+            if (beatsDiscs(coverId)) readDiscs(pixelsOf(bitmap), bitmap.width, bitmap.height) else CoverPaint.read(pixelsOf(bitmap))
         }.onFailure {
             if (it is kotlinx.coroutines.CancellationException) throw it
             AppLog.w("Colours", "Couldn't read the colours of cover $coverId: ${it.message}")
@@ -234,5 +230,28 @@ internal fun rememberCardTones(picture: String): CoverTones? {
     return tones
 }
 
-/** The largest square inside the middle disc, of the cover's side. */
-private const val MIDDLE_DISC = 0.42f
+/**
+ * The colours of a group of artists Siansa Beats drew, from the cover's [pixels] ([wide] by [high]): those of the big
+ * picture in the middle, or where that one is black, white and grey, of the first beside it with a colour of its own.
+ * Grey only when all three are. The two at the foot aren't asked: a card with the name on its picture doesn't show them.
+ */
+internal fun readDiscs(pixels: IntArray, wide: Int, high: Int): CoverTones {
+    val read = DISC_SQUARES.asSequence().map { CoverPaint.read(it.of(pixels, wide, high)) }
+    var middle: CoverTones? = null
+    for (tones in read) {
+        if (tones.main != Color.Unspecified && !CoverPaint.isGrey(tones.main)) return tones
+        if (middle == null) middle = tones
+    }
+    return middle ?: CoverTones.UNREADABLE
+}
+
+/** A part of a cover, its edges as shares of the cover's sides. */
+private class Part(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    fun of(pixels: IntArray, wide: Int, high: Int): IntArray {
+        val columns = (left * wide).toInt() until (right * wide).toInt()
+        return ((top * high).toInt() until (bottom * high).toInt()).flatMap { y -> columns.map { x -> pixels[y * wide + x] } }.toIntArray()
+    }
+}
+
+/** What is only artist on such a cover: a square inside the disc in the middle, then in the ones at its left and right (`DISCS`, cut off by the edge). */
+private val DISC_SQUARES = listOf(Part(0.29f, 0.29f, 0.71f, 0.71f), Part(0f, 0.085f, 0.225f, 0.345f), Part(0.775f, 0.085f, 1f, 0.345f))

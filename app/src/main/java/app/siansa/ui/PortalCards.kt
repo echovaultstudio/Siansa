@@ -29,7 +29,7 @@ import app.siansa.net.BeatsPortal
 
 /**
  * A card of Your Sound about one mix ([item]): a pane in its picture's colour, as a hero on Home is, or in a colour [own]
- * to it, which opens the mix when tapped. Without a mix (its songs aren't on this phone) it only says what it says.
+ * to it, which opens the mix when tapped. In a row of Home it goes by the row's Colour, None too. Without a mix (its songs aren't on this phone) it only says what it says.
  */
 @Composable
 private fun MixPane(
@@ -37,7 +37,7 @@ private fun MixPane(
     content: @Composable ColumnScope.(CardPaint) -> Unit,
 ) {
     val cover = item?.let { beatsCover(it.own) ?: topCover(it.mosaic, it.coverArt) }
-    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty(), plainable = false)
+    val paint = if (own != null) sideCardPaint(own, LocalCardStrength.current) else cardPaint(item?.colors ?: tileColors(name), cover, item?.songIds.orEmpty())
     val shape = glassCardShape
     Box(
         modifier.fillMaxWidth().clip(shape).cardFill(paint, shape)

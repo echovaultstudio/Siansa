@@ -174,4 +174,32 @@ class CoverPaintTest {
         assertFalse(beatsDiscs("beats-cover:api/mixes/cover/2026-12-23-rediscover"))
         assertFalse(beatsDiscs(null))
     }
+
+    /** A cover of artists as Siansa Beats draws it: its grey ground, with the discs in these colours (null: none there). */
+    private fun artists(middle: Int, left: Int?, right: Int?, foot: Int? = null): CoverTones {
+        val side = 120
+        val pixels = IntArray(side * side) { 0xFF808080.toInt() }
+        fun disc(x: Double, y: Double, wide: Double, colour: Int?) {
+            if (colour == null) return
+            for (i in pixels.indices) if (Math.hypot((i % side + 0.5) / side - x, (i / side + 0.5) / side - y) <= wide / 2) pixels[i] = colour
+        }
+        disc(0.095, 0.80, 0.40, foot); disc(0.905, 0.80, 0.40, foot)
+        disc(0.905, 0.215, 0.40, right); disc(0.095, 0.215, 0.40, left)
+        disc(0.5, 0.5, 0.628, 0xFF808080.toInt()); disc(0.5, 0.5, 0.60, middle)
+        return readDiscs(pixels, side, side)
+    }
+
+    @Test fun aGreyArtistInTheMiddleLeavesTheColourToTheOnesBeside() {
+        val red = 0xFFB02020.toInt(); val blue = 0xFF2040B0.toInt(); val green = 0xFF208040.toInt(); val grey = 0xFF505050.toInt()
+        fun Int.hue() = CoverPaint.hueOf(Color(this))
+        fun assertHue(of: Int, tones: CoverTones) = assertTrue("$tones", CoverPaint.hueApart(of.hue(), CoverPaint.hueOf(tones.main)) < 5.0)
+        assertHue(red, artists(red, blue, green))
+        assertHue(blue, artists(grey, blue, green))
+        assertHue(green, artists(grey, grey, green))
+        assertHue(green, artists(grey, null, green))
+        // All grey: grey as the one in the middle is. The two at the foot aren't on every card, so they aren't asked.
+        val none = artists(grey, null, null, foot = red)
+        assertTrue(CoverPaint.isGrey(none.main))
+        assertEquals(CoverPaint.toneOf(Color(grey)), CoverPaint.toneOf(none.main), 1.5)
+    }
 }
