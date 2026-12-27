@@ -28,6 +28,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -790,12 +791,17 @@ class SpacingSettingsTest : SpacingCheck() {
                 }
             }
         }
+        // The bar's own rows first, at the top of the page.
+        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
+        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+        // Then down to the mini player's last row: what's past the screen has no place to measure.
+        compose.onNodeWithTag("floatingSwipe").performScrollTo()
+        compose.waitForIdle()
         val size = compose.onNodeWithTag("floatingMiniSize").getBoundsInRoot()
         val miniGlass = compose.onNodeWithTag("floatingMiniGlass").getBoundsInRoot()
         val swipe = compose.onNodeWithTag("floatingSwipe").getBoundsInRoot()
+        assertTrue("The mini player's three rows are on the screen together", size.bottom > size.top && swipe.bottom > swipe.top)
         assertEven("Mini player size to opacity to swipes", miniGlass.top - size.bottom, swipe.top - miniGlass.bottom, tolerance = 1.dp)
-        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
-        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
     }
 
     /** The classic bar's Opacity sits under Style like the floating bar's, as far in from the group's edges. */
