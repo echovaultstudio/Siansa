@@ -76,6 +76,7 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
 
     private suspend fun weather(): Weather? {
         weatherCache?.let { (at, w) -> if (System.currentTimeMillis() - at < WEATHER_FRESH_MS) return w }
+        if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION)) return null.also { AppLog.i("Situation", "Weather is on, but Android doesn't allow the location: no weather") }
         val place = location() ?: return null.also { AppLog.i("Situation", "No position known yet: no weather this time") }
         val answer = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(OpenMeteo.url(place.latitude, place.longitude)).build()).execute().use { r ->

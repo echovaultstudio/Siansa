@@ -419,7 +419,8 @@ of one kind of music; Today's mix brings a few songs of each of the kinds that s
 ("Rainy Sunday evening", "Friday afternoon run"), and its page says what's in it and why.
 
 - **Settings › Mixes › Today's mix** has **Auto update** (on: a new one for each part of the day; off: the one you last
-  made stays until you press refresh) and the ways to Mix settings and Use the moment. Refresh on Home's card makes another at any time.
+  made stays until you press refresh) and the ways to Mix settings and Use the moment. Refresh on Home's card makes another at any time,
+  with other songs than the one before. With Siansa Beats 1.8.2 or newer its name says how it sounds ("Smoky Sunday evening").
 - **Your vibes** and Today's mix's own tuning (Songs, Surprise, Leave out most played, Days before a repeat) aren't used
   or shown then. They're kept, and back as you left them when **Home's mixes** is set to **This phone** or Siansa Beats is
   switched off.

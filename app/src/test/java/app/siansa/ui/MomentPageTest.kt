@@ -75,6 +75,27 @@ class MomentPageTest {
         assertEquals(was.copy(light = !was.light), options)
     }
 
+    @Test fun aPartThatsOnWithoutItsPermissionIsMissingIt() {
+        val on = SituationOptions(weather = true, movement = true, light = true)
+        assertEquals(listOf(MomentPermission.WEATHER, MomentPermission.MOVEMENT), MomentPermission.missing(on, sdk = 35) { false })
+        assertEquals(emptyList<MomentPermission>(), MomentPermission.missing(on, sdk = 35) { true })
+        assertEquals("off, it needs none", emptyList<MomentPermission>(), MomentPermission.missing(SituationOptions(), sdk = 35) { false })
+        assertEquals("before Android 10 steps need none", listOf(MomentPermission.WEATHER), MomentPermission.missing(on, sdk = 28) { false })
+        assertEquals(listOf(MomentPermission.MOVEMENT), MomentPermission.missing(on, sdk = 35) { it == android.Manifest.permission.ACCESS_COARSE_LOCATION })
+    }
+
+    @Test fun aMissingPermissionIsSaidWithAWayToAllowIt() {
+        var missing by mutableStateOf(listOf(MomentPermission.WEATHER))
+        val allowed = mutableListOf<MomentPermission>()
+        compose.setContent { SiansaTheme { Column { MomentParts(options, beats, note = null, missing = missing, onAllow = { allowed += it }) { options = it } } } }
+        assertTrue(says("Location not allowed") && !says("Activity not allowed"))
+        compose.onNodeWithTag("momentAllow-WEATHER").performClick()
+        assertEquals(listOf(MomentPermission.WEATHER), allowed)
+        missing = emptyList()
+        compose.waitForIdle()
+        compose.onNodeWithTag("momentAllow-WEATHER").assertDoesNotExist()
+    }
+
     /** Siansa Beats is told the weather, the movement and the light: only a change to one of them asks for its mixes again. */
     @Test fun onlyWhatSiansaBeatsIsToldIsAReasonToAskAgain() {
         val base = SituationOptions()

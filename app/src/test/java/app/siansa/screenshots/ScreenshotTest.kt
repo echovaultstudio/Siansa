@@ -1602,6 +1602,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.MomentParts(app.siansa.situation.SituationOptions(weather = true, light = true), beats = true, note = null) {}
                 }
             },
+            // Weather and movement on, but Android doesn't allow what they need: each says so, with a button.
+            Scene("moment_page_permissions") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.MomentParts(
+                        app.siansa.situation.SituationOptions(weather = true, movement = true), beats = false, note = null,
+                        missing = app.siansa.ui.MomentPermission.entries,
+                    ) {}
+                }
+            },
             // Its last group, past a phone's screen in the picture above: who takes the moment, with Siansa Beats making the mixes and with the phone.
             Scene("moment_page_who") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
