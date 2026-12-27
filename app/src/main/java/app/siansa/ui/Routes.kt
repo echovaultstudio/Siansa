@@ -140,7 +140,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     // One of Your listening's lists as a page of songs (issue #1343).
     page("timelist/{kind}") { TimeListScreen(nav, it.arguments?.getString("kind").orEmpty()) }
     // A month or a year to open at (Home's Time Machine card, issue #1341): month 0 is the whole year; without them,
-    // this month a year ago.
+    // the current month.
     page(
         "timemachine?year={year}&month={month}",
         arguments = listOf(
