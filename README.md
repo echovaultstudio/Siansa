@@ -8,7 +8,7 @@ Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICEN
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Siansa: Your year, Home and now playing" width="900"></p>
 
-<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design lab › Colours</b></sub></p>
+<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design Lab › Colours</b></sub></p>
 
 > ⭐ **Like Siansa? Give it a star.** Navidrome lists open-source apps on its website once they have 15 stars on
 > GitHub, so every star helps more people find Siansa. It takes one click, at the top of this page. Thank you!
@@ -51,7 +51,7 @@ More in [Getting started](docs/getting-started.md).
 - **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)). Scan one code with your phone and
   your servers, libraries and services come across. Home with Siansa Beats' mixes, playlists, lyrics, books and
   podcasts, and audio passthrough.
-- **Yours to arrange**: a **Design lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
+- **Yours to arrange**: a **Design Lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
   and colours part by part), two bottom bars to pick from (Classic, or a Floating one the page shows through), Home's
   rows with fourteen card types and one colour for all, several servers and users, and a source filter.
 

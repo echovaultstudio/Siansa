@@ -19,7 +19,7 @@ The same on every page: Home's notices, Your Library's filters, an album's genre
 chip in Settings.
 
 - One line of Detail text in the middle weight, 16 dp at its sides and 8 dp above and below, fully round.
-- Not chosen: filled and edged as the Design lab's Surfaces says (Glass or Solid). Chosen: the theme's chosen colour,
+- Not chosen: filled and edged as the Design Lab's Surfaces says (Glass or Solid). Chosen: the theme's chosen colour,
   or the page's Play colour on an artist's page.
 - Outlined, with the edge alone, for a tag a step below the filters.
 

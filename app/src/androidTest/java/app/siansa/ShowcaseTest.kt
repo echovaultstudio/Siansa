@@ -537,8 +537,8 @@ class ShowcaseTest {
             step("theme") {
                 tab("Settings")
                 // The colours are a page of the Design lab.
-                scrollTo("Design lab")
-                click("Design lab")
+                scrollTo("Design Lab")
+                click("Design Lab")
                 click("Colours")
                 idle(2000)
                 shot("theme")

@@ -7,7 +7,7 @@ each (green when it answers, red when it doesn't), then twelve pages in four gro
 |---|---|
 | Audio | [Playback](#playback) · [Mixes](#mixes) · [Discovery](#discovery) · [Scrobbling](#scrobbling) |
 | Phone | [Storage](#storage) · [Backup](#backup) |
-| Look | [Design lab](#design-lab) · [Home](#home) · [Player](#player) · [Navigation](#navigation) |
+| Look | [Design Lab](#design-lab) · [Home](#home) · [Player](#player) · [Navigation](#navigation) |
 | Support | [Help](#help) · [About](#about) |
 
 Above the groups: tap your name to open [Your server](#your-server) (your servers and logins), tap a service to go
@@ -172,9 +172,9 @@ top of Home.
   on…, Sources, Arrange Home): hold a row and drag it.
 - **Related**: **Your cards** and **Home's mixes** are under [Mixes](#mixes).
 
-## Design lab
+## Design Lab
 
-Everything about how Siansa looks is in the Design lab, by what it changes. A row with much to set opens its own page;
+Everything about how Siansa looks is in the Design Lab, by what it changes. A row with much to set opens its own page;
 one with a single choice is set right there.
 
 | Section | Rows |

@@ -42,7 +42,7 @@ import app.siansa.data.cover
 fun DesignLabScreen(nav: NavController) {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
-    LabPage("Design lab", nav) { look, save ->
+    LabPage("Design Lab", nav) { look, save ->
         SettingsGroup("Whole app", tag = "lab-app") {
             PageLink("Colours", "Light or dark, the colour scheme, the background, boxes and the accent", "labColours") { nav.navigate("settings/themes") }
             PageLink("Text and icons", "The font, how strong text is, icons and status colours", "labText") { nav.navigate("settings/design-lab/text") }
@@ -57,7 +57,7 @@ fun DesignLabScreen(nav: NavController) {
                 "An artist's picture carries its colour on under the buttons and the first rows, then into the page, and it goes as the picture scrolls away.",
                 look.artistCarry, tag = "labArtistCarry",
             ) { on ->
-                AppLog.i("Style", "Design lab: artist's colour down the page ${if (on) "on" else "off"}")
+                AppLog.i("Style", "Design Lab: artist's colour down the page ${if (on) "on" else "off"}")
                 save(look.copy(artistCarry = on))
             }
             PickOne(
@@ -76,7 +76,7 @@ fun DesignLabScreen(nav: NavController) {
         if (look != GlassLook.Default) {
             SettingsGroup("Advanced", tag = "lab-reset") {
                 ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts the font, shapes and surfaces, the Play button, now playing's background, the artist's colour and Page tops back. Colours, text strength, icons and the status bar are kept.") {
-                    AppLog.i("Style", "Design lab: reset")
+                    AppLog.i("Style", "Design Lab: reset")
                     save(GlassLook.Default)
                 }
             }
@@ -204,7 +204,7 @@ private fun LabPage(
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val look = settings.glassLook
     val save: (GlassLook) -> Unit = { next ->
-        AppLog.i("Style", "Design lab: ${next.format()}")
+        AppLog.i("Style", "Design Lab: ${next.format()}")
         graph.settings.setGlassLook(next)
     }
     Screen(title = title, nav = nav) { padding ->
