@@ -1212,17 +1212,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     cardColours = mapOf("c1" to app.siansa.data.PictureColours.NONE),
                 )
             },
-            // Pinned pages can be taken off Home from their rows, shown or hidden; a card made by rules has no such button.
+            // What was pinned or made can be taken off Home from its row, shown or hidden: cards, and a part of the Portal.
             Scene("arrange_home_pinned") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK),
-                        app.siansa.data.HomeRow.card("c2"), app.siansa.data.HomeRow.card("c3")),
+                        app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES), app.siansa.data.HomeRow.card("c2"), app.siansa.data.HomeRow.card("c3")),
                     cardTitles = mapOf("c1" to "Sunday mornings, slow coffee and records nobody else likes", "c2" to "Your Sound", "c3" to "Gym"),
-                    hiddenCards = setOf("c3"), pinnedPages = setOf("c1", "c3"),
+                    hiddenCards = setOf("c3"), pinned = (listOf("c1", "c2", "c3").map(app.siansa.data.HomeRow::card) + app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES)).toSet(),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                 )
             },
-            Scene("take_off_home") { app.siansa.ui.TakeOffHomeDialog("Sunday mornings, slow coffee and records nobody else likes", {}) {} },
+            Scene("take_off_home") { app.siansa.ui.TakeOffHomeDialog("Sunday mornings, slow coffee and records nobody else likes", app.siansa.ui.TakeOff.PAGE, {}) {} },
+            Scene("take_off_home_card") { app.siansa.ui.TakeOffHomeDialog("Your Sound", app.siansa.ui.TakeOff.CARD, {}) {} },
+            Scene("take_off_home_portal") { app.siansa.ui.TakeOffHomeDialog("Forgotten favourites", app.siansa.ui.TakeOff.PORTAL, {}) {} },
             // The colour of Home's cards, open: three cards as Home draws them now, the swatches, how strong it is, and the
             // rows that have their own.
             Scene("arrange_home_colour") {

@@ -35,14 +35,14 @@ enum class HomeSection(val id: String, val label: String) {
     PORTAL_SIDES("portal_sides", "Your sides"),
     PORTAL_MAP("portal_map", "Your sound map"),
     PORTAL_THEN("portal_then", "Then and now"),
-    PORTAL_TIMES("portal_times", "Forgotten favourites and your times"),
+    PORTAL_TIMES("portal_times", "Forgotten favourites"),
     PORTAL_CHARTS("portal_charts", "From your charts"),
     /** The same parts of the shown users' Your Sound (Kids' sides beside Max's), named with whose they are. */
     SHOWN_HEADING("shown_heading", "Where they're heading"),
     SHOWN_SIDES("shown_sides", "Their sides"),
     SHOWN_MAP("shown_map", "Their sound map"),
     SHOWN_THEN("shown_then", "Their then and now"),
-    SHOWN_TIMES("shown_times", "Their forgotten favourites and times"),
+    SHOWN_TIMES("shown_times", "Their forgotten favourites"),
     SHOWN_CHARTS("shown_charts", "From their charts"),
     /**
      * Your listening (issues #1341, #1343): one card with a page each for hot now, top songs, this year's artists and
@@ -101,6 +101,9 @@ enum class HomeSection(val id: String, val label: String) {
 
         /** The rows of Siansa Beats' daily mixes, which the Portal shows as Daily mixes: your own, and the shown users'. */
         val DAILY: Set<HomeSection> get() = setOf(MADE_FOR_YOU, SHOWN_MADE)
+
+        /** The rows with a pin on the Portal, which puts them on Home and takes them off: the parts of Your Sound, the daily mixes and On this day. */
+        val PINNED_ON_PORTAL: Set<HomeSection> get() = PORTAL + SHOWN_PORTAL.values + DAILY + ON_THIS_DAY
 
         /**
          * [hidden] as the Portal first leaves Home: its own parts hidden until they're pinned there. Done once (Settings

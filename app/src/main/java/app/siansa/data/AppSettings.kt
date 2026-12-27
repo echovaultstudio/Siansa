@@ -212,6 +212,8 @@ data class AppSettings(
     val djBarOrder: List<app.siansa.ui.DjBarSpot> = app.siansa.ui.DjBarSpot.default,
     val topBar: TopBarStyle = TopBarStyle.CLEAR,
     val homeHidden: Set<HomeSection> = emptySet(),
+    /** Of the [homeHidden] rows, those taken off Home rather than hidden: Arrange Home doesn't list them until they're pinned again on the Portal. */
+    val homeTakenOff: Set<HomeSection> = emptySet(),
     /** Home's rows in another look than their own (issue #655); a row not in it looks as it is. */
     val homeLooks: Map<HomeSection, HomeLook> = emptyMap(),
     /** How many tiles a row shown as [HomeLook.GRID] has (2 to 8); not in it: 8. */

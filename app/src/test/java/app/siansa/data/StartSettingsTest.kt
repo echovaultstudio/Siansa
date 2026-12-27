@@ -109,6 +109,22 @@ class StartSettingsTest {
         assertTrue(HomeSection.MADE_FOR_YOU in settings().current.homeHidden)
     }
 
+    /** A row taken off Home is hidden and no longer listed, until it shows again; one only hidden stays listed. */
+    @Test fun aRowTakenOffHomeStaysOffUntilItsPinnedAgain() {
+        val s = settings()
+        s.setHomeHidden(setOf(HomeSection.RADIOS))
+        s.takeOffHome(HomeSection.PORTAL_TIMES)
+        assertEquals(setOf(HomeSection.RADIOS, HomeSection.PORTAL_TIMES), settings().current.homeHidden)
+        assertEquals(setOf(HomeSection.PORTAL_TIMES), settings().current.homeTakenOff)
+        s.setHomeHidden(s.current.homeHidden + HomeSection.GENRES)
+        assertEquals(setOf(HomeSection.PORTAL_TIMES), s.current.homeTakenOff)
+        s.setHomeHidden(s.current.homeHidden - HomeSection.PORTAL_TIMES)
+        assertEquals(emptySet<HomeSection>(), settings().current.homeTakenOff)
+        // Hidden with its eye afterwards, it's listed under Hidden.
+        s.setHomeHidden(s.current.homeHidden + HomeSection.PORTAL_TIMES)
+        assertEquals(emptySet<HomeSection>(), s.current.homeTakenOff)
+    }
+
     @Test fun aRowResetIsAsItCame() {
         val came = settings().current
         for (section in HomeSection.entries.filter { it.lookable }) {

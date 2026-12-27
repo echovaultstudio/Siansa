@@ -498,9 +498,15 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeGap = gap)
     }
 
-    fun setHomeHidden(hidden: Set<HomeSection>) {
-        prefs.edit().putString("home_hidden", HomeSection.formatHidden(hidden)).apply()
-        _state.value = _state.value.copy(homeHidden = hidden)
+    /** Which rows are hidden; one that shows again is no longer taken off either. */
+    fun setHomeHidden(hidden: Set<HomeSection>) = setHidden(hidden, _state.value.homeTakenOff intersect hidden)
+
+    /** Takes [section] off Home: hidden, and out of Arrange Home's list until it's pinned on the Portal again. */
+    fun takeOffHome(section: HomeSection) = setHidden(_state.value.homeHidden + section, _state.value.homeTakenOff + section)
+
+    private fun setHidden(hidden: Set<HomeSection>, takenOff: Set<HomeSection>) {
+        prefs.edit().putString("home_hidden", HomeSection.formatHidden(hidden)).putString("home_taken_off", HomeSection.formatHidden(takenOff)).apply()
+        _state.value = _state.value.copy(homeHidden = hidden, homeTakenOff = takenOff)
     }
 
     /** The look of one of Home's rows (issue #655). */

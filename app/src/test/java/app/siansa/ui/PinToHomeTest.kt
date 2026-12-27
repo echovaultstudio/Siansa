@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -85,12 +86,12 @@ class PinToHomeTest {
 
     @Test fun aPinnedPageIsTakenOffFromItsRowInArrangeHome() {
         var order by mutableStateOf(listOf(HomeRow.card("c1"), HomeRow.of(HomeSection.QUICK), HomeRow.card("c2")))
-        var asked by mutableStateOf<String?>(null)
+        var asked by mutableStateOf<HomeRow?>(null)
         compose.setContent {
             SiansaTheme {
                 ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
-                    cardTitles = mapOf("c1" to "Gym", "c2" to "By rules"), pinnedPages = setOf("c1"), onTakeOff = { asked = it })
-                asked?.let { id -> TakeOffHomeDialog("Gym", { asked = null }) { order = order.filter { it.card != id } } }
+                    cardTitles = mapOf("c1" to "Gym", "c2" to "By rules"), pinned = setOf(HomeRow.card("c1")), onTakeOff = { asked = it })
+                asked?.let { row -> TakeOffHomeDialog("Gym", TakeOff.PAGE, { asked = null }) { order = order - row } }
             }
         }
         // Only the pinned page has the button; Keep keeps it.
@@ -103,6 +104,25 @@ class PinToHomeTest {
         compose.onNodeWithText("Gym").assertDoesNotExist()
         compose.onNodeWithTag("arrangeTakeOff").assertDoesNotExist()
         compose.onNodeWithText("By rules").assertExists()
+    }
+
+    @Test fun aPartPinnedOnThePortalIsTakenOffToo() {
+        val part = HomeRow.of(HomeSection.PORTAL_TIMES)
+        var order by mutableStateOf(listOf(part, HomeRow.of(HomeSection.QUICK)))
+        var hidden by mutableStateOf(emptySet<HomeSection>())
+        var takenOff: HomeRow? = null
+        compose.setContent {
+            SiansaTheme {
+                ArrangeHomeSheet(order, hidden, onChange = {}, onHiddenChange = { hidden = it }, onDismiss = {}, asPage = true,
+                    pinned = setOf(part), onTakeOff = { takenOff = it; order = order - it; hidden = hidden + it.section })
+            }
+        }
+        compose.onNodeWithTag("arrangeTakeOff").performClick()
+        assertEquals(part, takenOff)
+        compose.onNodeWithText("Forgotten favourites").assertDoesNotExist()
+        // Hiding another row afterwards doesn't bring it back.
+        compose.onNodeWithContentDescription("Hide Shortcuts").performClick()
+        assertEquals(setOf(HomeSection.PORTAL_TIMES, HomeSection.QUICK), hidden)
     }
 
     @Test fun whatThePickerOffersAndFinds() {

@@ -118,10 +118,19 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     val rows = HomeRow.of(s.homeOrder, s.homeRows, cards.map { it.id })
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cardCog by remember { mutableStateOf<String?>(null) }
-    // A pinned page's card, asked about before it goes: its name and look go with it.
-    var takingOff by remember { mutableStateOf<String?>(null) }
-    cards.firstOrNull { it.id == takingOff }?.let { card ->
-        TakeOffHomeDialog(card.title.ifBlank { "Your card" }, onDismiss = { takingOff = null }) { graph.scope.launch { graph.pinnedCards.remove(card.id) } }
+    // The row being taken off Home, asked about before it goes.
+    var takingOff by remember { mutableStateOf<HomeRow?>(null) }
+    takingOff?.let { row ->
+        val card = cards.firstOrNull { it.id == row.card }
+        when {
+            card != null -> TakeOffHomeDialog(card.title.ifBlank { "Your card" }, if (card.source == app.siansa.mix.CardSource.PAGE) TakeOff.PAGE else TakeOff.CARD, onDismiss = { takingOff = null }) {
+                graph.scope.launch { graph.pinnedCards.remove(card.id) }
+            }
+            row.card == null -> TakeOffHomeDialog(shownNames(others)[row.section] ?: row.section.label, TakeOff.PORTAL, onDismiss = { takingOff = null }) {
+                AppLog.i("Home", "Taken off: ${row.section.id}")
+                graph.settings.takeOffHome(row.section)
+            }
+        }
     }
     cards.firstOrNull { it.id == cardCog }?.let { card ->
         CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
@@ -130,21 +139,18 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
                 onDismiss()
                 nav.navigate("settings/cards/edit/${card.id}")
             },
-            // A pinned page can be taken off here: it's pinned again from its page.
-            onRemove = if (card.source != app.siansa.mix.CardSource.PAGE) null else {
-                {
-                    cardCog = null
-                    takingOff = card.id
-                }
+            onRemove = {
+                cardCog = null
+                takingOff = HomeRow.card(card.id)
             })
     }
     // The Portal's parts are rows here only while Siansa Beats makes a Portal: without it they have nothing to show.
     val portalRows = beatsOn && app.siansa.net.BeatsSound.portal.collectAsStateWithLifecycle().value
     // What Siansa Beats fills comes with its covers, the Portal's rows too.
     fun beats(section: HomeSection) = section in beatsRows || section.portal
-    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) && (!it.section.portal || portalRows) }, s.homeHidden, holds = beatsRows,
+    ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) && (!it.section.portal || portalRows) && !(portalRows && it.section in s.homeTakenOff) }, s.homeHidden, holds = beatsRows,
         names = shownNames(others), whose = whose,
-        sections = HomeRow.of(s.came.homeOrder, "", cards.map { it.id }).filter { it.section !in offered },
+        sections = HomeRow.of(s.came.homeOrder, "", cards.map { it.id }).filter { it.section !in offered && !(portalRows && it.section in s.homeTakenOff && it.section in s.came.homeHidden) },
         cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },
         hiddenCards = cards.filter { !it.shown }.map { it.id }.toSet(),
         onCardShown = { id, shown ->
@@ -154,8 +160,9 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
         },
         // A card's cog: the same sheet as any row's.
         onOpenCard = { id -> cardCog = id },
-        pinnedPages = cards.filter { it.source == app.siansa.mix.CardSource.PAGE }.map { it.id }.toSet(),
-        onTakeOff = { id -> takingOff = id },
+        // Your cards, and what the Portal has a pin for while there is a Portal to pin it on again.
+        pinned = (cards.map { HomeRow.card(it.id) } + if (portalRows) HomeSection.PINNED_ON_PORTAL.map(HomeRow::of) else emptyList()).toSet(),
+        onTakeOff = { row -> takingOff = row },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
         graph.settings.setHomeGap(it)
@@ -280,9 +287,9 @@ fun ArrangeHomeSheet(
     hiddenCards: Set<String> = emptySet(),
     onCardShown: (String, Boolean) -> Unit = { _, _ -> },
     onOpenCard: (String) -> Unit = {},
-    // The cards that are a pinned page, which can be taken off Home from their row.
-    pinnedPages: Set<String> = emptySet(),
-    onTakeOff: (String) -> Unit = {},
+    // The rows that were pinned or made, which can be taken off Home; the others can only be hidden.
+    pinned: Set<HomeRow> = emptySet(),
+    onTakeOff: (HomeRow) -> Unit = {},
     // Where Home's cards take their colour from and how strong it is, set at the top; and the cards of yours (by their ids)
     // with a colour of their own, set in their cogs. [colourSamples] are what the colour is tried on.
     homeColour: PictureColours = PictureColours.COVERS,
@@ -297,7 +304,7 @@ fun ArrangeHomeSheet(
 ) {
     var picking by remember { mutableStateOf<HomeSection?>(null) }
     // The hidden rows by their keys: sections' and cards'.
-    var hiddenItems by remember(hiddenCards) { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
+    var hiddenItems by remember(hiddenCards, hidden) { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
     fun hiddenSections() = HomeSection.entries.filter { it.id in hiddenItems }.toSet()
     // The Portal's rows are Siansa Beats' mixes too.
     fun of(section: HomeSection) = RowOf(section, names[section] ?: section.label, beats = section in holds || section.portal)
@@ -314,8 +321,8 @@ fun ArrangeHomeSheet(
     // The colour of its own a row or a card of yours has; null: Home's.
     fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowOf(row.section).ownColour
     var items by remember { mutableStateOf(order) }
-    // A card taken off Home while this is open leaves the list too.
-    LaunchedEffect(order) { items = items.filter { it.card == null || it in order } }
+    // A row taken off Home while this is open leaves the list too.
+    LaunchedEffect(order) { items = items.filter { it in order } }
     var dragging by remember { mutableStateOf<HomeRow?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val list = rememberLazyListState()
@@ -513,8 +520,8 @@ fun ArrangeHomeSheet(
                                 ownColour(row)?.let { OwnColour(it) }
                             }
                             // Before the eye, so the eyes and cogs stay under each other.
-                            if (row.card != null && row.card in pinnedPages) {
-                                IconButton(onClick = { onTakeOff(row.card) }, modifier = Modifier.testTag("arrangeTakeOff")) {
+                            if (row in pinned) {
+                                IconButton(onClick = { onTakeOff(row) }, modifier = Modifier.testTag("arrangeTakeOff")) {
                                     Icon(Icons.Rounded.Close, contentDescription = "Take $label off Home", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
