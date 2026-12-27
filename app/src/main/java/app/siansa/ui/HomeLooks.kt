@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.siansa.data.HomeLook
 import app.siansa.data.LookVariant
@@ -105,21 +104,6 @@ internal fun standsAlone(look: HomeLook, count: Int, slim: Boolean = false): Boo
 
 /** Whether a row in [look] is swiped through, so it can have any number of cards. */
 internal fun swiped(look: HomeLook): Boolean = look.now in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST) + HomeLook.MATERIAL
-
-/** Home's Edge for all its rows, as Arrange Home sets it. A row with its own gives that to [LocalRowInset] instead. */
-val LocalHomeEdge = androidx.compose.runtime.compositionLocalOf { app.siansa.data.HomeEdge.IN_LINE }
-
-/**
- * How far in from the screen's sides the row being drawn starts and ends where it's swiped: the page's edge in line,
- * nothing edge to edge ([insetOf]). Its title, and a card that stands alone with nothing to swipe, stay in line.
- */
-val LocalRowInset = androidx.compose.runtime.compositionLocalOf<Dp> { Space.Page }
-
-/** A swiped row's distance from the screen's sides with [edge]. */
-internal fun insetOf(edge: app.siansa.data.HomeEdge): Dp = if (edge == app.siansa.data.HomeEdge.EDGE) 0.dp else Space.Page
-
-/** The card types whose rows can start at the very edge: a list of cards swiped from one side to the other. A Carousel keeps its front cover in the middle. */
-internal fun edged(look: HomeLook): Boolean = swiped(look) && look.now != HomeLook.CAROUSEL
 
 /** How many cards the row being drawn has at most where it's swiped: its cog's How many. Its title still opens all of them. */
 val LocalRowMost = androidx.compose.runtime.compositionLocalOf { HomeLook.MOST }

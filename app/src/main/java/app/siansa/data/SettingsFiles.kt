@@ -153,8 +153,6 @@ internal class SettingsFiles(private val prefs: SharedPreferences, private val s
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
         homeColour = PictureColours.of(prefs.getString("home_colour", null)),
-        homeEdge = HomeEdge.of(prefs.getString("home_edge", null)),
-        homeRowEdges = HomeEdge.parse(prefs.getString("home_row_edges", null)),
         homeIntensity = prefs.getInt("home_intensity", AppSettings.HOME_INTENSITY_MAX).coerceIn(0, AppSettings.HOME_INTENSITY_MAX),
         homeCoverGrids = CoverGridSize.parse(prefs.getString("home_cover_grid_sizes", null)),
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
