@@ -398,7 +398,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                             .padding(start = Space.Page, end = Space.Page, top = Space.Medium),
                     ) {
                         // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
-                        // Play in the middle; the +'s sheet has Pin to Home, Download, Add to queue and Add to playlist.
+                        // Play in the middle; the +'s sheet has the pins, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)
                         var sheet by remember { mutableStateOf(false) }
                         if (sheet) PageActionsSheet(

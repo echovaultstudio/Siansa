@@ -34,7 +34,8 @@ class CreateCardTest {
         compose.onNodeWithTag("createCard-beats").performClick()
         assertEquals(listOf("beats"), made)
         // A second Shortcuts card is left out for the time being.
-        assertEquals(listOf("new", "beats"), NewCard.entries.map { it.id })
+        assertEquals(listOf("new", "beats", "library"), NewCard.entries.map { it.id })
+        assertEquals(listOf("settings/cards/edit/new", "settings/cards/edit/beats", "settings/cards/pick"), NewCard.entries.map { it.route })
         compose.onNodeWithTag("createCardKinds").assertDoesNotExist()
     }
 }

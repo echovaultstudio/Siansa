@@ -156,8 +156,8 @@ behind the page, the bar fades out going up into it.
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 
-The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
-**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only **Pin to Home**: its list
+The **+** sheet has the same lines in the same order on every page: **Add to Shortcuts** and **Pin as a card** (where the page can be pinned),
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only the two pins: its list
 is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
 playlist) comes after them.
 

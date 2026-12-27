@@ -59,6 +59,14 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
 enum class NewCard(val id: String, val label: String, val hint: String) {
     SONGS("new", "Songs or albums", "By rules like a genre, years or a record label, by a sound, or from a favourite radio"),
     BEATS("beats", "Siansa Beats mixes", "The mixes you pick, new as Siansa Beats makes them"),
+    LIBRARY("library", "Something from your library", "A playlist, an album, an artist or your favourites");
+
+    /** Where it's made: a page to pick from for what's in your library, else the card's own page. */
+    val route: String get() = if (this == LIBRARY) PICK_ROUTE else "settings/cards/edit/$id"
+
+    companion object {
+        const val PICK_ROUTE = "settings/cards/pick"
+    }
 }
 
 /** Which card to create: each kind with a line on what it is. A new card shows on Home in Your cards. */

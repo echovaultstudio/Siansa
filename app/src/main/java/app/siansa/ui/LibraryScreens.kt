@@ -106,6 +106,7 @@ import app.siansa.offline.OfflineKind
 import app.siansa.offline.likedOfflineItem
 import app.siansa.offline.offlineItem
 import app.siansa.log.AppLog
+import app.siansa.mix.PinnedPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -643,11 +644,9 @@ fun FavouriteArtistsScreen(nav: NavController) {
     val graph = LocalGraph.current
     val ids by graph.favouriteArtists.ids.collectAsStateWithLifecycle()
     val artists by loadState("favourite-artists-${ids.hashCode()}") {
-        val fresh = graph.favouriteArtists.refresh()
-        val local = fresh.mapNotNull { a -> graph.library.artist(a.id)?.let { a.id to it } }.toMap()
-        favouriteArtistList(fresh, ids, local)
+        app.siansa.mix.favouriteArtists(graph)
     }
-    Screen(title = "Favourite artists", nav = nav) { padding ->
+    Screen(title = "Favourite artists", nav = nav, actions = { PinButton(PinnedPage.ARTISTS_ROUTE, "Favourite artists", null) }) { padding ->
         LoadBox(artists, Modifier.padding(padding)) { list ->
             if (list.isEmpty()) {
                 Text(
@@ -678,14 +677,9 @@ fun FavouriteAlbumsScreen(nav: NavController) {
     val graph = LocalGraph.current
     val ids by graph.favouriteAlbums.ids.collectAsStateWithLifecycle()
     val albums by loadState("favourite-albums-${ids.hashCode()}") {
-        val fresh = graph.favouriteAlbums.refresh()
-        // Only those still favourites (a heart taken off on an album page shows at once), the synced copy when there is one.
-        fresh.filter { isFavouriteAlbum(it, ids) }
-            .map { a -> graph.library.album(a.id) ?: a }
-            .distinctBy { it.id }
-            .sortedBy { normalizeKey(it.artist) + "|" + normalizeKey(it.name) }
+        app.siansa.mix.favouriteAlbums(graph)
     }
-    Screen(title = "Favourite albums", nav = nav) { padding ->
+    Screen(title = "Favourite albums", nav = nav, actions = { PinButton(PinnedPage.ALBUMS_ROUTE, "Favourite albums", null) }) { padding ->
         LoadBox(albums, Modifier.padding(padding)) { list ->
             if (list.isEmpty()) {
                 Text(

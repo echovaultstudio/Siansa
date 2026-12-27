@@ -251,7 +251,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue and Add to playlist first, in that
+     * The +'s sheet (style kit › Page buttons): Add to Shortcuts, Pin as a card, Download, Add to queue and Add to playlist first, in that
      * order, with no gaps between lines; an album's own lines (Play next, its rating) after them.
      */
     @Test fun pageSheetLinesUp() {
@@ -262,17 +262,17 @@ class SpacingLibraryTest : SpacingCheck() {
                         app.siansa.data.Album("al1", "Glass Rivers", "Halden Vale", year = 2021), 12, stars = 3,
                         download = app.siansa.ui.AlbumDownload(false, 0, 12),
                         onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {},
-                        pinned = false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
                     )
                 }
             }
         }
-        val lines = listOf("pagePin", "pageDownload", "pageQueue", "pagePlaylist", "albumPlayNext").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        val lines = listOf("pagePin", "pageCard", "pageDownload", "pageQueue", "pagePlaylist", "albumPlayNext").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         lines.zipWithNext().forEach { (a, b) -> assertEven("No gap between lines", b.top, a.bottom, 1.dp) }
-        // The one-line lines are all as tall; Pin and Download have a note under them, so they're taller.
-        val height = lines[2].bottom - lines[2].top
-        lines.drop(3).forEach { assertEven("The sheet's one-line lines as tall", it.bottom - it.top, height, 1.dp) }
-        lines.take(2).forEach { assertTrue("A line with a note at least as tall", it.bottom - it.top >= height - 0.5.dp) }
+        // The one-line lines are all as tall; the pins and Download have a note under them, so they're taller.
+        val height = lines[3].bottom - lines[3].top
+        lines.drop(4).forEach { assertEven("The sheet's one-line lines as tall", it.bottom - it.top, height, 1.dp) }
+        lines.take(3).forEach { assertTrue("A line with a note at least as tall", it.bottom - it.top >= height - 0.5.dp) }
         val stars = compose.onNodeWithTag("albumStars").getBoundsInRoot()
         val row = compose.onNodeWithTag("albumRating").getBoundsInRoot()
         assertEven("The stars in the middle of their line", (stars.top + stars.bottom) / 2, (row.top + row.bottom) / 2, 1.dp)

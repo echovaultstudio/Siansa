@@ -111,9 +111,9 @@ internal fun itemOf(line: CoverRowAction): HomeItem {
     )
 }
 
-/** What each row of a card does, with the player's state for the one playing. */
+/** What each row of a card does, with the player's state for the one playing. A song plays [queue] from there. */
 @Composable
-internal fun rememberCoverRowActions(nav: NavController, card: PinnedCard, content: CardContent): List<CoverRowAction> {
+internal fun rememberCoverRowActions(nav: NavController, card: PinnedCard, content: CardContent, queue: List<Song> = content.songs): List<CoverRowAction> {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -147,8 +147,8 @@ internal fun rememberCoverRowActions(nav: NavController, card: PinnedCard, conte
                 row,
                 playing = player.isPlaying && player.current?.id == song.id,
                 // A song in a list plays when it's tapped, as in every list of songs; its album is held for.
-                open = { playSongs(graph, content.songs, song) },
-                play = { if (player.current?.id == song.id) graph.player.togglePlay() else playSongs(graph, content.songs, song) },
+                open = { playSongs(graph, queue, song) },
+                play = { if (player.current?.id == song.id) graph.player.togglePlay() else playSongs(graph, queue, song) },
                 menu = listOfNotNull(
                     "Play next" to { graph.player.playNext(song) },
                     "Add to queue" to { graph.player.addToQueue(song) },
@@ -190,8 +190,8 @@ private fun playSongs(graph: app.siansa.AppGraph, songs: List<Song>, song: Song)
  * with who it's by and how long, how far along its cover, and ▶ to play it or carry on. Held, a line has more.
  */
 @Composable
-internal fun ListCard(nav: NavController, card: PinnedCard, content: CardContent, open: () -> Unit) {
-    ListShelf(card.title, rememberCoverRowActions(nav, card, content).take(LocalRowMost.current), open)
+internal fun ListCard(nav: NavController, card: PinnedCard, content: CardContent, open: () -> Unit, queue: List<Song> = content.songs) {
+    ListShelf(card.title, rememberCoverRowActions(nav, card, content, queue).take(LocalRowMost.current), open)
 }
 
 /** Every row of a card, one under the other: the page of a card of books or episodes (issue #782). */

@@ -119,7 +119,7 @@ On an album's page, the buttons under its name and details: the **+** and the al
 
 - **Play** carries on where you stopped, when you left the album part way: a ring round it shows how far you got,
   and the details line says **Continue from 8**. Press and hold Play to start from the first song instead.
-- The **+** opens the page's sheet: **Pin to Home**, **Download**, **Add to queue** and **Add to playlist**, then
+- The **+** opens the page's sheet: **Add to Shortcuts**, **Pin as a card**, **Download**, **Add to queue** and **Add to playlist**, then
   the album's own lines.
 - **Shuffle** plays the album shuffled.
 
@@ -200,7 +200,7 @@ the last **90 days**, the last **Year** or **All time**.
 - **Play from your charts**: your most played genres, each as a mix of it nearest your own sound.
 
 Every mix here has the cover Siansa Beats drew for it, with its name on it (an older Siansa Beats' mixes have their albums'
-covers). Each one opens as a mix page, with the same buttons as every mix: **+** has **Pin to Home**, Download, Add to queue
+covers). Each one opens as a mix page, with the same buttons as every mix: **+** has **Add to Shortcuts**, **Pin as a card**, Download, Add to queue
 and Add to playlist. They're new each day and aren't saved to your music server.
 
 **The pin beside a part's title** puts that whole part on Home as a row of its own, and takes it off again: Daily

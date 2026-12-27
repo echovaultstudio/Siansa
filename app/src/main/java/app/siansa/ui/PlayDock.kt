@@ -84,7 +84,7 @@ internal class DockShape(private val bar: Dp, private val bump: Dp) : Shape {
 /**
  * The buttons of every page that plays a list (an artist, an album, a playlist, a mix; style kit › Page buttons): a
  * slim bar under the picture with Play in a round bump in its middle. + is always at the far left and opens the page's
- * sheet ([PageActionsSheet]: Pin to Home, Download, Add to queue, Add to playlist); Shuffle is always at the far right;
+ * sheet ([PageActionsSheet]: the pins, Download, Add to queue, Add to playlist); Shuffle is always at the far right;
  * the [heart] and the [similar] button stand beside Play where a page has them. The bar is glass or the theme's solid
  * box colour, as the Design lab's Surfaces says ([glassBoxFill], [glassBoxEdge]). [play] is the page's
  * [BigPlayButton]; null for none (a page with nothing to play), and the bar has no bump.

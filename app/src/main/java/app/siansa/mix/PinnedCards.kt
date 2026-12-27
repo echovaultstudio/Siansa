@@ -3,6 +3,9 @@ package app.siansa.mix
 import android.content.Context
 import app.siansa.AppGraph
 import app.siansa.data.Album
+import app.siansa.data.Artist
+import app.siansa.data.HomeRow
+import app.siansa.data.Mix
 import app.siansa.net.Episode
 import app.siansa.data.BookSort
 import app.siansa.data.Book
@@ -11,7 +14,9 @@ import app.siansa.data.JsonFile
 import app.siansa.data.Song
 import app.siansa.data.Users
 import app.siansa.log.AppLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
@@ -83,6 +88,13 @@ enum class CardSource(val label: String, val hint: String) {
     RADIO("A favourite radio", "A radio you hearted on its page: its songs, new each day"),
     // Siansa Beats' mixes you pick, in a card of your own.
     BEATS("Siansa Beats", "Siansa Beats' mixes you pick, new as it makes them"),
+    // A page pinned as a card, or picked under Create a card: what's on it, as it is now ([PinnedPage]).
+    PAGE("Something from your library", "A playlist, an album, an artist or your favourites, as they are now");
+
+    companion object {
+        /** The ones a card made by rules can be changed to: a page is pinned, not set up. */
+        val OFFERED: List<CardSource> get() = entries - PAGE
+    }
 }
 
 /**
@@ -148,7 +160,14 @@ data class PinnedCard(
      * the row is then as [look] says ([homeLook]).
      */
     val row: CardRow? = null,
+    /** The page it holds ([CardSource.PAGE]): "playlist/12", "liked", a mix by its kind ("latest/beats-new"). */
+    val page: String = "",
+    /** That page's picture as it was pinned, for when the page has none to give. */
+    val pageCover: String? = null,
 ) {
+    /** What the page it holds is, or null for a card made another way. */
+    val pinnedPage: PinnedPage? get() = if (source == CardSource.PAGE) PinnedPage.of(page) else null
+
     /** The card type its row shows ([homeRow]). */
     val homeLook: app.siansa.data.HomeLook get() = homeRow.look
 
@@ -204,6 +223,7 @@ data class PinnedCard(
     /** The rules as one line: "Rock · 1990–1999 · favourites", "Albums · Record label contains Ninja Tune", or "Sound: rainy jazz piano". */
     val detail: String
         get() = when {
+            source == CardSource.PAGE -> pinnedPage?.label.orEmpty()
             contents.fromBooks -> "${contents.label} · ${sort.label}"
             source == CardSource.SOUND -> "Sound: ${sound.trim()}"
             source == CardSource.RADIO -> "Radio: ${radioTitle.ifBlank { radio }}"
@@ -235,6 +255,11 @@ data class PinnedCard(
 
         fun new(title: String = "") = PinnedCard(id = "pin-" + UUID.randomUUID().toString().take(8), title = title)
 
+        /** The page at [route] as a card of its own, or null when it can't be one. */
+        fun ofPage(route: String, title: String, cover: String?): PinnedCard? = PinnedPage.of(route)?.let { page ->
+            new(title).copy(source = CardSource.PAGE, page = route, pageCover = cover, contents = page.contents, look = page.look)
+        }
+
         /** At most this many songs on a card. */
         const val SIZE = 50
 
@@ -251,6 +276,7 @@ val BOOK_SORTS = listOf(CardSort.ADDED, CardSort.NAME, CardSort.RANDOM)
 fun pinnedCardProblem(card: PinnedCard, audioMuseReady: Boolean, thisYear: Int = LocalDate.now().year, booksReady: Boolean = true): String? = when {
     card.notice && card.title.isBlank() -> "Give the notice its words, like \"new releases\"."
     card.title.isBlank() -> "Give the card a name."
+    card.source == CardSource.PAGE -> null
     // Books and episodes come from Audiobookshelf, in their own look, without rules (issue #782).
     card.contents.fromBooks && !booksReady -> "Set up Audiobookshelf in Settings › Services first."
     card.contents.fromBooks && card.look != CardLook.COVER_ROWS -> "Books and episodes show as Cover rows."
@@ -358,8 +384,13 @@ data class CardContent(
     val episodes: List<Pair<Book, Episode>> = emptyList(),
     /** Each episode's own progress, by episode id (issue #782); a podcast's progress is only its latest episode's. */
     val episodeProgress: Map<String, BookProgress> = emptyMap(),
+    /** A pinned page's own ([CardSource.PAGE]): favourite artists, its picture, whose it is, and the mix it is. */
+    val artists: List<Artist> = emptyList(),
+    val cover: String? = null,
+    val by: String = "",
+    val mix: Mix? = null,
 ) {
-    val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty()
+    val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty() && artists.isEmpty()
 
     /**
      * How many things the card shows, as its page counts them (a notice of 2026's albums said 491 for
@@ -368,6 +399,7 @@ data class CardContent(
      */
     val shownCount: Int get() = when {
         books.isNotEmpty() || episodes.isNotEmpty() -> books.size + episodes.size
+        artists.isNotEmpty() -> artists.size
         albums.isNotEmpty() -> albums.size
         else -> songs.size
     }
@@ -387,6 +419,23 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
     suspend fun add(card: PinnedCard) {
         json.update { it + card.trimmed() }
         AppLog.i("Cards", "Added custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.source.name.lowercase()}: ${card.detail})")
+    }
+
+    /** Adds [card] and puts its row first on Home, after the notices. */
+    suspend fun addFirst(card: PinnedCard) {
+        val others = all().filter { !it.notice }.map { it.id }
+        add(card)
+        withContext(Dispatchers.Main) {
+            val s = graph.settings.current
+            graph.settings.setHomeRows(HomeRow.withFirst(HomeRow.of(s.homeOrder, s.homeRows, others), listOf(HomeRow.card(card.id))))
+        }
+        AppLog.i("Cards", "\"${card.title}\" is first on Home")
+    }
+
+    /** Takes every card of the page at [route] off Home. */
+    suspend fun removePage(route: String) {
+        json.update { list -> list.filterNot { it.holdsPage(route) } }
+        AppLog.i("Cards", "Removed the card of $route")
     }
 
     /**
@@ -435,6 +484,13 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         val key = "$day-${card.id}-${card.contentKey}-$round"
         made[key]?.let { return it }
         val started = System.currentTimeMillis()
+        if (card.source == CardSource.PAGE) {
+            val content = pageContent(graph, card.page)
+            AppLog.i("Cards", "Pinned ${card.page} \"${card.title}\": ${content.shownCount} in ${System.currentTimeMillis() - started}ms")
+            // Read again each time, so a playlist changed shows at once. A radio is new songs each time: those are the day's.
+            if (card.pinnedPage == PinnedPage.RADIO && !content.isEmpty) made[key] = content
+            return content
+        }
         val random = Random(daySeed(card.id, day, round))
         if (card.contents.fromBooks) {
             val (content, whole) = bookContent(card, random)
@@ -574,10 +630,11 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         /** A podcast episodes card looks at this many podcasts, and their newest few episodes each. */
         const val EPISODE_PODCASTS = 12
         const val EPISODES_EACH = 4
-        /** An album card plays this many of its albums, in turn. */
-        const val PLAY_ALBUMS = 10
     }
 }
+
+/** Whether this card is the page at [route], pinned. */
+fun PinnedCard.holdsPage(route: String): Boolean = source == CardSource.PAGE && page == route
 
 /**
  * Whether a card of books or episodes is kept for the day (issue #782): only a whole, non-empty load, and never

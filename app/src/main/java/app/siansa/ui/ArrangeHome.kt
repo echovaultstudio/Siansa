@@ -122,6 +122,13 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
                 cardCog = null
                 onDismiss()
                 nav.navigate("settings/cards/edit/${card.id}")
+            },
+            // A pinned page can be taken off here: it's pinned again from its page.
+            onRemove = if (card.source != app.siansa.mix.CardSource.PAGE) null else {
+                {
+                    cardCog = null
+                    scope.launch { graph.pinnedCards.remove(card.id) }
+                }
             })
     }
     // The Portal's parts are rows here only while Siansa Beats makes a Portal: without it they have nothing to show.
@@ -219,7 +226,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
         onCreateCard = { kind ->
             AppLog.i("Home", "Create a card: $kind")
             onDismiss()
-            nav.navigate("settings/cards/edit/$kind")
+            NewCard.entries.firstOrNull { it.id == kind }?.let { nav.navigate(it.route) }
         },
     )
 }
