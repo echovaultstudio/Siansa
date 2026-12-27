@@ -78,6 +78,12 @@ internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String
         SituationSwitches(options, beats, Space.Medium, onChange)
         note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
     }
+    MomentWho(beats)
+}
+
+/** Who takes the moment and when, in a group of its own under the switches. */
+@Composable
+internal fun MomentWho(beats: Boolean) {
     SettingsGroup("Who uses it", tag = "momentWho") {
         Hint(momentWhoWords(beats))
     }
