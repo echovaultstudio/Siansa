@@ -6,7 +6,7 @@ Wrapped-style pages for this month, last month, this year and this month a year 
 artists, artists rising into your rotation and dropping out, genres you played more or less than before, and the
 time of day you listen most. The top of the page shows the period in big letters on a soft picture of the artist you played
 most, with chips for the four periods under it. Built from Siansa Beats (if you scrobble there; it needs Siansa Beats 0.33 or newer),
-else Koito, your server's play counts and Siansa's own history. They don't need AudioMuse-AI or AI.
+else Koito, your server's play counts and Siansa's own history. They don't need a sound service (Siansa Beats or AudioMuse-AI) or AI.
 
 ## Time Machine
 

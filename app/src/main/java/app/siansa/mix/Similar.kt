@@ -128,7 +128,7 @@ class Similar(private val graph: AppGraph) {
             val id = local?.id ?: songs[hit.trackId]?.artistId ?: return@mapNotNull null
             SimilarArtist(id, local?.name ?: hit.artist, local?.coverArt, null)
         }
-        AppLog.i("Similar", "Artists like $name: ${out.size} of ${hits.size} from the Siansa plugin")
+        AppLog.i("Similar", "Artists like $name: ${out.size} of ${hits.size} found here")
         return out
     }
 
@@ -140,7 +140,7 @@ class Similar(private val graph: AppGraph) {
     private suspend fun ask(query: String): JsonObject {
         val settings = graph.settings.current
         val order = askOrder(settings.audioMuseReady, settings.beatsSoundReady, BeatsSound.available)
-        if (order.isEmpty()) throw IllegalStateException("Set up AudioMuse-AI in Settings › Services first")
+        if (order.isEmpty()) throw IllegalStateException(graph.noSound())
         var failed: Exception? = null
         for (from in order) {
             try {
@@ -148,8 +148,11 @@ class Similar(private val graph: AppGraph) {
                     AskFrom.AUDIOMUSE -> graph.audioMuse.plugin(query)
                     AskFrom.BEATS -> graph.beats.get(BeatsApi.fromPlugin(query))
                 }
-                (answer as? JsonObject)?.let { return it }
-                failed = failed ?: IllegalStateException("The Siansa plugin sent an unexpected answer")
+                (answer as? JsonObject)?.let {
+                    AppLog.d("Similar", "Answered by ${from.label}")
+                    return it
+                }
+                failed = failed ?: IllegalStateException("${from.label} sent an unexpected answer")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

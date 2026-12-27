@@ -221,7 +221,9 @@ class BeatsSoundTest {
     /** From the same log: with AudioMuse-AI's address cleared, Song path and the mix slides said "not available". */
     @Test fun theSoundFeaturesArentHeldBackByAudioMuseBeingOff() {
         val connection = ConnectionState(network = true, server = true, audioMuse = null)
-        assertEquals("Siansa Beats or AudioMuse-AI isn't set up. Add it in Settings › Services.", connection.soundProblem(beatsOnly))
+        // Siansa Beats is set up but hasn't the songs' sound yet, and there's no AudioMuse-AI: said as that.
+        assertEquals("Siansa Beats doesn't have the songs' sound yet, and AudioMuse-AI isn't set up (Settings › Services).", connection.soundProblem(beatsOnly))
+        assertEquals("Neither Siansa Beats nor AudioMuse-AI is set up: add one in Settings › Services.", connection.soundProblem(AppSettings()))
         BeatsSound.heard(everything)
         assertEquals(null, connection.soundProblem(beatsOnly))
         assertEquals(null, ConnectionState(audioMuse = false).soundProblem(both))  // AudioMuse-AI down: Siansa Beats answers

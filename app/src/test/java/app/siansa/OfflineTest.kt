@@ -52,7 +52,8 @@ class OfflineTest {
         assertEquals("AudioMuse-AI isn't answering.", ConnectionState(network = true, audioMuse = false).aiProblem(withAudioMuse))
         assertNull(ConnectionState(network = true, audioMuse = true).aiProblem(withAudioMuse))
         assertNull(ConnectionState(network = true, audioMuse = null).aiProblem(withAudioMuse))
-        assertTrue(ConnectionState().aiProblem(AppSettings())!!.contains("isn't set up"))
+        // Nothing set up for sound: said as neither, with where to add one (issue #2020).
+        assertEquals("Neither Siansa Beats nor AudioMuse-AI is set up: add one in Settings › Services.", ConnectionState().aiProblem(AppSettings()))
     }
 
     @Test fun looksAgainSoonAfterTheConnectionIsLostThenEveryFewMinutes() {

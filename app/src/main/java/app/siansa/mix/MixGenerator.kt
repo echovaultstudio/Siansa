@@ -178,7 +178,7 @@ class MixGenerator(private val graph: AppGraph) {
         // Songs another mix of the same carousel has today stay out (issue #253).
         pool.keys.removeAll(exclude)
         if (pool.isEmpty()) {
-            AppLog.i("Mix", "${selector.name}: AudioMuse found nothing; picking from the library")
+            AppLog.i("Mix", "${selector.name}: ${graph.soundBy(BeatsSound.WORDS).label} found nothing; picking from the library")
             return fromLibrary(selector, plan, date, id, exclude, otherArtists, emptyList())
         }
 
@@ -213,7 +213,7 @@ class MixGenerator(private val graph: AppGraph) {
         // The music shown is mostly not what AudioMuse analysed (only kids' library shown, beta #25): the rest
         // comes from the library, by genre.
         if (songs.size < selector.length / 2) {
-            AppLog.i("Mix", "${selector.name}: only ${songs.size} of AudioMuse's songs are in the music shown; the rest from the library")
+            AppLog.i("Mix", "${selector.name}: only ${songs.size} of ${graph.soundBy(BeatsSound.WORDS).whose} songs are in the music shown; the rest from the library")
             return fromLibrary(selector, plan, date, id, exclude, otherArtists, songs)
         }
         return Mix(
@@ -264,7 +264,7 @@ class MixGenerator(private val graph: AppGraph) {
         AppLog.i(
             "Mix",
             "${selector.name}: ${more.size} songs from the library (${more.count { LibraryMix.fit(it, vibe, emptySet()) == 2 }} " +
-                "by the vibe's genres) of ${candidates.size} looked at, after ${first.size} from AudioMuse-AI",
+                "by the vibe's genres) of ${candidates.size} looked at, after ${first.size} from ${graph.soundBy(BeatsSound.WORDS).label}",
         )
         val songs = first + more
         if (songs.isEmpty()) throw MixException("There's no music to make a mix from. Check the source filter on Home.")
@@ -416,7 +416,7 @@ class MixGenerator(private val graph: AppGraph) {
      */
     private suspend fun smoothMix(skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException("Set up AudioMuse-AI in Settings first")
+        if (!s.soundReady) throw MixException(graph.noSound())
         if (!graph.profiles.active) throw MixException("Smooth run needs Siansa Beats (or the Siansa plugin) for the songs' keys and tempos")
         val recent = graph.history.playedSince(System.currentTimeMillis() - 2 * DAY_MS)
         val hits = graph.audioMuse.sonicFingerprint(150, s.fingerprintUser, s.fingerprintPassword)
@@ -438,13 +438,13 @@ class MixGenerator(private val graph: AppGraph) {
     /** AudioMuse's sonic fingerprint: the songs closest to the sound of what you play most. */
     private suspend fun soundMix(skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException("Set up AudioMuse-AI in Settings first")
+        if (!s.soundReady) throw MixException(graph.noSound())
         val recent = graph.history.playedSince(System.currentTimeMillis() - 2 * DAY_MS)
         val hits = graph.audioMuse.sonicFingerprint(150, s.fingerprintUser, s.fingerprintPassword)
             .filter { it.id !in skipped && it.id !in recent }
         val picked = capPerArtist(hits.map { it to it.similarity * (0.85 + Random.nextDouble() * 0.15) }, 3, 40)
         // Named by who found it (it said AudioMuse-AI with Siansa Beats in use).
-        return spreadArtists(resolveHits(picked)) to "The sound of what you play most, found by ${if (s.beatsSoundReady && app.siansa.net.BeatsSound.answers("/api/sonic_fingerprint/generate")) "Siansa Beats" else "AudioMuse-AI"}"
+        return spreadArtists(resolveHits(picked)) to "The sound of what you play most, found by ${graph.soundBy("/api/sonic_fingerprint/generate").label}"
     }
 
     /**
@@ -480,7 +480,7 @@ class MixGenerator(private val graph: AppGraph) {
      */
     private suspend fun discoverMix(taste: TasteProfile?, skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException("Set up AudioMuse-AI in Settings first")
+        if (!s.soundReady) throw MixException(graph.noSound())
         val heard = graph.history.playedSince()
         var seeds = taste?.favouriteSongs.orEmpty().shuffled().take(8)
         if (seeds.size < 3) {
@@ -517,7 +517,7 @@ class MixGenerator(private val graph: AppGraph) {
     suspend fun moodPlaylist(mood: String, size: Int = 50): MoodResult {
         val text = mood.trim()
         if (text.length < 3) throw MixException("Describe your mood in a few words")
-        if (!graph.settings.current.wordsReady) throw MixException("Set up AudioMuse-AI in Settings first")
+        if (!graph.settings.current.wordsReady) throw MixException(graph.noSound(BeatsSound.WORDS))
         var plan = Plan(text.replaceFirstChar { it.uppercase() }, text, "From your description", ai = false)
         if (graph.settings.current.plansReady) {
             runCatching { aiMoodPlan(text) }
@@ -526,7 +526,7 @@ class MixGenerator(private val graph: AppGraph) {
         }
         AppLog.i("Mood", "\"$text\" → \"${plan.title}\" · search \"${plan.query}\" · ai=${plan.ai}")
         val found = searchHere(plan.query, size, plan.steering)
-        if (found.hits.isEmpty()) throw MixException("AudioMuse-AI found nothing for that mood")
+        if (found.hits.isEmpty()) throw MixException(graph.foundNothing(BeatsSound.WORDS, "for that mood"))
         val hits = hitsToPick(found)
         val ranked = hits
             .map { it to it.similarity * (0.85 + Random.nextDouble() * 0.15) }
@@ -537,7 +537,7 @@ class MixGenerator(private val graph: AppGraph) {
             val n = perArtist[hit.artist.lowercase()] ?: 0
             if (n >= 3) false else { perArtist[hit.artist.lowercase()] = n + 1; true }
         }.take(size)
-        val songs = spreadArtists(songsFor(picked, found)).ifEmpty { throw MixException(NOT_ON_THIS_SERVER) }
+        val songs = spreadArtists(songsFor(picked, found)).ifEmpty { throw MixException(notOnThisServer(graph.soundBy(BeatsSound.WORDS))) }
         return MoodResult(plan.title, plan.description, plan.query, songs, plan.ai)
     }
 
@@ -549,7 +549,7 @@ class MixGenerator(private val graph: AppGraph) {
      * set up, otherwise the words searched as they are. With no words, the sliders make the search ([tuning]).
      */
     suspend fun vibePlan(text: String, tuning: VibeTuning): VibePlan {
-        if (!graph.settings.current.wordsReady) throw MixException("Set up AudioMuse-AI in Settings first")
+        if (!graph.settings.current.wordsReady) throw MixException(graph.noSound(BeatsSound.WORDS))
         val words = text.trim()
         if (words.isEmpty()) {
             // With nothing set either, Flow plays the middle: a mix of everything (Play always plays).
@@ -637,7 +637,7 @@ class MixGenerator(private val graph: AppGraph) {
             if (wanted != null && kept.isEmpty()) throw MixException("No songs of ${more.joinToString(" or ")} found")
             found = HereSearch(kept, found.here + missing.associateBy { it.id }, foreign = found.foreign)
         }
-        if (found.hits.isEmpty()) throw MixException("AudioMuse-AI found nothing for that vibe")
+        if (found.hits.isEmpty()) throw MixException(graph.foundNothing(BeatsSound.WORDS, "for that vibe"))
         val hits = hitsToPick(found)
         val traitsSet = tuning.sounds.any { it.trait && it.value != 0 }
         val features = if (tuning.energy != 0 || tuning.tempo != 0 || traitsSet) {
@@ -668,7 +668,7 @@ class MixGenerator(private val graph: AppGraph) {
                 "${features.size} with energy/tempo, ${genres.size} with genres, " +
                 (if (traitsSet) "${features.values.count { it.traits.isNotEmpty() }} with traits, " else "") + "${picked.size} picked",
         )
-        return spreadArtists(songsFor(picked, found)).ifEmpty { throw MixException(NOT_ON_THIS_SERVER) }
+        return spreadArtists(songsFor(picked, found)).ifEmpty { throw MixException(notOnThisServer(graph.soundBy(BeatsSound.WORDS))) }
     }
 
     /**
@@ -683,11 +683,11 @@ class MixGenerator(private val graph: AppGraph) {
         val first = inLibrary(hits)
         if (!first.foreign || first.here.size >= size || !graph.library.isSynced) return first
         val more = runCatching { graph.audioMuse.textSearch(query, WIDE_SEARCH, steering) }
-            .onFailure { AppLog.w("Mix", "Couldn't ask AudioMuse for more songs: ${it.message}") }
+            .onFailure { AppLog.w("Mix", "Couldn't ask ${graph.soundBy(BeatsSound.WORDS).label} for more songs: ${it.message}") }
             .getOrDefault(emptyList())
         if (more.size <= hits.size) return first
         val wide = inLibrary(more)
-        AppLog.i("Mix", "AudioMuse's songs are another server's: ${first.here.size} of ${hits.size} here, so asked for ${more.size}: ${wide.here.size} here")
+        AppLog.i("Mix", "${graph.soundBy(BeatsSound.WORDS).whose} songs are another server's: ${first.here.size} of ${hits.size} here, so asked for ${more.size}: ${wide.here.size} here")
         return if (wide.here.size > first.here.size) wide else first
     }
 
@@ -767,7 +767,7 @@ class MixGenerator(private val graph: AppGraph) {
         if (missing.isNotEmpty()) {
             AppLog.i(
                 "Mix",
-                "AudioMuse-AI's ${hits.size} songs: ${local.size} by id, ${byName.size} by name in the library " +
+                "Found by sound, ${hits.size} songs: ${local.size} by id, ${byName.size} by name in the library " +
                     "(${graph.library.songCount()} songs on the phone), ${fetched.size} fetched, ${onServer.size} found on the server by name, " +
                     "${unresolved.size - onServer.size} not found",
             )
@@ -794,7 +794,7 @@ class MixGenerator(private val graph: AppGraph) {
                 }
             }
         }.awaitAll().filterNotNull()
-        val kept = graph.library.keepSyncedSongs(found.map { it.second }, "AudioMuse-AI").map { it.id }.toSet()
+        val kept = graph.library.keepSyncedSongs(found.map { it.second }, "Found by sound").map { it.id }.toSet()
         found.filter { it.second.id in kept }.toMap()
     }
 
@@ -815,7 +815,7 @@ class MixGenerator(private val graph: AppGraph) {
             if (result.foreign) {
                 AppLog.w(
                     "Mix",
-                    "The server knows none of AudioMuse-AI's songs (${missing.size} asked about): AudioMuse-AI may have " +
+                    "The server knows none of the songs found by sound (${missing.size} asked about): whoever found them may have " +
                         "analysed another server; not asking for the rest",
                 )
             }
@@ -892,10 +892,11 @@ fun parseSteering(element: kotlinx.serialization.json.JsonElement?, concepts: Li
 }
 
 /**
- * What a vibe or mood playlist says when none of AudioMuse's songs could be found on this server, instead of an
- * empty list (beta testers #40). The AudioMuse test in Settings says which case it is.
+ * What a vibe or mood playlist says when none of the songs found by sound could be found on this server, instead of an
+ * empty list (beta testers #40): whoever found them ([by]) knows them from another server, and its test in Settings
+ * says which case it is.
  */
-const val NOT_ON_THIS_SERVER = "None of the songs AudioMuse-AI found are on this server. Test AudioMuse-AI in Settings › Services to see why."
+fun notOnThisServer(by: app.siansa.net.SoundBy): String = "None of the songs ${by.label} found are on this server. Test ${by.label} in Settings › Services to see why."
 
 /**
  * A sound search's [hits], and which of them are songs here ([here], by AudioMuse's id); [foreign] when none of

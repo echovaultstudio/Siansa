@@ -568,7 +568,7 @@ never turns itself on.
 
 Siansa shows up in Android Auto as a music app. On the car's screen you can browse and play:
 
-- **Home**: your newest mix of each vibe, the mood radios (when AudioMuse-AI is set up) and **Recently played**,
+- **Home**: your newest mix of each vibe, the mood radios (when Siansa Beats or AudioMuse-AI is set up) and **Recently played**,
   the albums, playlists, mixes and artists you last played on the phone.
 - **Playlists** and **Albums**: each opens to its songs; tapping one never starts it by itself.
 - **Artists**: each opens to **Play all** (its songs album by album), **Shuffle**, then its albums, each opening to

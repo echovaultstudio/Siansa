@@ -72,7 +72,7 @@ private fun FingerprintPage(nav: NavController) {
     val scope = rememberCoroutineScope()
     var round by rememberSaveable { mutableIntStateOf(0) }
     val profile by loadStateFresh("fingerprint-$round") {
-        if (!graph.settings.current.soundReady) error("Set up ${app.siansa.data.Offered.soundServices} in Settings › Services to see your sonic fingerprint.")
+        if (!graph.settings.current.soundReady) error("Your sonic fingerprint needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
         graph.fingerprint.today(force = round > 0)
     }
     val p = profile.valueOrNull()

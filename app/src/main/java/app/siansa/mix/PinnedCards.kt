@@ -78,7 +78,7 @@ data class CardRow(
 /** Where a custom card's songs come from. */
 enum class CardSource(val label: String, val hint: String) {
     LIBRARY("From your library", "Songs whose tags match: a genre, years, an artist, an album, words in the title, your favourites"),
-    SOUND("By sound", "Describe a sound, like \"rainy jazz piano\", and AudioMuse-AI finds songs that match"),
+    SOUND("By sound", "Describe a sound, like \"rainy jazz piano\", to get the songs that match"),
     // A radio you hearted, its songs on Home.
     RADIO("A favourite radio", "A radio you hearted on its page: its songs, new each day"),
     // Siansa Beats' mixes you pick, in a card of your own.
@@ -256,7 +256,7 @@ fun pinnedCardProblem(card: PinnedCard, audioMuseReady: Boolean, thisYear: Int =
     card.contents.fromBooks && card.look != CardLook.COVER_ROWS -> "Books and episodes show as Cover rows."
     card.contents.fromBooks -> if (card.size !in 1..MAX_SIZE) "A card holds 1 to $MAX_SIZE." else null
     card.contents == CardContents.ALBUMS && card.source == CardSource.SOUND -> "Albums come from your library: pick From your library."
-    card.source == CardSource.SOUND && !audioMuseReady -> "Set up Siansa Beats or AudioMuse-AI in Settings › Services to make a card by sound."
+    card.source == CardSource.SOUND && !audioMuseReady -> "A card by sound needs Siansa Beats (with the songs' sound) or AudioMuse-AI: Settings › Services."
     card.source == CardSource.SOUND && card.sound.isBlank() -> "Describe the sound."
     card.contents == CardContents.ALBUMS && card.source == CardSource.RADIO -> "Albums come from your library: pick From your library."
     card.source == CardSource.RADIO && card.radio.isBlank() -> "Pick one of your favourite radios."

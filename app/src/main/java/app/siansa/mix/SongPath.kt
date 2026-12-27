@@ -53,20 +53,20 @@ class SongPath(private val graph: AppGraph) {
         val ids: List<String> = when {
             graph.settings.current.soundReady -> {
                 val steps = graph.audioMuse.findPath(fromSong, toSong, length, fromMood, toMood).map { it.id }
-                if (steps.isEmpty()) throw MixException("AudioMuse-AI found no path between these")
+                if (steps.isEmpty()) throw MixException(graph.bySound("/api/find_path") { "$it found no path between these" })
                 // A mood end is whichever song AudioMuse picked for it: the path is used as it comes.
                 if (fromMood != null || toMood != null) steps.distinct() else songPathIds(fromId, toId, steps, length)
             }
             fromMood != null || toMood != null ->
-                throw MixException("Set up AudioMuse-AI in Settings to end a path on a mood")
+                throw MixException("A path can only end on a mood with a sound service. ${graph.noSound("/api/find_path")}.")
             graph.source.hasSonicMatch() -> {
                 val steps = graph.source.sonicPath(fromId, toId, length).map { it.id }
                 if (steps.isEmpty()) throw MixException("Your server found no path between these songs")
                 songPathIds(fromId, toId, steps, length)
             }
             // Emby has no sonic plugin (issue #113): its paths come from AudioMuse alone.
-            graph.settings.current.sourceKind != SourceKind.OPENSUBSONIC -> throw MixException("Set up AudioMuse-AI in Settings for song paths")
-            else -> throw MixException("Set up AudioMuse-AI in Settings, or the AudioMuse-AI plugin in Navidrome, for song paths")
+            graph.settings.current.sourceKind != SourceKind.OPENSUBSONIC -> throw MixException("Song paths need a sound service. ${graph.noSound("/api/find_path")}.")
+            else -> throw MixException("Song paths need a sound service, or the AudioMuse-AI plugin in Navidrome. ${graph.noSound("/api/find_path")}.")
         }
         val songs = graph.generator.resolveSongs(ids)
         AppLog.i("SongPath", "$fromId → $toId : ${ids.size} steps, ${songs.size} songs in ${System.currentTimeMillis() - started}ms")

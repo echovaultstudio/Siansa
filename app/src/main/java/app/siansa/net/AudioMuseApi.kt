@@ -130,30 +130,90 @@ class AudioMuseApi(
         about: List<String> = emptyList(),
         /** Siansa Beats' answer or none: AudioMuse isn't asked (a DJ mix's tempos are never AudioMuse's). */
         beatsOnly: Boolean = false,
+        /** Told who answered, for the words of what's made of the answer (issue #2020). */
+        who: ((SoundBy) -> Unit)? = null,
     ): JsonElement {
         val s = settings()
         val asked = query.filter { it.second != null }
+        // Why Siansa Beats, asked first, didn't answer: kept so that when AudioMuse-AI fails as well, both are said.
+        var beatsSaid: String? = null
+        var beatsFailed = false
         if (beatsOnly && !(beats != null && s.beatsSoundReady && BeatsSound.answers(path))) {
-            throw ApiException("Siansa Beats doesn't have the songs' sound yet (it needs 0.25)")
+            throw ApiException("Siansa Beats doesn't have the songs' sound yet (that needs Siansa Beats 0.25 or newer)")
         }
         if (beats != null && s.beatsSoundReady && BeatsSound.answers(path)) {
             val pathAndQuery = path + if (asked.isEmpty()) "" else "?" + asked.joinToString("&") { (k, v) ->
                 java.net.URLEncoder.encode(k, "UTF-8") + "=" + java.net.URLEncoder.encode(v, "UTF-8")
             }
             try {
-                return beats.invoke(BeatsSound.path(pathAndQuery), payload)
+                return beats.invoke(BeatsSound.path(pathAndQuery), payload).also { answered(path, SoundBy.BEATS, who) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (beatsOnly || !s.audioMuseReady) throw e
-                AppLog.w("AudioMuse", "Siansa Beats couldn't answer $path (${e.message}); asking AudioMuse")
+                AppLog.w("Sound", "Siansa Beats couldn't answer $path (${e.message}); asking AudioMuse-AI")
+                beatsFailed = true
+                beatsSaid = e.message
             }
         }
-        if (payload != null) {
-            return executeElement { request(path, about).post(serverInBody(payload, server(about)).toRequestBody(JSON_TYPE)).build() }
+        // Nobody to ask: said as that, and why, not as AudioMuse-AI missing when Siansa Beats was the one expected.
+        if (!s.audioMuseReady) throw ApiException(SoundBy.nobody(s, path))
+        return try {
+            if (payload != null) {
+                executeElement { request(path, about).post(serverInBody(payload, server(about)).toRequestBody(JSON_TYPE)).build() }
+            } else {
+                val url = apiUrl(path.removePrefix("/")).apply { asked.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
+                executeElement { request("", about, at = url).get().build() }
+            }.also { answered(path, SoundBy.AUDIOMUSE, who) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw if (beatsFailed) neither(beatsSaid, e) else e
         }
-        val url = apiUrl(path.removePrefix("/")).apply { asked.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
-        return executeElement { request("", about, at = url).get().build() }
+    }
+
+    /** Who answered each question last ([answeredBy]): AudioMuse-AI's path to the one that did. */
+    private val answerers = java.util.concurrent.ConcurrentHashMap<String, SoundBy>()
+
+    private fun answered(path: String, by: SoundBy, who: ((SoundBy) -> Unit)?) {
+        answerers[path] = by
+        who?.invoke(by)
+    }
+
+    /**
+     * Who answered [path] the last time it was asked, when that one is still there to ask; else who would be asked
+     * now ([SoundBy.of]). So what's said of an answer names the one that gave it, also after Siansa Beats failed and
+     * AudioMuse-AI answered in its place.
+     */
+    fun answeredBy(path: String): SoundBy {
+        val s = settings()
+        return answerers[path]?.takeIf { (it == SoundBy.BEATS && s.beatsSoundReady) || (it == SoundBy.AUDIOMUSE && s.audioMuseReady) } ?: SoundBy.of(s, path)
+    }
+
+    /**
+     * Both were asked and neither answered: said as that, each with its reason ([SoundBy.neitherAnswered]). The kind
+     * of failure stays AudioMuse-AI's (its HTTP status, or no connection), so what's done about it doesn't change.
+     */
+    private fun neither(beatsSaid: String?, audioMuse: Exception): Exception {
+        val words = SoundBy.neitherAnswered(beatsSaid, audioMuse.message)
+        return when (audioMuse) {
+            is AudioMuseHttpException -> AudioMuseHttpException(words, audioMuse.code, audioMuse.http)
+            is ApiException -> ApiException(words, audioMuse.code)
+            is java.io.IOException -> java.io.IOException(words, audioMuse)
+            else -> audioMuse
+        }
+    }
+
+    /** [sound]'s answer as an object; when it's something else, the words name whoever sent it. */
+    private suspend fun soundObject(
+        path: String,
+        query: List<Pair<String, String?>> = emptyList(),
+        payload: String? = null,
+        about: List<String> = emptyList(),
+        beatsOnly: Boolean = false,
+    ): JsonObject {
+        var by = SoundBy.NOBODY
+        return sound(path, query, payload, about, beatsOnly) { by = it } as? JsonObject ?: throw ApiException("${by.label} sent an unexpected answer")
     }
 
     private fun server(ids: List<String>): String =
@@ -307,7 +367,8 @@ class AudioMuseApi(
                 })
             }
         }.toString()
-        val root = sound("/api/clap/search", payload = payload) as? JsonObject ?: throw ApiException("AudioMuse-AI sent an unexpected answer")
+        var by = SoundBy.NOBODY
+        val root = sound("/api/clap/search", payload = payload) { by = it } as? JsonObject ?: throw ApiException("${by.label} sent an unexpected answer")
         val hits = root.arr("results").mapNotNull { r ->
             val id = r.str("item_id") ?: return@mapNotNull null
             ClapHit(
@@ -318,9 +379,9 @@ class AudioMuseApi(
                 similarity = r.dbl("similarity") ?: 0.0,
             )
         }
-        // What was asked and what came back (issue #229), so a search that finds the wrong music can be traced to
-        // the request or to AudioMuse's ranking.
-        AppLog.i("Sound", searchSummary(query, steering, hits, warningsOf(root)))
+        // What was asked, of whom, and what came back (issue #229), so a search that finds the wrong music can be
+        // traced to the request or to the ranking of whoever answered.
+        AppLog.i("Sound", searchSummary(query, steering, hits, warningsOf(root), by = by))
         return hits
     }
 
@@ -340,7 +401,7 @@ class AudioMuseApi(
     /** AudioMuse's mood centres (happy, relaxed…), each with the tags that describe it (issue #208). */
     suspend fun moodCentres(): List<MoodCentre> {
         centres?.let { return it }
-        val root = sound("/api/mood_centroids") as? JsonObject ?: throw ApiException("AudioMuse-AI sent an unexpected answer")
+        val root = soundObject("/api/mood_centroids")
         return parseMoodCentres(root).also { centres = it }
     }
 
@@ -366,8 +427,7 @@ class AudioMuseApi(
             })
             count?.let { put("n", it) }
         }.toString()
-        val root = sound("/api/alchemy", payload = payload, about = blend + avoid) as? JsonObject
-            ?: throw ApiException("AudioMuse-AI sent an unexpected answer")
+        val root = soundObject("/api/alchemy", payload = payload, about = blend + avoid)
         return neighbours(root["results"] ?: JsonArray(emptyList()))
     }
 
@@ -399,13 +459,33 @@ class AudioMuseApi(
         }.toString()
         // Siansa Beats reads the most played songs with its own sign-in to the music server: it gets no login.
         val forBeats = buildJsonObject { put("n", count) }.toString()
-        val root = if (settings().beatsSoundReady && BeatsSound.answers("/api/sonic_fingerprint/generate")) {
-            runCatching { sound("/api/sonic_fingerprint/generate", payload = forBeats) }.getOrElse { e ->
-                if (e is kotlinx.coroutines.CancellationException || !settings().audioMuseReady) throw e
-                executeElement { request("/api/sonic_fingerprint/generate").post(serverInBody(payload, server(emptyList())).toRequestBody(JSON_TYPE)).build() }
+        val path = "/api/sonic_fingerprint/generate"
+        val asksBeats = settings().beatsSoundReady && BeatsSound.answers(path)
+        // Nobody to ask: said as that (issue #2020).
+        if (!asksBeats && !settings().audioMuseReady) throw ApiException(SoundBy.nobody(settings(), path))
+        // AudioMuse-AI is asked with the music server's login, which Siansa Beats never gets: its own request.
+        suspend fun ofAudioMuse() =
+            executeElement { request(path).post(serverInBody(payload, server(emptyList())).toRequestBody(JSON_TYPE)).build() }.also { answered(path, SoundBy.AUDIOMUSE, null) }
+        val root = if (asksBeats) {
+            // Siansa Beats alone here: AudioMuse-AI's turn is below, with its own payload.
+            val beatsAlone = beats ?: throw ApiException(SoundBy.nobody(settings(), path))
+            try {
+                beatsAlone.invoke(BeatsSound.path(path), forBeats).also { answered(path, SoundBy.BEATS, null) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!settings().audioMuseReady) throw e
+                AppLog.w("Sound", "Siansa Beats couldn't answer $path (${e.message}); asking AudioMuse-AI")
+                try {
+                    ofAudioMuse()
+                } catch (c: kotlinx.coroutines.CancellationException) {
+                    throw c
+                } catch (second: Exception) {
+                    throw neither(e.message, second)
+                }
             }
         } else {
-            executeElement { request("/api/sonic_fingerprint/generate").post(serverInBody(payload, server(emptyList())).toRequestBody(JSON_TYPE)).build() }
+            ofAudioMuse()
         }
         val rows = (root as? JsonArray) ?: JsonArray(emptyList())
         return rows.mapNotNull { element ->
@@ -446,7 +526,7 @@ class AudioMuseApi(
      */
     suspend fun conceptCatalogue(): ConceptCatalogue {
         catalogue?.let { return it }
-        val root = sound("/api/clap/concepts") as? JsonObject ?: throw ApiException("AudioMuse-AI sent an unexpected answer")
+        val root = soundObject("/api/clap/concepts")
         return parseCatalogue(root).also { if (it.categories.isNotEmpty()) catalogue = it }
     }
 
@@ -457,18 +537,18 @@ class AudioMuseApi(
      * (`/api/sync`), at most 500 at a time, without the large sound data (issue #216).
      */
     suspend fun features(ids: List<String>, beatsOnly: Boolean = false): List<TrackFeatures> = syncBatches(ids.distinct()).flatMap { batch ->
-        val root = sound(
+        val root = soundObject(
             "/api/sync",
             listOf("ids" to batch.joinToString(","), "include_embeddings" to "false", "limit" to batch.size.toString()),
             about = batch,
             beatsOnly = beatsOnly,
-        ) as? JsonObject ?: throw ApiException("AudioMuse-AI sent an unexpected answer")
+        )
         root.arr("tracks").mapNotNull(::parseFeatures)
     }
 
     /** Sound concepts this library's search understands well, to steer the AI's wording. */
     suspend fun concepts(): List<String> {
-        val root = sound("/api/clap/concepts") as? JsonObject ?: throw ApiException("AudioMuse-AI sent an unexpected answer")
+        val root = soundObject("/api/clap/concepts")
         if (root.bool("available") == false) return emptyList()
         return root.arr("categories")
             .flatMap { category -> category.arr("terms").mapNotNull { it.str("term") } }
@@ -480,13 +560,13 @@ class AudioMuseApi(
         fun warningsOf(root: JsonObject): List<String> =
             (root["steering_warnings"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
 
-        /** One log line for a sound search: words, concepts, how many came back, the best few with their score. */
-        fun searchSummary(query: String, steering: List<Steer>, hits: List<ClapHit>, warnings: List<String>, top: Int = 5): String {
+        /** One log line for a sound search: words, of whom ([by]), concepts, how many came back, the best few with their score. */
+        fun searchSummary(query: String, steering: List<Steer>, hits: List<ClapHit>, warnings: List<String>, by: SoundBy, top: Int = 5): String {
             val steer = steering.joinToString(", ") { (if (it.more) "+" else "−") + it.term + (it.weight?.let { w -> "×$w" } ?: "") }.ifEmpty { "none" }
             val best = hits.take(top).joinToString("; ") { "${it.title} – ${it.artist} (${"%.3f".format(Locale.ROOT, it.similarity)})" }
-            return "Search \"$query\" · concepts $steer · ${hits.size} songs" +
+            return "Search \"$query\" by ${by.label} · concepts $steer · ${hits.size} songs" +
                 (if (best.isNotEmpty()) " · best: $best" else "") +
-                (if (warnings.isNotEmpty()) " · AudioMuse-AI: ${warnings.joinToString("; ")}" else "")
+                (if (warnings.isNotEmpty()) " · ${by.label}: ${warnings.joinToString("; ")}" else "")
         }
 
         val JSON_TYPE = "application/json".toMediaType()

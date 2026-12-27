@@ -40,11 +40,12 @@ class Sonic(private val graph: AppGraph) {
             val hits = runCatching { graph.audioMuse.similarTracks(songId, count) }
                 .onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
-                    AppLog.w("Sonic", "Siansa Beats couldn't say what's like $songId: ${it.message}")
+                    AppLog.w("Sonic", "Couldn't ask what's like $songId: ${it.message}")
                 }
                 .getOrDefault(emptyList())
             if (hits.isNotEmpty()) {
-                AppLog.d("Sonic", "Like $songId: ${hits.size} from Siansa Beats")
+                // Siansa Beats', or AudioMuse-AI's when Siansa Beats couldn't answer and it was asked in its place.
+                AppLog.d("Sonic", "Like $songId: ${hits.size} from ${graph.soundBy("/api/similar_tracks").label}")
                 return hits
             }
             if (!graph.source.hasSonicMatch() && !settings.audioMuseReady) {
@@ -64,7 +65,7 @@ class Sonic(private val graph: AppGraph) {
         }
         if (settings.audioMuseReady || (audioMuse && route != SonicRoute.BEATS)) {
             val hits = graph.audioMuse.similarTracks(songId, count)
-            AppLog.d("Sonic", "Like $songId: ${hits.size} from AudioMuse")
+            AppLog.d("Sonic", "Like $songId: ${hits.size} from ${graph.soundBy("/api/similar_tracks").label}")
             return hits
         }
         val songs = graph.source.similarSongs(songId, count)

@@ -35,11 +35,13 @@ data class RadioSongs(val songs: List<Song>, val picked: Set<String> = emptySet(
 
 /** Builds radio queues. Every function returns songs ready to play, or throws with a readable reason. */
 class Radios(private val graph: AppGraph) {
+    /** The search by words, as whoever answers it is asked ([app.siansa.net.SoundBy]). */
+    private val wordsPath = app.siansa.net.BeatsSound.WORDS
 
     suspend fun mood(radio: MoodRadio): List<Song> {
         AppLog.i("Radio", "Mood radio ${radio.name}")
         val songs = graph.generator.soundSearch(radio.query, 120)
-        if (songs.isEmpty()) throw MixException("AudioMuse-AI found nothing for ${radio.name}")
+        if (songs.isEmpty()) throw MixException(graph.foundNothing(wordsPath, "for ${radio.name}"))
         return varied(songs, 60)
     }
 
@@ -47,7 +49,7 @@ class Radios(private val graph: AppGraph) {
     suspend fun windDown(): List<Song> {
         AppLog.i("Radio", "Wind down")
         val songs = graph.generator.soundSearch(WIND_DOWN_QUERY, 80)
-        if (songs.isEmpty()) throw MixException("AudioMuse-AI found no calm songs")
+        if (songs.isEmpty()) throw MixException(graph.foundNothing(wordsPath, "calm enough"))
         return varied(songs, 30)
     }
 
@@ -67,7 +69,7 @@ class Radios(private val graph: AppGraph) {
         AppLog.i("Radio", "Mood centre radio ${centre.mood} ${centre.index} (${centre.tags.joinToString()})")
         val hits = graph.audioMuse.moodRadio(centre, 120)
         val songs = graph.generator.resolveHits(hits)
-        if (songs.isEmpty()) throw MixException("AudioMuse-AI found nothing for this mood")
+        if (songs.isEmpty()) throw MixException(graph.foundNothing("/api/similar_tracks", "for this mood"))
         return varied(songs, 60)
     }
 
@@ -81,7 +83,7 @@ class Radios(private val graph: AppGraph) {
         AppLog.i("Radio", "Song alchemy of ${seeds.size} songs")
         val hits = graph.audioMuse.alchemy(seeds, count = 80).filter { it.id !in seeds }
         val found = graph.generator.resolveHits(hits)
-        if (found.isEmpty()) throw MixException("AudioMuse-AI found nothing like these songs")
+        if (found.isEmpty()) throw MixException(graph.foundNothing("/api/alchemy", "like these songs"))
         return varied(found, 60)
     }
 
@@ -97,7 +99,7 @@ class Radios(private val graph: AppGraph) {
                 mood(moodRadios.firstOrNull { it.id == parts[2] } ?: throw MixException("This radio isn't in Siansa any more"))
             parts.size == 3 && parts[0] == "radio" && parts[1] == "centre" ->
                 centre(graph.audioMuse.moodCentres().firstOrNull { app.siansa.net.AudioMuseApi.centreKey(it) == parts[2] }
-                    ?: throw MixException("AudioMuse-AI doesn't have this mood any more"))
+                    ?: throw MixException(graph.bySound("/api/mood_centroids") { "$it doesn't have this mood any more" }))
             parts.size == 3 && parts[0] == "radio" && parts[1] == "genre" -> {
                 val all = graph.genreRadio.songsOf(parts[2])
                 if (all.isEmpty()) throw MixException("No songs of ${parts[2]} on the phone")
@@ -146,12 +148,12 @@ class Radios(private val graph: AppGraph) {
         val own = graph.library.songsOf(artist).shuffled()
         if (graph.settings.current.soundReady && own.isNotEmpty()) {
             val alike = runCatching { soundsLike(own) }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "AudioMuse couldn't make the artist radio: ${it.message}; asking the music server") }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "${graph.soundBy("/api/alchemy").label} couldn't make the artist radio: ${it.message}; asking the music server") }
                 .getOrDefault(emptyList())
             if (alike.isNotEmpty()) {
                 val songs = ArtistRadioMix.mix(own, alike, have, 60)
                 val ownIds = own.map { it.id }.toSet()
-                AppLog.i("Radio", "Artist radio ${artist.name}: ${songs.size} songs, ${songs.count { it.id in ownIds }} of theirs, the rest sound like them (AudioMuse, from ${minOf(own.size, ArtistRadioMix.SEEDS)} of their songs)")
+                AppLog.i("Radio", "Artist radio ${artist.name}: ${songs.size} songs, ${songs.count { it.id in ownIds }} of theirs, the rest sound like them (${graph.soundBy("/api/alchemy").label}, from ${minOf(own.size, ArtistRadioMix.SEEDS)} of their songs)")
                 // AudioMuse's picks are marked in the queue; the artist's own songs aren't.
                 return RadioSongs(songs, ArtistRadioMix.picked(songs, own))
             }
