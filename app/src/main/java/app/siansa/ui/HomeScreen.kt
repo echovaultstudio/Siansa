@@ -166,10 +166,8 @@ private fun HomeContent(nav: NavController) {
                     else -> graph.generator.ensureToday()
                 }
                 if (selector == null || selector.id == current?.selectorId) current = mix
-                // Auto update off (issue #776): no mix yet isn't an error; the tile offers to make one.
-                if (mix == null && (force || graph.settings.current.dailyMix.autoUpdate)) error = "No vibe covers this hour. Add one in Settings, under Vibes."
+                // No mix isn't an error: a card says no vibe is on for this hour, or (Auto update off, issue #776) offers to make one.
                 if (open && mix != null) nav.navigate("mix/${mix.id}")
-                if (open && mix == null) launch.notify(error!!)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -254,6 +252,8 @@ private fun HomeContent(nav: NavController) {
     // Vibes for this hour and today, the most narrowly set first (issue #348).
     val weekday = LocalDate.now().dayOfWeek.value
     val applicable = selectors.orEmpty().filter { it.enabled && it.appliesAt(hour, weekday) }.sortedByDescending { it.specificity }
+    // Nothing to make Today's mix from: every vibe for this hour is off, or none is set for it.
+    val noVibe = selectors?.let { app.siansa.data.noVibe(it, hour, weekday) }
     val todaysMixes = MixRules.todays(mixes.orEmpty(), today, personalIds, applicable.mapTo(HashSet()) { it.id })
     // Each row starts with what it showed last (HomeStore): Home opens complete, and what's fetched
     // takes its place.
@@ -581,6 +581,18 @@ private fun HomeContent(nav: NavController) {
                             }
                             busySelector == "current" -> BuildingCard()
                             aiDown != null -> AiUnavailable(aiDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
+                            noVibe != null && todayMix && error == null -> NoVibeCard(
+                                noVibe,
+                                onTurnOn = { vibe ->
+                                    AppLog.i("Home", "Turned on the vibe ${vibe.name} for Today's mix")
+                                    graph.scope.launch(Dispatchers.Main) {
+                                        graph.selectors.save(vibe.copy(enabled = true))
+                                        // With Auto update off a mix is made only when asked for, as this is.
+                                        build(null, force = !graph.settings.current.dailyMix.autoUpdate, open = false)
+                                    }
+                                },
+                                onVibes = { nav.navigate("vibes") },
+                            )
                             // Auto update off (issue #776): a tile that makes the mix when you ask.
                             !homeSettings.dailyMix.autoUpdate && todayMix && error == null -> MakeTodayCard(onMake = { build(null, force = true, open = false) })
                             else -> Unit
