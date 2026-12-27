@@ -31,7 +31,7 @@ object MixRules {
      * Whether Siansa Beats' pick makes the mix: at least half the songs [asked] for are in the music shown
      * ([resolved]), as for a mix found by sound on the phone. Fewer, and the phone picks.
      */
-    fun beatsPickIsEnough(resolved: Int, asked: Int): Boolean = resolved > 0 && resolved >= asked / 2
+    fun beatsPickIsEnough(resolved: Int, asked: Int): Boolean = resolved > 0 && resolved * 2 >= asked
 
     /** Vibe mixes (today's mix, the carousel, the vibe tiles): only with AudioMuse set up for the user in use. */
     fun showsAiMixes(audioMuseReady: Boolean): Boolean = audioMuseReady

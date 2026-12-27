@@ -2,6 +2,7 @@ package app.siansa.net
 
 import app.siansa.data.AppSettings
 import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -39,8 +40,9 @@ class BeatsPick(
      */
     suspend fun pick(query: String, steering: List<Steer>, size: Int, exclude: Collection<String>, seed: Long): Picked {
         val s = settings()
-        val said = runCatching { weather() }.getOrNull()
-        val now = runCatching { moment() }.getOrDefault(emptyList())
+        // The moment not being readable is no reason not to ask; a cancelled ask stays cancelled.
+        val said = try { weather() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+        val now = try { moment() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         val body = buildJsonObject {
             put("user", BeatsListens.listener(s))
             put("tz", zone().id)

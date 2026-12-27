@@ -113,6 +113,9 @@ class MixRulesTest {
         assertEquals(false, MixRules.beatsPickIsEnough(resolved = 19, asked = 40))
         assertEquals(false, MixRules.beatsPickIsEnough(resolved = 0, asked = 1))
         assertEquals(true, MixRules.beatsPickIsEnough(resolved = 1, asked = 1))
+        // An odd number asked for: half of it, not half rounded down.
+        assertEquals(false, MixRules.beatsPickIsEnough(resolved = 2, asked = 5))
+        assertEquals(true, MixRules.beatsPickIsEnough(resolved = 3, asked = 5))
     }
 
     /** The hour's vibe's mix is Today's mix however it was asked for; another vibe's isn't (issue #2025). */

@@ -84,6 +84,28 @@ class BeatsPickTest {
         }
     }
 
+    /** The moment not being readable doesn't stop the ask; a cancel while it's read does. */
+    @Test fun anUnreadableMomentIsLeftOutAndACancelStaysACancel() {
+        val broken = BeatsPick(
+            { path, body -> asked += path to AppJson.parseToJsonElement(body).jsonObject; AppJson.parseToJsonElement(answer) },
+            { settings }, { ZoneId.of("Europe/Helsinki") }, { throw java.io.IOException("no weather") }, { throw IllegalStateException("no sensor") },
+        )
+        runBlocking { broken.pick("a sound", emptyList(), 10, emptyList(), 1) }
+        assertFalse(asked.single().second.keys.any { it in setOf("weather", "movement", "room") })
+        asked.clear()
+        for (cancelled in listOf(
+            BeatsPick({ _, _ -> fail("asked after a cancel"); AppJson.parseToJsonElement("{}") }, { settings }, weather = { throw kotlinx.coroutines.CancellationException("left") }),
+            BeatsPick({ _, _ -> fail("asked after a cancel"); AppJson.parseToJsonElement("{}") }, { settings }, moment = { throw kotlinx.coroutines.CancellationException("left") }),
+        )) {
+            try {
+                runBlocking { cancelled.pick("a sound", emptyList(), 10, emptyList(), 1) }
+                fail("the cancel was swallowed")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                assertTrue(asked.isEmpty())
+            }
+        }
+    }
+
     @Test fun anAnswerWithNoSongsIsAnEmptyPickAndAWrongOneIsSaid() = runBlocking {
         answer = """{"own":0,"why":"No song near these words is here yet.","songs":[]}"""
         val none = pick.pick("a sound", emptyList(), 10, emptyList(), 1)
