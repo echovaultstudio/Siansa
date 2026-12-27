@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -780,7 +781,8 @@ class SpacingSettingsTest : SpacingCheck() {
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page)) {
+                // Scrolled, as the page is: with the bar's rows over it, the mini player's last row is past a phone's screen.
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
                         app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
                         onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
