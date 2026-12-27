@@ -485,7 +485,7 @@ fun RadiosScreen(nav: NavController) {
                     TvHomesMixes(byBeats, beatsOn, settings.beatsReady, nav)
                     return@SettingsGroup
                 }
-                // A player alone (no sound service): what it has, and the way to the rest. Nothing here would do anything.
+                // A player alone (no sound service): what the phone makes from tags and plays, and the way to the rest.
                 if (!smart) {
                     MixesWithoutSound { nav.navigate(SOUND_SETUP_PAGE) }
                     PhoneTodaysMix(settings.dailyMix.autoUpdate, momentLine(settings.situation), onMoment = { nav.navigate(MOMENT_PAGE) }, onVibes = { nav.navigate("vibes") })

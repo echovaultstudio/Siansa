@@ -368,12 +368,14 @@ class AppTourTest {
             }
             step("vibes") {
                 // The tour's server has no Siansa Beats or AudioMuse-AI: Mixes says what needs one and offers to set
-                // it up, with no row for Today's mix and vibes (issue #1969).
+                // it up (issue #1969). The phone makes Today's mix from the songs' tags, so its rows are there too (issue #2025).
                 settingsRow("Mixes")
                 idle(1000)
                 shot("17-vibes")
                 if (compose.onAllNodesWithTag("mixesSetUpSound").fetchSemanticsNodes().isEmpty()) problems += "Mixes without a sound service doesn't offer to set one up"
-                if (exists("Today's mix and vibes")) problems += "Mixes without a sound service still lists Today's mix and vibes"
+                for (row in listOf("Today's mix and vibes", "Use the moment")) {
+                    if (!exists(row)) problems += "Mixes without a sound service doesn't list $row"
+                }
             }
             step("settings") {
                 tab("Settings")
