@@ -22,6 +22,9 @@ object Diagnostics {
     private val main = Handler(Looper.getMainLooper())
     private var started = false
 
+    /** How often the detectors look whether logging has been turned on. */
+    private const val LOGGING_OFF_WAIT_MS = 2_000L
+
     fun start(context: Context) {
         if (started) return
         started = true
@@ -33,7 +36,7 @@ object Diagnostics {
     private fun startWatchdog() = thread(name = "siansa-watchdog", isDaemon = true) {
         while (true) {
             if (!AppLog.detailOn) {
-                Thread.sleep(2000)
+                Thread.sleep(LOGGING_OFF_WAIT_MS)
                 continue
             }
             val answered = AtomicBoolean(false)
@@ -82,10 +85,12 @@ object Diagnostics {
                         worst = 0
                     }
                     last = frameTimeNanos
+                    choreographer.postFrameCallback(this)
                 } else {
+                    // Asking for every frame keeps the screen's clock running: with logging off, only look now and then.
                     last = 0L
+                    choreographer.postFrameCallbackDelayed(this, LOGGING_OFF_WAIT_MS)
                 }
-                choreographer.postFrameCallback(this)
             }
         }
         choreographer.postFrameCallback(callback)

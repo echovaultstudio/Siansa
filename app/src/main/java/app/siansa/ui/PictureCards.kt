@@ -66,7 +66,7 @@ internal fun PictureCards(look: HomeLook, title: String, items: List<HomeItem>, 
         if (items.size == 1) Box(Modifier.padding(horizontal = Space.Page)) { card(items.first(), Modifier.fillMaxWidth()) }
         else LazyRow(
             Modifier.keepTallest(items.size, look),
-            contentPadding = PaddingValues(horizontal = LocalRowInset.current),
+            contentPadding = PaddingValues(horizontal = Space.Page),
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             items(items, key = { it.key }) { item -> card(item, Modifier.width(widthOf(look))) }

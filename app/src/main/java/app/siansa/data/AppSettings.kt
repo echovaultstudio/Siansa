@@ -241,9 +241,6 @@ data class AppSettings(
     val homeVariants: Map<HomeSection, LookVariant> = emptyMap(),
     /** How each row's card pictures show; a row not in it is [PictureStyle.AUTO]. */
     val homePictures: Map<HomeSection, PictureStyle> = emptyMap(),
-    /** Where Home's swiped rows start and end; a row in [homeRowEdges] has its own. */
-    val homeEdge: HomeEdge = HomeEdge.IN_LINE,
-    val homeRowEdges: Map<HomeSection, HomeEdge> = emptyMap(),
     /** The rows with a colour of their own; a row not in it follows [homeColour]. Shortcuts come with one: none. */
     val homeRowColours: Map<HomeSection, PictureColours> = ROWS_AS_THEY_COME,
     /** The gap between Home's sections (#554), as a step of the spacing scale: 0 tight … 4 airy. 2 is the default. */

@@ -196,12 +196,6 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             onRange = { graph.settings.setListenRange(it.id) },
         ),
         cardColours = cards.mapNotNull { card -> card.homeRow.ownColour?.let { card.id to it } }.toMap(),
-        homeEdge = s.homeEdge,
-        onHomeEdge = {
-            AppLog.i("Home", "Rows' edge: ${it.label}")
-            graph.settings.setHomeEdge(it)
-        },
-        cardEdges = cards.mapNotNull { card -> card.homeRow.edge?.let { card.id to it } }.toMap(),
         homeColour = s.homeColour,
         onHomeColour = {
             AppLog.i("Home", "Cards' colour: ${it.label}")
@@ -220,7 +214,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
        
         colourSamples = colourSamples(graph.recentPlays.state.collectAsStateWithLifecycle().value.orEmpty()),
         onResetLooks = {
-            AppLog.i("Home", "Every row back in its own look and in line, every card in its cover's colour")
+            AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
             graph.settings.resetHomeLooks()
         },
         onCreateCard = { kind ->
@@ -278,18 +272,13 @@ fun ArrangeHomeSheet(
     // with a colour of their own, set in their cogs. [colourSamples] are what the colour is tried on.
     homeColour: PictureColours = PictureColours.COVERS,
     onHomeColour: (PictureColours) -> Unit = {},
-    // Where Home's swiped rows start and end, and the cards of yours (by their ids) with an edge of their own.
-    homeEdge: app.siansa.data.HomeEdge = app.siansa.data.HomeEdge.IN_LINE,
-    onHomeEdge: (app.siansa.data.HomeEdge) -> Unit = {},
-    cardEdges: Map<String, app.siansa.data.HomeEdge> = emptyMap(),
     homeIntensity: Int = AppSettings.HOME_INTENSITY_MAX,
     onHomeIntensity: (Int) -> Unit = {},
     cardColours: Map<String, PictureColours> = emptyMap(),
     onAllAsHome: () -> Unit = {},
     colourSamples: List<ColourSample> = emptyList(),
-    // Its Colour, or its Edge, open at first, for the screenshot test.
+    // Its Colour open at first, for the screenshot test.
     colourOpened: Boolean = false,
-    edgeOpened: Boolean = false,
 ) {
     var picking by remember { mutableStateOf<HomeSection?>(null) }
     // The hidden rows by their keys: sections' and cards'.
@@ -308,8 +297,6 @@ fun ArrangeHomeSheet(
     }
     // The colour of its own a row or a card of yours has; null: Home's.
     fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowOf(row.section).ownColour
-    // The edge of its own a row or a card of yours has; null: Home's.
-    fun ownEdge(row: HomeRow): app.siansa.data.HomeEdge? = if (row.card != null) cardEdges[row.card] else rowOf(row.section).edge
     var items by remember { mutableStateOf(order) }
     var dragging by remember { mutableStateOf<HomeRow?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
@@ -362,14 +349,17 @@ fun ArrangeHomeSheet(
     val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { AUTO_SCROLL_EDGE.toPx() }
     LaunchedEffect(dragging) {
         val section = dragging ?: return@LaunchedEffect
+        var before = androidx.compose.runtime.withFrameNanos { it }
         while (dragging == section) {
-            androidx.compose.runtime.withFrameNanos { }
+            val frame = androidx.compose.runtime.withFrameNanos { it }
+            val took = frame - before
+            before = frame
             val info = list.layoutInfo
             val current = info.visibleItemsInfo.firstOrNull { it.key == section.key } ?: continue
             val top = current.offset + offset
             val speed = autoScrollSpeed(top, top + current.size, info.viewportStartOffset.toFloat(), info.viewportEndOffset.toFloat(), edgePx)
             if (speed == 0f) continue
-            val moved = list.scrollBy(speed)
+            val moved = list.scrollBy(autoScrollStep(speed, took))
             if (moved != 0f) {
                 offset += moved
                 dragBy(0f)
@@ -378,7 +368,7 @@ fun ArrangeHomeSheet(
     }
 
     // What Reset puts back: a row's title and how many shortcuts there are stay as they were set.
-    val relooked = homeEdge != app.siansa.data.HomeEdge.IN_LINE || homeColour != PictureColours.COVERS || homeIntensity != AppSettings.HOME_INTENSITY_MAX || items.any { row ->
+    val relooked = homeColour != PictureColours.COVERS || homeIntensity != AppSettings.HOME_INTENSITY_MAX || items.any { row ->
         row.card == null && row.section.lookable && rowOf(row.section).let { now ->
             val came = cameAs(of(row.section))
             now != came.copy(title = now.title, gridSize = if (row.section == HomeSection.QUICK) now.gridSize else came.gridSize)
@@ -425,7 +415,6 @@ fun ArrangeHomeSheet(
                 homeColour, homeIntensity, onHomeColour, onHomeIntensity, Modifier.padding(horizontal = Space.Page),
                 samples = colourSamples, apart = items.count { ownColour(it) != null }, onAllAsHome = onAllAsHome, opened = colourOpened,
             )
-            HomeEdgePart(homeEdge, onHomeEdge, Modifier.padding(horizontal = Space.Page), apart = items.count { ownEdge(it) != null }, opened = edgeOpened)
             // A card of your own.
             if (onCreateCard != null) {
                 var creating by remember { mutableStateOf(false) }
@@ -499,8 +488,6 @@ fun ArrangeHomeSheet(
                                 else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
                                 // A row that doesn't follow Home's Colour says which one it has.
                                 ownColour(row)?.let { OwnColour(it) }
-                                // And one that doesn't follow Home's Edge.
-                                ownEdge(row)?.let { OwnEdge(it) }
                             }
                             IconButton(onClick = {
                                 hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
@@ -574,12 +561,6 @@ private fun OwnColour(colour: PictureColours) {
 }
 
 private val OWN_DOT = 12.dp
-
-/** Under a row's name: the edge of its own it has. */
-@Composable
-private fun OwnEdge(edge: app.siansa.data.HomeEdge) {
-    Text("Its own edge: ${edge.label}", Modifier.padding(top = Space.Tight).testTag("arrangeRowEdge"), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
 
 /**
  * The rows of Arrange Home that show Siansa Beats' mixes while they're on (their look is the row's),

@@ -99,10 +99,6 @@ internal fun RowSheet(
             LayoutLine(of, now, lines.layout, "layout" in open, { toggle("layout") }, ::set)
             SheetRule()
             AmountLine(now, lines.amount, "amount" in open, { toggle("amount") }, ::set)
-            SheetRule()
-            // As Home's rows, or its own.
-            ValueLine("Edge", RowEdge.of(now.edge).label, "edge" in open, "rowEdge", fixed = lines.edge) { toggle("edge") }
-            if ("edge" in open && lines.edge == null) SegmentBar(RowEdge.entries, RowEdge.of(now.edge), { it.label }, { "rowEdge-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { set(now.copy(edge = it.own)) }
 
             SheetPart("Cards")
             val picture = now.picture.shown(of.beats)

@@ -53,8 +53,7 @@ Their order is yours: **Settings › Home › Home menu**, hold a row and drag i
 
 Arrange is a sheet of its own (the Sources sheet is another), in three parts: **Cards**, **Spacing** and **Sections**.
 
-**Cards** has two lines, **Colour** and **Edge**. Tap one to open it, and again to fold it away. **Colour** is the colour of
-Home's cards:
+**Cards** has one line, **Colour**, with the colour of Home's cards. Tap it to open it, and again to fold it away:
 
 - **Three cards**, drawn as Home draws them now, with the covers you played last. They change as you try things.
 - **Where the colour comes from**: **None**, **From the cover** (at first) or **Glow** ([below](#the-colour-of-homes-cards)).
@@ -63,13 +62,6 @@ Home's cards:
   **Settings › Design lab › Now playing**.
 - **All as Home** shows when some rows have a colour of their own, with how many. It puts them all back to Home's. In the
   list, such a row says so under its name ("Its own colour: Glow").
-
-**Edge** is where the rows you swipe through start and end: **In line** (at first), with their titles and the rest of the
-page, or **Edge to edge**, at the very edge of the screen, so the first card touches it and the last one ends at it.
-Titles stay in line. It's for the card types swiped from side to side: Tiles, List, Stories, Spotlight, Wide, Browse,
-Strip, Centre, Lead and Plain. A Carousel keeps its front cover in the middle, and a Hero, a Grid, Shortcuts and a card
-alone have nothing to swipe. A row can have its own edge under its cog: Edge, opened, says how many do, and in the
-list such a row says so under its name ("Its own edge: Edge to edge").
 
 Under it, **Create a card** makes a card of your own, first on Home and its own line here: **Songs or albums** (by rules,
 a sound or a favourite radio) or **Siansa Beats mixes**, which open the card's page to name it and set it up (see
@@ -95,7 +87,6 @@ There's nothing to pick there.
 | **Look** | **Card type** | One of fourteen, for every row ([below](#card-types)). |
 | | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play. |
 | | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
-| | **Edge** | For a row swiped from side to side: **As Home** (as every row comes: it follows Edge at the top of Arrange Home), **In line** or **Edge to edge**. |
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | | **Names** | In tiles, a carousel and a grid: under the picture, or on it. |
 | | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Shortcuts come with **None**. |
@@ -419,8 +410,10 @@ The page has three parts, one line each:
   and says **AUTO** while it's as it comes, **TUNED** once you've changed something of it.
 - **For all mixes**: **What's in a mix** (songs in a mix, how many you know, songs by one artist), **Leave out**
   (songs played lately, genres, artists), **Made around** (the part of the day, weekends, the dark, this time of year,
-  **Songs you skip count for less**, how far back your listening counts) and **In Siansa** (all in one row, names from the AI service, how long a mix is
-  kept).
+  **Songs you skip count for less**, how far back your listening counts), **How often** (Siansa Beats 0.86 or newer:
+  new mixes at most every so many hours, 0 for each part of the day as it comes; and only when you're back to
+  listening after a break, so a set never changes while you listen) and **In Siansa** (all in one row, names from the
+  AI service, how long a mix is kept).
 
 **Skips** (Siansa Beats 0.64 or newer, with **Scrobble to Siansa Beats** on): each skip halves what that song's
 listens count for in your mixes, a song skipped lately doesn't come back as a new find (in a mix or in New for you),

@@ -298,18 +298,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
-            // Home's Edge: a row in line, then rows edge to edge, their titles still in line; in two pictures, as tall as a phone.
-            Scene("home_edge_rows") { EdgeRowsScene(first = true) },
-            Scene("home_edge_rows_strip_plain") { EdgeRowsScene(first = false) },
-            // Arrange Home's Edge, open: as it comes, and edge to edge with two rows that have their own.
-            Scene("home_edge_part") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.IN_LINE, {}, opened = true)
-                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.EDGE, {}, apart = 2, opened = true)
-                }
-            },
-            // A row's cog with its Edge open, its own chosen.
-            Scene("row_settings_edge") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.TILES, edge = app.siansa.data.HomeEdge.EDGE), opened = setOf("edge")) },
             // Every card type as its cog lists them, three across, Centre chosen.
             Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
@@ -2811,6 +2799,8 @@ private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
         number("per_artist", 1, 5, 2), number("fresh_days", 0, 180, 45), words("leave_genres"), words("leave_artists"),
         on("time_of_day"), on("weekend_apart"), on("daylight"), on("season"), on("skips"), number("half_life", 14, 730, 120),
         number("repeat_days", 7, 90, 30), number("forgotten_days", 30, 730, 180), on("ai_names"),
+        // How often new mixes come: as it comes, at each part of the day.
+        number("renew_hours", 0, 168, 0), on("renew_listening", false),
     )
     val values = settings.associate { it.name to it.default } + mapOf(
         "now_count" to app.siansa.net.BeatsMixSettings.Value(number = 3), "daily" to app.siansa.net.BeatsMixSettings.Value(on = false),
