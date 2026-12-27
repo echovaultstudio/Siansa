@@ -79,6 +79,7 @@ class AppTourTest {
 
     @Test
     fun tourEveryPage() {
+        waitForServer(url)
         graph.settings.save(graph.settings.current.copy(navidromeUrl = url, navidromeUser = "admin", navidromePassword = "admin"))
         graph.settings.setLogging(true)
         AppLog.init(app, true)
