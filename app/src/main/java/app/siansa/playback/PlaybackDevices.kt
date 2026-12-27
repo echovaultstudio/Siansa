@@ -150,7 +150,7 @@ internal fun PlaybackService.spotFromTv(tv: Player): CastSpot<MediaItem> {
     if (spot.items.size != picked.items.size) {
         AppLog.w("Cast", "Left out ${picked.items.size - spot.items.size} of the TV's ${picked.items.size} songs: neither the TV nor the phone's copy could name them")
     }
-    return spot.copy(items = spot.items.map(::playableOnPhone))
+    return spot.copy(items = spot.items.map { playableOnPhone(it) })
 }
 
 internal fun PlaybackService.playableOnPhone(item: MediaItem): MediaItem {
