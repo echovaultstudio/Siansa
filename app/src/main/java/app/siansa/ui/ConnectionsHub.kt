@@ -712,7 +712,7 @@ internal fun beatsUses(s: AppSettings): List<BeatsUseRow> {
             BeatsSound.traits.value, "Needs Siansa Beats 0.51"),
         use(BeatsUse.MIXES, "Mixes on Home", "Made from your listening, for the time of day. " +
             // The TV has no mixes of its own (issue #1670): off, Home has none.
-            if (app.siansa.BuildConfig.TV_APP) "Off: none on Home." else "Off: your own carousels.",
+            if (app.siansa.BuildConfig.TV_APP) "Off: none on Home." else "Off: your phone makes what it can without Siansa Beats.",
             BeatsSound.mixes.value, "Needs Siansa Beats 0.53"),
     )
 }

@@ -67,7 +67,7 @@ import app.siansa.mix.MixRules
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
-import app.siansa.net.soundReady
+import app.siansa.net.mixSoundReady
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -306,7 +306,7 @@ private fun PhoneMixes(nav: NavController) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val settings by graph.settings.state.collectAsStateWithLifecycle()
-    val kinds = MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.soundReady, settings.phoneSmoothRun) }
+    val kinds = MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.mixSoundReady, settings.phoneSmoothRun) }
     var busy by remember { mutableStateOf<String?>(null) }
     var made by remember { mutableStateOf(0) }
     val today = remember { java.time.LocalDate.now().toString() }

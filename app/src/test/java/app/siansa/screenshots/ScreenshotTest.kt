@@ -1545,6 +1545,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.width(360.dp).padding(Space.Page)) {
                     app.siansa.ui.SettingsGroup("Home's mixes", tag = "homesMixes") {
                         app.siansa.ui.MixesWithoutSound(beats = true) {}
+                        app.siansa.ui.PhoneTodaysMix(autoUpdate = true, moment = "3 on", onMoment = {}, onVibes = {})
                         app.siansa.ui.StarterCardsLink {}
                     }
                 }
@@ -1569,7 +1570,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // That mix's own page then: no vibes to set.
+            // This phone, chosen with Siansa Beats connected: what the phone makes without it.
+            Scene("homes_mixes_phone_alone") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.SettingsGroup("Home's mixes") {
+                        app.siansa.ui.HomesMixesPanel(false, autoUpdate = true, smoothRun = true, moment = "3 on", alone = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // Today's mix's own page while Siansa Beats makes it: no vibes to set.
             Scene("todays_mix_by_beats") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     app.siansa.ui.BeatsTodayParts(autoUpdate = false, onAutoUpdate = {}, onMixSettings = {}, onMoment = {})

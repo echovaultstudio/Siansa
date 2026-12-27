@@ -115,6 +115,17 @@ class BeatsSoundTest {
         assertTrue(beatsOnly.soundReady)
     }
 
+    /** This phone, chosen over a connected Siansa Beats: Home's mixes ask nobody how songs sound; everything else still does. */
+    @Test fun mixesSetToThisPhoneAreMadeWithoutSiansaBeats() {
+        BeatsSound.heard(everything + setOf("/api/clap/search", "/api/clap/concepts"))
+        assertTrue(!beatsOnly.phoneAlone && beatsOnly.mixSoundReady && beatsOnly.mixWordsReady)
+        val phone = beatsOnly.copy(beatsOff = setOf(app.siansa.data.BeatsUse.MIXES))
+        assertTrue(phone.phoneAlone && !phone.mixSoundReady && !phone.mixWordsReady)
+        assertTrue("radios and the sound search stay", phone.soundReady && phone.wordsReady)
+        // AudioMuse-AI without Siansa Beats: the phone's mixes go by sound as before.
+        assertTrue(!audioMuseOnly.phoneAlone && audioMuseOnly.mixSoundReady && audioMuseOnly.mixWordsReady)
+    }
+
     @Test fun audioMuseIsAskedWhenSiansaBeatsCant() = runBlocking {
         BeatsSound.heard(everything)
         beatsFails = true

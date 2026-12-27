@@ -66,6 +66,15 @@ class SituationTest {
         assertTrue(rainyWalk.nudges(emptyList()).isEmpty())
     }
 
+    @Test fun theMomentLeansToGenresWithoutASoundService() {
+        assertTrue(rainyWalk.genres().containsAll(listOf("funk", "folk", "jazz")))
+        assertTrue("dance" in Situation(movement = Movement.RUNNING).genres())
+        assertTrue(Situation().genres().isEmpty())
+        // They're words a song's genre is matched by.
+        val folk = app.siansa.data.Song(id = "1", title = "t", artist = "a", genre = "Indie Folk")
+        assertEquals(2, app.siansa.mix.LibraryMix.fit(folk, app.siansa.mix.LibraryMix.words(rainyWalk.genres().joinToString(" ")), emptySet()))
+    }
+
     @Test fun openMeteoGetsARoundedPlaceOnly() {
         val url = OpenMeteo.url(52.520008, 13.404954)
         assertTrue(url, url.contains("latitude=52.5&longitude=13.4"))

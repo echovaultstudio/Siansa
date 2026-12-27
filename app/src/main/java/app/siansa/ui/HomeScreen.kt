@@ -60,7 +60,9 @@ import app.siansa.mix.MixRules
 import app.siansa.mix.moodRadios
 import app.siansa.mix.resumeStart
 import app.siansa.net.BeatsSound
-import app.siansa.net.soundReady
+import app.siansa.net.mixSoundReady
+import app.siansa.net.mixWordsReady
+import app.siansa.net.phoneAlone
 import app.siansa.net.wordsReady
 import java.time.LocalDate
 import java.time.LocalTime
@@ -150,6 +152,8 @@ private fun HomeContent(nav: NavController) {
     // Mixes aren't attempted (and tiles say why) only when AudioMuse is set up but can't be used; Today's mix
     // shows the reason in either case.
     val aiDown = aiProblem.takeIf { homeSettings.wordsReady }
+    // This phone's own mixes made without Siansa Beats don't wait for it.
+    val mixDown = aiDown.takeUnless { homeSettings.phoneAlone }
 
     // Whether Siansa Beats makes Today's mix too (1.8, issue #2025): then no vibe of this phone's counts for it.
     val beatsMakesMixes by BeatsSound.mixes.collectAsStateWithLifecycle()
@@ -159,7 +163,7 @@ private fun HomeContent(nav: NavController) {
     fun build(selector: Selector?, force: Boolean, open: Boolean) {
         if (busySelector != null) return
         // Siansa Beats' Today's mix is tried either way: while it can't be reached the last one shows.
-        aiDown.takeUnless { selector == null && todayByBeats && !force }?.let { problem ->
+        mixDown.takeUnless { selector == null && todayByBeats && !force }?.let { problem ->
             if (open) launch.notify("AI backend is currently not available :( $problem")
             return
         }
@@ -205,7 +209,7 @@ private fun HomeContent(nav: NavController) {
 
     fun buildPersonal(kind: MixGenerator.Personal, open: Boolean, quiet: Boolean = false) {
         if (personalBusy != null) return
-        aiDown?.let { problem ->
+        mixDown?.let { problem ->
             if (open && !quiet) launch.notify("AI backend is currently not available :( $problem")
             return
         }
@@ -233,9 +237,9 @@ private fun HomeContent(nav: NavController) {
     // Siansa Beats' mixes (0.53) in place of your own carousels and Made for you, while switched on under its card.
     val beatsMixesShown = beatsMakesMixes && homeSettings.beatsFor(BeatsUse.MIXES)
     // While Siansa Beats makes Home's mixes, the phone makes none of its own.
-    val aiMixes = MixRules.showsAiMixes(homeSettings.wordsReady) && !beatsMixesShown
-    // Today's mix is the phone's own, made with AudioMuse-AI, unless Siansa Beats makes it too.
-    val todayMix = todayByBeats || MixRules.showsAiMixes(homeSettings.wordsReady)
+    val aiMixes = MixRules.showsAiMixes(homeSettings.mixWordsReady) && !beatsMixesShown
+    // Today's mix is the phone's own unless Siansa Beats makes it too: by sound, or from the songs' tags without that.
+    val todayMix = MixRules.showsToday(todayByBeats, homeSettings.mixWordsReady, library = homeSettings.navidromeReady && synced && loaded, tv = app.siansa.BuildConfig.TV_APP)
     LaunchedEffect(hour, todayMix, todayByBeats) {
         graph.mixes.all()
         graph.selectors.all()
@@ -248,7 +252,7 @@ private fun HomeContent(nav: NavController) {
         if (beatsMixesShown) return@LaunchedEffect
         delay(1500)
         val today = LocalDate.now().toString()
-        for (kind in MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, graph.settings.current.soundReady, graph.settings.current.phoneSmoothRun) }) {
+        for (kind in MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, graph.settings.current.mixSoundReady, graph.settings.current.phoneSmoothRun) }) {
             if (graph.mixes.get("$today-${kind.id}") != null) continue
             while (busySelector != null || personalBusy != null) delay(500)
             buildPersonal(kind, open = false, quiet = true)
@@ -368,14 +372,14 @@ private fun HomeContent(nav: NavController) {
         val made: List<HomeItem> = buildList {
             applicable.filter { aiMixes && row == HomeSection.MADE_FOR_YOU }.forEach { selector ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == selector.id }
-                add(HomeItem(selector.id, mix?.title ?: "${selector.name} mix", madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make today's mix"),
+                add(HomeItem(selector.id, mix?.title ?: "${selector.name} mix", madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make today's mix"),
                     mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) }, mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()), songs = mix?.songs.orEmpty()))
             }
             MixRules.personalIn(row).filter { kind ->
-                MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
+                MixRules.showsPersonalTile(kind, homeSettings.mixSoundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
             }.forEach { kind ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == kind.id }
-                add(HomeItem(kind.id, kind.title, madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make it"),
+                add(HomeItem(kind.id, kind.title, madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make it"),
                     mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else buildPersonal(kind, open = true) }, mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()), songs = mix?.songs.orEmpty()))
             }
             customCards.orEmpty().filter { row == HomeSection.MADE_FOR_YOU }.forEach { card -> add(HomeItem(card.id, card.title, open = { nav.navigate("card/${card.id}") })) }
@@ -390,7 +394,7 @@ private fun HomeContent(nav: NavController) {
                         title = mix?.title ?: "${selector.name} mix",
                         colors = tileColors(selector.id),
                         coverArt = mix?.songs?.firstOrNull()?.coverArt,
-                        caption = madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make today's mix"),
+                        caption = madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make today's mix"),
                         busy = busySelector == selector.id,
                         songIds = mix?.songs?.map { it.id }.orEmpty(),
                         onClick = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) },
@@ -399,7 +403,7 @@ private fun HomeContent(nav: NavController) {
             }
             MixRules.personalIn(row).filter { kind ->
                 MixRules.showsPersonalTile(
-                    kind, homeSettings.soundReady,
+                    kind, homeSettings.mixSoundReady,
                     madeToday = todaysMixes.any { it.selectorId == kind.id },
                     notEnough = kind.id in notEnough,
                     smoothOn = homeSettings.phoneSmoothRun,
@@ -411,7 +415,7 @@ private fun HomeContent(nav: NavController) {
                         title = kind.title,
                         colors = tileColors(kind.id),
                         coverArt = mix?.songs?.firstOrNull()?.coverArt,
-                        caption = madeForYouCaption(mix?.songs?.size, aiDown != null, "Tap to make it"),
+                        caption = madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make it"),
                         busy = personalBusy == kind.id,
                         songIds = mix?.songs?.map { it.id }.orEmpty(),
                         onClick = { if (mix != null) nav.navigate("mix/${mix.id}") else buildPersonal(kind, open = true) },
@@ -436,7 +440,7 @@ private fun HomeContent(nav: NavController) {
     // Whether a row has something of this phone's own: a mix from your listening that can be made or was made today;
     // for Made for you, this hour's vibe or a card of your own too. A row with nothing isn't drawn, title and all.
     fun phoneHas(row: HomeSection): Boolean = MixRules.personalIn(row).any { kind ->
-        MixRules.showsPersonalTile(kind, homeSettings.soundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
+        MixRules.showsPersonalTile(kind, homeSettings.mixSoundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
     } || (row == HomeSection.MADE_FOR_YOU && ((aiMixes && applicable.isNotEmpty()) || customCards.orEmpty().isNotEmpty()))
     CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill, LocalTapPlays provides homeSettings.homeTapPlays,
         // Its cards' colour and how strong it is, on Home alone; a row with a colour of its own gives it to its cards.
@@ -590,7 +594,7 @@ private fun HomeContent(nav: NavController) {
                                 )
                             }
                             busySelector == "current" -> BuildingCard()
-                            aiDown != null -> AiUnavailable(aiDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
+                            mixDown != null -> AiUnavailable(mixDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
                             // Only once Home has looked for a mix: not for the moment before it does.
                             noVibe != null && todayMix && todayAsked && error == null -> NoVibeCard(
                                 noVibe,
@@ -613,7 +617,7 @@ private fun HomeContent(nav: NavController) {
                     }
                     // While AudioMuse can't be reached the card above says so; no error and Try again as well. Without
                     // AudioMuse at all there's no today's mix (issue #486).
-                    error?.takeIf { aiDown == null && todayMix }?.let { message ->
+                    error?.takeIf { mixDown == null && todayMix }?.let { message ->
                         titledItem(row, homeSettings.homeColour, "today_error") {
                             Column(Modifier.padding(horizontal = Space.Page)) {
                                 ErrorText(message, Modifier)

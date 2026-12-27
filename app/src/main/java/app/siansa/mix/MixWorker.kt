@@ -1,7 +1,7 @@
 package app.siansa.mix
 
-import app.siansa.net.wordsReady
-import app.siansa.net.soundReady
+import app.siansa.net.mixSoundReady
+import app.siansa.net.mixWordsReady
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -20,7 +20,6 @@ class MixWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
     override suspend fun doWork(): Result {
         val graph = (applicationContext as SiansaApp).graph
         val settings = graph.settings.current
-        // Without AudioMuse the vibe's mix comes from the library (beta #25).
         if (!settings.navidromeReady) return Result.success()
         // Started for this work, the app is still opening its library, and what's made here is made from it.
         withTimeoutOrNull(LIBRARY_OPENS_MS) { graph.library.loaded.first { it } }
@@ -28,14 +27,14 @@ class MixWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         if (app.siansa.data.HomeSection.entries.any { it.usesTimeCard && it !in settings.homeHidden }) runCatching { graph.timeCards.refresh() }
         // The TV makes no mixes of its own (issue #1670): its mixes are Siansa Beats' only.
         if (app.siansa.BuildConfig.TV_APP) return Result.success()
-        // The vibe's mix is an AI mix: only with AudioMuse (issue #486).
         // Only the day's first mix: a new vibe for the hour doesn't replace the one you have (beta testers #37). Made
         // whoever makes the other mixes: Today's mix is Siansa Beats' while it makes it (issue #2025), else the phone's own.
-        if (graph.beatsToday.on || MixRules.showsAiMixes(settings.wordsReady)) runCatching { graph.generator.ensureToday() }
+        val library = graph.library.loaded.value && graph.library.status.value != null
+        if (MixRules.showsToday(graph.beatsToday.on, settings.mixWordsReady, library, tv = false)) runCatching { graph.generator.ensureToday() }
         // While Siansa Beats makes Home's other mixes, the phone makes none of them.
         if (settings.beatsReady && settings.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value) return Result.success()
         // Today's personal mixes too (each is made once a day; later runs find them ready).
-        MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.soundReady, settings.phoneSmoothRun) }
+        MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.mixSoundReady, settings.phoneSmoothRun) }
             .forEach { kind -> runCatching { graph.generator.ensurePersonal(kind) } }
         return Result.success()
     }

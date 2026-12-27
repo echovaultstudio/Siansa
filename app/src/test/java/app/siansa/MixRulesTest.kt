@@ -35,6 +35,15 @@ class MixRulesTest {
         assertEquals(MixGenerator.Personal.entries, MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, true) })
     }
 
+    /** Today's mix is there without a sound service too, once the library is; the TV makes none from tags. */
+    @Test fun todaysMixIsMadeFromTheLibraryWithoutASoundService() {
+        assertTrue(MixRules.showsToday(byBeats = false, bySound = false, library = true, tv = false))
+        assertFalse("nothing to pick from yet", MixRules.showsToday(byBeats = false, bySound = false, library = false, tv = false))
+        assertFalse(MixRules.showsToday(byBeats = false, bySound = false, library = true, tv = true))
+        assertTrue(MixRules.showsToday(byBeats = true, bySound = false, library = false, tv = true))
+        assertTrue(MixRules.showsToday(byBeats = false, bySound = true, library = false, tv = false))
+    }
+
     private fun made(id: String, selector: String, date: String, at: Long) = Mix(id, selector, date, "t", "d", "q", emptyList(), at, false)
 
     @Test fun todaysMixStaysWhenTheHoursVibeMovesOn() {

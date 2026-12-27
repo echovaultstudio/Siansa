@@ -5,10 +5,17 @@ import app.siansa.data.Mix
 /**
  * When Home makes and shows the daily mixes (issue #486). A user's mixes stay as they were made: they're made again
  * only when the user asks (refresh) or when the vibe's own rules call for one (a new day, a new vibe for the hour),
- * never because the source filter shows other music. AI mixes need AudioMuse-AI; without it they're hidden.
+ * never because the source filter shows other music. Mixes found by sound are hidden without a sound service, and
+ * while Home's mixes are set to This phone; Today's mix is then made from the songs' tags ([LibraryMix]).
  */
 object MixRules {
-    /** Vibe mixes (today's mix, the carousel, the vibe tiles): only with AudioMuse set up for the user in use. */
+    /**
+     * Home's Today's mix: Siansa Beats' ([byBeats]), else this phone's, found by sound ([bySound]) or, without that, from
+     * the songs' tags once the library is there ([library]). The TV ([tv]) makes none from tags.
+     */
+    fun showsToday(byBeats: Boolean, bySound: Boolean, library: Boolean, tv: Boolean): Boolean = byBeats || bySound || (library && !tv)
+
+    /** Vibe mixes (the carousel, the vibe tiles): only with a sound service for the user in use. */
     fun showsAiMixes(audioMuseReady: Boolean): Boolean = audioMuseReady
 
     /** A mix from your listening: those that need AudioMuse (Your sound, Discover for you) only with it. */

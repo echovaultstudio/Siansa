@@ -1,6 +1,6 @@
 package app.siansa.ui
 
-import app.siansa.net.wordsReady
+import app.siansa.net.mixWordsReady
 import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.horizontalScroll
@@ -113,14 +113,16 @@ fun VibesScreen(nav: NavController) {
         ) {
             item {
                 Text(
-                    "Each vibe covers part of the day. When you open the app, the vibe for the current hour builds today's mix.",
+                    "Each vibe covers part of the day. When you open the app, the vibe for the current hour builds today's mix." +
+                        if (settings.mixWordsReady) "" else " This phone picks its songs by genre and what you play at that hour.",
                     style = TextStyles.Detail,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Space.Page, vertical = Space.Small),
                 )
             }
             item { TodaysMixPanel() }
-            item { CarouselPanel(nav) }
+            // The carousel's mixes are found by sound only.
+            if (settings.mixWordsReady) item { CarouselPanel(nav) }
             error?.let { item { ErrorText(it) } }
             items(selectors.orEmpty(), key = { it.id }) { selector ->
                 SelectorCard(
@@ -216,7 +218,7 @@ fun TodaysMixPanel() {
     // doesn't cancel it; the tile on Home shows the new one.
     fun tune(next: app.siansa.data.DailyMix) {
         set(next)
-        if (next.autoUpdate && settings.wordsReady) graph.scope.launch { runCatching { graph.generator.ensureCurrent(force = true) } }
+        if (next.autoUpdate) graph.scope.launch { runCatching { graph.generator.ensureCurrent(force = true) } }
     }
     Card(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("todaysMix")) {
         Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -229,8 +231,11 @@ fun TodaysMixPanel() {
             )
             AutoUpdateRow(daily.autoUpdate, "The mix follows the time of day: a new one is made as the day or the hour's vibe moves on, and when a setting here changes.") { set(daily.copy(autoUpdate = it)) }
             TuningRow("Songs", daily.length, app.siansa.data.DailyMix.LENGTHS, { "$it" }, "dailyLength") { tune(daily.copy(length = it)) }
-            TuningRow("Surprise", daily.surprise, listOf(0, 15, 30, 50, 70), { "$it %" }, "dailySurprise") { tune(daily.copy(surprise = it)) }
-            Hint("How much of the mix comes from outside your usual artists and sound.")
+            // Only a mix found by sound has a part from outside your usual sound.
+            if (settings.mixWordsReady) {
+                TuningRow("Surprise", daily.surprise, listOf(0, 15, 30, 50, 70), { "$it %" }, "dailySurprise") { tune(daily.copy(surprise = it)) }
+                Hint("How much of the mix comes from outside your usual artists and sound.")
+            }
             TuningRow("Leave out most played", daily.leaveOutTopPlayed, app.siansa.data.DailyMix.LEAVE_OUT, { if (it == 0) "None" else "Top $it" }, "dailyLeaveOut") { tune(daily.copy(leaveOutTopPlayed = it)) }
             TuningRow("Days before a repeat", daily.repeatDays, app.siansa.data.DailyMix.REPEAT_DAYS, { if (it == 0) "Any" else "$it" }, "dailyRepeat") { tune(daily.copy(repeatDays = it)) }
         }

@@ -152,7 +152,7 @@ private fun SetupRow(
 
 /** What Siansa is set up as, picked on the setup's second page: what its next pages ask for. */
 enum class SetupMixes(val arg: String) {
-    /** A player: the music server alone, with the mixes that need nothing more (On repeat, the genre radios). */
+    /** A player: the music server alone, with the mixes that need nothing more (Today's mix, On repeat, the genre radios). */
     PLAYER("none"),
     /** With mixes by how the music sounds: the server, then Siansa Beats and what goes with it. */
     SMART("smart"),
@@ -243,7 +243,7 @@ internal fun setupMixesLine(mixes: SetupMixes, beats: Boolean): String = when (m
 /** The rest about [mixes], behind its row's "i". */
 internal fun setupMixesInfo(mixes: SetupMixes, beats: Boolean, kind: SourceKind): String = when (mixes) {
     SetupMixes.PLAYER ->
-        "Your library, playlists, downloads and everything about playing. On repeat and the genre radios come from your " +
+        "Your library, playlists, downloads and everything about playing. Today's mix, On repeat and the genre radios come from your " +
             "songs' tags and what you play. Mixes by sound, song radios and Wind down need ${smartExtrasName(beats)}: " +
             "add it any time in Settings › Services."
     SetupMixes.SMART -> smartExtrasWords(beats, kind)
