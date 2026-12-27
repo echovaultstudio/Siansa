@@ -115,7 +115,7 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
 internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.CENTRE, title, items, onOpenAll)
 
 /**
- * Lead: Material's start-aligned hero carousel. One large picture from the row's edge, with a small one after it up to
+ * Lead: Material's start-aligned hero carousel. One large picture from the page's edge, with a small one after it up to
  * the other edge; a swipe brings the next one to the front. Compose has none by that name: its multi-browse carousel
  * lays its pictures out so when the large one asks for all the room but the small one's ([leadWidth]).
  */
@@ -123,7 +123,7 @@ internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
 internal fun LeadCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.LEAD, title, items, onOpenAll)
 
 /**
- * How wide Lead's large picture is, of [count] in a row with [room] between its edges: all of it but the small
+ * How wide Lead's large picture is, of [count] in a row with [room] between the page's edges: all of it but the small
  * one's. Where that would be wider than Centre's may be ([CENTRE_ITEM]) there are two or more large ones, and with no
  * more pictures than that, no small one after them.
  */
@@ -187,10 +187,10 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 when (look) {
                     HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                     HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, maxItemWidth = CENTRE_ITEM, itemSpacing = Space.Small, contentPadding = edges, content = card)
-                    // Between the row's edges ([inset]), so that whichever is at the front starts where the row does:
+                    // Between the page's edges, so that whichever is at the front starts where the page's rows do:
                     // with the edges as the carousel's own, only the first one would.
                     HomeLook.LEAD -> HorizontalMultiBrowseCarousel(
-                        state, preferredItemWidth = leadWidth(items.size, this@BoxWithConstraints.maxWidth - inset * 2), modifier = place.padding(edges),
+                        state, preferredItemWidth = leadWidth(items.size, this@BoxWithConstraints.maxWidth - Space.Page * 2), modifier = place.padding(edges),
                         itemSpacing = Space.Small, minSmallItemWidth = LEAD_SMALL, maxSmallItemWidth = LEAD_SMALL, content = card,
                     )
                     // With a gap of the carousel's own between its pictures, Material's Strip is wrong at its end: let
