@@ -23,6 +23,16 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   rule and its tests (`scripts/test_release_notes.py`).
 - When the owner has tried `dev` and it's ready for everyone, `dev` goes to `main` in one pull request, which the owner
   merges. That merge is the release: every note in `changelog.d/` goes into it.
+- **`dev` reaches `main` only through a pull request, every time**, however short the request for a release is: never a
+  direct merge or push. All of it is reviewed once more there before it reaches everyone:
+  1. Open the pull request from `dev` to `main`.
+  2. Wait for Gitar's review of its latest commit, and read any other bot's too. If Gitar hasn't started after some ten
+     minutes, comment `Gitar review` once. If it says its limit is used up, that is no review, and another bot's
+     doesn't stand in for it here: leave the pull request open and tell the owner.
+  3. Fix what it finds in a pull request against `dev`; once that is merged, this one has the fix too. Then wait for
+     the review of the new commit, as under "Pull requests" below.
+  4. Tell the owner when no finding is open and the checks have passed, and stop there. Merge only when the owner says
+     so after that; the request that started the release is not that go-ahead.
 - Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
   itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
   release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled
