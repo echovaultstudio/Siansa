@@ -177,7 +177,7 @@ cover, or its own colours when it has
 none. A card's covers are each a different album: two songs from one album show its cover once, also when the album is in two libraries or split into discs. A row's **Pictures** act on its shortcut tiles too.
 
 **Black and white** takes the colour out of a row's covers and artist photos, on any card type and with any **Pictures**,
-the covers Siansa Beats drew too. The cards keep their own colour, taken from the cover as before: set the row's
+the covers Siansa Beats drew too. The cards keep their own colour, taken from the cover as before, with **Glow** too: set the row's
 **Colour** to **None** as well for a row with no cover's colour at all. Only the row on Home changes, not the pages it opens. A row
 without pictures (radios, genres, On this day's **Colour alone**) has nothing to switch. It's a setting of the phone's Home, not of
 Siansa TV's.
