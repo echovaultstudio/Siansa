@@ -87,7 +87,7 @@ answers at once: left and right move along the choices (OK picks one) or move th
   playlists, Artist radios, Recently added, Your genres and Random picks, Your books and Your podcasts (with
   Audiobookshelf set up under Services: started ones first, then Up next in a series, then new ones; OK opens the
   book's page), with your cards among them, each a row of
-  its own where you put it (its songs, each playing the card from there, its albums, or the Siansa Beats mixes it
+  its own where you put it (its songs, each playing the card from there, its albums, your favourite artists, or the Siansa Beats mixes it
   picked; cards of books and podcasts are on the phone only). The TV's mixes are Siansa Beats' only: For now, Made for
   you and More of you are its mixes (OK opens one), and the users shown with you have rows of theirs ("Made for Kids"),
   as on the phone. Without Siansa Beats, those rows aren't there. Today's mix, your vibes and the phone's own mixes

@@ -174,8 +174,10 @@ private suspend fun cardRow(graph: AppGraph, card: app.siansa.mix.PinnedCard): T
         }
     } else {
         val content = graph.pinnedCards.content(card)
-        if (card.showsAlbums) content.albums.map { TvItem.OfAlbum(it) }
-        else content.songs.indices.map { i -> TvItem.OfCardSong(content.songs, i, card.id) }
+        // A pinned playlist can be thousands of songs: the row shows the first, and each plays the whole list from there.
+        if (content.artists.isNotEmpty()) content.artists.map { TvItem.OfArtist(it) }
+        else if (card.showsAlbums) content.albums.map { TvItem.OfAlbum(it) }
+        else content.songs.indices.take(app.siansa.mix.PinnedCard.SIZE).map { i -> TvItem.OfCardSong(content.songs, i, card.id) }
     }
     val r = card.homeRow
     return TvRow(
