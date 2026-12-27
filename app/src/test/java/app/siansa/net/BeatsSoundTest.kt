@@ -222,15 +222,15 @@ class BeatsSoundTest {
     @Test fun theSoundFeaturesArentHeldBackByAudioMuseBeingOff() {
         val connection = ConnectionState(network = true, server = true, audioMuse = null)
         // Siansa Beats is set up but hasn't the songs' sound yet, and there's no AudioMuse-AI: said as that.
-        assertEquals("Siansa Beats doesn't have the songs' sound yet, and AudioMuse-AI isn't set up (Settings › Services).", connection.soundProblem(beatsOnly))
-        assertEquals("Neither Siansa Beats nor AudioMuse-AI is set up: add one in Settings › Services.", connection.soundProblem(AppSettings()))
+        assertEquals("Siansa Beats doesn't have the songs' sound yet.", connection.soundProblem(beatsOnly))
+        assertEquals("Neither Siansa Beats nor AudioMuse-AI is set up (Settings › Services).", connection.soundProblem(AppSettings()))
         BeatsSound.heard(everything)
         assertEquals(null, connection.soundProblem(beatsOnly))
         assertEquals(null, ConnectionState(audioMuse = false).soundProblem(both))  // AudioMuse-AI down: Siansa Beats answers
         assertEquals("You're offline.", ConnectionState(network = false).soundProblem(beatsOnly))
         assertEquals("Only downloaded music is on.", connection.soundProblem(beatsOnly.copy(downloadedOnly = true)))
-        // The search by words is still AudioMuse-AI's, and says so plainly.
-        assertEquals("Describing music in words needs Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services).", connection.aiProblem(beatsOnly))
+        // A Siansa Beats before 0.26 has the sound but doesn't search by words, and there's no AudioMuse-AI: said as that.
+        assertEquals("Siansa Beats doesn't search by words yet (that needs 0.26 or newer).", connection.aiProblem(beatsOnly))
         assertEquals(null, connection.aiProblem(both))
         // Without Siansa Beats, as before.
         assertEquals("AudioMuse-AI isn't answering.", ConnectionState(audioMuse = false).soundProblem(audioMuseOnly))

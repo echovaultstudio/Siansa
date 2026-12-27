@@ -609,7 +609,7 @@ internal fun continuousHint(mode: ContinuousMode, audioMuseReady: Boolean, djPro
     mode != ContinuousMode.DJ -> mode.hint
     !audioMuseReady -> "${mode.hint} Neither Siansa Beats (with the songs' sound) nor AudioMuse-AI is ready, so songs are added as in Steady."
     djProblem == "Needs Siansa Beats" -> "${mode.hint} Siansa Beats isn't set up or isn't answering, so songs are added as in Steady."
-    djProblem == app.siansa.mix.DjReady.NEEDS_SOUND -> "${mode.hint} Siansa Beats doesn't have the songs' sound yet (that needs Siansa Beats 0.25 or newer), so songs are added as in Steady."
+    djProblem == app.siansa.mix.DjReady.NEEDS_SOUND -> "${mode.hint} Siansa Beats doesn't have the songs' sound yet, so songs are added as in Steady."
     else -> mode.hint
 }
 

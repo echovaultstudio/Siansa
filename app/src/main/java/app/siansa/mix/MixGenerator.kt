@@ -264,7 +264,7 @@ class MixGenerator(private val graph: AppGraph) {
         AppLog.i(
             "Mix",
             "${selector.name}: ${more.size} songs from the library (${more.count { LibraryMix.fit(it, vibe, emptySet()) == 2 }} " +
-                "by the vibe's genres) of ${candidates.size} looked at, after ${first.size} from ${graph.soundBy(BeatsSound.WORDS).label}",
+                "by the vibe's genres) of ${candidates.size} looked at, after ${first.size} found by sound",
         )
         val songs = first + more
         if (songs.isEmpty()) throw MixException("There's no music to make a mix from. Check the source filter on Home.")
@@ -683,7 +683,7 @@ class MixGenerator(private val graph: AppGraph) {
         val first = inLibrary(hits)
         if (!first.foreign || first.here.size >= size || !graph.library.isSynced) return first
         val more = runCatching { graph.audioMuse.textSearch(query, WIDE_SEARCH, steering) }
-            .onFailure { AppLog.w("Mix", "Couldn't ask ${graph.soundBy(BeatsSound.WORDS).label} for more songs: ${it.message}") }
+            .onFailure { AppLog.w("Mix", "Couldn't ask for more songs by sound: ${it.message}") }
             .getOrDefault(emptyList())
         if (more.size <= hits.size) return first
         val wide = inLibrary(more)
@@ -893,10 +893,15 @@ fun parseSteering(element: kotlinx.serialization.json.JsonElement?, concepts: Li
 
 /**
  * What a vibe or mood playlist says when none of the songs found by sound could be found on this server, instead of an
- * empty list (beta testers #40): whoever found them ([by]) knows them from another server, and its test in Settings
- * says which case it is.
+ * empty list (beta testers #40): whoever found them ([by]) knows them from another server; AudioMuse-AI's test in
+ * Settings says which case it is.
  */
-fun notOnThisServer(by: app.siansa.net.SoundBy): String = "None of the songs ${by.label} found are on this server. Test ${by.label} in Settings › Services to see why."
+fun notOnThisServer(by: app.siansa.net.SoundBy): String = when (by) {
+    // Only AudioMuse-AI's test matches its songs with this server's.
+    app.siansa.net.SoundBy.AUDIOMUSE -> "None of the songs AudioMuse-AI found are on this server. Test AudioMuse-AI in Settings › Services to see why."
+    app.siansa.net.SoundBy.BEATS -> "None of the songs Siansa Beats found are on this server: it may read another music server than this one."
+    app.siansa.net.SoundBy.NOBODY -> "None of the songs found by sound are on this server."
+}
 
 /**
  * A sound search's [hits], and which of them are songs here ([here], by AudioMuse's id); [foreign] when none of

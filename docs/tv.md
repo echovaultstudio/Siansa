@@ -166,7 +166,7 @@ the phone:
 - **Sonic fingerprint** in the Library: how your library sounds, as on the phone.
 - **Song path** in Now playing and in a song's actions: from that song to another, through songs that sound in between.
 - **More like this playlist** on a playlist's page: songs that blend the sound of its songs.
-- Loudness and fade shapes from the Siansa plugin for crossfades and levelling, as on the phone.
+- Loudness and fade shapes from Siansa Beats (or the Siansa plugin on AudioMuse-AI) for crossfades and levelling, as on the phone.
 
 ## Scrobbling
 

@@ -385,7 +385,7 @@ A mix you open stays on the phone, and once played it's in your shortcuts on Hom
 
 They're on while **Home's mixes** is set to **Siansa Beats** (Settings › Mixes). While they are, the phone
 makes none of its own carousels, Made for you or More of you; **Today's mix** is still put together by the phone
-for the hour's vibe, its songs found by Siansa Beats, beside Siansa Beats' For now. Set it to **This phone** for your own
+for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** for your own
 carousels, Today's mix, Made for you and More of you, which stay as you set them. The phone's own mixes are grouped as
 Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
 repeat, Discover for you and Smooth run in More of you.

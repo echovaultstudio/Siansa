@@ -233,7 +233,7 @@ or both, then press the round arrow beside the words box: the mix starts playing
 - **Sounds and genres**: tap **+ Add a sound or genre** (**+ Add a sound, genre or mood** with Siansa Beats 0.51
   or newer) and pick from the list. Nothing is suggested: you choose,
   up to six. **Sounds** are the words your sound search understands (piano, vocals, dreamy…), its own list from
-  AudioMuse-AI or Siansa Beats, without its genre words. **Genres** are the ones Siansa Beats hears in your music,
+  Siansa Beats or AudioMuse-AI, without its genre words. **Genres** are the ones Siansa Beats hears in your music,
   or your songs' genre tags without it: the main ones (those with most songs) first, and the search box finds the
   rest. Each pick starts as **more** of it (filled). Tap it for **less** (dashed, struck through); tap again to
   take it off. A sound steers the search. A genre comes first: with **more** of a genre the mix is made of that

@@ -43,10 +43,9 @@ data class ConnectionState(
 
     /** Why the AI tools can't be used, in plain words, or null when they can. */
     fun aiProblem(settings: AppSettings): String? = when {
-        // A Siansa Beats before 0.26 has the songs' sound but doesn't search by words: said as it is, not as a fault.
-        !settings.wordsReady && settings.beatsReady && BeatsSound.available ->
-            "Describing music in words needs Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services)."
-        !settings.wordsReady -> SoundBy.nobody(settings) + "."
+        // Nobody searches by words: said as each service is (a Siansa Beats before 0.26 has the songs' sound but
+        // not this; one without the sound yet; a service switched off; nothing set up), not as a fault.
+        !settings.wordsReady -> SoundBy.nobody(settings, BeatsSound.WORDS) + "."
         !network -> "You're offline."
         // Its picks would mostly be songs that aren't on the phone.
         settings.downloadedOnly -> "Only downloaded music is on."

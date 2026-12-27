@@ -149,7 +149,7 @@ class Similar(private val graph: AppGraph) {
                     AskFrom.BEATS -> graph.beats.get(BeatsApi.fromPlugin(query))
                 }
                 (answer as? JsonObject)?.let {
-                    AppLog.d("Similar", "Answered by ${from.label}")
+                    AppLog.d("Similar", "Answered by ${if (from == AskFrom.AUDIOMUSE) "the Siansa plugin" else from.label}")
                     return it
                 }
                 failed = failed ?: IllegalStateException("${from.label} sent an unexpected answer")

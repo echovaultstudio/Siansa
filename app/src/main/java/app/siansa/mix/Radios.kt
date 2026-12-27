@@ -148,7 +148,7 @@ class Radios(private val graph: AppGraph) {
         val own = graph.library.songsOf(artist).shuffled()
         if (graph.settings.current.soundReady && own.isNotEmpty()) {
             val alike = runCatching { soundsLike(own) }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "${graph.soundBy("/api/alchemy").label} couldn't make the artist radio: ${it.message}; asking the music server") }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "The artist radio couldn't be made by sound: ${it.message}; asking the music server") }
                 .getOrDefault(emptyList())
             if (alike.isNotEmpty()) {
                 val songs = ArtistRadioMix.mix(own, alike, have, 60)

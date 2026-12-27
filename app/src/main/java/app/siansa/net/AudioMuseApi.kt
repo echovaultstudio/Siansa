@@ -139,7 +139,8 @@ class AudioMuseApi(
         var beatsSaid: String? = null
         var beatsFailed = false
         if (beatsOnly && !(beats != null && s.beatsSoundReady && BeatsSound.answers(path))) {
-            throw ApiException("Siansa Beats doesn't have the songs' sound yet (that needs Siansa Beats 0.25 or newer)")
+            // Why Siansa Beats can't, as it is (not set up, switched off, without this answer or the sound yet).
+            throw ApiException(SoundBy.beatsWhy(s, path) ?: "Siansa Beats isn't set up")
         }
         if (beats != null && s.beatsSoundReady && BeatsSound.answers(path)) {
             val pathAndQuery = path + if (asked.isEmpty()) "" else "?" + asked.joinToString("&") { (k, v) ->
@@ -157,7 +158,7 @@ class AudioMuseApi(
             }
         }
         // Nobody to ask: said as that, and why, not as AudioMuse-AI missing when Siansa Beats was the one expected.
-        if (!s.audioMuseReady) throw ApiException(SoundBy.nobody(s, path))
+        if (!audioMuseAsked(s)) throw ApiException(if (beats == null) "AudioMuse-AI isn't set up yet" else SoundBy.nobody(s, path))
         return try {
             if (payload != null) {
                 executeElement { request(path, about).post(serverInBody(payload, server(about)).toRequestBody(JSON_TYPE)).build() }
@@ -171,6 +172,13 @@ class AudioMuseApi(
             throw if (beatsFailed) neither(beatsSaid, e) else e
         }
     }
+
+    /**
+     * Whether AudioMuse-AI is there to ask. Switched off in Settings › Services, it isn't asked, as every page's own
+     * check has it (`audioMuseReady`). Its own Test asks with a client that has no Siansa Beats ([beats] is null) and
+     * needs only the address: the page may be testing it before it's switched on.
+     */
+    private fun audioMuseAsked(s: AppSettings): Boolean = if (beats == null) s.audioMuseUrl.isNotBlank() else s.audioMuseReady
 
     /** Who answered each question last ([answeredBy]): AudioMuse-AI's path to the one that did. */
     private val answerers = java.util.concurrent.ConcurrentHashMap<String, SoundBy>()
@@ -187,7 +195,7 @@ class AudioMuseApi(
      */
     fun answeredBy(path: String): SoundBy {
         val s = settings()
-        return answerers[path]?.takeIf { (it == SoundBy.BEATS && s.beatsSoundReady) || (it == SoundBy.AUDIOMUSE && s.audioMuseReady) } ?: SoundBy.of(s, path)
+        return answerers[path]?.takeIf { (it == SoundBy.BEATS && s.beatsSoundReady) || (it == SoundBy.AUDIOMUSE && audioMuseAsked(s)) } ?: SoundBy.of(s, path)
     }
 
     /**
@@ -460,17 +468,16 @@ class AudioMuseApi(
         // Siansa Beats reads the most played songs with its own sign-in to the music server: it gets no login.
         val forBeats = buildJsonObject { put("n", count) }.toString()
         val path = "/api/sonic_fingerprint/generate"
-        val asksBeats = settings().beatsSoundReady && BeatsSound.answers(path)
+        val asksBeats = beats != null && settings().beatsSoundReady && BeatsSound.answers(path)
         // Nobody to ask: said as that (issue #2020).
-        if (!asksBeats && !settings().audioMuseReady) throw ApiException(SoundBy.nobody(settings(), path))
+        if (!asksBeats && !audioMuseAsked(settings())) throw ApiException(if (beats == null) "AudioMuse-AI isn't set up yet" else SoundBy.nobody(settings(), path))
         // AudioMuse-AI is asked with the music server's login, which Siansa Beats never gets: its own request.
         suspend fun ofAudioMuse() =
             executeElement { request(path).post(serverInBody(payload, server(emptyList())).toRequestBody(JSON_TYPE)).build() }.also { answered(path, SoundBy.AUDIOMUSE, null) }
         val root = if (asksBeats) {
             // Siansa Beats alone here: AudioMuse-AI's turn is below, with its own payload.
-            val beatsAlone = beats ?: throw ApiException(SoundBy.nobody(settings(), path))
             try {
-                beatsAlone.invoke(BeatsSound.path(path), forBeats).also { answered(path, SoundBy.BEATS, null) }
+                beats!!.invoke(BeatsSound.path(path), forBeats).also { answered(path, SoundBy.BEATS, null) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
