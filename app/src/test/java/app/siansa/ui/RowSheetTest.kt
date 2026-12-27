@@ -40,7 +40,7 @@ class RowSheetTest {
     @get:Rule val compose = createComposeRule()
 
     /** What every cog has, top to bottom. */
-    private val lines = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour")
+    private val lines = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowBlackWhite", "rowNames", "rowColour")
 
     private var of by mutableStateOf(RowOf(HomeSection.RECENT))
     private var row by mutableStateOf(CardRow())
@@ -115,11 +115,22 @@ class RowSheetTest {
         for ((line, says) in mapOf("rowLayout" to "Up to four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
             compose.onNodeWithTag(line).assertIsNotEnabled().assertTextContains(says)
         }
-        for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()
+        for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowBlackWhite", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()
         // Shortcuts' small tiles have no room for a line: its switch is off, whatever was chosen.
         of = RowOf(HomeSection.QUICK)
         row = CardRow(HomeLook.GRID)
         compose.onNodeWithTag("homeCardLines").assertIsNotEnabled().assertTextContains("No room on small tiles")
+        assertTrue(given.isEmpty())
+    }
+
+    @Test fun blackAndWhiteIsASwitchWhereThereArePictures() {
+        sheet()
+        compose.onNodeWithTag("rowBlackWhite").assertIsEnabled().performClick()
+        assertEquals(listOf(true), given.map { it.blackWhite })
+        given.clear()
+        // A radio is a coloured card: its switch is off and can't be pressed.
+        of = RowOf(HomeSection.RADIOS)
+        compose.onNodeWithTag("rowBlackWhite").assertIsNotEnabled().assertTextContains("No pictures")
         assertTrue(given.isEmpty())
     }
 

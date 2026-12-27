@@ -39,7 +39,7 @@ fun AppSettings.homeRow(section: HomeSection, beats: Boolean = false): app.sians
         look, homeVariants[section], title = if (quick && look == HomeLook.GRID) shortcutsTitled else section !in homeUntitled, lines = section !in homeNoLines,
         gridSize = if (quick) homeShortcuts else homeGridSizes[section] ?: HomeLook.GRID_MOST, columns = grid.columns, rows = grid.rows,
         picture = homePictures[section] ?: PictureStyle.AUTO, names = cardNames(section), size = carouselSize(section),
-        most = homeMost[section] ?: HomeLook.mostOf(section),
+        most = homeMost[section] ?: HomeLook.mostOf(section), blackWhite = section in homeBlackWhite,
     ).withColour(homeRowColours[section])
 }
 

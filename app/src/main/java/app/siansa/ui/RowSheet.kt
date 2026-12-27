@@ -108,6 +108,9 @@ internal fun RowSheet(
                 Text(picture.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SheetRule()
+            // The pictures alone: a card's colour is Colour's.
+            SwitchLine("Black and white", "Covers and photos", now.blackWhite, "rowBlackWhite", lines.blackWhite) { set(now.copy(blackWhite = it)) }
+            SheetRule()
             // On a cover Siansa Beats drew a name is on it or under it ([CardNames.forPicture]).
             ValueLine("Names", now.names.shown(picture).label, "names" in open, "rowNames", fixed = lines.names) { toggle("names") }
             if ("names" in open && lines.names == null) SegmentBar(CardNames.forPicture(picture), now.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { set(now.copy(names = it)) }

@@ -599,7 +599,7 @@ class SpacingHomeTest : SpacingCheck() {
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowBlackWhite", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         val first = lines()
         for (one in rows) {
             row = one

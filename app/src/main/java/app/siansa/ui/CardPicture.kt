@@ -60,6 +60,18 @@ val LocalPictureStyle = compositionLocalOf { PictureStyle.AUTO }
  */
 val LocalCardLines = compositionLocalOf { true }
 
+/** Whether the row's covers and photos show in black and white, from its cog; the colour its cards are painted in stays. */
+val LocalBlackWhite = compositionLocalOf { false }
+
+/**
+ * What a picture is drawn with: a filter of its [own], which already gives it its colours (a Poster's wash), else no colour in a
+ * row in black and white ([LocalBlackWhite]). The row's Colour, Glow too, is painted round the picture and is no filter.
+ */
+@Composable
+internal fun pictureFilter(own: ColorFilter?): ColorFilter? = own ?: BLACK_WHITE.takeIf { LocalBlackWhite.current }
+
+private val BLACK_WHITE = ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+
 /** Draws one cover: its id, size in pixels, where, its shape and an optional colour filter. */
 typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) -> Unit
 

@@ -103,9 +103,10 @@ fun Cover(
     modifier: Modifier = Modifier,
     // A cover's corner follows the look's (the Design lab's Corners), wherever a cover is drawn.
     shape: Shape = glassPieceShape,
-    // A colour filter over the cover; null draws it as it is.
+    // A colour filter over the cover; null draws it as it is, or as its row on Home says ([pictureFilter]).
     colorFilter: androidx.compose.ui.graphics.ColorFilter? = null,
 ) {
+    val seenThrough = pictureFilter(colorFilter)
     val graph = LocalGraph.current
     // An artist's picture as looked up this run (ArtistPhotos), wherever it shows: their page, Fans also like, Home,
     // lists. The id a list holds may be from before Navidrome found the photo, and stand for its placeholder star; the
@@ -162,7 +163,7 @@ fun Cover(
                 painter = remember(cached) { cached.asPainter(context) },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                colorFilter = colorFilter,
+                colorFilter = seenThrough,
                 modifier = Modifier.fillMaxSize(),
             )
             request != null -> {
@@ -171,12 +172,12 @@ fun Cover(
                         painter = remember(standIn) { standIn.asPainter(context) },
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                colorFilter = colorFilter,
+                colorFilter = seenThrough,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
                 // Draws over the stand-in once loaded (and nothing until then).
-                AskedAgain(request, loader, colorFilter, Modifier.fillMaxSize())
+                AskedAgain(request, loader, seenThrough, Modifier.fillMaxSize())
             }
             else -> Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

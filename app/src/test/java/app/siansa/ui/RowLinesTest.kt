@@ -54,6 +54,14 @@ class RowLinesTest {
         for (look in listOf(HomeLook.TILES, HomeLook.LIST, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)) assertNull("$look", lines(mixes, look).descriptions)
     }
 
+    @Test fun blackAndWhiteWhereverThereIsAPicture() {
+        for (look in HomeLook.OFFERED) {
+            for (section in listOf(mixes, albums, HomeSection.ARTIST_RADIOS, HomeSection.QUICK, HomeSection.TIME_MACHINE)) assertNull("$look $section", lines(section, look).blackWhite)
+            assertEquals("$look", "No pictures", lines(coloured, look).blackWhite)
+            assertEquals("$look", "No pictures", lines(HomeSection.ON_THIS_DAY, look, picture = PictureStyle.PLAIN).blackWhite)
+        }
+    }
+
     @Test fun aLayoutWhereThereAreSeveral() {
         val fixed = HomeLook.OFFERED.associateWith { lines(mixes, it).layout }.filterValues { it != null }
         assertEquals(mapOf(HomeLook.CAROUSEL to "The middle one large", HomeLook.STORIES to "Side by side", HomeLook.SPOTLIGHT to "One at a time", HomeLook.LIST to "Up to four to a card",
@@ -151,6 +159,7 @@ class RowLinesTest {
         assertEquals("card type Stories, title hidden", rowChanges(albums, was, was.copy(look = HomeLook.STORIES, title = false)))
         assertEquals("layout With its pages", rowChanges(HomeSection.TIME_MACHINE, was.copy(variant = LookVariant.HERO), was.copy(variant = LookVariant.OWN)))
         assertEquals("a grid of 2×4, descriptions hidden, colour None", rowChanges(albums, was, was.copy(columns = 2, rows = 4, lines = false).withColour(PictureColours.NONE)))
+        assertEquals("black and white on", rowChanges(albums, was, was.copy(blackWhite = true)))
         assertEquals("colour as Home", rowChanges(albums, was.withColour(PictureColours.GLOW), was))
     }
 }

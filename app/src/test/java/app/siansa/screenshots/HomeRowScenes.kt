@@ -46,6 +46,8 @@ import app.siansa.ui.recordOf
 import app.siansa.ui.RowSheet
 import app.siansa.ui.Space
 import app.siansa.ui.cameAs
+import app.siansa.ui.LocalBlackWhite
+import app.siansa.ui.pictureFilter
 
 /*
  * What the scenes of Home's rows and their cogs have in common ([ScreenshotTest]): four covers, On this day's lists,
@@ -65,7 +67,8 @@ internal fun WithCovers(scale: Float = 1f, content: @Composable () -> Unit) {
     COVERS.forEach { (id, c) -> CoverToneStore.put(id, CoverTones(c, c)) }
     val draw: CoverDraw = { id, _, modifier, shape, filter ->
         val c = COVERS[id] ?: Color.DarkGray
-        Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+        val seen = pictureFilter(filter)
+        Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = seen) })
     }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalCoverDraw provides draw, LocalDensity provides Density(density.density * scale, density.fontScale), content = content)
@@ -74,7 +77,7 @@ internal fun WithCovers(scale: Float = 1f, content: @Composable () -> Unit) {
 /** A row of Home as its cog has it; what Siansa Beats drew covers for ([HomeItem.own]) comes with them. */
 @Composable
 internal fun RowScene(title: String, items: List<HomeItem>, row: CardRow, play: (() -> Unit)? = {}) {
-    CompositionLocalProvider(LocalPictureStyle provides row.picture, LocalLookVariant provides row.variant, LocalPictureColours provides (row.ownColour ?: PictureColours.COVERS)) {
+    CompositionLocalProvider(LocalPictureStyle provides row.picture, LocalLookVariant provides row.variant, LocalPictureColours provides (row.ownColour ?: PictureColours.COVERS), LocalBlackWhite provides row.blackWhite) {
         BeatsPictures(drawn = items.any { it.own != null }) { HomeLookRow(row.look, title, title, items, play = play) }
     }
 }
@@ -154,6 +157,29 @@ internal fun NoColourScene(scale: Float) = WithCovers(scale) {
         }
         RowScene("Hero, None", albums.take(1), none.copy(look = HomeLook.BANNER, variant = LookVariant.HERO))
         RowScene("Stories, None", albums, none.copy(look = HomeLook.STORIES))
+    }
+}
+
+/**
+ * A row's pictures in black and white: albums as they are and then without their colour, on every kind of card (a hero,
+ * tiles, a list, shortcuts), round photos, and a mix's four covers. The cards keep their colour; with Colour None there's none left.
+ */
+@Composable
+internal fun BlackWhiteScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf("Around the Fur" to "Deftones", "An Extraordinarily Long Album Name (Deluxe Edition)" to "Neo-Classical Downtempo Orchestra", "III" to "Moderat", "White Pony" to "Deftones")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "a", "b", "c")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    val artists = listOf("Björk radio", "Loathe radio").mapIndexed { i, name -> HomeItem("ar$i", name, "With similar artists", listOf("a", "d")[i], round = true, open = {}) }
+    val mixes = listOf(HomeItem("m", "Daily mix", "50 songs", "a", open = {}, mosaic = listOf("a", "b", "c", "d")))
+    fun plain(look: HomeLook, variant: LookVariant? = null) = CardRow(look, variant, blackWhite = true)
+    Column {
+        RowScene("Tiles as they are", albums, CardRow(HomeLook.TILES))
+        RowScene("Tiles", albums, plain(HomeLook.TILES))
+        RowScene("Hero", albums.take(1), plain(HomeLook.BANNER, LookVariant.HERO))
+        RowScene("Hero, None", albums.take(1), plain(HomeLook.BANNER, LookVariant.HERO).withColour(PictureColours.NONE))
+        RowScene("List", albums, plain(HomeLook.LIST))
+        RowScene("Shortcuts", albums, plain(HomeLook.GRID))
+        RowScene("Artist radios", artists, plain(HomeLook.TILES), play = null)
+        RowScene("Mosaic", mixes, plain(HomeLook.TILES).copy(picture = PictureStyle.MOSAIC))
     }
 }
 

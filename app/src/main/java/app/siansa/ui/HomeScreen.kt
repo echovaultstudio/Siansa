@@ -818,6 +818,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
         LocalGridSize provides row.gridSize, LocalCoverGridSize provides row.coverGrid, LocalCrateSize provides row.size, LocalRowMost provides row.most,
         LocalCardNames provides names, LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON),
         LocalPictureStyle provides row.picture.drawn, LocalPictureColours provides (row.ownColour ?: homeColour).now,
+        LocalBlackWhite provides row.blackWhite,
     ) {
         // As tall as it was while it loads: the page is laid out as it was left. In a column, as
         // a list's item sets what it holds one under the other.
