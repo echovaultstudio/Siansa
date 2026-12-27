@@ -91,7 +91,8 @@ private fun PinMenuLine(text: String, icon: ImageVector, tag: String, onClick: (
  * this phone's own (On repeat…) made today if it isn't yet, or the newest kept of any other kind. Null when there's none.
  */
 internal suspend fun latestMix(graph: AppGraph, selector: String): Mix? {
-    if (selector.startsWith("beats-")) {
+    // Today's mix is asked for by Home, and kept: the newest kept one is it.
+    if (selector.startsWith("beats-") && selector != app.siansa.mix.BeatsToday.KIND) {
         val whose = BeatsMixes.madeFor(selector)
         // A shown user's ("beats-side-1~for:Kids"): from their own mixes and Portal.
         val user = if (whose == null) Users.active else (graph.guests.shown.value - Users.active).firstOrNull { BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) == whose }

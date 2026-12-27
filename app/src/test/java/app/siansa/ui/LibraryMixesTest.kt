@@ -47,6 +47,17 @@ class LibraryMixesTest {
         assertTrue(got.all { it.today })
     }
 
+    /** Siansa Beats' own Today's mix (issue #2025) is today's, in place of the one a vibe made earlier that day. */
+    @Test fun siansaBeatsTodaysMixIsUnderToday() {
+        val kept = phone + kept("beats-today-1", "beats-today", at = 5, title = "Rainy Tuesday evening") + kept("beats-today-0", "beats-today", "2026-11-30", at = 1, title = "Monday evening")
+        for (shelves in listOf(answer, null)) {
+            val got = libraryMixes(kept, shelves, beatsOn = true, today = today)
+            assertEquals(listOf("Rainy Tuesday evening"), got.filter { it.tag == "Today" }.map { it.title })
+            assertEquals(0, got.count { it.title == "Monday evening" })
+        }
+        assertEquals(0, libraryMixes(kept, answer, beatsOn = false, today = today).count { it.title == "Rainy Tuesday evening" })
+    }
+
     @Test fun whileSiansaBeatsCantBeReachedItsMixesKeptHere() {
         val got = libraryMixes(phone, null, beatsOn = true, today = today)
         assertEquals(listOf("Morning mix" to "Today", "Deep cuts" to "More of you"), got.map { it.title to it.tag })

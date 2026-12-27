@@ -7,7 +7,7 @@ pick for mix titles and sound searches, and only if you set one up.
 ## Mix titles and sound searches
 
 **With Siansa Beats:** set the AI up once, on Siansa Beats' page (Setup › **AI**, Siansa Beats 0.57 or newer). It then
-names Siansa Beats' own mixes and also writes the title and sound search of the app's vibes, Today's mix, Create a Vibe's words
+names Siansa Beats' own mixes and also writes the title and sound search of the app's vibes, Today's mix when a vibe makes it, Create a Vibe's words
 and the mood radios. The phone's AI is switched off by itself and isn't listed under Settings › Services; it comes
 back if Siansa Beats is switched off or its AI is turned off. What's sent is the same as below, from Siansa Beats.
 
@@ -49,7 +49,7 @@ plainer.
 
 **Settings › Mixes › Use the moment** lets your mixes suit what's going on around you. It's one page for whoever makes
 Home's mixes: the mixes made on this phone (Today's mix, a vibe's) take all of it; while Siansa Beats makes Home's mixes,
-its mixes of now take the weather, the movement and the light too, and each switch says what Siansa Beats does with it.
+its mixes of now, and from 1.8 its Today's mix, take the weather, the movement and the light too, and each switch says what Siansa Beats does with it.
 Change one of those three and Siansa Beats' mixes are asked for again as you leave the page; a pull down on Home asks
 at any time. Each part is switched on by itself,
 and is read once when a mix is made, never in the background:

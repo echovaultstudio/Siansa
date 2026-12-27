@@ -54,6 +54,7 @@ import app.siansa.data.cover
 import app.siansa.log.AppLog
 import app.siansa.mix.ArtistRadioPicks
 import app.siansa.mix.MixException
+import app.siansa.mix.BeatsToday
 import app.siansa.mix.MixGenerator
 import app.siansa.mix.MixRules
 import app.siansa.mix.moodRadios
@@ -148,9 +149,15 @@ private fun HomeContent(nav: NavController) {
     // shows the reason in either case.
     val aiDown = aiProblem.takeIf { homeSettings.wordsReady }
 
+    // Whether Siansa Beats makes Today's mix too (1.8, issue #2025): then no vibe of this phone's counts for it.
+    val beatsMakesMixes by BeatsSound.mixes.collectAsStateWithLifecycle()
+    val beatsMakesToday by BeatsSound.today.collectAsStateWithLifecycle()
+    val todayByBeats = BeatsToday.makes(homeSettings, beatsMakesMixes, beatsMakesToday)
+
     fun build(selector: Selector?, force: Boolean, open: Boolean) {
         if (busySelector != null) return
-        aiDown?.let { problem ->
+        // Siansa Beats' Today's mix is tried either way: while it can't be reached the last one shows.
+        aiDown.takeUnless { selector == null && todayByBeats && !force }?.let { problem ->
             if (open) launch.notify("AI backend is currently not available :( $problem")
             return
         }
@@ -167,7 +174,7 @@ private fun HomeContent(nav: NavController) {
                 }
                 if (selector == null || selector.id == current?.selectorId) current = mix
                 // Auto update off (issue #776): no mix yet isn't an error; the tile offers to make one.
-                if (mix == null && (force || graph.settings.current.dailyMix.autoUpdate)) error = "No vibe covers this hour. Add one in Settings, under Vibes."
+                if (mix == null && (force || graph.settings.current.dailyMix.autoUpdate) && !graph.beatsToday.on) error = "No vibe covers this hour. Add one in Settings, under Vibes."
                 if (open && mix != null) nav.navigate("mix/${mix.id}")
                 if (open && mix == null) launch.notify(error!!)
             } catch (e: CancellationException) {
@@ -223,13 +230,12 @@ private fun HomeContent(nav: NavController) {
     // (beta testers #37). Showing other music in the source filter doesn't make it again (issue #486). AI mixes
     // need AudioMuse.
     // Siansa Beats' mixes (0.53) in place of your own carousels and Made for you, while switched on under its card.
-    val beatsMakesMixes by BeatsSound.mixes.collectAsStateWithLifecycle()
     val beatsMixesShown = beatsMakesMixes && homeSettings.beatsFor(BeatsUse.MIXES)
     // While Siansa Beats makes Home's mixes, the phone makes none of its own.
     val aiMixes = MixRules.showsAiMixes(homeSettings.wordsReady) && !beatsMixesShown
-    // Today's mix is the phone's own, made with AudioMuse-AI, beside Siansa Beats' For now.
-    val todayMix = MixRules.showsAiMixes(homeSettings.wordsReady)
-    LaunchedEffect(hour, todayMix) {
+    // Today's mix is the phone's own, made with AudioMuse-AI, unless Siansa Beats makes it too.
+    val todayMix = todayByBeats || MixRules.showsAiMixes(homeSettings.wordsReady)
+    LaunchedEffect(hour, todayMix, todayByBeats) {
         graph.mixes.all()
         graph.selectors.all()
         current = null
@@ -254,7 +260,7 @@ private fun HomeContent(nav: NavController) {
     // Vibes for this hour and today, the most narrowly set first (issue #348).
     val weekday = LocalDate.now().dayOfWeek.value
     val applicable = selectors.orEmpty().filter { it.enabled && it.appliesAt(hour, weekday) }.sortedByDescending { it.specificity }
-    val todaysMixes = MixRules.todays(mixes.orEmpty(), today, personalIds, applicable.mapTo(HashSet()) { it.id })
+    val todaysMixes = MixRules.todays(mixes.orEmpty(), today, personalIds, if (todayByBeats) setOf(BeatsToday.KIND) else applicable.mapTo(HashSet()) { it.id })
     // Each row starts with what it showed last (HomeStore): Home opens complete, and what's fetched
     // takes its place.
     val albumList = kotlinx.serialization.builtins.ListSerializer(Album.serializer())
@@ -558,7 +564,7 @@ private fun HomeContent(nav: NavController) {
                         else if (tiles.isNotEmpty()) QuickShortcuts(tiles)
                     }
                 }
-                // The phone's Today's mix: not while Siansa Beats makes Home's mixes.
+                // Today's mix, this phone's or Siansa Beats' (issue #2025): the same card.
                 HomeSection.TODAY -> run {
                     titledItem(row, homeSettings.homeColour, "today") {
                         val mix = current
@@ -582,7 +588,7 @@ private fun HomeContent(nav: NavController) {
                             busySelector == "current" -> BuildingCard()
                             aiDown != null -> AiUnavailable(aiDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
                             // Auto update off (issue #776): a tile that makes the mix when you ask.
-                            !homeSettings.dailyMix.autoUpdate && todayMix && error == null -> MakeTodayCard(onMake = { build(null, force = true, open = false) })
+                            !homeSettings.dailyMix.autoUpdate && todayMix && error == null -> MakeTodayCard(todayByBeats, onMake = { build(null, force = true, open = false) })
                             else -> Unit
                         }
                     }

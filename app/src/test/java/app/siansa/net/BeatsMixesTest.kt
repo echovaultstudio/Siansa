@@ -100,13 +100,15 @@ class BeatsMixesTest {
         val rows = app.siansa.ui.beatsRows(true)
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, rows))
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.MORE_OF_YOU, rows))
-        // Today's mix is the phone's own, made beside them: no tag.
+        // Today's mix is the phone's own with a Siansa Beats from before 1.8: no tag.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, rows))
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.BOOKS, rows))
         // On this day is Siansa Beats' where it makes the lists, with its mixes on Home or without.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.ON_THIS_DAY, rows))
         for (mixes in listOf(true, false)) assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.ui.beatsRows(mixes, memories = true)))
         assertEquals(setOf(app.siansa.data.HomeSection.ON_THIS_DAY), app.siansa.ui.beatsRows(false, memories = true).keys)
+        // From 1.8 it makes Today's mix too (issue #2025).
+        assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, app.siansa.ui.beatsRows(true, today = true)))
         // Without Siansa Beats' mixes, no tags.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, app.siansa.ui.beatsRows(false)))
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, app.siansa.ui.beatsRows(false)))

@@ -83,8 +83,16 @@ fun VibesScreen(nav: NavController) {
 
     LaunchedEffect(Unit) { graph.selectors.all() }
 
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
+    val beatsToday by app.siansa.net.BeatsSound.today.collectAsStateWithLifecycle()
+    if (app.siansa.mix.BeatsToday.makes(settings, beatsMakes, beatsToday)) {
+        BeatsTodayScreen(nav, settings.dailyMix.autoUpdate) { graph.settings.setDailyMix(graph.settings.current.dailyMix.copy(autoUpdate = it)) }
+        return
+    }
+
     Screen(
-        title = "Today's mix and vibes",
+        title = todaysMixPage(false),
         nav = nav,
         actions = {
             IconButton(onClick = { nav.navigate("selector/new") }) { Icon(Icons.Rounded.Add, "Add vibe") }
@@ -159,6 +167,40 @@ fun VibesScreen(nav: NavController) {
     }
 }
 
+/** Today's mix's Auto update, whoever makes the mix: [whenOn] says when a new one comes by itself. */
+@Composable
+private fun AutoUpdateRow(on: Boolean, whenOn: String, onChange: (Boolean) -> Unit) {
+    SwitchRow("Auto update", on) { onChange(it) }
+    Hint(if (on) whenOn else "The mix you last made with ↻ stays, whatever the day or the hour, until you press ↻ again.")
+}
+
+/** Today's mix's page while Siansa Beats makes it (issue #2025): when a new one is made, and the way to what goes into it. */
+@Composable
+private fun BeatsTodayScreen(nav: NavController, autoUpdate: Boolean, onAutoUpdate: (Boolean) -> Unit) {
+    Screen(title = todaysMixPage(true), nav = nav) { padding ->
+        Column(
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
+        ) {
+            BeatsTodayParts(autoUpdate, onAutoUpdate, onMixSettings = { nav.navigate("settings/beats/mixes") }, onMoment = { nav.navigate(MOMENT_PAGE) })
+        }
+    }
+}
+
+/** What [BeatsTodayScreen] shows. The vibes aren't here: they count only for a mix this phone makes. */
+@Composable
+internal fun BeatsTodayParts(autoUpdate: Boolean, onAutoUpdate: (Boolean) -> Unit, onMixSettings: () -> Unit, onMoment: () -> Unit) {
+    SettingsGroup("Today's mix", tag = "beatsToday") {
+        Hint("Siansa Beats makes it from what you play at this time of day, your Mix settings and the moment.")
+        AutoUpdateRow(autoUpdate, "A new one is made for each part of the day.", onAutoUpdate)
+        PageLink("Mix settings", "How long, what's left out, how many songs you know", "todayMixSettings", onClick = onMixSettings)
+        PageLink(USE_THE_MOMENT, "Weather, movement and light", "todayMoment", onClick = onMoment)
+    }
+    SettingsGroup("Your vibes", tag = "vibesKept") {
+        Hint("They're kept as you set them, and not used while Siansa Beats makes Today's mix. Choose This phone under Settings › Mixes › Home's mixes to have it made from them.")
+    }
+}
+
 /**
  * Home's Today's mix (issue #776): whether it's made by itself, and its own tuning over the vibe's, in one place.
  * A chip "Vibe's own" leaves a setting to the vibe that makes the mix.
@@ -185,11 +227,7 @@ fun TodaysMixPanel() {
                 style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SwitchRow("Auto update", daily.autoUpdate) { set(daily.copy(autoUpdate = it)) }
-            Hint(
-                if (daily.autoUpdate) "The mix follows the time of day: a new one is made as the day or the hour's vibe moves on, and when a setting here changes."
-                else "The mix you last made with ↻ stays, whatever the day or the hour, until you press ↻ again.",
-            )
+            AutoUpdateRow(daily.autoUpdate, "The mix follows the time of day: a new one is made as the day or the hour's vibe moves on, and when a setting here changes.") { set(daily.copy(autoUpdate = it)) }
             TuningRow("Songs", daily.length, app.siansa.data.DailyMix.LENGTHS, { "$it" }, "dailyLength") { tune(daily.copy(length = it)) }
             TuningRow("Surprise", daily.surprise, listOf(0, 15, 30, 50, 70), { "$it %" }, "dailySurprise") { tune(daily.copy(surprise = it)) }
             Hint("How much of the mix comes from outside your usual artists and sound.")

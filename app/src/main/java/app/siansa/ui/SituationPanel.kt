@@ -41,6 +41,7 @@ fun MomentScreen(nav: androidx.navigation.NavController) {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     val beats = beatsMakesHomeMixes(settings, beatsMakes)
+    val beatsToday by app.siansa.net.BeatsSound.today.collectAsStateWithLifecycle()
     var note by remember { mutableStateOf<String?>(null) }
     val change = rememberSituationChange { note = it }
     // Siansa Beats' mixes of now go by the moment as it was when Home last asked: asked again once it's changed here.
@@ -61,14 +62,14 @@ fun MomentScreen(nav: androidx.navigation.NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            MomentParts(shown, beats, note, change)
+            MomentParts(shown, beats, note, today = beats && beatsToday, onChange = change)
         }
     }
 }
 
 /** What [MomentScreen] shows: what the moment is for, its switches, and who takes them when. */
 @Composable
-internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String?, onChange: (SituationOptions) -> Unit) {
+internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String?, today: Boolean = false, onChange: (SituationOptions) -> Unit) {
     SettingsGroup("What mixes may use", tag = "moment") {
         Hint(
             "Mixes can suit what's going on around you. Each is read once when a mix is made, never in between, so it " +
@@ -78,20 +79,23 @@ internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String
         SituationSwitches(options, beats, Space.Medium, onChange)
         note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
     }
-    MomentWho(beats)
+    MomentWho(beats, today)
 }
 
 /** Who takes the moment and when, in a group of its own under the switches. */
 @Composable
-internal fun MomentWho(beats: Boolean) {
+internal fun MomentWho(beats: Boolean, today: Boolean = false) {
     SettingsGroup("Who uses it", tag = "momentWho") {
-        Hint(momentWhoWords(beats))
+        Hint(momentWhoWords(beats, today))
     }
 }
 
-/** Who takes the moment, and when: the mixes made on this phone (Today's mix, a vibe's) either way; Siansa Beats' mixes of now while it makes Home's mixes. */
-internal fun momentWhoWords(beats: Boolean): String =
-    "Today's mix and your vibes' mixes, made on this phone, take all that's switched on when they're made." + if (beats) {
+/** Who takes the moment, and when: the mixes made on this phone (Today's mix, a vibe's) either way; Siansa Beats' mixes of now while it makes Home's mixes, and Today's mix where it makes that ([today], issue #2025). */
+internal fun momentWhoWords(beats: Boolean, today: Boolean = false): String = if (beats && today) {
+    "Siansa Beats takes the weather, the movement and the light, never where you are. Its mixes of now are asked for again " +
+        "as you leave this page when you change one of those three, and a pull down on Home asks at any time. Today's mix " +
+        "takes them when it's made: ↻ on it makes a new one."
+} else "Today's mix and your vibes' mixes, made on this phone, take all that's switched on when they're made." + if (beats) {
         " Siansa Beats' mixes of now take the weather, the movement and the light, never where you are: change one of " +
             "those three and they're asked for again as you leave this page, and a pull down on Home asks at any time."
     } else {

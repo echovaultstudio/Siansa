@@ -48,14 +48,17 @@ internal fun NewMixButton(busy: Boolean, onClick: () -> Unit) {
     else IconButton(onClick = onClick, modifier = Modifier.testTag("newMix")) { Icon(Icons.Rounded.Refresh, "Make a new mix", tint = ink) }
 }
 
+/** The settings page of Today's mix: the vibes are on it only while this phone makes the mix from them. */
+internal fun todaysMixPage(byBeats: Boolean): String = if (byBeats) "Today's mix" else "Today's mix and vibes"
+
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
 @Composable
-internal fun MakeTodayCard(onMake: () -> Unit) {
+internal fun MakeTodayCard(byBeats: Boolean = false, onMake: () -> Unit) {
     Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
-                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("None made yet. Auto update is off in Settings › Mixes › ${todaysMixPage(byBeats)}, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(Space.Page))
             FilledTonalButton(onClick = onMake) { Text("Make it") }
