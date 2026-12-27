@@ -331,6 +331,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
                 }
             },
+            // The same with Home's Colour on None and its Spacing as it comes: a box, the pin in the theme's ink, the sides in their own colours.
+            Scene("portal_your_sound_none") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    app.siansa.ui.AsHomeIs(app.siansa.data.AppSettings(homeColour = app.siansa.data.PictureColours.NONE)) {
+                        app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
+                    }
+                }
+            },
             // Where you're heading on Home with Colour None: a box of the page's in the theme's inks, with one cover and with the
             // artists Siansa Beats drew.
             Scene("home_heading_none") {
