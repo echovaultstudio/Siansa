@@ -224,6 +224,8 @@ data class AppSettings(
     val shortcutsTitled: Boolean = false,
     // The rows whose cards don't show their lines: what's in a mix, an album's artist.
     val homeNoLines: Set<HomeSection> = emptySet(),
+    /** The rows whose covers and photos show in black and white. */
+    val homeBlackWhite: Set<HomeSection> = emptySet(),
     /** Rows shown as a carousel with each mix's name and details on its cover, not under the row. */
     val homeCarouselOnCover: Set<HomeSection> = emptySet(),
     /** Where each row's cards show their names; see [cardNames]. */

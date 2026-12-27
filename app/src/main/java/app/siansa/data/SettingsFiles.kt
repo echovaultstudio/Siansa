@@ -163,6 +163,7 @@ internal class SettingsFiles(private val prefs: SharedPreferences, private val s
         homeUntitled = HomeSection.parseHidden(prefs.getString("home_untitled", null)),
         shortcutsTitled = prefs.getBoolean("shortcuts_titled", false),
         homeNoLines = HomeSection.parseHidden(prefs.getString("home_no_lines", null)),
+        homeBlackWhite = HomeSection.parseHidden(prefs.getString("home_black_white", null)),
         homeCarouselOnCover = HomeSection.parseHidden(prefs.getString("home_carousel_on_cover", null)),
         homeNames = CardNames.parse(prefs.getString("home_names", null)),
         homeCarouselCompact = HomeSection.parseHidden(prefs.getString("home_carousel_compact", null)),

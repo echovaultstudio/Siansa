@@ -50,6 +50,7 @@ data class RowLines(
     val layout: String? = null,
     val amount: String? = null,
     val pictures: String? = null,
+    val blackWhite: String? = null,
     val names: String? = null,
     val colour: String? = null,
 )
@@ -105,6 +106,7 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
             else -> "All of them"
         },
         pictures = picturesLine(of),
+        blackWhite = blackWhiteLine(of, picture),
         names = if (apart) null else if (row.look in PAINTED || featured) "On the card" else "Beside the picture",
         colour = if (coloured) null else "Covers as they are",
     )
@@ -118,6 +120,10 @@ private fun picturesLine(of: RowOf): String? = when {
     of.section == HomeSection.TIME_MACHINE -> "Covers and photos"
     else -> "Its cover"
 }
+
+/** A row with no pictures has none to show in black and white: coloured cards, and On this day's colour alone. */
+private fun blackWhiteLine(of: RowOf, picture: PictureStyle): String? =
+    if (of.kind == RowKind.COLOURED || picture == PictureStyle.PLAIN) "No pictures" else null
 
 /**
  * The lines of a row in Browse, Strip, Centre, Lead or Plain ([HomeLook.MATERIAL]). Their names can go either way ([namesOn]): on a
@@ -141,6 +147,7 @@ private fun materialLines(of: RowOf, row: CardRow, picture: PictureStyle): RowLi
         // On this day has four at most, and Which cards under its cog to pick them.
         amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
         pictures = picturesLine(of),
+        blackWhite = blackWhiteLine(of, picture),
         colour = if (plain || on || !pictured) null else "Pictures as they are",
     )
 }
@@ -190,6 +197,7 @@ internal fun rowChanges(section: HomeSection, was: CardRow, now: CardRow): Strin
     "title ${if (now.title) "shown" else "hidden"}".takeIf { now.title != was.title },
     "descriptions ${if (now.lines) "shown" else "hidden"}".takeIf { now.lines != was.lines },
     "pictures ${now.picture.label}".takeIf { now.picture != was.picture },
+    "black and white ${if (now.blackWhite) "on" else "off"}".takeIf { now.blackWhite != was.blackWhite },
     "names ${now.names.label}".takeIf { now.names != was.names },
     "colour ${now.ownColour?.label ?: "as Home"}".takeIf { now.ownColour != was.ownColour },
 ).joinToString(", ")

@@ -56,6 +56,8 @@ data class CardRow(
     val colour: String = "",
     /** How many cards it has at most in a type that's swiped. */
     val most: Int = app.siansa.data.HomeLook.MOST,
+    /** Its covers and photos in black and white; its cards keep the colour they're painted in. */
+    val blackWhite: Boolean = false,
 ) {
     val coverGrid: app.siansa.data.CoverGridSize get() = app.siansa.data.CoverGridSize(columns, rows)
 

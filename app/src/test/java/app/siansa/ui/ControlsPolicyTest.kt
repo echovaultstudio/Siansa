@@ -70,8 +70,8 @@ class ControlsPolicyTest {
         "HomeSources.kt" to 2,
         "ProblemReportScreen.kt" to 2,
         "RowSettingsParts.kt" to 1,
-        // Every row's cog: whether it's on Home, its title and its cards' descriptions.
-        "RowSheet.kt" to 3,
+        // Every row's cog: whether it's on Home, its title, its cards' descriptions, and its pictures in black and white.
+        "RowSheet.kt" to 4,
         "ScrobblingScreen.kt" to 5,
         // Help: whether crashes are sent, debug logs and full requests; and the hub's own.
         "SettingsHub.kt" to 5,

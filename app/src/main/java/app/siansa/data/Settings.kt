@@ -269,6 +269,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             homeNames = now.homeNames - section,
             homeCarouselOnCover = now.homeCarouselOnCover - section, homeCarouselCompact = now.homeCarouselCompact - section,
             homeCarouselSmall = now.homeCarouselSmall - section, homeNoLines = now.homeNoLines - section, homeUntitled = now.homeUntitled - section,
+            homeBlackWhite = now.homeBlackWhite - section,
         )
         prefs.edit()
             .putString("home_looks", HomeLook.format(next.homeLooks)).putString("home_grid_sizes", HomeLook.formatGridSizes(next.homeGridSizes))
@@ -280,6 +281,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("home_carousel_compact", HomeSection.formatHidden(next.homeCarouselCompact))
             .putString("home_carousel_small", HomeSection.formatHidden(next.homeCarouselSmall))
             .putString("home_no_lines", HomeSection.formatHidden(next.homeNoLines)).putString("home_untitled", HomeSection.formatHidden(next.homeUntitled))
+            .putString("home_black_white", HomeSection.formatHidden(next.homeBlackWhite))
             .apply()
         _state.value = next
         when (section) {
@@ -301,6 +303,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         if (row.variant != was.variant) row.variant?.let { setHomeVariant(section, it) }
         if (row.title != was.title) { if (section == HomeSection.QUICK && row.look == HomeLook.GRID) setShortcutsTitled(row.title) else setHomeTitleShown(section, row.title) }
         if (row.lines != was.lines) setHomeLinesShown(section, row.lines)
+        if (row.blackWhite != was.blackWhite) setHomeBlackWhite(section, row.blackWhite)
         if (row.gridSize != was.gridSize) { if (section == HomeSection.QUICK) setHomeShortcuts(row.gridSize) else setHomeGridSize(section, row.gridSize) }
         if (row.most != was.most) setHomeMost(section, row.most)
         if (row.coverGrid != was.coverGrid) setHomeCoverGrid(section, row.coverGrid)
@@ -334,6 +337,13 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val without = if (shown) _state.value.homeNoLines - section else _state.value.homeNoLines + section
         prefs.edit().putString("home_no_lines", HomeSection.formatHidden(without)).apply()
         _state.value = _state.value.copy(homeNoLines = without)
+    }
+
+    /** Shows [section]'s covers and photos in black and white, or as they are. */
+    fun setHomeBlackWhite(section: HomeSection, on: Boolean) {
+        val rows = if (on) _state.value.homeBlackWhite + section else _state.value.homeBlackWhite - section
+        prefs.edit().putString("home_black_white", HomeSection.formatHidden(rows)).apply()
+        _state.value = _state.value.copy(homeBlackWhite = rows)
     }
 
     /** Shows or hides [section]'s title on Home (issue #961). */
@@ -559,8 +569,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 
     /** Every row back in its own look, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").putString("home_picture_colours", PictureColours.format(ROWS_AS_THEY_COME)).remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = ROWS_AS_THEY_COME, homeNames = emptyMap(), homeNoLines = emptySet())
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_black_white").putString("home_picture_colours", PictureColours.format(ROWS_AS_THEY_COME)).remove("home_names").apply()
+        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = ROWS_AS_THEY_COME, homeNames = emptyMap(), homeNoLines = emptySet(), homeBlackWhite = emptySet())
     }
 
     fun setSyncFolders(ids: Set<String>) {

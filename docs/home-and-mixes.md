@@ -88,6 +88,7 @@ There's nothing to pick there.
 | | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play. |
 | | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
+| | **Black and white** | Shows the row's covers and artist photos without their colour ([below](#pictures-and-names)). Off as every row comes. |
 | | **Names** | In tiles, a carousel and a grid: under the picture, or on it. |
 | | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Shortcuts come with **None**. |
 | **This row** | | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time**, Artist radios' **Artists from**, and the **Name** and **Contents** of a card of yours. |
@@ -174,6 +175,12 @@ A row set before to a picture that's no longer offered (Glow,
 Frost, Aura, Poster, Stickers, Taped, Cut-outs) shows Auto. A card without enough covers for its style shows one
 cover, or its own colours when it has
 none. A card's covers are each a different album: two songs from one album show its cover once, also when the album is in two libraries or split into discs. A row's **Pictures** act on its shortcut tiles too.
+
+**Black and white** takes the colour out of a row's covers and artist photos, on any card type and with any **Pictures**,
+the covers Siansa Beats drew too. The cards keep their own colour, taken from the cover as before: set the row's
+**Colour** to **None** as well for a row with no cover's colour at all. Only the row on Home changes, not the pages it opens. A row
+without pictures (radios, genres, On this day's **Colour alone**) has nothing to switch. It's a setting of the phone's Home, not of
+Siansa TV's.
 
 **Names**, for Tiles, Carousel and Grid: **Auto** (as each look does by itself), **Under the
 picture** (two lines for the name and two for what it is, so long genres aren't cut off; no name on the picture), or

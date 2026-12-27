@@ -100,6 +100,7 @@ class LookVariantTest {
             settings().setHomeNames(section, CardNames.ON)
             settings().setHomeLinesShown(section, false)
             settings().setHomeTitleShown(section, false)
+            settings().setHomeBlackWhite(section, true)
         }
         settings().resetHomeRow(HomeSection.MADE_FOR_YOU)
         val s = settings().state.value
@@ -111,6 +112,8 @@ class LookVariantTest {
         assertEquals(mapOf(HomeSection.QUICK to CardNames.ON), s.homeNames)
         assertEquals(setOf(HomeSection.QUICK), s.homeNoLines)
         assertEquals(setOf(HomeSection.QUICK), s.homeUntitled)
+        assertEquals(setOf(HomeSection.QUICK), s.homeBlackWhite)
         settings().resetHomeLooks()
+        assertEquals(emptySet<HomeSection>(), settings().state.value.homeBlackWhite)
     }
 }
