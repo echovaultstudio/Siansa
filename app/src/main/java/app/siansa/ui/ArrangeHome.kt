@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
@@ -116,6 +117,11 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     val rows = HomeRow.of(s.homeOrder, s.homeRows, cards.map { it.id })
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var cardCog by remember { mutableStateOf<String?>(null) }
+    // A pinned page's card, asked about before it goes: its name and look go with it.
+    var takingOff by remember { mutableStateOf<String?>(null) }
+    cards.firstOrNull { it.id == takingOff }?.let { card ->
+        TakeOffHomeDialog(card.title.ifBlank { "Your card" }, onDismiss = { takingOff = null }) { graph.scope.launch { graph.pinnedCards.remove(card.id) } }
+    }
     cards.firstOrNull { it.id == cardCog }?.let { card ->
         CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
             onContents = {
@@ -127,7 +133,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             onRemove = if (card.source != app.siansa.mix.CardSource.PAGE) null else {
                 {
                     cardCog = null
-                    scope.launch { graph.pinnedCards.remove(card.id) }
+                    takingOff = card.id
                 }
             })
     }
@@ -147,6 +153,8 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
         },
         // A card's cog: the same sheet as any row's.
         onOpenCard = { id -> cardCog = id },
+        pinnedPages = cards.filter { it.source == app.siansa.mix.CardSource.PAGE }.map { it.id }.toSet(),
+        onTakeOff = { id -> takingOff = id },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
         graph.settings.setHomeGap(it)
@@ -268,6 +276,9 @@ fun ArrangeHomeSheet(
     hiddenCards: Set<String> = emptySet(),
     onCardShown: (String, Boolean) -> Unit = { _, _ -> },
     onOpenCard: (String) -> Unit = {},
+    // The cards that are a pinned page, which can be taken off Home from their row.
+    pinnedPages: Set<String> = emptySet(),
+    onTakeOff: (String) -> Unit = {},
     // Where Home's cards take their colour from and how strong it is, set at the top; and the cards of yours (by their ids)
     // with a colour of their own, set in their cogs. [colourSamples] are what the colour is tried on.
     homeColour: PictureColours = PictureColours.COVERS,
@@ -298,6 +309,8 @@ fun ArrangeHomeSheet(
     // The colour of its own a row or a card of yours has; null: Home's.
     fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowOf(row.section).ownColour
     var items by remember { mutableStateOf(order) }
+    // A card taken off Home while this is open leaves the list too.
+    LaunchedEffect(order) { items = items.filter { it.card == null || it in order } }
     var dragging by remember { mutableStateOf<HomeRow?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val list = rememberLazyListState()
@@ -480,6 +493,8 @@ fun ArrangeHomeSheet(
                                 Text(
                                     label,
                                     style = TextStyles.Body,
+                                    // A page's name can be long: two lines of it at most.
+                                    maxLines = if (row.card != null) 2 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 )
                                 // Rows Siansa Beats fills carry a small tag, and Today's mix, empty then, says so.
@@ -488,6 +503,12 @@ fun ArrangeHomeSheet(
                                 else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
                                 // A row that doesn't follow Home's Colour says which one it has.
                                 ownColour(row)?.let { OwnColour(it) }
+                            }
+                            // Before the eye, so the eyes and cogs stay under each other.
+                            if (row.card != null && row.card in pinnedPages) {
+                                IconButton(onClick = { onTakeOff(row.card) }, modifier = Modifier.testTag("arrangeTakeOff")) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Take $label off Home", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                             IconButton(onClick = {
                                 hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
