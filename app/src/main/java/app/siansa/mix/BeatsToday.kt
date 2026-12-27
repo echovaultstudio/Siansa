@@ -17,6 +17,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import java.time.Instant
 import java.time.LocalDateTime
@@ -48,7 +49,8 @@ class BeatsToday(
 
     /**
      * This part of the day's mix, asked for when it isn't made yet. With Auto update off the last one stays, and null
-     * says there's none yet. [force] (↻) asks for another pick; it fails with the reason rather than give the same one back.
+     * says there's none yet. [force] (↻) asks for another pick, without the songs of the one it replaces; it fails with the
+     * reason rather than give the same one back.
      */
     suspend fun mix(force: Boolean = false): Mix? = asking.withLock {
         val mine = kept().filter { it.selectorId == KIND }
@@ -60,7 +62,7 @@ class BeatsToday(
             mine.firstOrNull { it.id == id }?.let { return@withLock it }
         }
         try {
-            ask(id, at, force).also { save(it) }
+            ask(id, at, force, last?.songs.orEmpty().map { it.id }).also { save(it) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -70,25 +72,38 @@ class BeatsToday(
         }
     }
 
-    private suspend fun ask(id: String, at: LocalDateTime, another: Boolean): Mix {
+    private suspend fun ask(id: String, at: LocalDateTime, another: Boolean, before: List<String>): Mix {
         val told = try { moment() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
-        val body = buildJsonObject {
+        fun body(without: List<String>) = buildJsonObject {
             put("user", BeatsListens.listener(settings()))
             put("tz", zone().id)
             told.forEach { (name, word) -> put(name, word) }
             // Without one it's the day's own pick: another number, another pick.
             if (another) put("seed", now() / 1000)
+            if (without.isNotEmpty()) put("exclude", JsonArray(without.map(::JsonPrimitive)))
         }
-        val answer = post(PATH, body.toString()) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer")
-        val ids = (answer["songs"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("id") }
+        suspend fun picked(without: List<String>) = post(PATH, body(without).toString()) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer")
+        val left = if (another) before else emptyList()
+        // Too little music to do without them: they may come back, rather than a short mix or none.
+        val fresh = if (left.isEmpty()) null else try {
+            picked(left).takeIf { songIds(it).size >= minOf(left.size, (it["size"] as? JsonPrimitive)?.intOrNull ?: left.size) }
+        } catch (e: ApiException) {
+            if (e.code != 503) throw e
+            null.also { AppLog.i("Mix", "No Today's mix without the last one's songs: ${e.message}") }
+        }
+        val answer = fresh ?: picked(emptyList())
+        val ids = songIds(answer)
         val songs = songsOf(ids)
         if (songs.isEmpty()) throw MixException("None of the songs Siansa Beats picked are in the music shown")
         val title = answer.text("title")?.takeIf { it.isNotBlank() } ?: "Today's mix"
-        AppLog.i("Mix", "Today's mix from Siansa Beats: \"$title\", ${songs.size} of ${ids.size} songs, told ${told.joinToString { "${it.first} ${it.second}" }.ifEmpty { "no moment" }}")
+        val again = if (another) "${ids.count { it in before }} from the last one, " else ""
+        AppLog.i("Mix", "Today's mix from Siansa Beats: \"$title\", ${songs.size} of ${ids.size} songs, ${again}told ${told.joinToString { "${it.first} ${it.second}" }.ifEmpty { "no moment" }}")
         val why = answer.text("why").orEmpty()
         val description = listOf(answer.text("about").orEmpty().trimEnd('.'), why).filter { it.isNotBlank() }.joinToString(". ")
         return Mix(id, KIND, at.toLocalDate().toString(), title, description.ifBlank { "Made by Siansa Beats from your listening" }, "", songs, now(), aiNamed = false, scope = scope())
     }
+
+    private fun songIds(answer: JsonObject) = (answer["songs"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text("id") }
 
     private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
