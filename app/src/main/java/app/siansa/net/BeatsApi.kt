@@ -143,6 +143,7 @@ class BeatsApi(
         BeatsSound.heard(caps.sound, caps.soundPaths)
         BeatsSound.traits(caps.traits)
         BeatsSound.mixes(caps.mixes)
+        BeatsSound.today(caps.today)
         BeatsSound.portal(caps.portal)
         BeatsSound.onThisDay(caps.onThisDay)
         BeatsSound.plans(caps.plans)
@@ -278,6 +279,8 @@ class BeatsApi(
         val traits: Boolean = false,
         /** Whether it makes mixes from each listener's listening (0.53, `/api/v1/mixes`). */
         val mixes: Boolean = false,
+        /** Whether it makes Today's mix, choosing its sound itself (1.8, `POST /api/v1/mixes/pick` without a query). */
+        val today: Boolean = false,
         /** Whether it makes the Portal's Your Sound (1.3, `/api/v1/portal`). */
         val portal: Boolean = false,
         /** Whether it makes On this day's lists (1.5, `/api/v1/on-this-day`). */
@@ -313,6 +316,7 @@ class BeatsApi(
                         .mapNotNull { (name, path) -> (path as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { name to it } }.toMap(),
                     traits = feature("traits")?.get("available")?.toString() == "true",
                     mixes = feature("mixes")?.get("available")?.toString() == "true",
+                    today = feature("mixes")?.get("today")?.toString() == "true",
                     portal = feature("portal")?.get("available")?.toString() == "true",
                     onThisDay = feature("on_this_day")?.get("available")?.toString() == "true",
                     plans = feature("plans")?.get("available")?.toString() == "true",

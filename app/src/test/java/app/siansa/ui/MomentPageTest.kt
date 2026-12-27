@@ -61,6 +61,13 @@ class MomentPageTest {
         assertTrue(says("Today's mix and your vibes' mixes, made on this phone, take all that's switched on"))
     }
 
+    /** From Siansa Beats 1.8 it makes Today's mix too (issue #2025): nothing says this phone's takes the moment. */
+    @Test fun whileSiansaBeatsMakesTodaysMixItSaysWhenThatTakesTheMoment() {
+        assertTrue("Today's mix takes them when it's made" in momentWhoWords(beats = true, today = true))
+        assertTrue("made on this phone" !in momentWhoWords(beats = true, today = true))
+        assertEquals(momentWhoWords(beats = false), momentWhoWords(beats = false, today = true))
+    }
+
     @Test fun aSwitchChangesItsPartOfTheMoment() {
         show()
         val was = options

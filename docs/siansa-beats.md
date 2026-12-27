@@ -23,6 +23,7 @@ servers, and nothing is ever changed on them.
 | [Portal › Your Sound](discovery.md#your-sound): your sides, where you're heading, the sound map, then and now, forgotten favourites, your times and your charts | A stretch of your listening read as kinds of music, each a mix (1.3) |
 | [On this day](home-and-mixes.md#arrange-home), on Home and the Portal | What you played a year ago today, this month last year, last month and last year, counted from your listens there, each with a cover it draws (1.5; an older one gives the plays, and the phone makes the lists) |
 | Home's **For now**, **Made for you** and **More of you** | Mixes made from your listening, for the time of day and whether it's dark outside (0.53), with a few words on what's in each, kept 7 days or as long as you set (0.55); what goes into them chosen under **Mix settings** (0.56) |
+| Home's [Today's mix](home-and-mixes.md#todays-mix-from-siansa-beats) | One mix for this part of the day and the moment, across the kinds of music you play then, with no vibe needed (1.8) |
 | [Discover](discovery.md#discover): artists like yours, new releases, missing albums | Worked out each night from your listening, most of all this month (0.91); also on its own page under Listening › Discover |
 
 ## Set it up
@@ -57,7 +58,7 @@ page where it's switched:
 - **Discover**: Discovery › Discover page (each part on or off).
 
 With an AI set up on its page (Setup › **AI**, 0.57 or newer), it also writes the names and sound searches of the app's
-vibes, Today's mix, Create a Vibe's words and the mood radios, and the phone's own AI is switched off and left out of Settings ›
+vibes, Today's mix when a vibe makes it, Create a Vibe's words and the mood radios, and the phone's own AI is switched off and left out of Settings ›
 Services. See [AI features](ai.md).
 
 A switch your Siansa Beats is too old for says which version it needs. Everything that worked by itself before

@@ -476,6 +476,8 @@ fun RadiosScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
+            val beatsToday by app.siansa.net.BeatsSound.today.collectAsStateWithLifecycle()
+            val todayByBeats = app.siansa.mix.BeatsToday.makes(settings, beatsMakes, beatsToday)
             SettingsGroup("Home's mixes", tag = "homesMixes") {
                 // The TV's mixes are Siansa Beats' only (issue #1670): its own Home's mixes.
                 if (app.siansa.BuildConfig.TV_APP) {
@@ -491,13 +493,13 @@ fun RadiosScreen(nav: NavController) {
                 if (byBeats) {
                     PickOne(
                         "Made by", beatsOn, listOf(true, false), "mixesBy", { if (it) "Siansa Beats" else "This phone" },
-                        hint = "Who makes For now, Made for you and More of you on Home.", optionTag = { if (it) "Beats" else "Phone" },
+                        hint = if (beatsToday) "Who makes Today's mix, For now, Made for you and More of you on Home." else "Who makes For now, Made for you and More of you on Home.", optionTag = { if (it) "Beats" else "Phone" },
                     ) { graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it) }
                 } else {
                     Hint("For now, Made for you and More of you on Home are made by this phone. " + if (settings.beatsReady) "Siansa Beats 0.53 or newer can make them instead." else "With Siansa Beats set up, it can make them from your listening instead.")
                 }
                 HomesMixesPanel(
-                    beatsOn, autoUpdate = settings.dailyMix.autoUpdate, smoothRun = settings.phoneSmoothRun, moment = momentLine(settings.situation),
+                    beatsOn, autoUpdate = settings.dailyMix.autoUpdate, smoothRun = settings.phoneSmoothRun, moment = momentLine(settings.situation), todayByBeats = todayByBeats,
                     onMixSettings = { nav.navigate("settings/beats/mixes") }, onMoment = { nav.navigate(MOMENT_PAGE) }, onVibes = { nav.navigate("vibes") },
                     // Issue #1389: the phone's own Smooth run, in More of you.
                     onSmoothRun = { graph.settings.save(graph.settings.current.copy(phoneSmoothRun = it)) },
@@ -953,7 +955,8 @@ private suspend fun shareLogs(context: Context) {
 
 /**
  * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page shows Siansa Beats' panel
- * ([HomesMixesPanel]); Today's mix and its vibes are still the phone's, so the TV keeps a row for those (#895).
+ * ([HomesMixesPanel]); Today's mix and its vibes are still the phone's with a Siansa Beats from before 1.8
+ * ([app.siansa.mix.BeatsToday]).
  */
 fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
     settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
@@ -966,6 +969,8 @@ internal const val MOMENT_PAGE = "settings/moment"
  * Under Home's mixes, the panel of who makes them (issue #2005), one at a time. [beats]: Siansa Beats' Mix settings, the
  * moment its mixes of now take (issue #1982), and Today's mix, which stays the phone's. Else this phone's: Today's mix
  * and its vibes, the moment, and its own Smooth run. [moment] says how much of the moment is switched on.
+ * [todayByBeats]: Siansa Beats makes Today's mix too (issue #2025), so its page has no vibes: they're kept for when this
+ * phone makes it again.
  */
 @Composable
 internal fun HomesMixesPanel(
@@ -973,6 +978,7 @@ internal fun HomesMixesPanel(
     autoUpdate: Boolean,
     smoothRun: Boolean,
     moment: String,
+    todayByBeats: Boolean = false,
     onMixSettings: () -> Unit,
     onMoment: () -> Unit,
     onVibes: () -> Unit,
@@ -980,10 +986,11 @@ internal fun HomesMixesPanel(
 ) {
     val auto = if (autoUpdate) "Auto update on" else "Auto update off"
     if (beats) {
-        Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you.")
+        Hint("While Siansa Beats makes them, the phone makes none of its own" + (if (todayByBeats) "." else " carousels, Made for you or More of you."))
         PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings", onClick = onMixSettings)
         PageLink(USE_THE_MOMENT, "Weather, movement and light, for the mixes of now and Today's mix", "radiosMoment", value = moment, onClick = onMoment)
-        PageLink("Today's mix and vibes", "Made on this phone, whoever makes the rest", "radiosVibes", value = auto, onClick = onVibes)
+        if (todayByBeats) PageLink(todaysMixPage(true), "When a new one is made", "radiosVibes", value = auto, onClick = onVibes)
+        else PageLink("Today's mix and vibes", "Made on this phone, whoever makes the rest", "radiosVibes", value = auto, onClick = onVibes)
     } else {
         PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = auto, onClick = onVibes)
         PageLink(USE_THE_MOMENT, "Weather, movement, light and more, for Today's mix and your vibes' mixes", "radiosMoment", value = moment, onClick = onMoment)

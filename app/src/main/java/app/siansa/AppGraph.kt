@@ -65,6 +65,7 @@ import app.siansa.net.SoundBy
 import app.siansa.net.BeatsListens
 import app.siansa.net.BeatsDiscover
 import app.siansa.playback.PreviewPlayer
+import app.siansa.mix.BeatsToday
 import app.siansa.mix.BeatsGenres
 import app.siansa.mix.ContinuousPlay
 import app.siansa.mix.Dice
@@ -680,6 +681,15 @@ class AppGraph(val app: Application) {
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)
     val generator = MixGenerator(this)
+    /** Today's mix as Siansa Beats makes it (1.8, issue #2025), while it makes Home's mixes. */
+    val beatsToday = BeatsToday(
+        { path, body -> beats.post(path, body) }, { settings.current }, { mixes.all() }, { mixes.save(it) }, { ids -> generator.songsOf(ids) },
+        moment = {
+            val allowed = settings.current.situation
+            listOfNotNull(situation.weatherForMixes(allowed)?.forBeats?.let { "weather" to it }) + situation.momentForMixes(allowed)
+        },
+        scope = { mixScope() },
+    )
     /** The mix Flow is playing, and what's set on the Flow page. */
     val flow: FlowMix by lazy { FlowMix(this) }
     val insights = Insights(this)
@@ -811,6 +821,8 @@ class AppGraph(val app: Application) {
         BeatsSound.onTraits = { has -> QuietWrites.save(prefs) { putBoolean("traits", has) } }
         BeatsSound.restoreMixes(prefs.getBoolean("mixes", false))
         BeatsSound.onMixes = { has -> QuietWrites.save(prefs) { putBoolean("mixes", has) } }
+        BeatsSound.restoreToday(prefs.getBoolean("today", false))
+        BeatsSound.onToday = { has -> QuietWrites.save(prefs) { putBoolean("today", has) } }
         BeatsSound.restorePortal(prefs.getBoolean("portal", false))
         BeatsSound.onPortal = { has -> QuietWrites.save(prefs) { putBoolean("portal", has) } }
         BeatsSound.restoreOnThisDay(prefs.getBoolean("on_this_day", false))
@@ -829,7 +841,7 @@ class AppGraph(val app: Application) {
         // Asked at the start and whenever Siansa Beats' address or key changes, so what the app offers is current.
         scope.launch(CoroutineName("beats-sound")) {
             settings.state.map { it.beatsUrl to it.beatsKey }.distinctUntilChanged().collectLatest { (url, _) ->
-                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false); BeatsSound.onThisDay(false) }
+                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.today(false); BeatsSound.portal(false); BeatsSound.onThisDay(false) }
                 else runCatching { beats.capabilities() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     AppLog.d("Beats", "Siansa Beats' capabilities weren't read: ${it.message}")

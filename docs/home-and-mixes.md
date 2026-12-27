@@ -217,7 +217,7 @@ Home's cards, albums, playlists, mixes, artists, books, now playing, the lyrics 
 | Section | What it shows |
 |---|---|
 | **Shortcuts** | First what you **pinned** (below), then the albums, playlists, mixes and Liked songs you played from last, newest first: 8 of them, or as many as you pick from 2 to 8 under **Settings › Home › Top of Home**, or by rows in its cog: **How many**, 1 to 4. Its **Layout** is two a row, or a slim card for each: then ▶ plays a mix, an album or a playlist straight away. Until there's enough of that, today's mixes, your playlists and recent albums. Its cog also has **Pinned** (what you pinned, in order: move each up or down, or remove it) and **Filled with**, for the rest: **Played** (as above, as it comes), **Mixes** (Siansa Beats' mixes while it makes Home's, else today's mixes from this phone), **Playlists** or **Nothing** (only what you pinned). |
-| **Today's mix** | The day's mix, made for the vibe of the hour it's made in (see below). |
+| **Today's mix** | The day's mix, made for the vibe of the hour it's made in (see below), or by [Siansa Beats](#todays-mix-from-siansa-beats) while it makes Home's mixes. |
 | **For now** | Three or four mixes of your own for each part of the day. The row says **For now** whichever part of the day it is. |
 | **Your listening** | One card with four pages; swipe sideways or tap a name at its top. A drop-down on the card sets the time for the first three: **Last 7 days**, **Last 30 days** (as it comes), **Last year** (the past 365 days) or **All time**; it's remembered. **Songs**: your most played song of that time, big, with Play and **Shuffle** for the 50 most played, and the next four under it, each with a bar for its plays; tap one to play from there. **Artists**: your most played artist big, the next four listed with their plays; tap one to open it. **Genres**: a ring with your top five genres' shares of the plays (by Siansa Beats' genres where it has them, else the songs' tags). **Look back**: this time last year, this day last year, last month and last year, from your [Time Machine](your-listening.md#time-machine); a list with too few plays is left out and Two years ago or Five years ago takes its place. Nothing moves when you tap: Songs (the big song, or **See all**) and each Look back list open a page of their songs, with Play and **Create memory**. A time with nothing played says so. It's in the colour of your top song's cover, as **[Colour](#the-colour-of-homes-cards)** says for all of Home; its cog in Arrange Home can give it one of its own. That card is how it comes. As any other [card type](#card-types) it's a row like the rest: your top songs of that time first, then the artists you played most. Its cog has the **Time** too. It's kept on the phone, so it's there at once, and made again every two hours and for each new day (when Home opens, or in the background), so what you just played is counted, and at once when you pull Home down or when where your history comes from changes (Siansa Beats turned on or off, say). The card shows nothing until you have a listening history. On a new phone it comes once your library has synced; after restoring a backup, the backup's card shows until then. |
 | **On this day** | Like a photo app's memories: tall cards for **A year ago today** (what you played on this date last year), **this month last year** ("November, last year"), **Last month** (your month just gone, with its month under it) and **your last year** ("Your 2025"), each with its picture fading into the card, in that picture's colour. **Siansa Beats** 1.5 or newer makes them: it counts your plays, keeps the same four lists on its own Portal page, and draws each a cover of the artist you played most then. Its row has the **Siansa Beats** tag in Arrange Home. With an older one, or with Koito, the phone counts them itself and shows each one's most played cover. The row is on the [Portal](discovery.md#your-sound) too. The day's card is new each morning and has an amber ring and **NEW**, until you open or play it once. Tap a card to open its songs, as on Your listening's Look back, with Play and **Create memory**; hold it to play it straight away (the other way round with [Play on tap](#play-on-tap) on). It comes from the same lists as Your listening's Look back, so a card with too few plays is left out, and the row is hidden until there's something to look back on. It **needs Siansa Beats** (Scrobble to Siansa Beats, under Scrobbling & history) or Koito for your play history: with Last.fm or the phone's own history alone the row stays hidden, and its cog says so. Its cog is every row's, with **Which cards** under **This row**: each of the four on or off, here and on the Portal (one always stays on: hide the row itself with its eye). It comes as **Stories** and can be any [card type](#card-types); **Spotlight** also says who's on each card, and **Wide** has its date on a chip. **Pictures** are Siansa Beats' covers where it makes them, its albums' covers, **Artists** (the artist you played most then) or **Colour alone**. |
@@ -314,6 +314,9 @@ is fetched. After a fresh install it doesn't show.
 
 ## Vibes and today's mix
 
+With Siansa Beats 1.8 or newer making Home's mixes, it makes today's mix too and your vibes aren't used: see
+[Today's mix from Siansa Beats](#todays-mix-from-siansa-beats). Otherwise this phone makes it, from your vibes.
+
 A **vibe** covers part of the day. Siansa starts with Morning, Daytime, Evening and Night. When you open the app,
 the vibe for the current hour builds **today's mix**. **Settings › Mixes › Today's mix and vibes** lets you change them:
 
@@ -387,14 +390,31 @@ A mix you open stays on the phone, and once played it's in your shortcuts on Hom
 7 days, or what **Keep mixes for** on its Mixes page says (Siansa Beats 0.55).
 
 They're on while **Home's mixes** is set to **Siansa Beats** (Settings › Mixes). While they are, the phone
-makes none of its own carousels, Made for you or More of you; **Today's mix** is still put together by the phone
-for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** for your own
+makes none of its own carousels, Made for you or More of you, and from Siansa Beats 1.8 no
+[Today's mix](#todays-mix-from-siansa-beats) either. With an older one, **Today's mix** is still put together by the
+phone for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** for your own
 carousels, Today's mix, Made for you and More of you, which stay as you set them. The phone's own mixes are grouped as
 Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
 repeat, Discover for you and Smooth run in More of you.
 
 In **Arrange Home**, the rows have the same names as on Siansa Beats' Mixes page: For now is in **For now**, Made for you in **Made for you**, and
 More of you has a row of its own, **More of you**. While Siansa Beats makes them, each row has a small **Siansa Beats** tag under its name. Move or hide them as any other; their cog picks any card type.
+
+### Today's mix from Siansa Beats
+
+With Siansa Beats 1.8 or newer making Home's mixes, it makes **Today's mix** too. It chooses the sound itself: from what
+you play at this time of day, your **Mix settings** and what [Use the moment](ai.md#situation) allows. A For now mix is
+of one kind of music; Today's mix brings a few songs of each of the kinds that suit the moment best. It's named for the moment
+("Rainy Sunday evening", "Friday afternoon run"), and its page says what's in it and why.
+
+- **Settings › Mixes › Today's mix** has **Auto update** (on: a new one for each part of the day; off: the one you last
+  made stays until you press refresh) and the ways to Mix settings and Use the moment. Refresh on Home's card makes another at any time.
+- **Your vibes** and Today's mix's own tuning (Songs, Surprise, Leave out most played, Days before a repeat) aren't used
+  or shown then. They're kept, and back as you left them when **Home's mixes** is set to **This phone** or Siansa Beats is
+  switched off.
+- **While Siansa Beats can't be reached**, Home keeps the last mix.
+
+With an older Siansa Beats, this phone makes Today's mix from your vibes as before, beside Siansa Beats' For now.
 
 **Another user's mixes beside yours.** With another user's music shown next to yours (**Sources**, see
 [Showing several users' music together](servers-and-users.md#showing-several-users-music-together)), their Siansa Beats

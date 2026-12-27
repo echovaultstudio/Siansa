@@ -74,8 +74,10 @@ class MixGenerator(private val graph: AppGraph) {
     /**
      * Home's "Today's mix" (beta testers #37): the one already made today, kept when the hour's vibe moves on
      * ([MixRules.todaysMix]); only the day's first is made here. ↻ makes a new one with [ensureCurrent] (force).
+     * Siansa Beats makes it instead while it makes Home's mixes ([BeatsToday], issue #2025): then no vibe counts.
      */
     suspend fun ensureToday(): Mix? {
+        if (graph.beatsToday.on) return graph.beatsToday.mix()
         val today = LocalDate.now().toString()
         val vibes = graph.selectors.all()
         val current = currentSelector()
@@ -90,8 +92,9 @@ class MixGenerator(private val graph: AppGraph) {
         return current?.let { ensure(todaysTuning(it), force = false) }
     }
 
-    /** Today's mix for the selector covering this hour, built if it doesn't exist yet. */
+    /** Today's mix for the selector covering this hour, built if it doesn't exist yet; Siansa Beats' while it makes it. */
     suspend fun ensureCurrent(force: Boolean = false): Mix? {
+        if (graph.beatsToday.on) return graph.beatsToday.mix(force)
         val selector = currentSelector() ?: return null
         return ensure(todaysTuning(selector), force)
     }
@@ -797,6 +800,9 @@ class MixGenerator(private val graph: AppGraph) {
         val kept = graph.library.keepSyncedSongs(found.map { it.second }, "Found by sound").map { it.id }.toSet()
         found.filter { it.second.id in kept }.toMap()
     }
+
+    /** The songs of [ids] in their order, from the phone's library, or the server where it may be asked. */
+    suspend fun songsOf(ids: List<String>): List<Song> = resolve(ids)
 
     /**
      * Songs from the synced library where possible, otherwise fetched from Navidrome. AudioMuse knows every
