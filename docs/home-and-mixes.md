@@ -67,7 +67,7 @@ Home's cards:
 **Edge** is where the rows you swipe through start and end: **In line** (at first), with their titles and the rest of the
 page, or **Edge to edge**, at the very edge of the screen, so the first card touches it and the last one ends at it.
 Titles stay in line. It's for the card types swiped from side to side: Tiles, List, Stories, Spotlight, Wide, Browse,
-Strip, Centre and Plain. A Carousel keeps its front cover in the middle, and a Hero, a Grid, Shortcuts and a card
+Strip, Centre, Lead and Plain. A Carousel keeps its front cover in the middle, and a Hero, a Grid, Shortcuts and a card
 alone have nothing to swipe. A row can have its own edge under its cog: Edge, opened, says how many do, and in the
 list such a row says so under its name ("Its own edge: Edge to edge").
 
