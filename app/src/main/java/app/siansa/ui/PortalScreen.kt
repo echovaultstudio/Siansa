@@ -141,9 +141,30 @@ fun PortalScreen(nav: NavController) {
         when (panel) {
             PortalPanel.SOUND -> YourSoundPanel(nav, top)
             PortalPanel.VIBE -> DscvrScreen(nav, top)
-            PortalPanel.TIME -> TimeMachineScreen(nav, top = top)
+            PortalPanel.TIME -> FreshEachVisit { TimeMachineScreen(nav, top = top) }
         }
     }
+}
+
+/** Counts the times the Portal is come to from another tab ([switchTab]). Going back to it from a page it opened isn't one. */
+internal object PortalVisits {
+    var count = 0
+        private set
+
+    /** [route] is the tab being opened. */
+    fun opening(route: String) {
+        if (route == "dscvr") count++
+    }
+}
+
+/**
+ * [content] starts over each time the Portal is come to from another tab, though the tab keeps its state: the Time Machine
+ * opens at the current month, not at the last one picked. A page opened from it and back again keeps what was picked.
+ */
+@Composable
+internal fun FreshEachVisit(content: @Composable () -> Unit) {
+    // What's saved under one visit's key isn't found under the next one's.
+    key(PortalVisits.count) { content() }
 }
 
 /**

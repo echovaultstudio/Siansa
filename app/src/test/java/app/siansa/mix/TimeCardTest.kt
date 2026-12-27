@@ -251,12 +251,12 @@ class TimeCardTest {
     }
 
     @Test fun theTimeMachineOpensWhereAsked() {
-        assertEquals(2025 to 11, timeMachineStart(null, null, today))
+        assertEquals(2026 to 11, timeMachineStart(null, null, today))
         assertEquals(2026 to 10, timeMachineStart(2026, 10, today))
         assertEquals(2025 to null, timeMachineStart(2025, 0, today))
         // A month that hasn't come yet is the whole year; a year out of reach is the usual start.
         assertEquals(2026 to null, timeMachineStart(2026, 12, today))
-        assertEquals(2025 to 11, timeMachineStart(2030, 3, today))
+        assertEquals(2026 to 11, timeMachineStart(2030, 3, today))
     }
 
     /** In Arrange Home it's a row like any other, after More of you, named Your listening; it comes as the card made for it. */

@@ -108,8 +108,7 @@ fun TimeMachineScreen(nav: NavController, year: Int? = null, month: Int? = null,
 private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMonth: Int? = null, top: Dp? = null) {
     val graph = LocalGraph.current
     val today = remember { LocalDate.now() }
-    // A year ago by default: the most likely time to want to go back to.
-    // Or where it was asked to open (Home's Time Machine card, issue #1341): a month, or month 0 for the whole year.
+    // This month by default, or where it was asked to open (Home's Time Machine card, issue #1341): a month, or month 0 for the whole year.
     val start = remember { timeMachineStart(startYear, startMonth, today) }
     var year by rememberSaveable { mutableIntStateOf(start.first) }
     var month by rememberSaveable { mutableStateOf(start.second) }
@@ -585,9 +584,9 @@ internal fun CreateMemory(tm: TimeMachine, nav: NavController, onDone: () -> Uni
 
 /**
  * The year and month (null: the whole year) the Time Machine opens at: [year] and [month] when asked for and not in
- * the future (month 0 is the whole year), else this month a year ago.
+ * the future (month 0 is the whole year), else the current month.
  */
 internal fun timeMachineStart(year: Int?, month: Int?, today: LocalDate): Pair<Int, Int?> {
-    if (year == null || year !in TIME_MACHINE_FIRST_YEAR..today.year) return today.year - 1 to today.monthValue
+    if (year == null || year !in TIME_MACHINE_FIRST_YEAR..today.year) return today.year to today.monthValue
     return year to month?.takeIf { it in monthsAvailable(year, today) }
 }

@@ -583,6 +583,7 @@ internal fun NavController.homeThenSetupBeats() {
 
 /** Opens another tab where it was left, keeping each tab's own history. */
 fun NavHostController.switchTab(route: String) {
+    PortalVisits.opening(route)
     navigate(route) {
         popUpTo("home") { saveState = true }
         launchSingleTop = true
