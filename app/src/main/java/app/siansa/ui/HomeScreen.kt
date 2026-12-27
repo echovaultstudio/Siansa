@@ -110,6 +110,8 @@ private fun HomeContent(nav: NavController) {
     var current by remember { mutableStateOf<Mix?>(null) }
     var busySelector by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Whether Today's mix has been looked for since Home opened or the hour turned: what's shown in its place waits for that.
+    var todayAsked by remember { mutableStateOf(false) }
     val homeSettings by graph.settings.state.collectAsStateWithLifecycle()
     val homeOrder = homeSettings.homeOrder
     val homeHidden = homeSettings.homeHidden
@@ -177,6 +179,7 @@ private fun HomeContent(nav: NavController) {
                 if (open) launch.notify(error!!)
             } finally {
                 busySelector = null
+                if (selector == null) todayAsked = true
             }
         }
     }
@@ -231,6 +234,7 @@ private fun HomeContent(nav: NavController) {
         graph.mixes.all()
         graph.selectors.all()
         current = null
+        todayAsked = false
         if (todayMix) build(null, force = false, open = false)
     }
     // Today's personal mixes are made quietly in the background once the page is up; not while Siansa Beats makes them.
@@ -581,12 +585,15 @@ private fun HomeContent(nav: NavController) {
                             }
                             busySelector == "current" -> BuildingCard()
                             aiDown != null -> AiUnavailable(aiDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
-                            noVibe != null && todayMix && error == null -> NoVibeCard(
+                            // Only once Home has looked for a mix: not for the moment before it does.
+                            noVibe != null && todayMix && todayAsked && error == null -> NoVibeCard(
                                 noVibe,
                                 onTurnOn = { vibe ->
                                     AppLog.i("Home", "Turned on the vibe ${vibe.name} for Today's mix")
                                     graph.scope.launch(Dispatchers.Main) {
                                         graph.selectors.save(vibe.copy(enabled = true))
+                                        // A mix being made for a tile further down comes first: only one is made at a time.
+                                        while (busySelector != null) delay(500)
                                         // With Auto update off a mix is made only when asked for, as this is.
                                         build(null, force = !graph.settings.current.dailyMix.autoUpdate, open = false)
                                     }

@@ -52,6 +52,7 @@ class SpacingHomeTest : SpacingCheck() {
         val title = compose.onNodeWithText("Your vibes are off").getBoundsInRoot()
         val button = compose.onNodeWithText("Turn on").getBoundsInRoot()
         assertEven("In from the card's left edge", title.left - card.left, Space.Page)
+        assertEven("The words and the button, as far in", title.left - card.left, card.right - button.right)
         assertEven("Above and below the button", button.top - card.top, card.bottom - button.bottom)
         compose.onNodeWithText("Turn on").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.runOnIdle { assertEquals(vibe, turnedOn) }

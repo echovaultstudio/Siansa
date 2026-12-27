@@ -132,7 +132,7 @@ fun DownloadsScreen(nav: NavController) {
         ListScrollBox(downloadsState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = downloadsState,
-                modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
             ) {
                 item {
@@ -305,7 +305,7 @@ fun DownloadPickerScreen(nav: NavController) {
         ListScrollBox(addMusicState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = addMusicState,
-                modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
             ) {
                 item {

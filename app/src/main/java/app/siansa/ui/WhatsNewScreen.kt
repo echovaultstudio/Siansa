@@ -79,7 +79,7 @@ fun WhatsNewScreen(nav: NavController) {
 
     Screen(title = "What's new", nav = nav) { padding ->
         LazyColumn(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             contentPadding = PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "version") { VersionCard(version) { openChangelog() } }

@@ -81,7 +81,7 @@ internal fun NoVibeCard(none: NoVibe, onTurnOn: (Selector) -> Unit, onVibes: () 
                         off != null -> "${off.name} is off"
                         else -> "No vibe for this hour"
                     },
-                    style = TextStyles.Heading, fontWeight = FontWeight.SemiBold,
+                    style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Text(
                     when {
