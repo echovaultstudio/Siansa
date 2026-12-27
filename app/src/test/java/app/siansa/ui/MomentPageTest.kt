@@ -88,7 +88,7 @@ class MomentPageTest {
         var missing by mutableStateOf(listOf(MomentPermission.WEATHER))
         val allowed = mutableListOf<MomentPermission>()
         compose.setContent { SiansaTheme { Column { MomentParts(options, beats, note = null, missing = missing, onAllow = { allowed += it }) { options = it } } } }
-        assertTrue(says("Weather needs your location") && !says("Movement needs your activity"))
+        assertTrue(says("Location not allowed") && !says("Activity not allowed"))
         compose.onNodeWithTag("momentAllow-WEATHER").performClick()
         assertEquals(listOf(MomentPermission.WEATHER), allowed)
         missing = emptyList()

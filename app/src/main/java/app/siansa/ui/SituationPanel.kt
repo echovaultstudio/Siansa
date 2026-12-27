@@ -92,9 +92,10 @@ internal fun MomentParts(
             "Mixes can suit what's going on around you. Each is read once when a mix is made, never in between, so it " +
                 "costs next to no battery. The AI gets the weather and what you're doing, never where you are.",
         )
+        // Above the switches: they fill a phone's screen, and what's under them isn't seen.
+        for (part in missing) ActionRow(part.title, "Allow", "momentAllow-${part.name}", hint = part.hint) { onAllow(part) }
         // As far apart as a group's rows are (the group spaces what's straight in it; these are in a column of their own).
         SituationSwitches(options, beats, Space.Medium, onChange)
-        for (part in missing) ActionRow(part.title, "Allow", "momentAllow-${part.name}", hint = part.hint) { onAllow(part) }
         note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
     }
     MomentWho(beats, today)
@@ -102,8 +103,8 @@ internal fun MomentParts(
 
 /** The parts of the moment Android guards with a permission, and what's said while one is on without it. */
 internal enum class MomentPermission(val title: String, val hint: String) {
-    WEATHER("Weather needs your location", "It's on, but Android doesn't let Siansa see your approximate location yet, so mixes are made without the weather."),
-    MOVEMENT("Movement needs your activity", "It's on, but Android doesn't let Siansa see your physical activity yet, so mixes are made without it."),
+    WEATHER("Location not allowed", "Weather is on, but Android hides your approximate location from Siansa. Mixes go without the weather."),
+    MOVEMENT("Activity not allowed", "Movement is on, but Android hides your steps from Siansa. Mixes go without it."),
     ;
 
     /** Android's name for it; null where this Android asks for none ([sdk]). */
@@ -139,8 +140,14 @@ private fun rememberMomentPermissions(onNote: (String?) -> Unit): MomentPermissi
     fun explains(permission: String) = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
     var granted by remember { mutableStateOf(read()) }
     var asked by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    // The permission the note sends to the phone's settings for: the note goes once it's allowed there.
+    var noted by remember { mutableStateOf<String?>(null) }
     LifecycleResumeEffect(Unit) {
         granted = read()
+        if (noted in granted) {
+            noted = null
+            onNote(null)
+        }
         onPauseOrDispose { }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -150,6 +157,7 @@ private fun rememberMomentPermissions(onNote: (String?) -> Unit): MomentPermissi
         if (ok) return@rememberLauncherForActivityResult
         // Refused with no question shown: Android explains neither before nor after it.
         if (explained || explains(permission)) return@rememberLauncherForActivityResult
+        noted = permission
         onNote("Android doesn't ask any more. On Siansa's page in the phone's settings, tap Permissions to allow it.")
         runCatching {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
