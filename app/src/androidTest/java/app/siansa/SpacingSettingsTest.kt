@@ -523,7 +523,7 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
-    /** Arrange Home: a pinned page's button to take it off stands before the eye, so the cogs stay under each other, all one size apart. */
+    /** Arrange Home: a pinned page's button to take it off stands before the eye, so the cogs stay under each other, the three as far apart as any two buttons. */
     @Test fun arrangeTakeOffLeavesTheEyesAndCogsInLine() {
         compose.setContent {
             SiansaTheme {
@@ -540,7 +540,8 @@ class SpacingSettingsTest : SpacingCheck() {
         with(compose.density) {
             assertEven("The cogs' left edges", cogs[0].left.toDp(), cogs[1].left.toDp(), 1.dp)
             assertEven("The button's middle and its row's cog's", off.center.y.toDp(), cogs[0].center.y.toDp(), 1.dp)
-            assertEven("One button between it and the cog", (cogs[0].left - off.right).toDp(), cogs[0].width.toDp(), 1.dp)
+            // Each button takes a 48 dp touch area, wider than it's drawn: two of them from this one's middle to the cog's.
+            assertEven("Two buttons' width from it to the cog, the eye between", (cogs[0].center.x - off.center.x).toDp(), 96.dp, 1.dp)
         }
     }
 
