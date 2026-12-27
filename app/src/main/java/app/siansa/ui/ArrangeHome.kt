@@ -311,8 +311,8 @@ fun ArrangeHomeSheet(
             came = cameAs(of(section), came),
         )
     }
-    // The colour of its own a row or a card of yours has; null: Home's.
-    fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowOf(row.section).ownColour
+    // The colour of its own a row or a card of yours has, as its cog says it ([rowColourShown]); null: Home's.
+    fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowColourShown(rowOf(row.section))
     var items by remember { mutableStateOf(order) }
     // A card taken off Home while this is open leaves the list too.
     LaunchedEffect(order) { items = items.filter { it.card == null || it in order } }
