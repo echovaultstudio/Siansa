@@ -801,13 +801,13 @@ class MixGenerator(private val graph: AppGraph) {
         found.filter { it.second.id in kept }.toMap()
     }
 
+    /** The songs of [ids] in their order, from the phone's library, or the server where it may be asked. */
+    suspend fun songsOf(ids: List<String>): List<Song> = resolve(ids)
+
     /**
      * Songs from the synced library where possible, otherwise fetched from Navidrome. AudioMuse knows every
      * library on the server, so when only some libraries are synced, songs outside them are left out.
      */
-    /** The songs of [ids] in their order, from the phone's library, or the server where it may be asked. */
-    suspend fun songsOf(ids: List<String>): List<Song> = resolve(ids)
-
     private suspend fun resolve(ids: List<String>): List<Song> {
         val local = graph.library.songs(ids).associateBy { it.id }
         val fetchMissing = mayFetchUnsynced(graph.library.meta(LibraryRepository.META_FOLDERS))
