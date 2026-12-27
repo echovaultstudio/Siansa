@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private const val START_COLOURS = "start_colours"
-/** The rows that come with a colour of their own: Shortcuts, without one. */
-internal val ROWS_AS_THEY_COME: Map<HomeSection, PictureColours> = mapOf(HomeSection.QUICK to PictureColours.NONE)
 private const val PORTAL_DAILY = "home_portal_daily"
 
 /** One user's settings: by default the user in use, or another user's (to show their music too). */

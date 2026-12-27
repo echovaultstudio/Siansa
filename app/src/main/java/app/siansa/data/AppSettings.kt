@@ -8,6 +8,9 @@ import app.siansa.playback.CrossfadeMode
 import app.siansa.playback.LoudnessSource
 import app.siansa.situation.SituationOptions
 
+/** The rows that come with a colour of their own: Shortcuts, without one. */
+internal val ROWS_AS_THEY_COME: Map<HomeSection, PictureColours> = mapOf(HomeSection.QUICK to PictureColours.NONE)
+
 data class AppSettings(
     /** Where the music comes from (issue #113); the server fields below are its address and login. */
     val sourceKind: SourceKind = SourceKind.OPENSUBSONIC,
