@@ -50,6 +50,7 @@ class BackupFormatTest {
         assertFalse(text.contains("sealed-token"))
         assertNull(roundTrip().prefs.getValue("settings")["nd_pass"])
         assertTrue(BackupRules.isSecret("settings", "or_key"))
+        assertTrue("Each login's too", BackupRules.isSecret("settings__u2", "lfm_key"))
     }
 
     @Test fun leavesOutCachesAndLibraryStores() {

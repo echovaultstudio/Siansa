@@ -197,8 +197,9 @@ class Backups(
      */
     internal fun restore(text: String, withSecrets: Boolean = false): RestoreResult {
         // Only a backup that was locked brings passwords and keys ([withSecrets]): a file never has them, and one made
-        // by hand to say it has mustn't be able to set a password or a key on this phone.
-        val data = BackupRules.unpack(text).let { if (withSecrets) it else it.copy(secrets = emptyMap()) }
+        // by hand to say it has mustn't be able to set a password or a key on this phone. Only the Last.fm API key an
+        // earlier file still has comes back, on a phone without one.
+        val data = BackupRules.unpack(text).let { if (withSecrets) it else it.copy(secrets = missingHere(it.secrets)) }
         // The plays in the backup are added to the ones here when the app starts again, so an older backup takes none
         // away. Those of another login don't stay beside them.
         for (user in data.prefs.keys.filter { UserFiles.base(it) == "settings" }.map(UserFiles::userOf)) {
@@ -228,7 +229,7 @@ class Backups(
         }
         data.secrets.forEach { (name, values) ->
             val edit = app.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
-            values.forEach { (key, plain) -> edit.putString(key, seal(plain)) }
+            values.forEach { (key, plain) -> edit.putString(key, if (BackupRules.isUnsealed(name, key)) plain else seal(plain)) }
             edit.commit()
         }
         connections.edit().also { edit ->
@@ -249,6 +250,13 @@ class Backups(
             if (data.secrets.isNotEmpty()) ", ${data.secrets.values.sumOf { it.size }} passwords and keys" else "")
         return RestoreResult(data.prefs.size, data.files.size, data.createdAt)
     }
+
+    /** Of a backup file's [secrets], the ones the settings keep unsealed and this phone has none of. */
+    private fun missingHere(secrets: Map<String, Map<String, String>>): Map<String, Map<String, String>> =
+        secrets.mapValues { (name, values) ->
+            val here = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+            values.filterKeys { BackupRules.isUnsealed(name, it) && here.getString(it, "").isNullOrEmpty() }
+        }.filterValues { it.isNotEmpty() }
 
     /** Whether [user] is on the same server under the same name in the backup [data] as on this phone now. */
     private fun sameLogin(data: BackupData, user: Int): Boolean {

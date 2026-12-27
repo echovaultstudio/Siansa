@@ -47,15 +47,18 @@ object BackupRules {
     /** Settings stores that only hold caches or details of this phone. */
     private val SKIPPED_PREFS = setOf("animated_covers", "artist_suggestions", "cover_aliases", "diagnostics", "backup", app.siansa.log.MyReports.PREFS, app.siansa.log.Crashes.PREFS)
 
-    /** Encrypted with a key that never leaves this phone, so they're never saved; restoring keeps the current ones. */
+    /** Passwords, tokens and keys, which no backup file has; restoring one keeps the phone's own. Sealed with a key that never leaves this phone, but for [UNSEALED]. */
     private val SECRET_KEYS = mapOf(
-        "settings" to setOf("nd_pass", "nd_api_key", "jf_token", "proxy_pass", "am_token", "am_pass", "or_key", "lfm_secret", "lfm_session", "lb_token", "tm_key"),
+        "settings" to setOf("nd_pass", "nd_api_key", "jf_token", "proxy_pass", "am_token", "am_pass", "or_key", "lfm_key", "lfm_secret", "lfm_session", "lb_token", "tm_key"),
         // abs_token and abs_pass (issue #1735): sealed like the others, they were saved as they were, unreadable anywhere else.
         "connections" to setOf("am_token", "am_pass", "or_key", "beats_key", "abs_token", "abs_pass"),
         // An Emby or Jellyfin sign-in's token (issue #1735): sealed too, and a restore on another phone replaced that
         // phone's working one with a sealed one it couldn't open.
         "emby" to setOf("token"),
     )
+
+    /** The secrets the settings keep as they are, not sealed: a Last.fm API key, which backup files had until it became one. */
+    private val UNSEALED = mapOf("settings" to setOf("lfm_key"))
 
     /**
      * Files that are only a queue or a cache: restoring them later would do things twice, or bring back playlists as the
@@ -80,6 +83,9 @@ object BackupRules {
     fun includesFile(name: String): Boolean = FILE_NAME.matches(name) && UserFiles.base(name) !in SKIPPED_FILES
 
     fun isSecret(prefs: String, key: String): Boolean = key in SECRET_KEYS[UserFiles.base(prefs)].orEmpty()
+
+    /** Whether the settings keep this secret as it is ([UNSEALED]): opening or sealing it would lose it. */
+    fun isUnsealed(prefs: String, key: String): Boolean = key in UNSEALED[UserFiles.base(prefs)].orEmpty()
 
     fun encodeValue(value: Any?): BackupValue? = when (value) {
         is String -> BackupValue("string", JsonPrimitive(value))
@@ -109,7 +115,7 @@ object BackupRules {
         prefs.filterKeys { includesPrefs(it) }.mapValues { (name, values) ->
             // Not the phone's own key to Siansa Beats ([OWN_LINK]): it's that device's alone, and no restore uses it.
             values.filterKeys { isSecret(name, it) && !(UserFiles.base(name) == CONNECTIONS && it in OWN_LINK) }
-                .mapNotNull { (key, value) -> (value as? String)?.let(open)?.takeIf { it.isNotEmpty() }?.let { key to it } }
+                .mapNotNull { (key, value) -> (value as? String)?.let { if (isUnsealed(name, key)) it else open(it) }?.takeIf { it.isNotEmpty() }?.let { key to it } }
                 .toMap().toSortedMap()
         }.filterValues { it.isNotEmpty() }.toSortedMap()
 
@@ -141,14 +147,22 @@ object BackupRules {
         }
         if (data.app != APP && data.app !in EARLIER_APPS) throw BackupException("This file isn't a Siansa backup")
         if (data.format > FORMAT) throw BackupException("This backup is from a newer Siansa. Update the app first.")
+        val secrets = data.secrets.filterKeys { includesPrefs(it) }.mapValues { (name, values) -> values.filterKeys { isSecret(name, it) } }
+        val earlier = unsealedIn(data.prefs)
         return data.copy(
             prefs = data.prefs.filterKeys { includesPrefs(it) }.mapValues { (name, values) -> values.filterKeys { !isSecret(name, it) } },
             files = data.files.filterKeys { includesFile(it) },
             // Only names that are secrets here, in stores a backup includes: nothing else is ever sealed and saved.
-            secrets = data.secrets.filterKeys { includesPrefs(it) }.mapValues { (name, values) -> values.filterKeys { isSecret(name, it) } }
-                .filterValues { it.isNotEmpty() },
+            secrets = (earlier.keys + secrets.keys).associateWith { earlier[it].orEmpty() + secrets[it].orEmpty() }.filterValues { it.isNotEmpty() },
         )
     }
+
+    /** The [UNSEALED] secrets an earlier backup has among its settings, where they were saved then. */
+    private fun unsealedIn(prefs: Map<String, Map<String, BackupValue>>): Map<String, Map<String, String>> =
+        prefs.filterKeys { includesPrefs(it) }.mapValues { (name, values) ->
+            values.filterKeys { isUnsealed(name, it) }
+                .mapNotNull { (key, saved) -> (decodeValue(saved) as? String)?.takeIf { it.isNotEmpty() }?.let { key to it } }.toMap()
+        }
 
     /**
      * Siansa Beats' address and this phone's key to it, in the settings store of the connections: a restore leaves
