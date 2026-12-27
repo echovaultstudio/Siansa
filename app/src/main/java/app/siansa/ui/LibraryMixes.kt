@@ -3,6 +3,7 @@ package app.siansa.ui
 import app.siansa.data.LATEST_MIX
 import app.siansa.data.Mix
 import app.siansa.data.cover
+import app.siansa.mix.BeatsToday
 import app.siansa.mix.MixGenerator
 import app.siansa.net.BeatsMixes
 
@@ -29,7 +30,7 @@ internal val LIBRARY_MIX_TAGS = listOf("Today", "For now", "Made for you", "More
  * The mixes Your Library lists, the same ones as Home ("Hide
  * phone mixes when siansa beats is on"):
  * - [beatsOn] (Siansa Beats makes Home's mixes): Siansa Beats' mixes as it has them now ([beats]), opened or not, each
- *   under its row's name, and today's Today's mix, which is still the phone's. The phone's own earlier mixes aren't
+ *   under its row's name, and today's Today's mix: Siansa Beats' when it made one (issue #2025), else the phone's. The phone's own earlier mixes aren't
  *   listed (they're kept, and back when the phone makes them again). While Siansa Beats can't be reached ([beats]
  *   null), the ones of its mixes kept here.
  * - else: the phone's own, the newest of each kind (issue #486), and none of Siansa Beats'.
@@ -43,9 +44,10 @@ internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: 
     // A shown user's Siansa Beats mixes (issue #1624) are theirs, on Home: not in the user in use's Library.
     val newest = kept.filter { BeatsMixes.madeFor(it.selectorId) == null }.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
     if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
-    // Today's mix: the day's vibe's, the phone's own beside Siansa Beats'.
-    val todays = newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today }.map { own(it, "Today") }
-    if (beats == null) return todays + newest.filter(::ofBeats).map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
+    // Today's mix: Siansa Beats' own when it made one today, else the day's vibe's, the phone's.
+    val todays = (newest.filter { it.selectorId == BeatsToday.KIND && it.date == today }
+        .ifEmpty { newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today } }).map { own(it, "Today") }
+    if (beats == null) return todays + newest.filter { ofBeats(it) && it.selectorId != BeatsToday.KIND }.map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
     // As Siansa Beats lists them, the first the newest; Forgotten artists is its artists on Home, not a mix there.
     val theirs = beats.shelves.flatMap { shelf -> shelf.mixes.map { shelf to it } }.filter { it.second.people.isEmpty() }.distinctBy { it.second.id }
     return todays + theirs.mapIndexed { n, (shelf, mix) ->

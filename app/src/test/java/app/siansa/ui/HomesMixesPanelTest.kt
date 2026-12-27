@@ -8,7 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.siansa.situation.SituationOptions
 import org.junit.Assert.assertEquals
@@ -55,6 +57,35 @@ class HomesMixesPanelTest {
         compose.onNodeWithTag("radiosVibes").assertTextContains("Made on this phone, whoever makes the rest")
         compose.onNodeWithTag("radiosMoment").assertTextContains("Weather, movement and light, for the mixes of now and Today's mix")
     }
+
+    /** From Siansa Beats 1.8 (issue #2025): Today's mix is its too, and nothing there says vibes are to be set. */
+    @Test fun whileSiansaBeatsMakesTodaysMixItsLineIsWithoutTheVibes() {
+        compose.setContent {
+            SiansaTheme {
+                Column {
+                    HomesMixesPanel(true, autoUpdate = false, smoothRun = false, moment = "Off", todayByBeats = true, onMixSettings = {}, onMoment = {}, onVibes = { opened += "today" }, onSmoothRun = {})
+                }
+            }
+        }
+        compose.onNodeWithTag("radiosVibes").assertTextContains("Today's mix").assertTextContains("Auto update off").performClick()
+        assertEquals(listOf("today"), opened)
+        assertEquals("Today's mix and vibes", todaysMixPage(false))
+    }
+
+    @Test fun todaysMixsPageHasAutoUpdateAndTheWayToWhatGoesIntoIt() {
+        var auto by mutableStateOf(true)
+        compose.setContent { SiansaTheme { Column { BeatsTodayParts(auto, { auto = it }, { opened += "mix settings" }, { opened += "moment" }) } } }
+        assertTrue(says("A new one is made for each part of the day.") && says("They're kept as you set them"))
+        // None of the tuning that only a vibe's mix goes by.
+        assertTrue(!says("Surprise") && !says("Days before a repeat"))
+        compose.onNodeWithText("Auto update").performClick()
+        compose.waitForIdle()
+        assertTrue(!auto && says("until you press ↻ again"))
+        for (tag in listOf("todayMixSettings", "todayMoment")) compose.onNodeWithTag(tag).performClick()
+        assertEquals(listOf("mix settings", "moment"), opened)
+    }
+
+    private fun says(words: String) = compose.onAllNodesWithText(words, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     @Test fun thisPhonesPanelHasTodaysMixTheMomentAndSmoothRun() {
         beats = false

@@ -91,6 +91,23 @@ object BeatsSound {
         hasMixes.value = has
     }
 
+    /** Whether Siansa Beats makes Today's mix too, choosing its sound itself (1.8, issue #2025), as its capabilities last said; kept as [traits] is. */
+    private val hasToday = MutableStateFlow(false)
+    val today: StateFlow<Boolean> = hasToday.asStateFlow()
+
+    @Volatile
+    var onToday: ((Boolean) -> Unit)? = null
+
+    fun today(has: Boolean) {
+        if (hasToday.value == has) return
+        hasToday.value = has
+        onToday?.invoke(has)
+    }
+
+    fun restoreToday(has: Boolean) {
+        hasToday.value = has
+    }
+
     /** Whether Siansa Beats makes the Portal's Your Sound (1.3, `GET /api/v1/portal`), as its capabilities last said; kept as [traits] is. */
     private val hasPortal = MutableStateFlow(false)
     val portal: StateFlow<Boolean> = hasPortal.asStateFlow()

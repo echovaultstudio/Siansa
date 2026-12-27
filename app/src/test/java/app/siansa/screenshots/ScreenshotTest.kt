@@ -1550,6 +1550,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The same while Siansa Beats makes Today's mix too (issue #2025).
+            Scene("homes_mixes_today_by_beats") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.SettingsGroup("Home's mixes") {
+                        app.siansa.ui.HomesMixesPanel(true, autoUpdate = true, smoothRun = true, moment = "3 on", todayByBeats = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // That mix's own page then: no vibes to set.
+            Scene("todays_mix_by_beats") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.BeatsTodayParts(autoUpdate = false, onAutoUpdate = {}, onMixSettings = {}, onMoment = {})
+                }
+            },
             // Use the moment's own page while Siansa Beats makes Home's mixes: each switch with what Siansa Beats does with it.
             Scene("moment_page") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
@@ -1560,6 +1574,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("moment_page_who") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     for (beats in listOf(true, false)) app.siansa.ui.MomentWho(beats)
+                    app.siansa.ui.MomentWho(beats = true, today = true)
                 }
             },
             // A smart setup's own pages: Siansa Beats, here not answering, then the moment with one switch on.

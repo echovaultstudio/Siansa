@@ -103,7 +103,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     val others = (shownUsers - app.siansa.data.Users.active).sorted().map { app.siansa.net.BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) }
     // On this day is Siansa Beats' whoever makes Home's mixes: it goes by where your listens are.
     val memories = app.siansa.net.BeatsOnThisDay.byBeats(s, app.siansa.net.BeatsSound.onThisDay.collectAsStateWithLifecycle().value)
-    val beatsRows = beatsRows(beatsOn, memories) + shownRows(beatsOn && others.isNotEmpty())
+    val beatsRows = beatsRows(beatsOn, memories, today = beatsOn && app.siansa.net.BeatsSound.today.collectAsStateWithLifecycle().value) + shownRows(beatsOn && others.isNotEmpty())
     val whose = rowOwners(beatsRows.keys, app.siansa.net.BeatsMixes.whoseName(s.navidromeUser), others)
     // More of you is listed whoever makes Home's mixes (issue #1353): Siansa Beats', or this phone's On repeat and
     // Discover for you.
@@ -572,7 +572,7 @@ private val OWN_DOT = 12.dp
  */
 internal fun arrangeTag(section: HomeSection, holds: Map<HomeSection, String>): String? = when {
     section in holds -> "Siansa Beats"
-    // Today's mix is the phone's own, whoever makes the others.
+    // Today's mix is the phone's own with a Siansa Beats from before 1.8.
     else -> null
 }
 
@@ -627,8 +627,8 @@ internal fun rowOwners(rows: Set<HomeSection>, me: String, others: List<String>)
     return rows.associateWith { if (it in theirs) them else me }
 }
 
-/** The rows Siansa Beats fills: its mixes' while it makes Home's ([on]), and On this day where it makes its lists ([memories]). */
-internal fun beatsRows(on: Boolean, memories: Boolean = false): Map<HomeSection, String> = buildMap {
+/** The rows Siansa Beats fills: its mixes' while it makes Home's ([on]), On this day where it makes its lists ([memories]), and Today's mix where it makes that ([today]). */
+internal fun beatsRows(on: Boolean, memories: Boolean = false, today: Boolean = false): Map<HomeSection, String> = buildMap {
     // The rows are named as on Siansa Beats' own pages, so this only says where they come from.
     if (on) {
         put(HomeSection.CAROUSEL, "From Siansa Beats")
@@ -636,6 +636,7 @@ internal fun beatsRows(on: Boolean, memories: Boolean = false): Map<HomeSection,
         put(HomeSection.MORE_OF_YOU, "From Siansa Beats: On repeat, Rediscover, New for you")
     }
     if (memories) put(HomeSection.ON_THIS_DAY, "From Siansa Beats")
+    if (today) put(HomeSection.TODAY, "From Siansa Beats")
 }
 
 /**

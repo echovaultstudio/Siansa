@@ -826,6 +826,18 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
+    /** Today's mix's page while Siansa Beats makes it (issue #2025): its lines start and end in line, one under the other. */
+    @Test fun beatsTodaysMixPageLinesUp() {
+        compose.setContent {
+            SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.BeatsTodayParts(autoUpdate = true, onAutoUpdate = {}, onMixSettings = {}, onMoment = {}) } }
+        }
+        val settings = compose.onNodeWithTag("todayMixSettings").getBoundsInRoot()
+        val moment = compose.onNodeWithTag("todayMoment").getBoundsInRoot()
+        assertEven("Today's mix: lines start in line", settings.left, moment.left, 1.dp)
+        assertEven("Today's mix: lines end in line", settings.right, moment.right, 1.dp)
+        assertTrue("Today's mix: one line under the other", moment.top >= settings.bottom)
+    }
+
     /** The classic bar's Opacity sits under Style like the floating bar's, as far in from the group's edges. */
     @Test fun classicBarOpacityLinesUp() {
         compose.setContent {
