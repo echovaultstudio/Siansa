@@ -91,7 +91,7 @@ How music sounds and plays.
 | **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades and the equaliser are off while it's on. A DJ mix asks to pause it for the mix, then blends as set under Crossfade & DJ blends, which can be changed either way. See [Playback](playback.md#untouched-playback). |
 | **Equaliser** | Ten bands, presets and a pre-amp, on its own page. |
 | **Loudness** | **Levelling**: Smart, Track, Album or Off; the **Target** (−18 or −14 LUFS); and **Measured by**: the songs' tags, or Siansa Beats (the Siansa plugin on AudioMuse-AI before it). |
-| **Fades** | A short fade in (when you press play, and after you seek or skip) and fade out (when you pause or stop, and before you seek or skip): a slider each, Off to 600 ms; 250 ms in and 150 ms out unless you change them. Only for what you start and stop yourself; with Untouched playback too. See [Playback](playback.md#fades). |
+| **Fades** | A short fade in (when you press play, and after you seek or skip) and fade out (when you pause or stop, and before you seek or skip): a slider each, Off to 600 ms; 150 ms in and 175 ms out on a new install. Only for what you start and stop yourself; with Untouched playback too. See [Playback](playback.md#fades). |
 | **Crossfade & DJ blends** | Off, Fixed or Smart, and **DJ blends** on Siansa Beats' beat grids. Smart has nothing to set: the phone decides every change. Fixed has its length (1–30 s) and, with Siansa Beats, the blend length in bars for DJ radio and DJ mixes. At the bottom, **How mixing works** opens these docs on crossfades and blends. **Bad blend button** shows a **Bad blend** button over the cover on now playing during a DJ blend and for a minute after it; tap it when a change between two songs sounded wrong, and it's written to the log and sent to Siansa Beats' list of bad blends. Off unless you turn it on (on in Siansa Dev). |
 | **When the queue ends** | **Keep playing**: Off, Steady or DJ, when the queue is about to end. A DJ mix's shape and surprises are set in the queue while a DJ radio plays (see [Discovery](discovery.md#shape-the-mix)). |
 | **Books** | How far the book player's ↺ and ↻ skip, 10–90 s each. |
@@ -162,7 +162,7 @@ What Siansa knows of your music and what you played is in a database on the phon
 The source filter (whose music shows, and **Only downloaded music**) is in the menu behind the round button at the
 top of Home.
 
-- **Top of Home**: how many shortcuts the top of Home shows, 2 to 8 (8 from the start; they're what you played last,
+- **Top of Home**: how many shortcuts the top of Home shows, 2 to 8 (6 on a new install; they're what you played last,
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
   **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
@@ -171,6 +171,28 @@ top of Home.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
   on…, Sources, Arrange Home): hold a row and drag it.
 - **Related**: **Your cards** and **Home's mixes** are under [Mixes](#mixes).
+
+## What a new install starts with
+
+A phone where Siansa is new, and a login you add later, starts with the values below. A phone that had Siansa before this
+version keeps what it had, its untouched settings included, and so does a backup made there; the TV app has starts of its
+own. Where these pages say how something is "at first" or what it's "by default" and it's in this list, this list is what a
+new install has.
+
+| Where | Starts as |
+|---|---|
+| **Home** | On this day first, then Shortcuts (6, one cover each), Today's mix, For now, Your cards, Your listening (last 7 days), Made for you, More of you, Rediscover, Recently played and Artist radios, with Your podcasts between them. Your books, Radios, Your playlists, Recently added, Your genres and Random picks are hidden: show them in Arrange Home. New in your library and Liked songs are pinned notices. |
+| **Colours** | Dark, on Pure black, with grey boxes at 80 %. |
+| **Text and icons, shapes** | What's set now and icons in the accent; Tip and Done green, Warning orange, Problem red; Solid surfaces, corners 80 %, edge 15 %; a Glass Play button at 25 %. |
+| **Player** | The Glow background at 75 %, star ratings on. |
+| **Navigation** | The Floating bar at 80 % opacity, its chosen tab Plain, with the mini player at 20 %. |
+| **Playback** | Untouched playback on; −14 LUFS, measured by Siansa Beats (the songs' tags without it); fades of 150 ms in and 175 ms out; Crossfade Smart, which waits until Untouched playback is off or paused for a DJ mix; Keep playing on Steady. |
+| **Mixes** | Today's mix is made when you ask, not by itself. Use the moment has Light and Charging on; Weather and Movement wait until you switch them on. |
+| **Storage** | No song cache, and no limit to the image cache: **Settings › Storage** shows what it uses and can set one. |
+| **Scrobbling** | A song counts after 40 %; plays go to Siansa Beats once it's set up. |
+| **Help** | Debug logs on (they stay on the phone unless you send a report or share them); Send crashes off until you say yes, in the setup or here. |
+
+**Reset**, wherever a page has one, goes back to what that phone started with.
 
 ## Design Lab
 
@@ -192,7 +214,7 @@ each with one plain choice:
 |---|---|---|
 | **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and under Text (in Text and icons): they're as they came again. |
 | **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens): on from the start on a phone where Siansa is new; a phone that had it before keeps what it had. |
-| **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** (where a new install starts) to **Bright**; a phone that had Siansa before starts at 20 %. On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
+| **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** to **Bright**. A new install starts grey, at 80 %; a phone that had Siansa before keeps what it had. On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
@@ -336,7 +358,7 @@ first page: see [Bring a backup back](getting-started.md#bring-a-backup-back).
 
 ## Help
 
-**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. **Your reports**: what you sent and what became of it. **Send crashes** (off unless you turn it on): if Siansa crashes or freezes, or a song, sync or download fails, the Siansa team is told what broke, see [Crashes](privacy-and-logs.md#crashes). Under **Logs**: **Debug logs** on or off, **Full requests** (every
+**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. **Your reports**: what you sent and what became of it. **Send crashes** (off unless you turn it on, here or when the setup asks): if Siansa crashes or freezes, or a song, sync or download fails, the Siansa team is told what broke, see [Crashes](privacy-and-logs.md#crashes). Under **Logs**: **Debug logs** on or off, **Full requests** (every
 request written in full, for a network problem; off unless you turn it on) and **Show the log** (with its size). See [Privacy, logs and reporting problems](privacy-and-logs.md).
 
 The **Bad blend button** is under [Playback](#playback), with the blends it's about.

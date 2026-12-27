@@ -54,13 +54,13 @@ same faint, see-through white everywhere, so they read on any picture.
 
 **Settings › Scrobbling**:
 
-- **When a song counts**: once more than the chosen share of it has played (50% by default), or four minutes,
+- **When a song counts**: once more than the chosen share of it has played (40% on [a new install](settings.md#what-a-new-install-starts-with)), or four minutes,
   whichever comes first. Songs under 30 seconds never count. Listens made offline are sent later.
 - **Your server** (**Record plays in Navidrome**, also used for Emby): keeps play counts and "recently played" there, and shows
   what's playing. If your server itself is linked to Last.fm or ListenBrainz, leave the matching option below off,
   or plays count twice.
 - **Siansa Beats** (**Scrobble to Siansa Beats**; shown when Siansa Beats 0.29 or newer is set up in Settings ›
-  Services): keeps your listening history in Siansa Beats, under the name you sign in to your music server with.
+  Services, and on from then on on a new install): keeps your listening history in Siansa Beats, under the name you sign in to your music server with.
   Siansa reads it back from there for **Time Machine**, **Your month and your year**, **Rediscover** and the taste
   your mixes are made from, so Koito needn't be set up for those.
   A listen reaches it by the same rules as everywhere else: **When a song counts**, and **Users**.

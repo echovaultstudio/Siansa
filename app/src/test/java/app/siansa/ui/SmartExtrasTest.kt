@@ -60,7 +60,7 @@ class SmartExtrasTest {
     }
 
     @Test fun theSetupsPagesHaveNoBarAndTheOthersDo() {
-        listOf(SETUP, "welcome/mixes/EMBY", RESTORE_CONNECT, RESTORE_PICK, SETUP_BEATS, SETUP_MOMENT).forEach { assertTrue(it, isSetupPage(it)) }
+        listOf(SETUP, "welcome/mixes/EMBY", RESTORE_CONNECT, RESTORE_PICK, SETUP_BEATS, SETUP_MOMENT, SETUP_CRASHES).forEach { assertTrue(it, isSetupPage(it)) }
         listOf("home", "sync", "settings/connections/ai", "welcomes", null).forEach { assertFalse("$it", isSetupPage(it)) }
     }
 
@@ -104,6 +104,16 @@ class SmartExtrasTest {
         // Siansa Beats names the mixes itself: the phone's AI isn't offered.
         withAi = false
         compose.onNodeWithTag("setupAi").assertDoesNotExist()
+    }
+
+    /** It says what's sent before it asks, and a no is as easy as a yes. */
+    @Test fun theCrashPageSaysWhatIsSentAndTakesYesOrNo() {
+        val answers = mutableListOf<Boolean>()
+        compose.setContent { SiansaTheme { Column { SetupCrashesParts { answers += it } } } }
+        compose.onNodeWithText(SEND_CRASHES_WORDS).assertExists()
+        compose.onNodeWithTag("crashesNo").performClick()
+        compose.onNodeWithTag("crashesYes").performClick()
+        assertEquals(listOf(false, true), answers)
     }
 
     /** The first server is asked before it's kept, so a mistyped login doesn't end the setup. */

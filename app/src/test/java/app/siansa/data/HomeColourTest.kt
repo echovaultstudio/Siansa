@@ -14,6 +14,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class HomeColourTest {
+    @org.junit.Before fun before() = installedBefore()
+
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun settings() = SettingsRepository(context)
     private val prefs get() = context.getSharedPreferences("settings", Context.MODE_PRIVATE)

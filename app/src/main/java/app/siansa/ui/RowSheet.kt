@@ -40,7 +40,7 @@ import app.siansa.mix.CardRow
 internal typealias RowOwnLines = @Composable (open: Set<String>, toggle: (String) -> Unit) -> Unit
 
 /** How [of]'s row comes, with nothing chosen yet. */
-internal fun cameAs(of: RowOf): CardRow = AppSettings().homeRow(of.section, of.beats)
+internal fun cameAs(of: RowOf, came: AppSettings = AppSettings()): CardRow = came.homeRow(of.section, of.beats)
 
 /**
  * A row's settings under its cog in Arrange Home: one sheet for every row, with the same lines in the same places. **Show**

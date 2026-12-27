@@ -1,6 +1,6 @@
 # Diagnostic log
 
-Settings › Help › **Debug logs** turns it on. Nothing is written while it's off, and nothing leaves the phone
+Settings › Help › **Debug logs** turns it on or off (on from the start on a new install). Nothing is written while it's off, and nothing leaves the phone
 unless you share it. Code: `app/src/main/java/app/siansa/log/` (issue #237, building on #180).
 
 ## What's kept

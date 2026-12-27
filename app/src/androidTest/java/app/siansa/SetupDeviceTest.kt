@@ -106,7 +106,12 @@ class SetupDeviceTest {
             assertEquals("still setting up", false, bar())
             type("Password", "admin")
             compose.onAllNodesWithText("Save").onLast().performScrollTo().performClick()
+            // Asked once whether crashes are sent; a no goes on to the sync.
+            waitFor("Help fix problems")
+            assertEquals("no bar while it asks", false, bar())
+            compose.onNodeWithTag("crashesNo").performScrollTo().performClick()
             waitFor("Library sync")
+            assertEquals("a no is kept", false, graph.settings.current.sendCrashes)
             waitFor("the bar, once there's a server") { bar() }
             // Home is under the sync, and none of the setup.
             back()

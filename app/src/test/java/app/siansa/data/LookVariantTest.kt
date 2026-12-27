@@ -14,6 +14,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class LookVariantTest {
+    @org.junit.Before fun before() = installedBefore()
+
     @Test fun eachLookHasItsOwn() {
         assertEquals(listOf("Two a row", "Two a row, small picture", "Slim, with Play"), LookVariant.of(HomeLook.GRID).map { it.label })
         assertEquals(listOf("With Play", "Without Play"), LookVariant.of(HomeLook.WIDE).map { it.label })

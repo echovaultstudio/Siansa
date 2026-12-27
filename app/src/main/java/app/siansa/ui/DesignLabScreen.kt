@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.log.AppLog
 import app.siansa.data.GlassLook
+import app.siansa.data.came
 import app.siansa.data.cover
 
 /**
@@ -73,11 +74,11 @@ fun DesignLabScreen(nav: NavController) {
                 }
             }
         }
-        if (look != GlassLook.Default) {
+        if (look != settings.came.glassLook) {
             SettingsGroup("Advanced", tag = "lab-reset") {
                 ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts the font, shapes and surfaces, the Play button, now playing's background, the artist's colour and Page tops back. Colours, text strength, icons and the status bar are kept.") {
                     AppLog.i("Style", "Design Lab: reset")
-                    save(GlassLook.Default)
+                    save(settings.came.glassLook)
                 }
             }
         }

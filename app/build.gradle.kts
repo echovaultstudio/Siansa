@@ -26,7 +26,7 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         versionName = appVersion
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "app.siansa.SiansaTestRunner"
         // The new audio engine (issue #826): one output all players are mixed into. On for everyone from v1.0.
         buildConfigField("boolean", "MIXER_ENGINE", "true")
         // The TV app (issue #860, the tv module) builds the same code with this on; the phone app never does.

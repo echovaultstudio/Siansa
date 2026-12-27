@@ -49,14 +49,14 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 
 ## Song cache and loading ahead
 
-- **Song cache** (**Settings › Storage**, 2 GB by default): songs are kept on the phone as they play, so replays
+- **Song cache** (**Settings › Storage**, off on [a new install](settings.md#what-a-new-install-starts-with)): songs are kept on the phone as they play, so replays
   and skips start at once and survive a bad connection. Only original-quality streams are cached. **Off** keeps
   no song once it has played (the songs already cached are removed); it applies from the next song.
 - **Load songs ahead** (**Settings › Playback › Streaming**): while a song plays, Siansa loads the next ones, one at a time, so
   they start at once and keep playing if the connection drops. 2 on Wi-Fi and 1 on mobile data by default, up to
   5. Only original files are loaded ahead. This works with the song cache off too, for up to 3 songs: each is held
   only until it has played.
-- **Image cache** (500 MB by default): covers and artist photos, so they show at once and offline. **Download all
+- **Image cache** (no limit on [a new install](settings.md#what-a-new-install-starts-with)): covers and artist photos, so they show at once and offline. **Download all
   covers** fetches every cover in the background (Wi-Fi only by default).
 
 ## Downloads
@@ -100,8 +100,8 @@ Details: [How it works › Levelling](how-it-works.md#levelling).
 A short fade for what you start and stop yourself, so music eases in and dips away instead of being cut
 (**Settings › Playback › Fades**):
 
-- **Fade in** when you press play, and after you seek or skip: 250 ms unless you change it.
-- **Fade out** when you pause or stop, and before you seek or skip: 150 ms unless you change it.
+- **Fade in** when you press play, and after you seek or skip: 150 ms on [a new install](settings.md#what-a-new-install-starts-with).
+- **Fade out** when you pause or stop, and before you seek or skip: 175 ms on [a new install](settings.md#what-a-new-install-starts-with).
 
 Each is a slider, from Off up to 600 ms in steps of 25 ms. A skip doesn't take longer for it: the old song fades while the next one loads.
 

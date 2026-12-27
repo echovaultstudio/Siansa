@@ -27,7 +27,7 @@ class ThemePartsTest {
         assertEquals(ThemeChoice(), themeChoiceOf(AppSettings(startColours = StartColours.GREY)))
         assertEquals(dark, dark.withParts(ThemeChoice(), dark = true, accent = amber))
         assertEquals(light, light.withParts(ThemeChoice(), dark = false, accent = amber))
-        for (start in StartColours.entries) assertFalse("$start", partsChanged(AppSettings(startColours = start)))
+        for (start in StartColours.entries) assertFalse("$start", partsChanged(app.siansa.data.StartSettings.came(start)))
         assertTrue(partsChanged(AppSettings(boxLight = 5)))
         assertTrue(partsChanged(AppSettings(boxOutline = true)))
     }

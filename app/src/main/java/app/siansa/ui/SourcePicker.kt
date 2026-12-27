@@ -173,9 +173,10 @@ enum class SetupMixes(val arg: String) {
 
 internal fun mixesRoute(kind: SourceKind) = "welcome/mixes/${kind.name}"
 
-/** Siansa Beats' page of the setup, and the moment's after it: both open once the server is saved, over Home. */
+/** Siansa Beats' page of the setup, the moment's after it, and crashes', the last of every setup: they open once the server is saved, over Home. */
 internal const val SETUP_BEATS = "welcome/beats"
 internal const val SETUP_MOMENT = "welcome/moment"
+internal const val SETUP_CRASHES = "welcome/crashes"
 
 /** Whether [route] is one of the setup's pages, which have no bar to leave them by. */
 internal fun isSetupPage(route: String?): Boolean = route != null && (route == SETUP || route.startsWith("$SETUP/"))
@@ -252,8 +253,11 @@ internal fun setupMixesInfo(mixes: SetupMixes, beats: Boolean, kind: SourceKind)
 /** After Siansa Beats' page of the setup: the moment's switches. */
 internal fun NavController.setupMoment() = navigate(SETUP_MOMENT) { popUpTo("home") }
 
-/** The setup's own pages are done: the library's first sync, with Home under it and none of them to go back to. */
-internal fun NavController.setupDone() = navigate("sync") { popUpTo("home") }
+/** Whether the setup ends by asking about Send crashes: on a phone, while it's off. */
+internal fun asksAboutCrashes(s: AppSettings, tv: Boolean = app.siansa.BuildConfig.TV_APP): Boolean = !tv && !s.sendCrashes
+
+/** A smart setup's own pages are done: the question about crashes ([askCrashes]), or the library's first sync, with Home under it and none of them to go back to. */
+internal fun NavController.setupDone(askCrashes: Boolean) = navigate(if (askCrashes) SETUP_CRASHES else "sync") { popUpTo("home") }
 
 /**
  * Siansa Beats' page of a smart setup, once the server is saved: its address, and this phone added on its page or its
@@ -298,7 +302,7 @@ fun SetupBeatsScreen(nav: NavController) {
         SetupBeatsParts(
             asking, problem, ready = draft.beatsUrl.isNotBlank(), onNext = { keep(draft) },
             onAudioMuse = { AppLog.i("Setup", "AudioMuse-AI in place of Siansa Beats"); toAudioMuse = true; nav.navigate("settings/connections/audiomuse") },
-            onSkip = { AppLog.i("Setup", "Siansa Beats: not now"); nav.setupDone() },
+            onSkip = { AppLog.i("Setup", "Siansa Beats: not now"); nav.setupDone(asksAboutCrashes(graph.settings.current)) },
         ) {
             BeatsLogin(graph, draft, { draft = it; problem = null }, onAdded = ::keep)
         }
@@ -343,7 +347,7 @@ private suspend fun keepBeatsAtSetup(graph: AppGraph, typed: AppSettings): Strin
 }
 
 /**
- * The last page of a smart setup, once Siansa Beats is connected: what of the moment the mixes may use, each on its
+ * A smart setup's page once Siansa Beats is connected: what of the moment the mixes may use, each on its
  * own, as in Settings ([SituationSwitches]), and a way to the phone's own AI where Siansa Beats names no mixes itself.
  */
 @Composable
@@ -360,7 +364,7 @@ fun SetupMomentScreen(nav: NavController) {
             onAi = if (settings.beatsReady && beatsNames) null else { { nav.navigate("settings/connections/ai") } },
         ) {
             AppLog.i("Setup", "The moment: ${settings.situation}")
-            nav.setupDone()
+            nav.setupDone(asksAboutCrashes(graph.settings.current))
         }
     }
 }
@@ -372,7 +376,36 @@ internal fun SetupMomentParts(options: SituationOptions, note: String?, onChange
     SituationSwitches(options, onChange = onChange)
     note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
     if (onAi != null) PageLink("Names by AI", "Titles for your mixes from an AI service of your choice", "setupAi", onClick = onAi)
-    Button(onClick = onNext, modifier = Modifier.focusRing().fillMaxWidth().testTag("momentNext")) { Text("Done") }
+    Button(onClick = onNext, modifier = Modifier.focusRing().fillMaxWidth().testTag("momentNext")) { Text("Continue") }
+}
+
+/**
+ * The last page of every setup: whether Siansa may tell its team when it breaks. Nothing is sent before a yes, and
+ * leaving the page any other way is a no. The same setting as Send crashes in Settings › Help.
+ */
+@Composable
+fun SetupCrashesScreen(nav: NavController) {
+    val graph = LocalGraph.current
+    SetupStepPage("Help fix problems", nav) {
+        SetupCrashesParts { on ->
+            if (on) {
+                graph.settings.setSendCrashes(true)
+                graph.crashes.setOn(true)
+            }
+            AppLog.i("Setup", "Send crashes ${if (on) "on" else "off"}")
+            nav.setupDone(askCrashes = false)
+        }
+    }
+}
+
+/** What [SetupCrashesScreen] shows: what is sent and what never is, then yes and no, each as big as the other. */
+@Composable
+internal fun SetupCrashesParts(onAnswer: (Boolean) -> Unit) {
+    Text("May Siansa tell its team when something breaks?", style = TextStyles.Body)
+    Text(SEND_CRASHES_WORDS, style = TextStyles.Detail)
+    Text("You can change this any time in Settings › Help.", style = TextStyles.Detail)
+    Button(onClick = { onAnswer(true) }, modifier = Modifier.focusRing().fillMaxWidth().testTag("crashesYes")) { Text("Send crashes") }
+    OutlinedButton(onClick = { onAnswer(false) }, modifier = Modifier.focusRing().fillMaxWidth().testTag("crashesNo")) { Text("Don't send") }
 }
 
 /** What the moment changes: the songs of the phone's mixes and, with Siansa Beats 1.7, of its mixes of now (issue #1982). */

@@ -51,6 +51,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("welcome/mixes/{source}") { SetupMixesScreen(nav, it.arguments?.getString("source").orEmpty()) }
     page(SETUP_BEATS) { SetupBeatsScreen(nav) }
     page(SETUP_MOMENT) { SetupMomentScreen(nav) }
+    page(SETUP_CRASHES) { SetupCrashesScreen(nav) }
     page(RESTORE_CONNECT) { RestoreConnectScreen(nav) }
     page(RESTORE_PICK) { RestorePickScreen(nav) }
     page("settings/users") { ConnectionsHub(nav, open = "server") }
