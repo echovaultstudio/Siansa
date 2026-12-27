@@ -331,6 +331,18 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
                 }
             },
+            // Where you're heading on Home with Colour None: a box of the page's in the theme's inks, with one cover and with the
+            // artists Siansa Beats drew.
+            Scene("home_heading_none") {
+                val heading = PRETEND_PORTAL.heading!!
+                val mix = app.siansa.ui.CrateRecord(heading.mix.id, heading.mix.name, heading.mix.caption, listOf("sea"), emptyList(), onOpen = {}, onPlay = {})
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS, app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.NONE) {
+                    Column(Modifier.padding(bottom = Space.Page)) {
+                        app.siansa.ui.HeadingCard("Where you're heading", heading, mix, pin = null)
+                        app.siansa.ui.HeadingCard("Where you're heading", heading, mix.copy(own = "beats-cover:api/mixes/cover/2026-12-23-heading?v=1#named"), pin = null)
+                    }
+                }
+            },
             // Its sound map: five circles by their share, none over another, long names under them; the picked one's songs; the charts.
             Scene("portal_sound_map") {
                 val songs = listOf("Night Runner" to "Dorp", "An unbelievably long song title for a rainy evening drive" to "Sunshine Stereo", "Skyline Drive" to "Various Artists")
