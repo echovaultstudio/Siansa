@@ -44,10 +44,11 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 4. **Siansa Beats** (after Smart). Enter its address, then tap **Add** to add this phone on its page, or type its key
    if it asks for one. **Not now** leaves it for Settings › Services, and **I use AudioMuse-AI** opens that service's
    page instead; saved, the setup goes on from there.
-5. **Use the moment** (after Siansa Beats or AudioMuse-AI). Switch on what your mixes may use: weather and movement, which ask for
-   Android's permission, and light, charging and the listening device, which are on already. It steers which songs Today's mix and your vibes pick, and with Siansa Beats 1.7 which songs
-   its mixes of now take from the weather, movement and light: brighter on a sunny morning, calmer in a dark room,
-   livelier on a run.
+5. **Use the moment** (after Siansa Beats or AudioMuse-AI). Switch on what your mixes may use: weather and movement,
+   which ask for Android's permission, and light, charging and the listening device, which are on already. It steers
+   which songs Today's mix and your vibes pick, and with Siansa Beats 1.7 which songs its mixes of now take from the
+   weather, movement and light: brighter on a sunny morning, calmer in a dark room, livelier on a run.
+   Pick **Just my music** and this page doesn't come: it's in **Settings › Mixes › Use the moment**.
    **Names by AI** sets up an AI service for mix titles, where Siansa Beats has no AI of its
    own. See [Situation](ai.md#situation).
 6. **Help fix problems.** Siansa asks whether it may tell its team when it crashes or something fails, and says what is
