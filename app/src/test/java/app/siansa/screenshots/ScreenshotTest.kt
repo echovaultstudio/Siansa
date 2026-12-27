@@ -1679,6 +1679,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("todays_mix_by_beats") {
                 app.siansa.ui.TodaysMixParts(DailyMix(length = 40), beatsPicks = true, onSet = {}, onTune = {}, onMixSettings = {})
             },
+            // Home with no vibe to make Today's mix from: all of them off, only the hour's (a long name), and none set.
+            Scene("home_no_vibe") {
+                fun vibe(name: String) = app.siansa.data.Selector(name, name, 11, 17, guidance = "", baseQuery = "", enabled = false)
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(vibe("Daytime"), allOff = true), {}, {})
+                    app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(vibe("Long Sunday afternoons in the garden"), allOff = false), {}, {})
+                    app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(null, allOff = false), {}, {})
+                }
+            },
             // The notices row at the top of Home (issue #784), with a long book title cut off.
             // What's new after an update: the sheet's rows with long headlines and more changes left,
             // and a small update with nothing left over.

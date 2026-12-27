@@ -328,6 +328,9 @@ the vibe for the current hour builds **today's mix**. **Settings › Mixes › T
 - **Mix length**, **Don't repeat songs played in the last … days**, and **Surprise**: how much of the mix comes
   from outside your usual artists.
 - **Make a mix now** builds it straight away.
+- The **switch** on a vibe turns it on or off. A backup keeps each one as it was, so vibes that were off when it was made
+  are off after restoring it. With no vibe on for the hour, Home says so in place of today's mix: **Turn on** switches on
+  the one for now and makes the mix, or **Open vibes** opens this page when none is set for the hour.
 
 How the songs are picked is explained in [How it works](how-it-works.md#todays-mix-and-vibes).
 

@@ -48,6 +48,25 @@ class VibeDaysTest {
         assertEquals("every", fittingSelector(listOf(off, every), 14, FRIDAY)?.id)
     }
 
+    @Test fun nothingIsInTheWayWhileAVibeThatsOnCoversTheHour() {
+        assertNull(noVibe(listOf(vibe("fri", 12, 17, days = listOf(FRIDAY), enabled = false), vibe("every", 12, 17)), 14, FRIDAY))
+    }
+
+    @Test fun theVibeForTheHourIsNamedWhenItsOff() {
+        val day = vibe("day", 11, 17, enabled = false)
+        val night = vibe("night", 22, 5, enabled = false)
+        // All off, as after restoring a backup made with them so.
+        assertEquals(NoVibe(day, allOff = true), noVibe(listOf(day, night), 12, MONDAY))
+        // Only this hour's is off; it's given back as it is, still off.
+        assertEquals(NoVibe(day, allOff = false), noVibe(listOf(day, vibe("evening", 17, 22)), 12, MONDAY))
+    }
+
+    @Test fun noVibeSetForTheHour() {
+        assertEquals(NoVibe(null, allOff = false), noVibe(listOf(vibe("evening", 17, 22)), 12, MONDAY))
+        assertEquals(NoVibe(null, allOff = true), noVibe(listOf(vibe("evening", 17, 22, enabled = false)), 12, MONDAY))
+        assertEquals(NoVibe(null, allOff = false), noVibe(emptyList(), 12, MONDAY))
+    }
+
     @Test fun labels() {
         assertEquals("12:00–17:00", vibe("a", 12, 17).hoursLabel)
         assertEquals("Fri · 12:00–17:00", vibe("a", 12, 17, days = listOf(FRIDAY)).hoursLabel)

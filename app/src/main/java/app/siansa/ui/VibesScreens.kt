@@ -100,8 +100,8 @@ fun VibesScreen(nav: NavController) {
         },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottomBarPadding(Space.Section)),
+            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
         ) {
             item {
                 Text(
