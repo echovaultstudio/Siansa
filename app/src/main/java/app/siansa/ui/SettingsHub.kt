@@ -989,7 +989,7 @@ internal fun HomesMixesPanel(
         Hint("While Siansa Beats makes them, the phone makes none of its own" + (if (todayByBeats) "." else " carousels, Made for you or More of you."))
         PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings", onClick = onMixSettings)
         PageLink(USE_THE_MOMENT, "Weather, movement and light, for the mixes of now and Today's mix", "radiosMoment", value = moment, onClick = onMoment)
-        if (todayByBeats) PageLink(todaysMixPage(true), "When a new one is made. Your vibes are kept for when this phone makes it", "radiosVibes", value = auto, onClick = onVibes)
+        if (todayByBeats) PageLink(todaysMixPage(true), "When a new one is made", "radiosVibes", value = auto, onClick = onVibes)
         else PageLink("Today's mix and vibes", "Made on this phone, whoever makes the rest", "radiosVibes", value = auto, onClick = onVibes)
     } else {
         PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = auto, onClick = onVibes)

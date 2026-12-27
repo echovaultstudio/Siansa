@@ -1549,12 +1549,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // The same while Siansa Beats makes Today's mix too (issue #2025), over that mix's page: no vibes to set, and Home's card before the first.
-            Scene("todays_mix_by_beats") {
+            // The same while Siansa Beats makes Today's mix too (issue #2025).
+            Scene("homes_mixes_today_by_beats") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     app.siansa.ui.SettingsGroup("Home's mixes") {
                         app.siansa.ui.HomesMixesPanel(true, autoUpdate = true, smoothRun = true, moment = "3 on", todayByBeats = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
                     }
+                }
+            },
+            // That mix's own page then: no vibes to set.
+            Scene("todays_mix_by_beats") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     app.siansa.ui.BeatsTodayParts(autoUpdate = false, onAutoUpdate = {}, onMixSettings = {}, onMoment = {})
                 }
             },
