@@ -295,6 +295,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // screen 900 dp wide has them.
             Scene("home_centre_carousel") { CentreCarouselScene(1f) },
             Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
+            // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
+            Scene("home_lead_carousel") { LeadCarouselScene(1f) },
+            Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
             // Home's Edge: a row in line, then rows edge to edge, their titles still in line; in two pictures, as tall as a phone.
             Scene("home_edge_rows") { EdgeRowsScene(first = true) },
             Scene("home_edge_rows_strip_plain") { EdgeRowsScene(first = false) },

@@ -98,6 +98,7 @@ class HomeEdgeShownTest {
     @Test fun browseStartsAtTheEdge() = startsAtTheEdge(HomeLook.BROWSE)
     @Test fun stripStartsAtTheEdge() = startsAtTheEdge(HomeLook.STRIP)
     @Test fun centreStartsAtTheEdge() = startsAtTheEdge(HomeLook.CENTRE)
+    @Test fun leadStartsAtTheEdge() = startsAtTheEdge(HomeLook.LEAD)
     @Test fun plainStartsAtTheEdge() = startsAtTheEdge(HomeLook.PLAIN)
 
     /** Its front cover is in the middle of the screen either way. */
@@ -112,10 +113,22 @@ class HomeEdgeShownTest {
 
     @Test fun everyCardTypeIsOneOrTheOther() {
         val edged = HomeLook.OFFERED.filter(::edged).toSet()
-        assertEquals(setOf(HomeLook.TILES, HomeLook.LIST, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.PLAIN), edged)
+        assertEquals(setOf(HomeLook.TILES, HomeLook.LIST, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD, HomeLook.PLAIN), edged)
         assertFalse(edged(HomeLook.CAROUSEL))
         assertEquals(Space.Page, insetOf(HomeEdge.IN_LINE))
         assertEquals(0f, insetOf(HomeEdge.EDGE).value, 0f)
+    }
+
+    /** Edge to edge a Lead's large picture takes the room the page's edges had: the small one after it stays as wide, and ends at the screen's edge. */
+    @Test fun aLeadsLargePictureTakesThePagesEdges() {
+        show(HomeLook.LEAD, 6)
+        fun name(n: Int) = compose.onAllNodesWithText("Album $n", useUnmergedTree = true)[0].getBoundsInRoot()
+        val inLine = (name(1).right - name(1).left).value
+        edge = HomeEdge.EDGE
+        compose.waitForIdle()
+        assertEquals("the large one is both of the page's edges wider", inLine + Space.Page.value * 2, (name(1).right - name(1).left).value, 1f)
+        assertEquals("the small one starts a step after it", Space.Small.value, (name(2).left - name(1).right).value, 3f)
+        assertEquals("and has the rest, to the screen's edge", 56f, 411f - name(2).left.value, 3f)
     }
 
     /** Edge to edge a Strip's last picture ends at the screen's edge, its gap past it; in line it ends at the page's edge. */

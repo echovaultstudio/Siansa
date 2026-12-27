@@ -135,7 +135,7 @@ internal fun RowTitle(title: String, openAll: (() -> Unit)?, top: androidx.compo
 
 /**
  * A row of Home in one of its card types (issue #655, [HomeLook]): a hero, a carousel, tiles, stories, spotlight,
- * wide cards, a grid, a list or shortcuts, or one of Material's own (Browse, Strip, Centre, Plain). [play] plays the row's music; [songs] (when known) lets Play show ⏸ while they play. The row's title opens
+ * wide cards, a grid, a list or shortcuts, or one of Material's own (Browse, Strip, Centre, Lead, Plain). [play] plays the row's music; [songs] (when known) lets Play show ⏸ while they play. The row's title opens
  * its own page ([openAll]), else a list of what's in it; with neither, the first item stands in for the row. [extra] is
  * one more button on a hero, beside Play.
  */
@@ -188,6 +188,7 @@ fun HomeLookRow(
         HomeLook.BROWSE -> BrowseCarousel(title, items, all)
         HomeLook.STRIP -> StripCarousel(title, items, all)
         HomeLook.CENTRE -> CentreCarousel(title, items, all)
+        HomeLook.LEAD -> LeadCarousel(title, items, all)
         HomeLook.PLAIN -> PlainCards(title, items, all)
         HomeLook.COVER_GRID -> if (variant == LookVariant.FEATURED) HomeFeaturedGrid(title, items, all)
             else HomeCoverGrid(title, items, LocalCoverGridSize.current, all)

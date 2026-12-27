@@ -170,6 +170,7 @@ class SpacingHomeTest : SpacingCheck() {
             listOf(app.siansa.data.HomeLook.BROWSE, "browseCarousel", "carouselPicture", Space.Small),
             listOf(app.siansa.data.HomeLook.STRIP, "stripCarousel", "carouselPicture", Space.Small),
             listOf(app.siansa.data.HomeLook.CENTRE, "centreCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.LEAD, "leadCarousel", "carouselPicture", Space.Small),
             listOf(app.siansa.data.HomeLook.PLAIN, "plainCards", "plainCard", Space.Medium),
         )) {
             look = one as app.siansa.data.HomeLook
@@ -202,7 +203,7 @@ class SpacingHomeTest : SpacingCheck() {
                 }
             }
         }
-        for ((one, row) in listOf(app.siansa.data.HomeLook.BROWSE to "browseCarousel", app.siansa.data.HomeLook.STRIP to "stripCarousel", app.siansa.data.HomeLook.CENTRE to "centreCarousel")) {
+        for ((one, row) in listOf(app.siansa.data.HomeLook.BROWSE to "browseCarousel", app.siansa.data.HomeLook.STRIP to "stripCarousel", app.siansa.data.HomeLook.CENTRE to "centreCarousel", app.siansa.data.HomeLook.LEAD to "leadCarousel")) {
             look = one
             compose.waitForIdle()
             val whole = compose.onNodeWithTag(row).getBoundsInRoot()

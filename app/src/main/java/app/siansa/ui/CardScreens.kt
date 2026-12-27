@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.AmpStories
+import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.CropLandscape
 import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.ViewCarousel
@@ -207,6 +208,7 @@ internal fun lookIcon(look: app.siansa.data.HomeLook) = when (look.now) {
     app.siansa.data.HomeLook.BROWSE -> Icons.Rounded.ViewWeek
     app.siansa.data.HomeLook.STRIP -> Icons.Rounded.ViewArray
     app.siansa.data.HomeLook.CENTRE -> Icons.Rounded.ViewSidebar
+    app.siansa.data.HomeLook.LEAD -> Icons.Rounded.AutoAwesomeMosaic
     app.siansa.data.HomeLook.PLAIN -> Icons.Rounded.CropSquare
     else -> Icons.Rounded.ViewColumn
 }
