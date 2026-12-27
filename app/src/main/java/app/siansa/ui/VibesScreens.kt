@@ -193,7 +193,7 @@ internal fun BeatsTodayParts(autoUpdate: Boolean, onAutoUpdate: (Boolean) -> Uni
     SettingsGroup("Today's mix", tag = "beatsToday") {
         Hint("Siansa Beats makes it from what you play at this time of day, your Mix settings and the moment.")
         AutoUpdateRow(autoUpdate, "A new one is made for each part of the day.", onAutoUpdate)
-        PageLink("Mix settings", "How long, what's left out, how many songs you know", "todayMixSettings", onClick = onMixSettings)
+        PageLink("Mix settings", "How long, how familiar, what's left out", "todayMixSettings", onClick = onMixSettings)
         PageLink(USE_THE_MOMENT, "Weather, movement and light", "todayMoment", onClick = onMoment)
     }
     SettingsGroup("Your vibes", tag = "vibesKept") {
