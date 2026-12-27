@@ -61,6 +61,7 @@ import app.siansa.log.Crashes
 import app.siansa.log.MyReports
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
+import app.siansa.net.SoundBy
 import app.siansa.net.BeatsListens
 import app.siansa.net.BeatsDiscover
 import app.siansa.playback.PreviewPlayer
@@ -460,6 +461,24 @@ class AppGraph(val app: Application) {
     val mixes = MixStore(app)
     /** Each song's play count per day as seen on the server, for On repeat's last 30 days (issue #495). */
     val playCounts = PlayCountLog(app)
+
+    /**
+     * Who answered [path] (a question about how songs sound, as AudioMuse-AI's API names it) the last time, or who
+     * would be asked now: Siansa Beats, AudioMuse-AI, or nobody ([SoundBy]).
+     */
+    fun soundBy(path: String): SoundBy = audioMuse.answeredBy(path)
+
+    /**
+     * A sentence about whoever answers [path], from [words] given its name ("Siansa Beats found no path between
+     * these"); with nobody to ask, why instead ([SoundBy.nobody]).
+     */
+    fun bySound(path: String, words: (String) -> String): String = SoundBy.said(settings.current, soundBy(path), path, words)
+
+    /** Why nothing about sound can be asked right now: each service as it is, never "set up" what's already there. */
+    fun noSound(path: String? = null): String = SoundBy.nobody(settings.current, path)
+
+    /** "… found nothing [what]" by whoever was asked [path], or why nobody could be. */
+    fun foundNothing(path: String, what: String): String = bySound(path) { "$it found nothing $what" }
 
     /** The source filter's key for mixes ([mixScopeKey]). */
     fun mixScope(): String = mixScopeKey(library.ownHidden.value, guests.others(), settings.current.syncFolders)

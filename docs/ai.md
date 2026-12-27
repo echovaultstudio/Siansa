@@ -34,8 +34,8 @@ so: choose one without thinking.
 With it on, for each vibe or Create a Vibe description the AI writes:
 
 - a **title** for the mix,
-- a **sound search** for AudioMuse-AI (what the music should sound like),
-- up to three of AudioMuse-AI's **sound concepts** to steer the search towards or away from.
+- a **sound search** for your sound service (what the music should sound like),
+- up to three of its **sound concepts** to steer the search towards or away from.
 
 **What's sent:** the vibe's guidance or your words in Create a Vibe, the day and time, the kind of audio device (for example
 "car Bluetooth"), what Use the moment allows (see below), and the titles and artists of your last 20 plays.
@@ -63,5 +63,5 @@ and is read once when a mix is made, never in the background:
 | **Listening device** | Phone speaker, headphones or Bluetooth (a car suggests driving). On by default. |
 
 With AI, the situation goes into the AI's prompt as one line ("light rain, 9 °C, evening; walking; in a dark
-room"). Without AI, it nudges AudioMuse-AI's search directly: rain and dark rooms lean calm and acoustic, sun and
+room"). Without AI, it nudges the search by sound directly: rain and dark rooms lean calm and acoustic, sun and
 heat upbeat, running energetic.

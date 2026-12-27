@@ -176,7 +176,7 @@ whole DJ set or a live recording in one file): they're mixes themselves. You can
 In DJ playback only: DJ radio, songs Keep playing adds in DJ mode, and a DJ mix started from now playing. An album or
 playlist playing on its own never beat-matches. Needs Siansa Beats, or the Siansa plugin
 on AudioMuse-AI. Two songs that both keep a beat can clash at the changeover when their beats land at different moments,
-like a bad DJ set. The Siansa plugin for AudioMuse measures the beat grid at each end of every song, so Siansa can
+like a bad DJ set. Siansa Beats (or the Siansa plugin on AudioMuse-AI) measures the beat grid at each end of every song, so Siansa can
 blend them the way a DJ mixes:
 
 - A song that keeps a beat blends into the next one the way a DJ mixes. With plugin 0.4.0, which also finds the phrases (the 4 or 8 bars a song is built from), the
@@ -196,7 +196,7 @@ blend them the way a DJ mixes:
   2 % off its own speed eases back to 2 % over about 25 seconds, in small steps, so a long mix never wanders off. A
   song you start yourself plays at its own speed. A shift of more than 4 % is kept to 8 bars, however long the Blend
   length.
-- **Smart picks how to blend (with Siansa Beats' readings at both ends, and the keys from AudioMuse-AI):**
+- **Smart picks how to blend (with Siansa Beats' readings at both ends, and the songs' keys from your sound service):**
   - **Long blend**, 32 bars with the bass swapped in the middle: tempos within 2 %, keys that mix, both ends sure of
     their beat, and 8 bars or more without bass at one end. With Siansa Beats 0.60 or newer, only where the two
     songs' vocals won't meet in it.
@@ -568,7 +568,7 @@ never turns itself on.
 
 Siansa shows up in Android Auto as a music app. On the car's screen you can browse and play:
 
-- **Home**: your newest mix of each vibe, the mood radios (when AudioMuse-AI is set up) and **Recently played**,
+- **Home**: your newest mix of each vibe, the mood radios (when Siansa Beats or AudioMuse-AI is set up) and **Recently played**,
   the albums, playlists, mixes and artists you last played on the phone.
 - **Playlists** and **Albums**: each opens to its songs; tapping one never starts it by itself.
 - **Artists**: each opens to **Play all** (its songs album by album), **Shuffle**, then its albums, each opening to

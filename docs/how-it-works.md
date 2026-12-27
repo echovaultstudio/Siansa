@@ -24,7 +24,7 @@ your listening and with no vibe: see [Today's mix from Siansa Beats](home-and-mi
 1. **The search.** With AI on, the AI turns the vibe's guidance (and the moment, if allowed) into a title, a sound
    search and up to three sound concepts. Without AI, the vibe's fallback sound search is used, nudged by the
    moment.
-2. **AudioMuse-AI** runs that search over your library by sound (text-to-audio search), and its "alchemy" finds a
+2. **Your sound service** runs that search over your library by sound (text-to-audio search), and its "alchemy" finds a
    second pool: the vibe's sound, pulled away from your most played songs.
 3. **Picking** the day's songs:
    - your most played songs and songs you skip never come in; songs played in the last few days only when nothing
@@ -32,9 +32,9 @@ your listening and with no vibe: see [Today's mix from Siansa Beats](home-and-mi
    - the **Surprise** share comes from the second pool, from artists you don't play much;
    - artists you play a lot, and artists in yesterday's mix, weigh less;
    - each artist appears only a few times, and a little randomness makes sure two days never come out the same.
-4. **Matching.** AudioMuse-AI's songs are found in your library by id, or by title and artist when they're known
+4. **Matching.** The songs it found are looked up in your library by id, or by title and artist when they're known
    under another server. Songs not in the music the source filter shows are left out.
-5. **From the library.** When fewer than half of AudioMuse-AI's songs are in the music shown, the rest of the mix
+5. **From the library.** When fewer than half of those songs are in the music shown, the rest of the mix
    comes from the music shown: songs whose genre is one of the words of the vibe's search,
    then genres you usually play at this hour, then the rest, with the same rules for recent, skipped and most
    played songs, and two or three songs per artist.
@@ -43,7 +43,7 @@ A mix is made once per vibe per day and kept. **Make a mix now** makes it again.
 
 ## Song radio
 
-The first song always plays first. AudioMuse-AI finds songs that sound like it and share its mood. Whenever only a
+The first song always plays first. Your sound service finds songs that sound like it and share its mood. Whenever only a
 few songs are left, more are found:
 
 - **Stay close**: always like the first song.
@@ -58,7 +58,7 @@ Songs already heard on the radio aren't added again.
 DJ mode (Keep playing, song radio) orders songs for smooth changes. From the last song, each next song is the best
 change from the one before:
 
-- **how alike** it is to the starting song (AudioMuse-AI's ranking),
+- **how alike** it is to the starting song (the sound service's ranking),
 - **tempo**: the closer the better; half and double time count as the same (a 70 BPM song mixes into a 140 BPM
   one),
 - **key**: on the Camelot wheel DJs use, the same key is best, then its neighbours,
@@ -77,7 +77,7 @@ Once the songs are picked, a steady mix is made better where it's weakest: songs
 to another place when that mends a poor change, the first song staying first. An album's or playlist's DJ mix does
 the same (up to 60 songs).
 
-When AudioMuse-AI doesn't know a song's tempo or key, that part counts as neutral.
+When the sound service doesn't know a song's tempo or key, that part counts as neutral.
 
 ## Levelling
 
@@ -141,7 +141,7 @@ as the vibe plays) and re-ranks the results:
   energy and tempo, compared with the rest of the results. A vibe's songs are drawn on it by their own tempo
   (60 to 180 beats a minute, left to right) and energy (bottom to top).
 - **Niche ↔ Familiar** moves songs by how often you play their artist.
-- **The AI's sound dials** steer the search towards (+) or away from (−) a sound concept, with AudioMuse-AI's
+- **The AI's sound dials** steer the search towards (+) or away from (−) a sound concept, with the sound service's
   steering weights 1, 2, 3, 5 and 10.
 - **The mix's own sound dials** come from Siansa Beats (0.32 or newer), which says the genres each of the vibe's
   songs is in by its sound. A genre becomes a dial when the songs differ in it: at least 3 songs have it, and

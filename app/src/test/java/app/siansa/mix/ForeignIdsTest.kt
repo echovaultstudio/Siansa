@@ -8,6 +8,19 @@ import org.junit.Test
 
 /** AudioMuse that analysed another server: its songs aren't asked for one by one (beta testers #32, #35). */
 class ForeignIdsTest {
+    /** What's said then names the one that found them, and only AudioMuse-AI's own test is pointed to (issue #2020). */
+    @Test fun noneOnThisServerNamesWhoFoundThem() {
+        assertEquals(
+            "None of the songs AudioMuse-AI found are on this server. Test AudioMuse-AI in Settings › Services to see why.",
+            notOnThisServer(app.siansa.net.SoundBy.AUDIOMUSE),
+        )
+        assertEquals(
+            "None of the songs Siansa Beats found are on this server: it may read another music server than this one.",
+            notOnThisServer(app.siansa.net.SoundBy.BEATS),
+        )
+        assertEquals("None of the songs found by sound are on this server.", notOnThisServer(app.siansa.net.SoundBy.NOBODY))
+    }
+
     @Test fun anotherServersSongsAreNotAllAskedFor() = runBlocking {
         val asked = mutableListOf<String>()
         val ids = (1..150).map { "navidrome-$it" }

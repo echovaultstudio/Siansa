@@ -349,7 +349,7 @@ again when the hour's vibe moves on; refresh makes a new one at any time. The
 carousel's mixes are made for each part of the day, the first time Home shows them. Showing or hiding music with
 the source filter doesn't make mixes again; tap refresh to make one for the music shown now.
 
-**Without AudioMuse-AI** set up for the user in use, the AI mixes are hidden: today's mix, the carousel, the vibe
+**Without a sound service** (Siansa Beats, or AudioMuse-AI) set up for the user in use, the AI mixes are hidden: today's mix, the carousel, the vibe
 tiles, Your sound and Discover for you. On repeat, made from your plays, stays.
 
 **Settings › Mixes › Use the moment** lets Today's mix and your vibes' mixes take the weather, whether you're moving, the
@@ -388,7 +388,8 @@ A mix you open stays on the phone, and once played it's in your shortcuts on Hom
 
 They're on while **Home's mixes** is set to **Siansa Beats** (Settings › Mixes). While they are, the phone
 makes none of its own carousels, Made for you or More of you, and from Siansa Beats 1.8 no
-[Today's mix](#todays-mix-from-siansa-beats) either. Set it to **This phone** for your own
+[Today's mix](#todays-mix-from-siansa-beats) either. With an older one, **Today's mix** is still put together by the
+phone for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** for your own
 carousels, Today's mix, Made for you and More of you, which stay as you set them. The phone's own mixes are grouped as
 Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
 repeat, Discover for you and Smooth run in More of you.
@@ -454,15 +455,15 @@ same day; Siansa tells you which one already has them.
 
 ## Made for you
 
-- **Your sound**: songs closest to the sound of the music you play most found by Siansa Beats or
+- **Your sound**: songs closest to the sound of the music you play most (found by Siansa Beats or
   AudioMuse-AI, whichever you use for sound; its page says which).
 - **On repeat**: the songs you played most in the last 30 days, from your server's play counts, this phone and
   Koito or ListenBrainz when you use them. It opens straight away and checks your server for changes while
   the cog turns, like a playlist. Until there's enough to go on, it isn't shown.
-- **Discover for you**: songs that sound like your taste, from artists you don't play much (only with AudioMuse-AI).
+- **Discover for you**: songs that sound like your taste, from artists you don't play much (only with Siansa Beats or AudioMuse-AI).
 - **Smooth run**: the sound you play most, ordered so each song flows into the next: the same key, a step round the
   circle of fifths or its relative major or minor, and a tempo within 6 % (or half or double). It stops sooner rather
-  than jolt. Needs AudioMuse-AI and Siansa Beats (or the Siansa plugin) for the songs' keys and tempos; switch it off
+  than jolt. Needs Siansa Beats, or AudioMuse-AI with the Siansa plugin, for the songs' keys and tempos; switch it off
   in **Settings › Mixes › Home's mixes**.
 - **Cards of your own** (**Settings › Mixes › Your cards › Made for you**): pick what a card shows (for example a genre or a
   period) and name it. Each card gets new songs every day. Without Siansa Beats or AudioMuse-AI, a new setup starts
@@ -481,7 +482,7 @@ on a page of its own. **Duplicate** (the two-sheets button under a card) makes a
   podcasts) or **Keep listening** (books and episodes you're partway through, the most recent first). These have no
   rules, only an order (recently added, A to Z or random) and how many. They come as a List.
 - **Comes from** (songs only): **From your library**, by rules, **By sound**: describe a sound ("rainy jazz
-  piano") and AudioMuse-AI finds songs that match (only with AudioMuse-AI), or **A favourite radio**: one of the
+  piano") to get the songs that match (only with Siansa Beats or AudioMuse-AI), or **A favourite radio**: one of the
   radios you hearted (below), its songs new each day.
 - **Rules**: each says what to keep or leave out, and the card keeps what matches **every rule** or **any rule**.
   Add one with **Add a rule**, then pick how it compares and the value:
@@ -535,7 +536,7 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 
 ## Radios
 
-- **Mood radios** are AudioMuse-AI sound searches, kept varied. Their page has the radio's name on its cover, and its
+- **Mood radios** are searches by sound, kept varied. Their page has the radio's name on its cover, and its
   Play takes the cover's colour. Every page whose cover Siansa draws is the same: a radio, a
   mood playlist, a vibe, a Made for you card, your own cards and a song path.
 - **New picks** (⟳ on the bar, right of Play) picks the songs again, on every page that can: radios, "More like" a
@@ -556,10 +557,10 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   something else or add your own songs after it. A song there plays the list in the page's order from that song, up
   to 200 songs; then **Playback › When the queue ends** decides what follows. The whole genre never goes into the
   queue, as some have thousands of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
-- **Artist radios** start with a few of the artist's songs. With AudioMuse-AI set up, the rest are songs that
-  sound like the artist (AudioMuse blends a dozen of their songs), with one of their own every fourth song. Without
+- **Artist radios** start with a few of the artist's songs. With Siansa Beats or AudioMuse-AI set up, the rest are songs that
+  sound like the artist (a dozen of their songs are blended), with one of their own every fourth song. Without
   it, they're your music server's similar songs (Navidrome's come from Last.fm or other agents it has); if the
-  server has none, the artist's own songs. In the queue, the songs AudioMuse-AI picked carry its mark, as a song
+  server has none, the artist's own songs. In the queue, the songs picked by sound carry a mark, as a song
   radio's do. That's Home's Artist radios.
 - **Radio on an artist's page** plays the 15 songs of theirs you've played most, the most played first, by your play
   counts on the music server. When you've played fewer than 15, the rest of their songs follow at random (all at

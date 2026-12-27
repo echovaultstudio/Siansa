@@ -72,7 +72,7 @@ class WindDown(private val graph: AppGraph) {
 
     private suspend fun steer(seed: Song? = null) {
         if (!graph.settings.current.soundReady) {
-            AppLog.w("Sleep", "Wind down skipped: AudioMuse isn't set up")
+            AppLog.w("Sleep", "Wind down skipped: ${graph.noSound()}")
             return
         }
         val current = seed ?: graph.player.state.value.current
