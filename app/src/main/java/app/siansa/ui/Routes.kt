@@ -29,6 +29,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("dscvr") { PortalScreen(nav) }
     page("vibe/{id}") { VibeScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("settings/cards") { CardsSettingsScreen(nav) }
+    page(NewCard.PICK_ROUTE) { CardPagePickerScreen(nav) }
     page("settings/cards/edit/{id}") { CardEditorScreen(nav, it.arguments?.getString("id") ?: "new") }
     page("card/{id}") { CardScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("pinned/{id}") { PinnedCardScreen(nav, it.arguments?.getString("id").orEmpty()) }

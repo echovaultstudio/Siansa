@@ -298,18 +298,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
-            // Home's Edge: a row in line, then rows edge to edge, their titles still in line; in two pictures, as tall as a phone.
-            Scene("home_edge_rows") { EdgeRowsScene(first = true) },
-            Scene("home_edge_rows_strip_plain") { EdgeRowsScene(first = false) },
-            // Arrange Home's Edge, open: as it comes, and edge to edge with two rows that have their own.
-            Scene("home_edge_part") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.IN_LINE, {}, opened = true)
-                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.EDGE, {}, apart = 2, opened = true)
-                }
-            },
-            // A row's cog with its Edge open, its own chosen.
-            Scene("row_settings_edge") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.TILES, edge = app.siansa.data.HomeEdge.EDGE), opened = setOf("edge")) },
             // Every card type as its cog lists them, three across, Centre chosen.
             Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
@@ -928,7 +916,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Holding an album's cover: its card, with a long name.
-            // The album's + (issue #1331): Pin to Home, its download, the queue, playlists, then Play next, your rating and its
+            // The album's + (issue #1331): the shortcut, the card on Home, its download, the queue, playlists, then Play next, your rating and its
             // images, with a long name.
             Scene("album_actions") {
                 Column {
@@ -937,7 +925,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF0E7490)))
                     }) {
                         app.siansa.ui.AlbumActions(album, 24, stars = 4, download = app.siansa.ui.AlbumDownload(true, 9, 24),
-                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {}, pinned = false)
+                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {},
+                            shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(true) {})
                     }
                 }
             },
@@ -1141,6 +1130,37 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Create a card's kinds.
             Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
+            // Create a card › Something from your library: your favourites, a playlist with a long name, and one that's there already.
+            Scene("card_pages") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
+                    androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF0E7490)))
+                }) {
+                    app.siansa.ui.CardPageChoices("", {}, app.siansa.ui.firstChoices(listOf(
+                        app.siansa.data.Playlist("p1", "Sunday mornings, slow coffee and records nobody else likes", 48),
+                        app.siansa.data.Playlist("p2", "Gym", 1),
+                    )), onHome = { it == "playlist/p2" }) {}
+                }
+            },
+            // Pages pinned to Home as cards: a playlist with a long name and its first songs, and a genre in its own colours.
+            Scene("pinned_pages") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    val songs = listOf("Harbour Lights (Extended Night Mix, Remastered)" to "Glass Harbour", "Low Tide" to "Halden Vale", "Home" to "Thornhill")
+                        .mapIndexed { i, (title, artist) -> app.siansa.data.Song("s$i", title, artist = artist) }
+                    val content = app.siansa.mix.CardContent(songs, emptyList(), cover = "sea")
+                    val playlist = app.siansa.mix.PinnedCard.ofPage("playlist/p1", "Sunday mornings, slow coffee and records nobody else likes", null)!!.copy(id = "c1")
+                    val genre = app.siansa.mix.PinnedCard.ofPage("radio/genre/Jazz", "Jazz", null)!!.copy(id = "c2")
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                        app.siansa.ui.HomeHero("Playlist", app.siansa.ui.cardItself(playlist, content, null) {}, {},
+                            under = app.siansa.ui.pinnedItems(playlist, content, {}) {}.map { it.copy(coverArt = "city", play = {}) })
+                        app.siansa.ui.HomeHero("Radio", app.siansa.ui.cardItself(genre, content, null) {}, {})
+                    }
+                }
+            },
+            // A pinned page's cog: with a way to take it off Home.
+            Scene("pinned_page_cog") {
+                val card = app.siansa.mix.PinnedCard.ofPage("playlist/p1", "Sunday mornings, slow coffee and records", null)!!.copy(id = "c1")
+                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = {}, sheet = false)
+            },
             // A card's cog: the sheet every row has, with its name open under This row.
             Scene("card_cog") {
                 val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
@@ -2137,8 +2157,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue, Add to playlist on every page,
-            // here a mix's, pinned, with its own Save as playlist, and a long name.
+            // The +'s sheet (style kit › Page buttons): Add to Shortcuts, Pin as a card, Download, Add to queue, Add to playlist on every page,
+            // here a mix's, in Shortcuts, with its own Save as playlist, and a long name.
             Scene("page_actions") {
                 Column {
                     CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
@@ -2146,8 +2166,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }) {
                         app.siansa.ui.PageActions(
                             "Late Night Drive: Deep Cuts, Slow Burners and Everything In Between", "42 songs", null, false,
-                            pinned = true, download = app.siansa.ui.AlbumDownload(false, 0, 42),
-                            onPin = {}, onDownload = {}, onQueue = {}, onPlaylist = {},
+                            shortcut = app.siansa.ui.PinToggle(true) {}, card = app.siansa.ui.PinToggle(false) {},
+                            download = app.siansa.ui.AlbumDownload(false, 0, 42), onDownload = {}, onQueue = {}, onPlaylist = {},
                         ) {
                             app.siansa.ui.ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") {}
                         }
@@ -2779,6 +2799,8 @@ private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
         number("per_artist", 1, 5, 2), number("fresh_days", 0, 180, 45), words("leave_genres"), words("leave_artists"),
         on("time_of_day"), on("weekend_apart"), on("daylight"), on("season"), on("skips"), number("half_life", 14, 730, 120),
         number("repeat_days", 7, 90, 30), number("forgotten_days", 30, 730, 180), on("ai_names"),
+        // How often new mixes come: as it comes, at each part of the day.
+        number("renew_hours", 0, 168, 0), on("renew_listening", false),
     )
     val values = settings.associate { it.name to it.default } + mapOf(
         "now_count" to app.siansa.net.BeatsMixSettings.Value(number = 3), "daily" to app.siansa.net.BeatsMixSettings.Value(on = false),

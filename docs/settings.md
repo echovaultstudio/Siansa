@@ -166,7 +166,7 @@ top of Home.
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
   **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
-- **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' **Colour** and **Intensity**, the rows' **Edge**, and the
+- **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' **Colour** and **Intensity**, and the
   spacing; the same as Arrange Home in the menu behind Home's round button.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
   on…, Sources, Arrange Home): hold a row and drag it.

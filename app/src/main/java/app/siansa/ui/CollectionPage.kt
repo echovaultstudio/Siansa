@@ -145,7 +145,7 @@ fun CollectionPage(
     aboveList: @Composable ColumnScope.() -> Unit = {},
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
-    // What Pin to Home in the +'s sheet puts in Home's Shortcuts: this page, or a mix by its kind
+    // What the + sheet pins to Home: this page, or a mix by its kind
     // ([app.siansa.data.shortcutRoute]); "" for no pin. A genre's + has only this.
     pinRoute: String? = null,
     // A list too long to queue whole (a genre): its radio button calls this with no song (its radio), a song with that
@@ -487,11 +487,11 @@ private fun ActionRow(
 ) {
     val graph = LocalGraph.current
     // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour playing its radio;
-    // its + has only Pin to Home, as the list is too long to queue, download or add whole.
+    // its + has only the two pins, as the list is too long to queue, download or add whole.
     if (playAs != null) {
         var pinSheet by remember { mutableStateOf(false) }
         if (pinSheet) PageActionsSheet(
-            // No songs: only Pin to Home shows, and a genre's whole list needs no download state worked out.
+            // No songs: only the pins show, and a genre's whole list needs no download state worked out.
             title = title, details = songsWord(songs.size), cover = sheetCover, pin = pin, offline = null, songs = emptyList(),
             onDismiss = { pinSheet = false }, wholeList = false, logTag = "Genre",
         )

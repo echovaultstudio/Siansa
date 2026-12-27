@@ -74,7 +74,7 @@ internal fun pinnedShortcuts(
 
 /** What a shortcut is, under its name wherever a card has a line: "Mix", "Album", "Your hearts"… */
 internal fun shortcutKind(route: String): String = when {
-    route == "liked" -> "Your hearts"
+    route == "liked" || route.startsWith("favourite-") -> "Your hearts"
     route.startsWith("mix/") || route.startsWith(app.siansa.data.LATEST_MIX) -> "Mix"
     route.startsWith("book/") -> "Book"
     route.startsWith("album/") -> "Album"

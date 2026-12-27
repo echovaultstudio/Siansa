@@ -17,7 +17,9 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.ViewDay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -41,38 +43,60 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.data.RecentPlay
 import app.siansa.data.Song
 import app.siansa.log.AppLog
+import app.siansa.mix.PinnedCard
+import app.siansa.mix.PinnedPage
+import app.siansa.mix.holdsPage
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
 import kotlinx.coroutines.launch
 
-/** What Pin to Home puts in Home's Shortcuts: [route] ([app.siansa.data.shortcutRoute]: a mix by its kind), and what its tile shows. */
+/** A page as Home takes it: [route] ([app.siansa.data.shortcutRoute]: a mix by its kind), and what its shortcut or card shows. */
 internal data class PagePin(val route: String, val title: String, val cover: String?)
 
-/** Whether [pin] is in Home's Shortcuts, and a tap that puts it in or takes it out, with a word to say so. */
+/** One way a page is pinned to Home: whether it is ([on]), and a tap that pins it or takes it off, with a word to say so. */
+internal class PinToggle(val on: Boolean, val toggle: () -> Unit)
+
+/** [pin] in Home's Shortcuts; null when there's nothing to pin. */
 @Composable
-internal fun rememberPinToggle(pin: PagePin?): Pair<Boolean, () -> Unit> {
+internal fun rememberShortcutPin(pin: PagePin?): PinToggle? {
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val pinned by graph.pinnedShortcuts.state.collectAsStateWithLifecycle()
     // Read from the phone when first asked for: until then it would say "not pinned".
     LaunchedEffect(Unit) { graph.pinnedShortcuts.all() }
-    val on = pin != null && pinned.orEmpty().any { it.route == pin.route }
-    return on to {
-        if (pin != null) {
-            graph.scope.launch {
-                if (on) graph.pinnedShortcuts.unpin(pin.route) else graph.pinnedShortcuts.pin(RecentPlay(pin.route, pin.title, pin.cover, System.currentTimeMillis()))
-            }
-            AppLog.i("Home", "Shortcuts: ${if (on) "unpinned" else "pinned"} ${pin.route}")
-            launcher.notify(if (on) "Taken out of Shortcuts" else "Added to Shortcuts")
+    if (pin == null) return null
+    val on = pinned.orEmpty().any { it.route == pin.route }
+    return PinToggle(on) {
+        graph.scope.launch {
+            if (on) graph.pinnedShortcuts.unpin(pin.route) else graph.pinnedShortcuts.pin(RecentPlay(pin.route, pin.title, pin.cover, System.currentTimeMillis()))
         }
+        AppLog.i("Home", "Shortcuts: ${if (on) "unpinned" else "pinned"} ${pin.route}")
+        launcher.notify(if (on) "Taken out of Shortcuts" else "Added to Shortcuts")
+    }
+}
+
+/** [pin] on Home as a card of its own, first there; null when the page can't be one ([PinnedPage]). */
+@Composable
+internal fun rememberCardPin(pin: PagePin?): PinToggle? {
+    val graph = LocalGraph.current
+    val launcher = rememberPlayLauncher()
+    val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { graph.pinnedCards.all() }
+    if (pin == null || PinnedPage.of(pin.route) == null) return null
+    val on = cards.orEmpty().any { it.holdsPage(pin.route) }
+    return PinToggle(on) {
+        graph.scope.launch {
+            if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
+        }
+        launcher.notify(if (on) "Card taken off Home" else "Pinned to Home as a card")
     }
 }
 
 /**
- * The sheet behind a page's + (style kit › Page buttons): the same four lines in the same order on every page — Pin to
- * Home, Download, Add to queue, Add to playlist — then what only this page has ([extras]: an album's Play next, rating
- * and images; a mix's Save as playlist). [pinned] null leaves out Pin to Home, [download] null leaves out Download.
+ * The sheet behind a page's + (style kit › Page buttons): the same lines in the same order on every page — Add to
+ * Shortcuts, Pin as a card, Download, Add to queue, Add to playlist — then what only this page has ([extras]: an album's Play next, rating
+ * and images; a mix's Save as playlist). [shortcut] and [card] null leave out theirs, [download] null leaves out Download.
  */
 @Composable
 internal fun PageActions(
@@ -80,9 +104,9 @@ internal fun PageActions(
     details: String,
     cover: String?,
     roundCover: Boolean,
-    pinned: Boolean?,
+    shortcut: PinToggle?,
+    card: PinToggle?,
     download: AlbumDownload?,
-    onPin: () -> Unit,
     onDownload: () -> Unit,
     onQueue: () -> Unit,
     onPlaylist: () -> Unit,
@@ -104,9 +128,13 @@ internal fun PageActions(
         }
         Spacer(Modifier.height(Space.Medium))
         HorizontalDivider()
-        if (pinned != null) {
-            if (pinned) ActionLine(Icons.Rounded.PushPin, "Pinned to Home", "Tap to take it out of Shortcuts", tag = "pagePin", accent = true, onClick = onPin)
-            else ActionLine(Icons.Outlined.PushPin, "Pin to Home", "Puts it in Home's Shortcuts", tag = "pagePin", onClick = onPin)
+        if (shortcut != null) {
+            if (shortcut.on) ActionLine(Icons.Rounded.PushPin, "In Shortcuts", "Tap to take it out", tag = "pagePin", accent = true, onClick = shortcut.toggle)
+            else ActionLine(Icons.Outlined.PushPin, "Add to Shortcuts", "A small tile among Home's Shortcuts", tag = "pagePin", onClick = shortcut.toggle)
+        }
+        if (card != null) {
+            if (card.on) ActionLine(Icons.Rounded.ViewDay, "On Home as a card", "Tap to take it off", tag = "pageCard", accent = true, onClick = card.toggle)
+            else ActionLine(Icons.Outlined.ViewDay, "Pin as a card", "A row of its own on Home", tag = "pageCard", onClick = card.toggle)
         }
         if (wholeList && download != null) when {
             !download.chosen -> ActionLine(Icons.Outlined.ArrowCircleDown, "Download", "For listening without a connection", tag = "pageDownload", onClick = onDownload)
@@ -120,6 +148,9 @@ internal fun PageActions(
         extras()
     }
 }
+
+/** This, closing the sheet it's on after a tap. */
+internal fun PinToggle.closing(close: () -> Unit) = PinToggle(on) { toggle(); close() }
 
 internal fun songsWord(n: Int) = if (n == 1) "1 song" else "$n songs"
 
@@ -154,7 +185,7 @@ internal fun PageActionsSheet(
     onDismiss: () -> Unit,
     roundCover: Boolean = false,
     logTag: String = "Page",
-    // False for a genre: only Pin to Home (see [PageActions]).
+    // False for a genre: only the pins (see [PageActions]).
     wholeList: Boolean = true,
     extras: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
 ) {
@@ -164,7 +195,8 @@ internal fun PageActionsSheet(
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     val songIds = remember(songs) { songs.map { it.id } }
     val download = if (offline != null) AlbumDownload.of(offline.key in ids.items, songIds, ids.done) else songsDownload(songIds, ids.items, ids.done)
-    val (pinned, togglePin) = rememberPinToggle(pin)
+    val shortcut = rememberShortcutPin(pin)?.closing(onDismiss)
+    val card = rememberCardPin(pin)?.closing(onDismiss)
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val say: (String) -> Unit = { message -> scope.launch { snack.showSnackbar(message) } }
@@ -187,9 +219,9 @@ internal fun PageActionsSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         PageActions(
             title, details, cover, roundCover,
-            pinned = if (pin != null) pinned else null,
+            shortcut = shortcut,
+            card = card,
             download = if (songs.isNotEmpty() || download.chosen) download else null,
-            onPin = { togglePin(); onDismiss() },
             onDownload = {
                 if (download.chosen) removing = true else {
                     AppLog.i(logTag, "$title: download chosen from its +")

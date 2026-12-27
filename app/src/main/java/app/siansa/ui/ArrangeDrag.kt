@@ -3,14 +3,16 @@ package app.siansa.ui
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 
-/** How close to the list's edge a held row starts scrolling it, and how fast it scrolls at most (px a frame). */
+/** How close to the list's edge a held row starts scrolling it, and how fast it scrolls at most (px a second). */
 internal val AUTO_SCROLL_EDGE = 56.dp
-internal const val AUTO_SCROLL_MAX = 18f
+internal const val AUTO_SCROLL_MAX = 1080f
 
-/**
- * How far to scroll the list this frame while a row is held between [top] and [bottom] (issue #701): nothing in the
- * middle; within [edge] of the viewport's end or start, faster the deeper the row is into that edge, up to [max].
- */
+/** The longest frame the scrolling makes up for, so the list doesn't leap after a hitch. */
+private const val AUTO_SCROLL_FRAME_NANOS = 50_000_000L
+
+/** How far a list scrolling at [speed] (px a second) moves in a frame [nanos] long: the same speed at any refresh rate. */
+internal fun autoScrollStep(speed: Float, nanos: Long): Float = speed * nanos.coerceIn(0L, AUTO_SCROLL_FRAME_NANOS) / 1_000_000_000f
+
 /**
  * Where a held row's drag [offset] stays so the row ([itemOffset], [itemSize]) is all inside the list's box
  * ([viewStart] to [viewEnd]): never dragged out of sight.
@@ -34,6 +36,10 @@ internal fun passesMiddle(top: Float, size: Int, targetOffset: Int, targetSize: 
 internal fun offsetAfterSwap(size: Int, targetOffset: Int, targetSize: Int, down: Boolean): Int =
     if (down) targetOffset + targetSize - size else targetOffset
 
+/**
+ * How fast to scroll the list (px a second) while a row is held between [top] and [bottom] (issue #701): nothing in the
+ * middle; within [edge] of the viewport's end or start, faster the deeper the row is into that edge, up to [max].
+ */
 internal fun autoScrollSpeed(top: Float, bottom: Float, viewportStart: Float, viewportEnd: Float, edge: Float, max: Float = AUTO_SCROLL_MAX): Float {
     if (edge <= 0f) return 0f
     val intoEnd = bottom - (viewportEnd - edge)

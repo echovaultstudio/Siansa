@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.siansa.data.CardNames
@@ -116,7 +115,7 @@ internal fun StripCarousel(title: String, items: List<HomeItem>, onOpenAll: (() 
 internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.CENTRE, title, items, onOpenAll)
 
 /**
- * Lead: Material's start-aligned hero carousel. One large picture from the row's edge, with a small one after it up to
+ * Lead: Material's start-aligned hero carousel. One large picture from the page's edge, with a small one after it up to
  * the other edge; a swipe brings the next one to the front. Compose has none by that name: its multi-browse carousel
  * lays its pictures out so when the large one asks for all the room but the small one's ([leadWidth]).
  */
@@ -124,7 +123,7 @@ internal fun CentreCarousel(title: String, items: List<HomeItem>, onOpenAll: (()
 internal fun LeadCarousel(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)?) = PictureCarousel(HomeLook.LEAD, title, items, onOpenAll)
 
 /**
- * How wide Lead's large picture is, of [count] in a row with [room] between its edges: all of it but the small
+ * How wide Lead's large picture is, of [count] in a row with [room] between the page's edges: all of it but the small
  * one's. Where that would be wider than Centre's may be ([CENTRE_ITEM]) there are two or more large ones, and with no
  * more pictures than that, no small one after them.
  */
@@ -165,16 +164,14 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
         RowTitle(title, onOpenAll)
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val place = Modifier.fillMaxWidth().height(high + words).testTag(carouselTag(look))
-            val inset = LocalRowInset.current
             // A Strip whose pictures all fit has nothing to swipe: they stand side by side as they are.
             if (strip && stripFits(items.size, maxWidth)) Row(place.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 for (item in items) CarouselCard(item, on, lined, Modifier.width(STRIP_ITEM), Modifier.fillMaxWidth().height(high).clip(shape), Modifier)
             }
-            // A carousel keeps how many it has, and where it starts: a row that grows or shrinks, or whose Edge is
-            // changed in Arrange Home with Home behind it, starts a new one.
-            else key(items.size, inset) {
+            // A carousel keeps how many it has: a row that grows or shrinks starts a new one.
+            else key(items.size) {
                 val state = rememberCarouselState { items.size }
-                val edges = PaddingValues(horizontal = inset)
+                val edges = PaddingValues(horizontal = Space.Page)
                 // A Strip's gap is inside each picture's place ([gap]): the picture and its words have what the gap
                 // leaves, and the picture is cut to what's seen of its place less the gap, so the gap is always at
                 // the right of what's seen, squeezed at an edge or whole. At the right whichever way the phone
@@ -190,10 +187,10 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                 when (look) {
                     HomeLook.BROWSE -> HorizontalMultiBrowseCarousel(state, preferredItemWidth = BROWSE_ITEM, modifier = place, itemSpacing = Space.Small, contentPadding = edges, content = card)
                     HomeLook.CENTRE -> HorizontalCenteredHeroCarousel(state, modifier = place, maxItemWidth = CENTRE_ITEM, itemSpacing = Space.Small, contentPadding = edges, content = card)
-                    // Between the row's edges ([inset]), so that whichever is at the front starts where the row does:
+                    // Between the page's edges, so that whichever is at the front starts where the page's rows do:
                     // with the edges as the carousel's own, only the first one would.
                     HomeLook.LEAD -> HorizontalMultiBrowseCarousel(
-                        state, preferredItemWidth = leadWidth(items.size, this@BoxWithConstraints.maxWidth - inset * 2), modifier = place.padding(edges),
+                        state, preferredItemWidth = leadWidth(items.size, this@BoxWithConstraints.maxWidth - Space.Page * 2), modifier = place.padding(edges),
                         itemSpacing = Space.Small, minSmallItemWidth = LEAD_SMALL, maxSmallItemWidth = LEAD_SMALL, content = card,
                     )
                     // With a gap of the carousel's own between its pictures, Material's Strip is wrong at its end: let
@@ -201,11 +198,9 @@ private fun PictureCarousel(look: HomeLook, title: String, items: List<HomeItem>
                     // of its end. So the carousel has none: each place is a picture and its gap ([STRIP_PLACE]), and
                     // the last one's gap is part of the page's edge after it.
                     HomeLook.STRIP -> HorizontalUncontainedCarousel(
-                        // In line, the page's edge is wider than a gap, so what's left of it after the last picture's
-                        // gap is too. Edge to edge there's no edge to take the gap from: the carousel is a gap wider
-                        // than the screen instead, so the last picture ends at the screen's edge and its gap is past it.
-                        state, itemWidth = STRIP_PLACE, modifier = if (inset < gap) place.widerAtTheRight(gap - inset) else place,
-                        contentPadding = PaddingValues(start = inset, end = (inset - gap).coerceAtLeast(0.dp)), content = card,
+                        state, itemWidth = STRIP_PLACE, modifier = place,
+                        // The page's edge is wider than a gap, so what's left of it after the last picture's gap is too.
+                        contentPadding = PaddingValues(start = Space.Page, end = Space.Page - gap), content = card,
                     )
                     else -> error("$look is no carousel")
                 }
@@ -243,17 +238,6 @@ private fun CarouselItemScope.seenLess(gap: Dp, shape: Shape): Shape {
             translate(rect.topLeft)
         }
     }
-}
-
-/**
- * This, [by] wider than its place and starting where it does, so its last [by] is past its place's right edge: a Strip's
- * last gap, edge to edge. At the right whichever way the phone reads, as the gap is.
- */
-private fun Modifier.widerAtTheRight(by: Dp): Modifier = layout { measurable, constraints ->
-    val more = by.roundToPx()
-    val wide = if (constraints.hasBoundedWidth) constraints.maxWidth + more else constraints.maxWidth
-    val placed = measurable.measure(constraints.copy(minWidth = (constraints.minWidth + more).coerceAtMost(wide), maxWidth = wide))
-    layout((placed.width - more).coerceAtLeast(0), placed.height) { placed.place(0, 0) }
 }
 
 /**
@@ -343,7 +327,7 @@ internal fun PlainCards(title: String, items: List<HomeItem>, onOpenAll: (() -> 
     Column {
         RowTitle(title, onOpenAll)
         LazyRow(
-            Modifier.fillMaxWidth().testTag("plainCards"), contentPadding = PaddingValues(horizontal = LocalRowInset.current),
+            Modifier.fillMaxWidth().testTag("plainCards"), contentPadding = PaddingValues(horizontal = Space.Page),
             horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             items(items, key = { it.key }) { item -> if (on) PlainPicture(item, lined) else PlainCard(item, lined) }
