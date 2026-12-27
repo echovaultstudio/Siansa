@@ -1,6 +1,7 @@
 package app.siansa.net
 
 import app.siansa.data.AppSettings
+import app.siansa.data.BeatsUse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -199,6 +200,19 @@ val AppSettings.soundSetUp: Boolean get() = audioMuseReady || beatsReady
  * same models, once it has the songs' vectors for it.
  */
 val AppSettings.wordsReady: Boolean get() = audioMuseReady || (beatsSoundReady && BeatsSound.answers(BeatsSound.WORDS))
+
+/**
+ * Home's mixes are set to **This phone** with Siansa Beats connected: the phone makes only what it can without it, from
+ * the songs' tags and what you play. What isn't one of Home's mixes (search by sound, radios, vibes made on the spot)
+ * still asks Siansa Beats.
+ */
+val AppSettings.phoneAlone: Boolean get() = beatsReady && !beatsFor(BeatsUse.MIXES)
+
+/** Whether the phone's own mixes on Home may go by how songs sound: [soundReady], and not [phoneAlone]. */
+val AppSettings.mixSoundReady: Boolean get() = soundReady && !phoneAlone
+
+/** Whether the phone's own mixes on Home may be found by describing them in words: [wordsReady], and not [phoneAlone]. */
+val AppSettings.mixWordsReady: Boolean get() = wordsReady && !phoneAlone
 
 /**
  * Whether the playlists' plans (the title and sound search of a vibe, Today's mix, Flow's words and the mood radios)

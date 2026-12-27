@@ -98,6 +98,20 @@ class HomesMixesPanelTest {
         assertEquals(true, smooth)
     }
 
+    /** This phone, chosen over a connected Siansa Beats: only what the phone makes without it. */
+    @Test fun thisPhonesPanelNextToSiansaBeatsSaysWhatItMakesAlone() {
+        compose.setContent {
+            SiansaTheme {
+                Column {
+                    HomesMixesPanel(false, autoUpdate = true, smoothRun = true, moment = "Off", alone = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                }
+            }
+        }
+        assertTrue(says(MIXES_WITHOUT_SOUND) && says("Siansa Beats makes those"))
+        assertTrue(shown("radiosVibes") && shown("radiosMoment"))
+        assertTrue("Smooth run goes by sound", !shown("phoneSmoothRun"))
+    }
+
     @Test fun eachLineOpensItsPageInEitherPanel() {
         show()
         for (tag in listOf("radiosMixSettings", "radiosMoment", "radiosVibes")) compose.onNodeWithTag(tag).performClick()

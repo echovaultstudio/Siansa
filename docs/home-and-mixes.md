@@ -359,8 +359,10 @@ again when the hour's vibe moves on; refresh makes a new one at any time. The
 carousel's mixes are made for each part of the day, the first time Home shows them. Showing or hiding music with
 the source filter doesn't make mixes again; tap refresh to make one for the music shown now.
 
-**Without a sound service** (Siansa Beats, or AudioMuse-AI) set up for the user in use, the AI mixes are hidden: today's mix, the carousel, the vibe
-tiles, Your sound and Discover for you. On repeat, made from your plays, stays.
+**Without a sound service** (Siansa Beats, or AudioMuse-AI) set up for the user in use, or with **Home's mixes** set to
+**This phone** while Siansa Beats is connected, the phone makes what it can by itself: today's mix, from your songs' genres,
+what you play at this time of day and the hour's vibe, and On repeat, from your plays. The mixes found by how songs sound are
+hidden: the carousel, the vibe tiles, Your sound, Discover for you and Smooth run.
 
 **Settings › Mixes › Use the moment** lets Today's mix and your vibes' mixes take the weather, whether you're moving, the
 light, charging and your headphones or car into account. See [AI features](ai.md#situation).
@@ -399,9 +401,10 @@ A mix you open stays on the phone, and once played it's in your shortcuts on Hom
 They're on while **Home's mixes** is set to **Siansa Beats** (Settings › Mixes). While they are, the phone
 makes none of its own carousels, Made for you or More of you, and from Siansa Beats 1.8 no
 [Today's mix](#todays-mix-from-siansa-beats) either. With an older one, **Today's mix** is still put together by the
-phone for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** for your own
-carousels, Today's mix, Made for you and More of you, which stay as you set them. The phone's own mixes are grouped as
-Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
+phone for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** to
+have none of Home's mixes from Siansa Beats: the phone then makes Today's mix and On repeat from your songs' tags and what you
+play, and the mixes that go by sound are hidden. Radios, similar songs and the search by sound still ask Siansa Beats.
+With AudioMuse-AI and no Siansa Beats, the phone's own mixes go by sound, and are grouped as Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
 repeat, Discover for you and Smooth run in More of you.
 
 In **Arrange Home**, the rows have the same names as on Siansa Beats' Mixes page: For now is in **For now**, Made for you in **Made for you**, and

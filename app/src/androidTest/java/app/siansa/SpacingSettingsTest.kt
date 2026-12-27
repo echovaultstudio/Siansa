@@ -154,6 +154,22 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue(songs.bottom - songs.top >= 44.dp)
     }
 
+    /** Home's mixes made by this phone alone: the words, then its two rows, at the same edges. */
+    @Test fun thePhonesOwnMixesPanelLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.HomesMixesPanel(false, autoUpdate = true, smoothRun = true, moment = "3 on", alone = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                }
+            }
+        }
+        val vibes = compose.onNodeWithTag("radiosVibes").getBoundsInRoot()
+        val moment = compose.onNodeWithTag("radiosMoment").getBoundsInRoot()
+        assertEven("The two rows start at the same edge", vibes.left, moment.left, 1.dp)
+        assertEven("The two rows end at the same edge", vibes.right, moment.right, 1.dp)
+        assertTrue("A row is lower than a touch", vibes.bottom - vibes.top >= 44.dp && moment.bottom - moment.top >= 44.dp)
+    }
+
     /** Issue #1981: the row that adds the ready-made cards sits under the one that sets a sound service up, as its twin. */
     @Test fun theReadyMadeCardsRowIsEvenWithTheRowAboveIt() {
         compose.setContent {

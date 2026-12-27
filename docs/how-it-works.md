@@ -18,6 +18,11 @@ artist names in the AI prompt, never your history.
 
 ## Today's mix and vibes
 
+**Without a sound service, or with Home's mixes set to This phone**, the mix is picked from your library by genre: genres the
+vibe's words name first, or the moment leans to (rain to acoustic, folk and jazz; a run to dance and techno), then genres
+you usually play at this hour, then the rest, with a little chance. Songs you played lately, skip or play most stay out
+while there's enough else. It's named after the vibe, and no AI is asked. With a sound service it goes as follows.
+
 This is how this phone makes them. While Siansa Beats (1.8 or newer) makes Home's mixes it makes Today's mix as well, from
 your listening and with no vibe: see [Today's mix from Siansa Beats](home-and-mixes.md#todays-mix-from-siansa-beats).
 

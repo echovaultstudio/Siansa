@@ -16,10 +16,11 @@ import app.siansa.log.AppLog
 import app.siansa.net.BeatsSound
 import app.siansa.net.ClapHit
 import app.siansa.net.Steer
-import app.siansa.net.soundReady
 import app.siansa.net.str
 import app.siansa.net.beatsPlansReady
 import app.siansa.net.plansReady
+import app.siansa.net.mixSoundReady
+import app.siansa.net.mixWordsReady
 import app.siansa.net.wordsReady
 import app.siansa.situation.Situation
 import java.time.LocalDate
@@ -63,6 +64,8 @@ class MixGenerator(private val graph: AppGraph) {
         val ai: Boolean,
         /** Concepts the AI chose to steer the search with (issue #208). */
         val steering: List<Steer> = emptyList(),
+        /** Words of genres the moment leans to, for a mix picked by genre ([Situation.genres]). */
+        val genres: List<String> = emptyList(),
     )
 
     suspend fun currentSelector(): Selector? {
@@ -159,17 +162,19 @@ class MixGenerator(private val graph: AppGraph) {
 
         // The moment the mix is made in, as far as the Vibes panel allows (issue #247): read once, here.
         val situation = graph.situation.read(settings.situation)
-        val plan = if (selector.useAi && settings.plansReady) {
+        // Without a sound service, or with Home's mixes set to This phone, nothing is asked of one (nor of its AI).
+        val bySound = settings.mixWordsReady
+        val plan = if (selector.useAi && settings.plansReady && bySound) {
             runCatching { aiPlan(selector, situation) }
                 .onFailure { AppLog.w("Mix", "AI plan rejected, using the vibe's own search: ${it.message}") }
-                .getOrNull() ?: fallbackPlan(selector, situation)
+                .getOrNull() ?: fallbackPlan(selector, situation, bySound)
         } else {
-            fallbackPlan(selector, situation)
+            fallbackPlan(selector, situation, bySound)
         }
         AppLog.i("Mix", "${selector.name}: \"${plan.title}\" · search \"${plan.query}\" · steer ${plan.steering.joinToString { (if (it.more) "+" else "-") + it.term }.ifEmpty { "none" }} · ai=${plan.ai}")
 
-        // Without AudioMuse, the mix is picked from the music shown by genre (beta #25).
-        if (!settings.wordsReady) return fromLibrary(selector, plan, date, id, exclude, otherArtists, emptyList())
+        // The mix is then picked from the music shown, by genre (beta #25).
+        if (!bySound) return fromLibrary(selector, plan, date, id, exclude, otherArtists, emptyList())
 
         val pool = LinkedHashMap<String, ClapHit>()
         graph.audioMuse.textSearch(plan.query, selector.length * 5, plan.steering).forEach { pool.putIfAbsent(it.id, it) }
@@ -252,7 +257,7 @@ class MixGenerator(private val graph: AppGraph) {
             graph.mixes.recentSongIds(selector.id, selector.repeatDays, excludeId = id)
         val leaveOut = taste?.favouriteSongs.orEmpty().take(selector.leaveOutTopPlayed.coerceAtLeast(0)).toSet()
         val candidates = graph.library.randomSongs(LIBRARY_CANDIDATES)
-        val text = listOf(plan.query, plan.title, selector.baseQuery, selector.guidance, selector.name).joinToString(" ")
+        val text = (listOf(plan.query, plan.title, selector.baseQuery, selector.guidance, selector.name) + plan.genres).joinToString(" ")
         // Weighing a few thousand songs is real work: off the main thread, which a mix started from a page is on.
         val more = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LibraryMix.pick(
             candidates,
@@ -287,10 +292,11 @@ class MixGenerator(private val graph: AppGraph) {
 
     /**
      * The vibe's own search, without AI. With something read from the moment, its concepts nudge the search
-     * (rain towards acoustic and calm, running towards energetic) and the description says why (issue #247).
+     * (rain towards acoustic and calm, running towards energetic) and the description says why (issue #247). Not
+     * [bySound], it leans to genres instead ([Situation.genres]), and no service is asked for its concepts.
      */
-    private suspend fun fallbackPlan(selector: Selector, situation: Situation = Situation()): Plan {
-        val nudges = if (situation.isEmpty) emptyList() else situation.nudges(runCatching { graph.audioMuse.concepts() }.getOrDefault(emptyList()))
+    private suspend fun fallbackPlan(selector: Selector, situation: Situation, bySound: Boolean): Plan {
+        val nudges = if (situation.isEmpty || !bySound) emptyList() else situation.nudges(runCatching { graph.audioMuse.concepts() }.getOrDefault(emptyList()))
         val label = situation.label()
         return Plan(
             title = "${selector.name} mix",
@@ -298,6 +304,7 @@ class MixGenerator(private val graph: AppGraph) {
             description = if (label.isEmpty()) selector.guidance else "${selector.guidance} · $label",
             ai = false,
             steering = nudges,
+            genres = if (bySound) emptyList() else situation.genres(),
         )
     }
 
@@ -419,7 +426,7 @@ class MixGenerator(private val graph: AppGraph) {
      */
     private suspend fun smoothMix(skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException(graph.noSound())
+        if (!s.mixSoundReady) throw MixException(graph.noSound())
         if (!graph.profiles.active) throw MixException("Smooth run needs Siansa Beats (or the Siansa plugin) for the songs' keys and tempos")
         val recent = graph.history.playedSince(System.currentTimeMillis() - 2 * DAY_MS)
         val hits = graph.audioMuse.sonicFingerprint(150, s.fingerprintUser, s.fingerprintPassword)
@@ -441,7 +448,7 @@ class MixGenerator(private val graph: AppGraph) {
     /** AudioMuse's sonic fingerprint: the songs closest to the sound of what you play most. */
     private suspend fun soundMix(skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException(graph.noSound())
+        if (!s.mixSoundReady) throw MixException(graph.noSound())
         val recent = graph.history.playedSince(System.currentTimeMillis() - 2 * DAY_MS)
         val hits = graph.audioMuse.sonicFingerprint(150, s.fingerprintUser, s.fingerprintPassword)
             .filter { it.id !in skipped && it.id !in recent }
@@ -483,7 +490,7 @@ class MixGenerator(private val graph: AppGraph) {
      */
     private suspend fun discoverMix(taste: TasteProfile?, skipped: Set<String>): Pair<List<Song>, String> {
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException(graph.noSound())
+        if (!s.mixSoundReady) throw MixException(graph.noSound())
         val heard = graph.history.playedSince()
         var seeds = taste?.favouriteSongs.orEmpty().shuffled().take(8)
         if (seeds.size < 3) {

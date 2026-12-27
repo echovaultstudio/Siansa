@@ -72,7 +72,9 @@ class MixesWithoutSoundTest {
         val page = File("src/main/java/app/siansa/ui/SettingsHub.kt").readText().substringAfter("fun RadiosScreen(").substringBefore("/** 10 to 90 seconds")
         val alone = page.indexOf("if (!smart) {")
         assertTrue("a player's own words come first", alone > 0 && page.indexOf("MixesWithoutSound", alone) in alone..alone + 80)
-        for (smartOnly in listOf("\"Made by\"", "nav.navigate(\"vibes\")", "phoneSmoothRun")) assertTrue("$smartOnly after the player's return", page.indexOf(smartOnly) > alone)
+        for (smartOnly in listOf("\"Made by\"", "HomesMixesPanel(", "phoneSmoothRun")) assertTrue("$smartOnly after the player's return", page.indexOf(smartOnly) > alone)
+        // Today's mix is made without one too: its vibes and the moment are for a player as well.
+        assertTrue(page.substring(alone).substringBefore("return@SettingsGroup").contains("PhoneTodaysMix("))
         assertTrue(page.contains("if (smart) SettingsGroup(\"Radios\""))
         assertTrue(page.contains("if (smart && !app.siansa.BuildConfig.TV_APP)"))
         assertTrue(File("src/main/java/app/siansa/ui/ConnectionsHub.kt").readText().contains("if (!draft.soundSetUp) Hint(AI_NEEDS_SOUND)"))

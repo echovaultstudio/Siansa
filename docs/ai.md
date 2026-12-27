@@ -48,7 +48,8 @@ plainer.
 ## Situation
 
 **Settings › Mixes › Use the moment** lets your mixes suit what's going on around you. It's one page for whoever makes
-Home's mixes: the mixes made on this phone (Today's mix, a vibe's) take all of it; while Siansa Beats makes Home's mixes,
+Home's mixes: the mixes made on this phone (Today's mix, a vibe's) take all of it (without a sound service the weather, the
+movement and the light, as genres that suit them); while Siansa Beats makes Home's mixes,
 its mixes of now, and from 1.8 its Today's mix, take the weather, the movement and the light too, and each switch says what Siansa Beats does with it.
 Change one of those three and Siansa Beats' mixes are asked for again as you leave the page; a pull down on Home asks
 at any time. Each part is switched on by itself,

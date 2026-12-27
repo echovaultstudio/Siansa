@@ -146,4 +146,19 @@ data class Situation(
         }
         return wanted.mapNotNull { (term, more) -> known[term]?.let { Steer(it, more) } }.distinctBy { it.term }.take(3)
     }
+
+    /** The same leanings as words found in genres, for a mix picked by the songs' tags: rain to acoustic, folk and jazz. */
+    fun genres(): List<String> = nudges(GENRES.keys.toList()).flatMap { GENRES.getValue(it.term) }.distinct()
+
+    private companion object {
+        val GENRES = mapOf(
+            "energetic" to listOf("dance", "electronic", "techno", "house", "punk"),
+            "fast" to listOf("drum", "bass", "breakbeat", "hardcore"),
+            "upbeat" to listOf("pop", "funk", "disco", "soul"),
+            "acoustic" to listOf("acoustic", "folk", "country"),
+            "calm" to listOf("ambient", "classical", "jazz"),
+            "dark" to listOf("metal", "industrial", "gothic"),
+            "happy" to listOf("pop", "reggae", "ska", "funk"),
+        )
+    }
 }
