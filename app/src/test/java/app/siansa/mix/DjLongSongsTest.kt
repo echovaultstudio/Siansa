@@ -37,11 +37,4 @@ class DjLongSongsTest {
         val album = listOf(song("mix 1", 4347), song("mix 2", 4100))
         assertEquals(album, djMixSongs(album))
     }
-
-    @Test
-    fun `the album page knows its DJ mix without the long songs`() {
-        val album = listOf(song("one", 400), song("two", 380), song("continuous", 4347))
-        val mix = listOf("two", "one")
-        assertTrue(albumMixPlaying(album.filter { it.id in mix }.sortedBy { mix.indexOf(it.id) }, album, mix))
-    }
 }

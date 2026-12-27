@@ -4,7 +4,6 @@ import app.siansa.data.LyricLine
 import app.siansa.data.LyricWord
 import app.siansa.data.Lyrics
 import app.siansa.data.LyricsFormats
-import app.siansa.ui.sungWords
 import app.siansa.ui.sungLetters
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,13 +97,6 @@ class LyricsFormatsTest {
         // Same detail: the phone's language first.
         val other = Lyrics(true, listOf(LyricLine(1, "b")))
         assertEquals(other, LyricsFormats.best(listOf("eng" to synced, "fi" to other), preferLang = "fi"))
-    }
-
-    @Test fun wordsSungSoFar() {
-        val line = LyricsFormats.parse("[00:10.00]<00:10.00>a <00:11.00>b <00:12.00>c")!!.lines.single()
-        assertEquals(0, sungWords(line, 9_000))
-        assertEquals(2, sungWords(line, 11_500))
-        assertEquals(3, sungWords(line, 20_000))
     }
 
     /** Issue #362: the fill glides through the word being sung instead of jumping a word at a time. */

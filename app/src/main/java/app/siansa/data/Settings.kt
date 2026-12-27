@@ -474,11 +474,6 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(playSlides = slides)
     }
 
-    fun setHomeOrder(order: List<HomeSection>) {
-        prefs.edit().putString("home_order", HomeSection.format(order)).apply()
-        _state.value = _state.value.copy(homeOrder = order)
-    }
-
     /** Home's rows, your cards among them, and its sections' order with them. */
     fun setHomeRows(rows: List<HomeRow>) {
         val order = HomeRow.sections(rows, _state.value.homeOrder)

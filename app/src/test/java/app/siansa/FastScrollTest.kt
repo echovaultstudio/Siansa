@@ -20,14 +20,6 @@ class FastScrollTest {
         assertEquals(0, FastScroll.indexAt(0.7f, 0))
     }
 
-    @Test fun handleReachesTheBottomOnceTheLastRowsShow() {
-        assertEquals(0f, FastScroll.fractionOf(0, 100, 10), 0f)
-        assertEquals(0.5f, FastScroll.fractionOf(45, 100, 10), 0.0001f)
-        assertEquals(1f, FastScroll.fractionOf(90, 100, 10), 0f)
-        // Everything fits on screen: the handle stays at the top.
-        assertEquals(0f, FastScroll.fractionOf(0, 8, 10), 0f)
-    }
-
     @Test fun datesShowAsTheirMonth() {
         val now = at(2026, 10, 23)
         assertEquals("This month", FastScroll.monthLabel(at(2026, 10, 2), "Not played", now, zone))

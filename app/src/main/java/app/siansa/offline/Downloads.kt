@@ -107,9 +107,6 @@ data class OfflineShelf(
     val liked: Boolean = false,
 ) {
     val isEmpty: Boolean get() = songs.isEmpty()
-
-    /** True when every one of [songIds] is on the phone (a mix plays offline only then). */
-    fun hasAll(songIds: List<String>): Boolean = songIds.isNotEmpty() && songIds.all { it in songs }
 }
 
 /** The download list's decisions, kept apart from files and the network so they can be tested. */

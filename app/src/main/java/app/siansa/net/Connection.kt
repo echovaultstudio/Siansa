@@ -38,9 +38,6 @@ data class ConnectionState(
     /** Music has to come from the phone: no network, or the server doesn't answer. */
     val offline: Boolean get() = !network || server == false
 
-    /** Mixes, mood playlists, sound search, song radio and song path can work. */
-    fun aiAvailable(settings: AppSettings): Boolean = aiProblem(settings) == null
-
     /** Why the AI tools can't be used, in plain words, or null when they can. */
     fun aiProblem(settings: AppSettings): String? = when {
         // Nobody searches by words: said as each service is (a Siansa Beats before 0.26 has the songs' sound but

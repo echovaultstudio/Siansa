@@ -124,19 +124,6 @@ import kotlin.math.max
 
 // ---- Pure parts, unit tested ----
 
-/**
- * The lines shown on the lyrics preview card: for synced lyrics the line playing now and the next few
- * (from the start before the singing begins), otherwise the first lines. Blank lines are skipped.
- */
-fun lyricsPreview(lyrics: Lyrics, positionMs: Long, count: Int = 4): List<String> {
-    val lines = lyrics.lines.filter { it.text.isNotBlank() }
-    if (lines.isEmpty()) return emptyList()
-    if (!lyrics.synced) return lines.take(count).map { it.text }
-    val current = lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= positionMs }.coerceAtLeast(0)
-    val from = current.coerceAtMost(max(0, lines.size - count))
-    return lines.drop(from).take(count).map { it.text }
-}
-
 /** Whether there are lyrics to show: at least one line with words (#294). */
 fun hasLyrics(lyrics: Lyrics?): Boolean = lyrics?.lines?.any { it.text.isNotBlank() } == true
 
@@ -838,9 +825,6 @@ fun RoundIcon(icon: ImageVector, label: String, modifier: Modifier = Modifier, o
         Icon(icon, label, tint = Color.White.copy(alpha = 0.9f))
     }
 }
-
-/** How a word-timed line looks at [positionMs]: how many of its words have been sung. */
-fun sungWords(line: app.siansa.data.LyricLine, positionMs: Long): Int = line.words.count { it.startMs <= positionMs }
 
 /**
  * How far through a word-timed line the singing is at [positionMs], in letters (issue #362): the words already

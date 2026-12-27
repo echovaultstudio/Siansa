@@ -37,7 +37,6 @@ import app.siansa.net.SourceKind
 import app.siansa.playback.EqPreset
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.EqPresetRow
-import app.siansa.ui.HubRow
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.Space
 import app.siansa.ui.endBehindBars
@@ -126,7 +125,7 @@ class SpacingSettingsTest : SpacingCheck() {
     @Test fun crossfadeChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.CROSSFADE_GAP)) {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                     app.siansa.ui.LoudnessSourceRow(app.siansa.playback.LoudnessSource.TAGS) { }
                     app.siansa.ui.CrossfadeModeRow(app.siansa.playback.CrossfadeMode.OFF) { }
                 }

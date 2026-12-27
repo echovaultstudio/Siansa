@@ -590,11 +590,6 @@ class MixGenerator(private val graph: AppGraph) {
         return heard.ifEmpty { graph.library.songsOfGenre(name, GENRE_SONGS).map { it.id } }.toSet()
     }
 
-    /** Sound concepts AudioMuse's search understands, for the sound dials; empty when it can't say. */
-    suspend fun soundConcepts(): List<String> = runCatching { graph.audioMuse.concepts() }
-        .onFailure { AppLog.w("Vibe", "Couldn't load sound concepts: ${it.message}") }
-        .getOrDefault(emptyList())
-
     /**
      * What a vibe's [songs] have to offer for shaping it: the sounds some of them have and others don't (from Siansa
      * Beats' genres; none without it), and where each song sits on the sound pad (its tempo and energy).

@@ -43,13 +43,6 @@ class SourcesTest {
         assertEquals(setOf(0, 1, 2), UserFiles.shownAfterSwitch(setOf(0, 2), old = 0, new = 1))
     }
 
-    @Test fun hidingTheUserInUseSwitchesToAnotherShownOne() {
-        assertEquals(1 to setOf(1), UserFiles.afterHidingActive(setOf(0, 1), active = 0))
-        assertEquals(1 to setOf(1, 2), UserFiles.afterHidingActive(setOf(0, 1, 2), active = 0))
-        // Someone has to stay.
-        assertNull(UserFiles.afterHidingActive(setOf(0), active = 0))
-    }
-
     // ---- Another user's music joining the library ----
 
     @Test fun whatTheLibraryHasAlreadyStaysTheFirstUsers() {
@@ -121,7 +114,6 @@ class SourcesTest {
     @Test fun aiToolsAreOffWithOnlyDownloadedMusic() {
         val s = AppSettings(audioMuseUrl = "http://am", downloadedOnly = true)
         assertEquals("Only downloaded music is on.", ConnectionState(network = true, audioMuse = true).aiProblem(s))
-        assertEquals(false, ConnectionState(network = true, audioMuse = true).aiAvailable(s))
     }
 
     @Test fun homeChipsSayWhatIsFiltered() {

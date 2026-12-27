@@ -31,15 +31,6 @@ object FastScroll {
     fun indexAt(fraction: Float, count: Int): Int =
         if (count <= 0) 0 else (fraction.coerceIn(0f, 1f) * (count - 1)).roundToInt()
 
-    /**
-     * Where the handle sits for a list of [count] showing [first] at the top and about [visible] on screen:
-     * at the bottom once the last ones are in view.
-     */
-    fun fractionOf(first: Int, count: Int, visible: Int): Float {
-        val room = count - visible.coerceAtLeast(1)
-        return if (room <= 0) 0f else (first.toFloat() / room).coerceIn(0f, 1f)
-    }
-
     /** The month a date falls in, e.g. "Mar 2025", or "This month"; [never] for no date. */
     fun monthLabel(millis: Long, never: String, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): String {
         if (millis <= 0) return never
@@ -60,16 +51,6 @@ object FastScroll {
         val letters = names.map { AlphabetIndex.LETTERS.indexOf(AlphabetIndex.letterOf(it)) }
         return letters.zipWithNext().all { (a, b) -> a <= b } && letters.toSet().size >= 3
     }
-
-    /**
-     * The label for an item named by [names] at [index] of [count]: its letter when the list runs A to Z by one
-     * of the names given (an album's artist, then its title), else its position.
-     */
-    fun nameLabel(index: Int, count: Int, letterBy: List<String>?): String =
-        letterBy?.getOrNull(index)?.let { AlphabetIndex.letterOf(it).toString() } ?: positionLabel(index, count)
-
-    /** "12 of 840": where you are in a list that has no better label. */
-    fun positionLabel(index: Int, count: Int): String = "${index + 1} of $count"
 
     /**
      * What the handle says for a song in a list sorted by [sort] (beta testers #24): its letter, or the month it

@@ -147,9 +147,6 @@ class OfflinePlanTest {
         // Only playlists with something already downloaded; liked songs aren't here yet.
         assertEquals(setOf("p"), shelf.playlists)
         assertFalse(shelf.liked)
-        assertTrue(shelf.hasAll(listOf("1")))
-        assertFalse(shelf.hasAll(listOf("1", "2")))
-        assertFalse(shelf.hasAll(emptyList()))
     }
 
     @Test fun emptyShelf() {

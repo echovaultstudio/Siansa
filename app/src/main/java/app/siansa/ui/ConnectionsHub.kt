@@ -344,14 +344,6 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
     }
 }
 
-/** "AI · OpenRouter · google/gemini-2.5-flash", or why it's off. */
-internal fun aiLine(s: AppSettings): String = when {
-    s.beatsPlansReady -> "Done by Siansa Beats' AI"
-    !s.aiTitles -> "Titles and sound searches · off"
-    s.aiReady -> "${s.aiProvider.label} · ${s.aiModel}"
-    else -> "Titles and sound searches · not set up"
-}
-
 @Composable
 private fun SectionHeading(text: String) {
     Text(text, style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Medium).testTag("section-$text"))
@@ -865,9 +857,6 @@ internal val AI_NEEDS_SOUND = "It names mixes made by how your music sounds, so 
 
 /** The model when switching to [provider]: its usual one, or what's typed when it has none (another service). */
 internal fun aiModelFor(provider: AiProvider, typed: String): String = provider.defaultModel.ifEmpty { typed }
-
-/** The Audiobookshelf card's line: the kind of server, and whether it's set up. */
-internal fun absLine(ready: Boolean): String = if (ready) "Audiobooks and podcasts · set up" else "Audiobooks and podcasts · not set up"
 
 /** Save or cancel the server being added (issue #828): switching to it is a separate step, once it's saved. */
 @Composable

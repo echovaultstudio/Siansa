@@ -40,8 +40,6 @@ class TimeCardTest {
     @Test fun monthsAndYearsShareTheTimeMachinesKeys() {
         assertEquals(listOf("2025-11", "2025-11-23", "2026-10", "2025-all", "2024-11", "2021-11"), plans.map { it.key })
         assertEquals(listOf(11, 11, 10, null, 11, 11), plans.map { it.month })
-        assertEquals("timemachine?year=2025&month=11", timeMachineRoute(2025, 11))
-        assertEquals("timemachine?year=2025&month=0", timeMachineRoute(2025, null))
     }
 
     @Test fun januaryLooksBackOverTheYearsEnd() {
