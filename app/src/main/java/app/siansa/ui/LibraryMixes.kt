@@ -29,7 +29,7 @@ internal val LIBRARY_MIX_TAGS = listOf("Today", "For now", "Made for you", "More
  * The mixes Your Library lists, the same ones as Home ("Hide
  * phone mixes when siansa beats is on"):
  * - [beatsOn] (Siansa Beats makes Home's mixes): Siansa Beats' mixes as it has them now ([beats]), opened or not, each
- *   under its row's name, and today's Today's mix, which is still the phone's. The phone's own earlier mixes aren't
+ *   under its row's name, and today's Today's mix, which is still the phone's vibe. The phone's own earlier mixes aren't
  *   listed (they're kept, and back when the phone makes them again). While Siansa Beats can't be reached ([beats]
  *   null), the ones of its mixes kept here.
  * - else: the phone's own, the newest of each kind (issue #486), and none of Siansa Beats'.

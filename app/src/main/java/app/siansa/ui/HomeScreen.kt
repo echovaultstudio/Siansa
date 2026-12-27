@@ -227,7 +227,7 @@ private fun HomeContent(nav: NavController) {
     val beatsMixesShown = beatsMakesMixes && homeSettings.beatsFor(BeatsUse.MIXES)
     // While Siansa Beats makes Home's mixes, the phone makes none of its own.
     val aiMixes = MixRules.showsAiMixes(homeSettings.wordsReady) && !beatsMixesShown
-    // Today's mix is the phone's own, made with AudioMuse-AI, beside Siansa Beats' For now.
+    // Today's mix is the phone's own vibe (its songs found by sound, or picked by Siansa Beats), beside Siansa Beats' For now.
     val todayMix = MixRules.showsAiMixes(homeSettings.wordsReady)
     LaunchedEffect(hour, todayMix) {
         graph.mixes.all()

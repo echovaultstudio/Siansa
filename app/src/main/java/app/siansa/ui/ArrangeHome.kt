@@ -572,7 +572,7 @@ private val OWN_DOT = 12.dp
  */
 internal fun arrangeTag(section: HomeSection, holds: Map<HomeSection, String>): String? = when {
     section in holds -> "Siansa Beats"
-    // Today's mix is the phone's own, whoever makes the others.
+    // Today's mix is the phone's own vibe, whoever makes the others (and whoever picks its songs).
     else -> null
 }
 

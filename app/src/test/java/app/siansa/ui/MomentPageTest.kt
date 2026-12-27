@@ -61,6 +61,17 @@ class MomentPageTest {
         assertTrue(says("Today's mix and your vibes' mixes, made on this phone, take all that's switched on"))
     }
 
+    /** While Siansa Beats picks Today's mix's songs (issue #2025), the page says which of the moment it gets for that. */
+    @Test fun whoUsesItSaysSiansaBeatsPartInTodaysMix() {
+        val picks = "Siansa Beats picks Today's mix's songs with the weather, the movement and the light."
+        assertTrue(picks in momentWhoWords(beats = false, beatsPicks = true))
+        assertTrue(picks in momentWhoWords(beats = true, beatsPicks = true))
+        assertTrue(momentWhoWords(beats = true, beatsPicks = true).endsWith("a pull down on Home asks at any time."))
+        assertTrue(picks !in momentWhoWords(beats = false) && picks !in momentWhoWords(beats = true))
+        compose.setContent { SiansaTheme { Column { MomentParts(options, beats, note = null, beatsPicks = true) { options = it } } } }
+        assertTrue(says(picks))
+    }
+
     @Test fun aSwitchChangesItsPartOfTheMoment() {
         show()
         val was = options

@@ -29,6 +29,7 @@ class HomesMixesPanelTest {
     @get:Rule val compose = createComposeRule()
 
     private var beats by mutableStateOf(true)
+    private var beatsPicks by mutableStateOf(false)
     private val opened = mutableListOf<String>()
     private var smooth: Boolean? = null
 
@@ -38,6 +39,7 @@ class HomesMixesPanelTest {
                 HomesMixesPanel(
                     beats, autoUpdate = true, smoothRun = false, moment = "3 on",
                     onMixSettings = { opened += "mix settings" }, onMoment = { opened += "moment" }, onVibes = { opened += "vibes" }, onSmoothRun = { smooth = it },
+                    beatsPicks = beatsPicks,
                 )
             }
         }
@@ -54,6 +56,17 @@ class HomesMixesPanelTest {
         assertTrue("Mix settings, then the moment, then Today's mix", top("radiosMixSettings") < top("radiosMoment") && top("radiosMoment") < top("radiosVibes"))
         compose.onNodeWithTag("radiosVibes").assertTextContains("Made on this phone, whoever makes the rest")
         compose.onNodeWithTag("radiosMoment").assertTextContains("Weather, movement and light, for the mixes of now and Today's mix")
+    }
+
+    /** Once Siansa Beats picks Today's mix's songs (issue #2025), its line says whose part is whose. */
+    @Test fun todaysMixsLineSaysWhenSiansaBeatsPicksItsSongs() {
+        beatsPicks = true
+        show()
+        compose.onNodeWithTag("radiosVibes").assertTextContains("The vibe is this phone's, the songs Siansa Beats' pick")
+        // With this phone making Home's mixes, the line is the phone's own, whoever picks.
+        beats = false
+        compose.waitForIdle()
+        compose.onNodeWithTag("radiosVibes").assertTextContains("What goes into each")
     }
 
     @Test fun thisPhonesPanelHasTodaysMixTheMomentAndSmoothRun() {

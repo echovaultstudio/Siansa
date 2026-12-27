@@ -97,4 +97,30 @@ class MixRulesTest {
         // The switch is the Smooth run's alone.
         assertTrue(MixRules.showsPersonal(MixGenerator.Personal.REPEAT, audioMuseReady = true, smoothOn = false))
     }
+
+    /** A mix whose songs Siansa Beats picked says so after its own line (issue #2025). */
+    @Test fun aMixPickedBySiansaBeatsSaysSo() {
+        assertEquals("Slow soul for a rainy evening. Picked by Siansa Beats.", MixRules.pickedBySiansaBeats("Slow soul for a rainy evening."))
+        assertEquals("Slow soul for a rainy evening. Picked by Siansa Beats.", MixRules.pickedBySiansaBeats(" Slow soul for a rainy evening "))
+        assertEquals("Ready to run? Picked by Siansa Beats.", MixRules.pickedBySiansaBeats("Ready to run?"))
+        assertEquals("Picked by Siansa Beats.", MixRules.pickedBySiansaBeats(""))
+    }
+
+    /** Siansa Beats' pick makes the mix when at least half the songs asked for are in the music shown. */
+    @Test fun aPickWithTooFewSongsShownIsLeftToThePhone() {
+        assertEquals(true, MixRules.beatsPickIsEnough(resolved = 40, asked = 40))
+        assertEquals(true, MixRules.beatsPickIsEnough(resolved = 20, asked = 40))
+        assertEquals(false, MixRules.beatsPickIsEnough(resolved = 19, asked = 40))
+        assertEquals(false, MixRules.beatsPickIsEnough(resolved = 0, asked = 1))
+        assertEquals(true, MixRules.beatsPickIsEnough(resolved = 1, asked = 1))
+    }
+
+    /** The hour's vibe's mix is Today's mix however it was asked for; another vibe's isn't (issue #2025). */
+    @Test fun theHoursVibesMixIsTodaysMix() {
+        assertEquals(true, MixRules.isTodaysMix(asTodays = true, vibe = "evening", hoursVibe = "evening"))
+        assertEquals(true, MixRules.isTodaysMix(asTodays = false, vibe = "evening", hoursVibe = "evening"))  // "Make a mix now"
+        assertEquals(false, MixRules.isTodaysMix(asTodays = false, vibe = "morning", hoursVibe = "evening"))
+        assertEquals(false, MixRules.isTodaysMix(asTodays = false, vibe = "morning", hoursVibe = null))
+        assertEquals(true, MixRules.isTodaysMix(asTodays = true, vibe = "morning", hoursVibe = null))
+    }
 }

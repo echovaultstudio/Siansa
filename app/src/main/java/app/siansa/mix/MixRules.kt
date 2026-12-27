@@ -8,6 +8,31 @@ import app.siansa.data.Mix
  * never because the source filter shows other music. AI mixes need AudioMuse-AI; without it they're hidden.
  */
 object MixRules {
+    /** What a mix's line ends with when Siansa Beats picked its songs (issue #2025). */
+    const val PICKED_BY_BEATS = "Picked by Siansa Beats."
+
+    /** A mix's [line] with who picked its songs after it: the line keeps its own ending, or gets a full stop. */
+    fun pickedBySiansaBeats(line: String): String {
+        val own = line.trim()
+        return when {
+            own.isEmpty() -> PICKED_BY_BEATS
+            own.last() in ".!?…" -> "$own $PICKED_BY_BEATS"
+            else -> "$own. $PICKED_BY_BEATS"
+        }
+    }
+
+    /**
+     * Whether a vibe's mix is Home's Today's mix: asked for as that ([asTodays]), or the mix of the vibe for this
+     * hour ([hoursVibe]), which Today's mix is by its id. Other vibes' mixes and the carousels' are picked on the phone.
+     */
+    fun isTodaysMix(asTodays: Boolean, vibe: String, hoursVibe: String?): Boolean = asTodays || vibe == hoursVibe
+
+    /**
+     * Whether Siansa Beats' pick makes the mix: at least half the songs [asked] for are in the music shown
+     * ([resolved]), as for a mix found by sound on the phone. Fewer, and the phone picks.
+     */
+    fun beatsPickIsEnough(resolved: Int, asked: Int): Boolean = resolved > 0 && resolved >= asked / 2
+
     /** Vibe mixes (today's mix, the carousel, the vibe tiles): only with AudioMuse set up for the user in use. */
     fun showsAiMixes(audioMuseReady: Boolean): Boolean = audioMuseReady
 

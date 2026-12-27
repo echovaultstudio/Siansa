@@ -95,6 +95,7 @@ import app.siansa.net.BeatsApi
 import app.siansa.net.BeatsHeaders
 import app.siansa.net.BeatsHistory
 import app.siansa.net.BeatsMixes
+import app.siansa.net.BeatsPick
 import app.siansa.net.BeatsOnThisDay
 import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
@@ -676,6 +677,13 @@ class AppGraph(val app: Application) {
             isOn = { beatsMixes.on },
         )
     }
+
+    /** Siansa Beats' pick of Today's mix's songs (1.8, issue #2025), with the moment the mixes of now are asked with. */
+    val beatsPick = BeatsPick(
+        { path, body -> beats.post(path, body) }, { settings.current },
+        weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+        moment = { situation.momentForMixes(settings.current.situation) },
+    )
 
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)

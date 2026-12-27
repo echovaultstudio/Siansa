@@ -308,7 +308,9 @@ class BeatsApi(
                         // And skips (0.64), with the listens.
                         setOfNotNull(BeatsListens.SKIPS.takeIf { feature("scrobbling")?.get("skips")?.toString() == "true" }) +
                         // And tells of each one (1.4.6), for the phone's own history.
-                        setOfNotNull(BeatsListens.SINCE.takeIf { feature("scrobbling")?.get("since")?.toString() == "true" }),
+                        setOfNotNull(BeatsListens.SINCE.takeIf { feature("scrobbling")?.get("since")?.toString() == "true" }) +
+                        // And picks a mix for a sound in words (1.8).
+                        setOfNotNull(BeatsSound.PICK.takeIf { feature("mixes")?.get("pick")?.toString() == "true" }),
                     soundPaths = (feature("sound")?.get("paths") as? JsonObject).orEmpty()
                         .mapNotNull { (name, path) -> (path as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { name to it } }.toMap(),
                     traits = feature("traits")?.get("available")?.toString() == "true",

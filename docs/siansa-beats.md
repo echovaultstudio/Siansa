@@ -16,6 +16,7 @@ servers, and nothing is ever changed on them.
 | Similar albums and "Fans also like" | Albums and artists that sound alike |
 | Song path and Create a Vibe | A run of songs from one sound to another, or to a mood |
 | Mood radios, vibes, today's mix, cards made from a sound, "Songs that sound like…" in Search | Music found from a description in words |
+| Today's mix's songs | A pick for the vibe's sound and the moment, by its Mix settings and your listening from every device (1.8): see [Today's mix](home-and-mixes.md#vibes-and-todays-mix) |
 | Your sound (the sonic fingerprint) and the mixes made from it | What your most played songs sound like |
 | Create a Vibe's **Moods** list, and vibes asked for in words ("female vocals") | Whether each song is sung, by a woman or a man, and how it feels (0.51) |
 | DJ blends that never lay two voices over each other | Where each song sings at its ends (0.60; from 0.61 optional, off until you switch on **Find vocals** under Setup, as it's slow) |

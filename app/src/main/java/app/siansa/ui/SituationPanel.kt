@@ -61,14 +61,14 @@ fun MomentScreen(nav: androidx.navigation.NavController) {
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
-            MomentParts(shown, beats, note, change)
+            MomentParts(shown, beats, note, app.siansa.net.BeatsPick.ready(settings), change)
         }
     }
 }
 
 /** What [MomentScreen] shows: what the moment is for, its switches, and who takes them when. */
 @Composable
-internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String?, onChange: (SituationOptions) -> Unit) {
+internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String?, beatsPicks: Boolean = false, onChange: (SituationOptions) -> Unit) {
     SettingsGroup("What mixes may use", tag = "moment") {
         Hint(
             "Mixes can suit what's going on around you. Each is read once when a mix is made, never in between, so it " +
@@ -78,20 +78,22 @@ internal fun MomentParts(options: SituationOptions, beats: Boolean, note: String
         SituationSwitches(options, beats, Space.Medium, onChange)
         note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
     }
-    MomentWho(beats)
+    MomentWho(beats, beatsPicks)
 }
 
 /** Who takes the moment and when, in a group of its own under the switches. */
 @Composable
-internal fun MomentWho(beats: Boolean) {
+internal fun MomentWho(beats: Boolean, beatsPicks: Boolean = false) {
     SettingsGroup("Who uses it", tag = "momentWho") {
-        Hint(momentWhoWords(beats))
+        Hint(momentWhoWords(beats, beatsPicks))
     }
 }
 
 /** Who takes the moment, and when: the mixes made on this phone (Today's mix, a vibe's) either way; Siansa Beats' mixes of now while it makes Home's mixes. */
-internal fun momentWhoWords(beats: Boolean): String =
-    "Today's mix and your vibes' mixes, made on this phone, take all that's switched on when they're made." + if (beats) {
+internal fun momentWhoWords(beats: Boolean, beatsPicks: Boolean = false): String =
+    "Today's mix and your vibes' mixes, made on this phone, take all that's switched on when they're made." +
+        // Issue #2025: Today's mix's songs are then Siansa Beats' pick, which gets three of them.
+        (if (beatsPicks) " Siansa Beats picks Today's mix's songs with the weather, the movement and the light." else "") + if (beats) {
         " Siansa Beats' mixes of now take the weather, the movement and the light, never where you are: change one of " +
             "those three and they're asked for again as you leave this page, and a pull down on Home asks at any time."
     } else {

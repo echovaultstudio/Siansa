@@ -38,7 +38,13 @@ object BeatsSound {
     var onChanged: ((Set<String>, Map<String, String>) -> Unit)? = null
 
     /** Whether Siansa Beats has the sound of songs at all (what else it takes, such as listens, doesn't count). */
-    val available: Boolean get() = answers.any { it !in BeatsListens.PATHS }
+    val available: Boolean get() = answers.any { it !in BeatsListens.PATHS && it != PICK }
+
+    /**
+     * Siansa Beats picks a mix for a sound in words (1.8, [BeatsPick], issue #2025): kept with what it answers, as
+     * its taking listens is, so it's known at the next start without asking again.
+     */
+    const val PICK = "/api/v1/mixes/pick"
 
     /** Whether Siansa Beats answers AudioMuse-AI's [path] (`/api/similar_tracks`). */
     fun answers(path: String): Boolean = path.substringBefore('?') in answers

@@ -87,13 +87,13 @@ class MixGenerator(private val graph: AppGraph) {
             return null
         }
         AppLog.i("Mix", "No mix for this hour's vibe yet today: making one for ${current?.name ?: "no vibe"}")
-        return current?.let { ensure(todaysTuning(it), force = false) }
+        return current?.let { ensure(todaysTuning(it), force = false, todays = true) }
     }
 
     /** Today's mix for the selector covering this hour, built if it doesn't exist yet. */
     suspend fun ensureCurrent(force: Boolean = false): Mix? {
         val selector = currentSelector() ?: return null
-        return ensure(todaysTuning(selector), force)
+        return ensure(todaysTuning(selector), force, todays = true)
     }
 
     /** [vibe] with Today's mix's own tuning over it (issue #776), logged when it changes anything. */
@@ -106,13 +106,18 @@ class MixGenerator(private val graph: AppGraph) {
         return tuned
     }
 
-    suspend fun ensure(selector: Selector, force: Boolean): Mix = mutex.withLock {
+    /**
+     * [selector]'s mix of today, made if it isn't yet or with [force]. [todays]: it's asked for as Home's Today's mix
+     * (the hour's vibe's mix is that anyway, [MixRules.isTodaysMix]); its songs may then be Siansa Beats' pick.
+     */
+    suspend fun ensure(selector: Selector, force: Boolean, todays: Boolean = false): Mix = mutex.withLock {
         val date = LocalDate.now().toString()
         val id = "$date-${selector.id}"
         if (!force) {
             graph.mixes.get(id)?.let { return@withLock it }
         }
-        val mix = generate(selector, date, id)
+        // The hour's vibe's mix is Today's mix, whichever way it was asked for ("Make a mix now", a vibe's tile).
+        val mix = generate(selector, date, id, todays = MixRules.isTodaysMix(todays, selector.id, currentSelector()?.id))
         graph.mixes.save(mix)
         mix
     }
@@ -150,6 +155,7 @@ class MixGenerator(private val graph: AppGraph) {
         id: String,
         exclude: Set<String> = emptySet(),
         otherArtists: Set<String> = emptySet(),
+        todays: Boolean = false,
     ): Mix {
         val settings = graph.settings.current
         if (!settings.navidromeReady) throw MixException("Set up your server in Settings first")
@@ -164,6 +170,10 @@ class MixGenerator(private val graph: AppGraph) {
             fallbackPlan(selector, situation)
         }
         AppLog.i("Mix", "${selector.name}: \"${plan.title}\" · search \"${plan.query}\" · steer ${plan.steering.joinToString { (if (it.more) "+" else "-") + it.term }.ifEmpty { "none" }} · ai=${plan.ai}")
+
+        // Today's mix with a Siansa Beats that picks (issue #2025): it chooses the songs for the plan's sound and the
+        // moment; the vibe, its title and its line stay the phone's. When it can't, the mix is made as before.
+        if (todays && graph.beatsPick.ready) pickedBySiansaBeats(selector, plan, date, id, exclude)?.let { return it }
 
         // Without AudioMuse, the mix is picked from the music shown by genre (beta #25).
         if (!settings.wordsReady) return fromLibrary(selector, plan, date, id, exclude, otherArtists, emptyList())
@@ -222,6 +232,34 @@ class MixGenerator(private val graph: AppGraph) {
             date = date,
             title = plan.title,
             description = plan.description,
+            query = plan.query,
+            songs = spreadArtists(songs),
+            createdAt = System.currentTimeMillis(),
+            aiNamed = plan.ai,
+            scope = graph.mixScope(),
+        )
+    }
+
+    /**
+     * Today's mix with its songs picked by Siansa Beats ([app.siansa.net.BeatsPick]): by the listener's Mix settings
+     * there and their listening from every device, in place of this phone's own pick. Null, with the reason in the
+     * log, when Siansa Beats can't answer or fewer than half the songs asked for are in the music shown: the mix is
+     * then made on the phone. Each ask is another pick (a new seed), so ↻ gives another mix.
+     */
+    private suspend fun pickedBySiansaBeats(selector: Selector, plan: Plan, date: String, id: String, exclude: Set<String>): Mix? {
+        val (songs, picked) = beatsPickedSongs(
+            selector.name, selector.length,
+            pick = { graph.beatsPick.pick(plan.query, plan.steering, selector.length, exclude, seed = System.currentTimeMillis() / 1000) },
+            resolve = { resolveHits(it) },
+            say = { problem, words -> if (problem) AppLog.w("Mix", words) else AppLog.i("Mix", words) },
+        ) ?: return null
+        AppLog.i("Mix", "${selector.name}: picked by Siansa Beats, ${songs.size} songs (${picked.known} you know). ${picked.why}")
+        return Mix(
+            id = id,
+            selectorId = selector.id,
+            date = date,
+            title = plan.title,
+            description = MixRules.pickedBySiansaBeats(plan.description),
             query = plan.query,
             songs = spreadArtists(songs),
             createdAt = System.currentTimeMillis(),

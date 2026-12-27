@@ -341,6 +341,19 @@ vibe makes it:
 - **Songs**, **Surprise**, **Leave out most played** and **Days before a repeat**: each either **Vibe's own** (what
   the vibe that makes the mix says) or a value of its own, so one place tunes the mix you see first.
 
+**With Siansa Beats 1.8 or newer, Siansa Beats picks Today's mix's songs.** The vibe, its title and its line stay
+the phone's (and the AI's, when it's on): the phone sends Siansa Beats the vibe's sound in words, how many songs,
+and the moment as far as **Use the moment**'s switches allow. Siansa Beats takes the songs nearest that sound and picks
+among them as it does for its own mixes, from your listening on every device: by its **Mix settings** (how many songs
+you know, how many by one artist, what's left out, how long after a play), leaning livelier on a run, calmer in a dark
+room, darker for rain. Today's mix's card then shows **Songs** and a line to **Mix settings** in place of Surprise,
+Leave out most played and Days before a repeat, which are for the phone's own pick and stay as you set them. The
+mix's line ends with "Picked by Siansa Beats.", and refresh asks for another pick. When Siansa Beats can't answer,
+is older, or fewer than half the songs asked for are in the music shown, the phone picks as before. The mix of the
+vibe for this hour is Today's mix however it's made (**Make a mix now** too); another vibe's mix and the carousels
+are picked on the phone. It's asked while Siansa
+Beats is on with **Similar music and sound search** in use, whoever makes Home's other mixes.
+
 **When mixes are made.** With Auto update on, today's mix is made when Home or the background first needs it, and
 again when the hour's vibe moves on; refresh makes a new one at any time. The
 carousel's mixes are made for each part of the day, the first time Home shows them. Showing or hiding music with
@@ -385,7 +398,8 @@ A mix you open stays on the phone, and once played it's in your shortcuts on Hom
 
 They're on while **Home's mixes** is set to **Siansa Beats** (Settings › Mixes). While they are, the phone
 makes none of its own carousels, Made for you or More of you; **Today's mix** is still put together by the phone
-for the hour's vibe, its songs found by your sound service, beside Siansa Beats' For now. Set it to **This phone** for your own
+for the hour's vibe, its songs picked by Siansa Beats (1.8; found by your sound service and picked on the phone
+before that), beside Siansa Beats' For now. Set it to **This phone** for your own
 carousels, Today's mix, Made for you and More of you, which stay as you set them. The phone's own mixes are grouped as
 Siansa Beats groups its: this part of the day's in For now, the kinds of music you play most in Made for you, and On
 repeat, Discover for you and Smooth run in More of you.

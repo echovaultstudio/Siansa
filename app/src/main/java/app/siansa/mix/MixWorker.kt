@@ -30,7 +30,7 @@ class MixWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         if (app.siansa.BuildConfig.TV_APP) return Result.success()
         // The vibe's mix is an AI mix: only with AudioMuse (issue #486).
         // Only the day's first mix: a new vibe for the hour doesn't replace the one you have (beta testers #37). Made
-        // whoever makes the other mixes: Today's mix is the phone's own.
+        // whoever makes the other mixes: Today's mix is the phone's own vibe (its songs Siansa Beats' pick when it can).
         if (MixRules.showsAiMixes(settings.wordsReady)) runCatching { graph.generator.ensureToday() }
         // While Siansa Beats makes Home's other mixes, the phone makes none of them.
         if (settings.beatsReady && settings.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value) return Result.success()

@@ -154,6 +154,20 @@ class SpacingSettingsTest : SpacingCheck() {
         assertTrue(songs.bottom - songs.top >= 44.dp)
     }
 
+    /** Issue #2025: while Siansa Beats picks Today's mix's songs, Songs, who picks and Mix settings are a small step apart each. */
+    @Test fun todaysMixBySiansaBeatsIsEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme {
+                Column { app.siansa.ui.TodaysMixParts(app.siansa.data.DailyMix(), beatsPicks = true, onSet = {}, onTune = {}, onMixSettings = {}) }
+            }
+        }
+        val songs = compose.onNodeWithTag("dailyLength").getBoundsInRoot()
+        val who = compose.onNodeWithText(app.siansa.ui.TODAYS_MIX_BY_BEATS).getBoundsInRoot()
+        val link = compose.onNodeWithTag("dailyMixSettings").getBoundsInRoot()
+        assertEven("Songs, who picks, Mix settings", who.top - songs.bottom, link.top - who.bottom)
+        assertTrue(link.bottom - link.top >= 44.dp)
+    }
+
     /** Issue #1981: the row that adds the ready-made cards sits under the one that sets a sound service up, as its twin. */
     @Test fun theReadyMadeCardsRowIsEvenWithTheRowAboveIt() {
         compose.setContent {

@@ -1674,6 +1674,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     TuningRow("Leave out most played", null, DailyMix.LEAVE_OUT, { if (it == 0) "None" else "Top $it" }, "dailyLeaveOut") {}
                 }
             },
+            // Today's mix's card while Siansa Beats picks its songs (issue #2025): Songs, who picks, and the way to
+            // Siansa Beats' Mix settings, in place of the phone's own tuning.
+            Scene("todays_mix_by_beats") {
+                app.siansa.ui.TodaysMixParts(DailyMix(length = 40), beatsPicks = true, onSet = {}, onTune = {}, onMixSettings = {})
+            },
             // The notices row at the top of Home (issue #784), with a long book title cut off.
             // What's new after an update: the sheet's rows with long headlines and more changes left,
             // and a small update with nothing left over.
