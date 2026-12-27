@@ -7,7 +7,7 @@ import app.siansa.data.StartColours
 
 /**
  * Runs the emulator tests on a phone that had Siansa before [StartColours.PHONE]: they walk pages, rows and blends by the
- * app's own defaults, which a new install's start changes (Home's hidden rows, no blends with Untouched playback on).
+ * app's own defaults, which a new install's start changes (Home's order and hidden rows, the Floating bar).
  * What a new install starts with is checked by StartSettingsTest.
  */
 class SiansaTestRunner : AndroidJUnitRunner() {

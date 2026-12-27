@@ -56,7 +56,7 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
   they start at once and keep playing if the connection drops. 2 on Wi-Fi and 1 on mobile data by default, up to
   5. Only original files are loaded ahead. This works with the song cache off too, for up to 3 songs: each is held
   only until it has played.
-- **Image cache** (no limit on [a new install](settings.md#what-a-new-install-starts-with)): covers and artist photos, so they show at once and offline. **Download all
+- **Image cache** (1 GB on [a new install](settings.md#what-a-new-install-starts-with)): covers and artist photos, so they show at once and offline. **Download all
   covers** fetches every cover in the background (Wi-Fi only by default).
 
 ## Downloads

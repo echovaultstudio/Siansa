@@ -348,7 +348,7 @@ How the songs are picked is explained in [How it works](how-it-works.md#todays-m
 **Today's mix** has settings of its own at the top of **Settings › Mixes › Today's mix and vibes**, which apply to it whichever
 vibe makes it:
 
-- **Auto update** (off on [a new install](settings.md#what-a-new-install-starts-with)): on, the mix follows the time of day. A new one is made as the day or the hour's vibe
+- **Auto update** (on by default): the mix follows the time of day. A new one is made as the day or the hour's vibe
   moves on, when Home or the background next needs it, and when a tuning below changes. Off: the mix you last made
   with refresh stays on Home, whatever the day or the hour, until you press refresh again. Nothing is made for you;
   before the first, Home offers **Make it**.

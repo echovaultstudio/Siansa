@@ -186,9 +186,9 @@ new install has.
 | **Text and icons, shapes** | What's set now and icons in the accent; Tip and Done green, Warning orange, Problem red; Solid surfaces, corners 80 %, edge 15 %; a Glass Play button at 25 %. |
 | **Player** | The Glow background at 75 %, star ratings on. |
 | **Navigation** | The Floating bar at 80 % opacity, its chosen tab Plain, with the mini player at 20 %. |
-| **Playback** | Untouched playback on; −14 LUFS, measured by Siansa Beats (the songs' tags without it); fades of 150 ms in and 175 ms out; Crossfade Smart, which waits until Untouched playback is off or paused for a DJ mix; Keep playing on Steady. |
-| **Mixes** | Today's mix is made when you ask, not by itself. Use the moment has Light and Charging on; Weather and Movement wait until you switch them on. |
-| **Storage** | No song cache, and no limit to the image cache: **Settings › Storage** shows what it uses and can set one. |
+| **Playback** | −14 LUFS, measured by Siansa Beats (the songs' tags without it); fades of 150 ms in and 175 ms out; Crossfade Smart; Keep playing on Steady. |
+| **Mixes** | Use the moment has Light and Charging on; Weather and Movement wait until you switch them on. |
+| **Storage** | No song cache, and up to 1 GB of covers and artist photos. |
 | **Scrobbling** | A song counts after 40 %; plays go to Siansa Beats once it's set up. |
 | **Help** | Debug logs on (they stay on the phone unless you send a report or share them); Send crashes off until you say yes, in the setup or here. |
 
