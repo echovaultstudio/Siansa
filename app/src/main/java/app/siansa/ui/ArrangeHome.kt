@@ -355,14 +355,17 @@ fun ArrangeHomeSheet(
     val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { AUTO_SCROLL_EDGE.toPx() }
     LaunchedEffect(dragging) {
         val section = dragging ?: return@LaunchedEffect
+        var before = androidx.compose.runtime.withFrameNanos { it }
         while (dragging == section) {
-            androidx.compose.runtime.withFrameNanos { }
+            val frame = androidx.compose.runtime.withFrameNanos { it }
+            val took = frame - before
+            before = frame
             val info = list.layoutInfo
             val current = info.visibleItemsInfo.firstOrNull { it.key == section.key } ?: continue
             val top = current.offset + offset
             val speed = autoScrollSpeed(top, top + current.size, info.viewportStartOffset.toFloat(), info.viewportEndOffset.toFloat(), edgePx)
             if (speed == 0f) continue
-            val moved = list.scrollBy(speed)
+            val moved = list.scrollBy(autoScrollStep(speed, took))
             if (moved != 0f) {
                 offset += moved
                 dragBy(0f)

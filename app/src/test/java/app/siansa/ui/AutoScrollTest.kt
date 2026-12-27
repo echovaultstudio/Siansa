@@ -19,6 +19,21 @@ class AutoScrollTest {
         assertEquals(AUTO_SCROLL_MAX, autoScrollSpeed(top = 950f, bottom = 1100f, viewportStart = 0f, viewportEnd = 1000f, edge = edge), 0.001f)
     }
 
+    /** The same distance in a second at 30, 60, 90 and 120 frames a second. */
+    @Test fun itScrollsAsFastOnEveryScreen() {
+        for (hz in listOf(30, 60, 90, 120)) {
+            val second = (1..hz).sumOf { autoScrollStep(AUTO_SCROLL_MAX, 1_000_000_000L / hz).toDouble() }
+            assertEquals("$hz Hz", AUTO_SCROLL_MAX.toDouble(), second, 1.0)
+        }
+        // At 60 Hz, 18 px a frame.
+        assertEquals(18f, autoScrollStep(AUTO_SCROLL_MAX, 16_666_667L), 0.01f)
+    }
+
+    @Test fun aHitchDoesNotMakeItLeap() {
+        assertEquals(autoScrollStep(AUTO_SCROLL_MAX, 50_000_000L), autoScrollStep(AUTO_SCROLL_MAX, 2_000_000_000L), 0f)
+        assertEquals(0f, autoScrollStep(AUTO_SCROLL_MAX, -1L), 0f)
+    }
+
     @Test fun nearTheTopItScrollsUp() {
         assertTrue(autoScrollSpeed(top = 20f, bottom = 120f, viewportStart = 0f, viewportEnd = 1000f, edge = edge) < 0f)
     }
