@@ -1518,6 +1518,26 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("setup_first_page") { app.siansa.ui.SetupRows({}, onRestore = {}) },
             // Its second: a player or smart, each with its line under its name.
             Scene("setup_mixes") { app.siansa.ui.SetupMixesRows(SourceKind.OPENSUBSONIC, beats = true) {} },
+            // Settings › Mixes › Home's mixes: the panel of who makes them, Siansa Beats' over this phone's.
+            Scene("mixes_panels") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (beats in listOf(true, false)) app.siansa.ui.SettingsGroup(if (beats) "Home's mixes, by Siansa Beats" else "Home's mixes, by this phone") {
+                        app.siansa.ui.HomesMixesPanel(beats, autoUpdate = true, smoothRun = true, moment = "3 on", onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // Use the moment's own page while Siansa Beats makes Home's mixes: each switch with what Siansa Beats does with it.
+            Scene("moment_page") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.MomentParts(app.siansa.situation.SituationOptions(weather = true, light = true), beats = true, note = null) {}
+                }
+            },
+            // Its last group, past a phone's screen in the picture above: who takes the moment, with Siansa Beats making the mixes and with the phone.
+            Scene("moment_page_who") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (beats in listOf(true, false)) app.siansa.ui.MomentWho(beats)
+                }
+            },
             // A smart setup's own pages: Siansa Beats, here not answering, then the moment with one switch on.
             Scene("setup_beats") {
                 Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {

@@ -38,7 +38,7 @@ With it on, for each vibe or Create a Vibe description the AI writes:
 - up to three of AudioMuse-AI's **sound concepts** to steer the search towards or away from.
 
 **What's sent:** the vibe's guidance or your words in Create a Vibe, the day and time, the kind of audio device (for example
-"car Bluetooth"), what the Situation panel allows (see below), and the titles and artists of your last 20 plays.
+"car Bluetooth"), what Use the moment allows (see below), and the titles and artists of your last 20 plays.
 Your library is never sent.
 
 **Without AI** (or when it's unavailable, or an answer uses one of the vibe's "never use these words"), the
@@ -47,8 +47,12 @@ plainer.
 
 ## Situation
 
-The **Use the moment** panel (in **Settings › Mixes › Today's mix and vibes**, or **Settings › Mixes › Use the moment** while Siansa Beats makes Home's mixes) lets today's mixes suit what's going on
-around you. Each part is switched on by itself, and is read once when a mix is made, never in the background:
+**Settings › Mixes › Use the moment** lets your mixes suit what's going on around you. It's one page for whoever makes
+Home's mixes: the mixes made on this phone (Today's mix, a vibe's) take all of it; while Siansa Beats makes Home's mixes,
+its mixes of now take the weather, the movement and the light too, and each switch says what Siansa Beats does with it.
+Change one of those three and Siansa Beats' mixes are asked for again as you leave the page; a pull down on Home asks
+at any time. Each part is switched on by itself,
+and is read once when a mix is made, never in the background:
 
 | Part | How it's read |
 |---|---|

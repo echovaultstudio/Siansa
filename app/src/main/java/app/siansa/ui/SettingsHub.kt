@@ -496,19 +496,12 @@ fun RadiosScreen(nav: NavController) {
                 } else {
                     Hint("For now, Made for you and More of you on Home are made by this phone. " + if (settings.beatsReady) "Siansa Beats 0.53 or newer can make them instead." else "With Siansa Beats set up, it can make them from your listening instead.")
                 }
-                if (beatsOn) {
-                    Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you. Today's mix is still the phone's.")
-                    PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
-                    // Issue #1982: Siansa Beats' mixes of now take the movement, the light and the weather, so their
-                    // switches (on the page of Today's mix, which stays the phone's) have a way in from here too.
-                    PageLink(USE_THE_MOMENT, USE_THE_MOMENT_WORDS, "radiosMoment") { nav.navigate("vibes") }
-                } else {
-                    PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = if (settings.dailyMix.autoUpdate) "Auto update on" else "Auto update off") { nav.navigate("vibes") }
+                HomesMixesPanel(
+                    beatsOn, autoUpdate = settings.dailyMix.autoUpdate, smoothRun = settings.phoneSmoothRun, moment = momentLine(settings.situation),
+                    onMixSettings = { nav.navigate("settings/beats/mixes") }, onMoment = { nav.navigate(MOMENT_PAGE) }, onVibes = { nav.navigate("vibes") },
                     // Issue #1389: the phone's own Smooth run, in More of you.
-                    SwitchRow("Smooth run in More of you", "The sound you play most, flowing by key and tempo.", settings.phoneSmoothRun, tag = "phoneSmoothRun") {
-                        graph.settings.save(graph.settings.current.copy(phoneSmoothRun = it))
-                    }
-                }
+                    onSmoothRun = { graph.settings.save(graph.settings.current.copy(phoneSmoothRun = it)) },
+                )
             }
             // Your own cards on Home (under Home until 6 Dec): what's chosen for a mix belongs with the mixes.
             SettingsGroup("Your cards") {
@@ -959,12 +952,45 @@ private suspend fun shareLogs(context: Context) {
 }
 
 /**
- * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page links to Siansa Beats' mix
- * settings instead of Today's mix and vibes (which are still the phone's), so the TV keeps a row for those (#895).
+ * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page shows Siansa Beats' panel
+ * ([HomesMixesPanel]); Today's mix and its vibes are still the phone's, so the TV keeps a row for those (#895).
  */
 fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
     settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
 
-/** The way to the moment's switches while Siansa Beats makes Home's mixes (issue #1982). */
+/** The moment's switches, on a page of their own under Mixes (issue #2005): both who make Home's mixes take from them. */
 internal const val USE_THE_MOMENT = "Use the moment"
-internal const val USE_THE_MOMENT_WORDS = "Movement, light and weather, for Today's mix and the mixes of now"
+internal const val MOMENT_PAGE = "settings/moment"
+
+/**
+ * Under Home's mixes, the panel of who makes them (issue #2005), one at a time. [beats]: Siansa Beats' Mix settings, the
+ * moment its mixes of now take (issue #1982), and Today's mix, which stays the phone's. Else this phone's: Today's mix
+ * and its vibes, the moment, and its own Smooth run. [moment] says how much of the moment is switched on.
+ */
+@Composable
+internal fun HomesMixesPanel(
+    beats: Boolean,
+    autoUpdate: Boolean,
+    smoothRun: Boolean,
+    moment: String,
+    onMixSettings: () -> Unit,
+    onMoment: () -> Unit,
+    onVibes: () -> Unit,
+    onSmoothRun: (Boolean) -> Unit,
+) {
+    val auto = if (autoUpdate) "Auto update on" else "Auto update off"
+    if (beats) {
+        Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you.")
+        PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings", onClick = onMixSettings)
+        PageLink(USE_THE_MOMENT, "Weather, movement and light, for the mixes of now and Today's mix", "radiosMoment", value = moment, onClick = onMoment)
+        PageLink("Today's mix and vibes", "Made on this phone, whoever makes the rest", "radiosVibes", value = auto, onClick = onVibes)
+    } else {
+        PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = auto, onClick = onVibes)
+        PageLink(USE_THE_MOMENT, "Weather, movement, light and more, for Today's mix and your vibes' mixes", "radiosMoment", value = moment, onClick = onMoment)
+        SwitchRow("Smooth run in More of you", "The sound you play most, flowing by key and tempo.", smoothRun, tag = "phoneSmoothRun", onChange = onSmoothRun)
+    }
+}
+
+/** How much of the moment is switched on, for its line on the Mixes page: "Off", or "3 on". */
+internal fun momentLine(options: app.siansa.situation.SituationOptions): String =
+    listOf(options.weather, options.movement, options.light, options.charging, options.device).count { it }.let { if (it == 0) "Off" else "$it on" }
