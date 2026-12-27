@@ -90,7 +90,7 @@ There's nothing to pick there.
 | **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | | **Black and white** | Shows the row's covers and artist photos without their colour ([below](#pictures-and-names)). Off as every row comes. |
 | | **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
-| | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Shortcuts come with **None**. |
+| | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. |
 | **This row** | | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time**, Artist radios' **Artists from**, and the **Name** and **Contents** of a card of yours. |
 
 **Reset this row** at its foot puts everything under the cog back as it came. Where the row is on Home, whether it shows and

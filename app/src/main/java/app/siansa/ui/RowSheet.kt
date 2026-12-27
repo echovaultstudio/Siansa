@@ -117,7 +117,7 @@ internal fun RowSheet(
             SheetRule()
             // As Home, or one of its own.
             ValueLine("Colour", RowColour.of(now.ownColour).label, "colour" in open, "rowColour", swatch = { ColourDot(now.ownColour ?: homeColour) }, fixed = lines.colour) { toggle("colour") }
-            if ("colour" in open && lines.colour == null) RowColourPicker(now.ownColour, homeColour, Modifier.padding(bottom = Space.Medium)) { set(now.withColour(it)) }
+            if ("colour" in open && lines.colour == null) RowColourPicker(now.ownColour, homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, now)) { set(now.withColour(it)) }
 
             if (own != null) {
                 SheetPart("This row")

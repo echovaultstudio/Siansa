@@ -207,6 +207,14 @@ class RowChoicesDrawnTest {
                 }
                 offered("black and white", lines.blackWhite, base.copy(blackWhite = true))
                 offered("colour None", lines.colour, base.withColour(PictureColours.NONE))
+                // Glow where the cog offers it, and only there the same as From the cover: none that works is left out.
+                if (lines.colour == null) for (names in CardNames.forPicture(style.shown(of.beats))) {
+                    val named = base.copy(names = names)
+                    if (rowLines(of, named).colour != null) continue
+                    val glows = differ(Case(kind, named.withColour(PictureColours.GLOW)), Case(kind, named))
+                    // Shortcuts are offered it always, for the ones without a cover, wherever in the row those are.
+                    if (glows != glowShows(of, named) && (glows || kind != Kind.SHORTCUTS)) idle += "$at, names $names: Glow ${if (glows) "left out, though it shows" else "offered, though it's as From the cover"}"
+                }
                 // Black and white where the cards have no colour, too.
                 base.withColour(PictureColours.NONE).let { none -> offered("black and white with colour None", lines.blackWhite, none.copy(blackWhite = true), none) }
                 if (lines.names == null) {

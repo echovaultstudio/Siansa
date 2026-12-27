@@ -170,6 +170,27 @@ class RowLinesTest {
         for (section in listOf(mixes, albums, HomeSection.ON_THIS_DAY, HomeSection.QUICK)) assertNull("$section", lines(section, HomeLook.WIDE).layout)
     }
 
+    /** Glow is left out of a row's Colour where a cover fills its card with the name on it, and kept while it's the one chosen. */
+    @Test fun glowOnlyWhereThereIsRoomForIt() {
+        fun offered(section: HomeSection, row: CardRow) = RowColour.GLOW in rowColours(RowOf(section), row)
+        for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)) {
+            assertFalse("$look", offered(albums, CardRow(look)))
+            assertFalse("$look", offered(mixes, CardRow(look, picture = PictureStyle.MOSAIC)))
+            // Auto sets a mix's one cover on its own light, and a radio is all colour.
+            assertTrue("$look", offered(mixes, CardRow(look)))
+            assertTrue("$look", offered(coloured, CardRow(look)))
+            assertTrue("$look", offered(HomeSection.QUICK, CardRow(look, picture = PictureStyle.COVER)))
+            assertTrue("$look: the one chosen stays", offered(albums, CardRow(look).withColour(PictureColours.GLOW)))
+        }
+        assertFalse(offered(albums, CardRow(HomeLook.COVER_GRID, LookVariant.FEATURED)))
+        assertFalse(offered(albums, CardRow(HomeLook.TILES, names = CardNames.ON)))
+        assertTrue(offered(albums, CardRow(HomeLook.CAROUSEL, names = CardNames.ON)))
+        assertFalse(offered(mixes, CardRow(HomeLook.CAROUSEL, picture = PictureStyle.COVER, names = CardNames.ON)))
+        // A card painted in its colour has room for it, whatever its picture.
+        for (look in listOf(HomeLook.BANNER, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST, HomeLook.GRID, HomeLook.PLAIN)) assertTrue("$look", offered(albums, CardRow(look)))
+        assertEquals(RowColour.entries, rowColours(RowOf(albums), CardRow(HomeLook.STORIES)))
+    }
+
     /** Your listening's pages, where you're heading and the sound map: the card says most of it by itself; as any other type they're like the rest. */
     @Test fun theCardARowComesWithHasItsOwnWords() {
         for (section in HomeSection.entries.filter { it.ownCard }) {

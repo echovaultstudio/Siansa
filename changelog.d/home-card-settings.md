@@ -5,4 +5,5 @@
 - **Artist radios lost their names in a grid with Names on the picture.** A round photo keeps its name under it.
 - **Shortcuts' Colour could be greyed out** though the shortcuts without a cover take it.
 - **A row's cog no longer offers choices that change nothing**: Descriptions for radios and genres, With or
-  without Play where a tap plays, and Names for a row of round photos.
+  without Play where a tap plays, Names for a row of round photos, and the colour Glow where a cover fills
+  its card with the name on it, which looked the same as From the cover.

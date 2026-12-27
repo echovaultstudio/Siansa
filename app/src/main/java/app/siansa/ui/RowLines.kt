@@ -4,6 +4,7 @@ import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
+import app.siansa.data.PictureColours
 import app.siansa.data.PictureStyle
 import app.siansa.mix.CardRow
 
@@ -198,6 +199,36 @@ fun pictureChoices(of: RowOf, row: CardRow): List<PictureStyle> {
     // The one chosen stays in the list, so it can be seen and changed.
     return (offered + row.picture.shown(of.beats)).distinct().sortedBy { it.ordinal }
 }
+
+/** The carousels whose pictures are all there is of a card, its name on them or under them. */
+private val PICTURE_CAROUSELS = setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)
+
+/**
+ * Whether Glow is a colour of its own for [of]'s cards while it's set as [row]. Glow is the cover's colours as soft
+ * lights round the picture: where a cover or a photo fills its card with the name on it there's no room for them, and
+ * the row looks as it does with From the cover, so its cog leaves Glow out ([rowColours]). Measured as [rowLines] was.
+ */
+fun glowShows(of: RowOf, row: CardRow): Boolean {
+    val picture = row.picture.shown(of.beats)
+    // Cards without a cover are all colour: a radio, a genre, some of Shortcuts', On this day's colour alone.
+    if (of.kind == RowKind.COLOURED || of.section == HomeSection.QUICK || picture == PictureStyle.PLAIN) return true
+    val layout = row.layout(of.section)
+    val photos = of.section == HomeSection.ARTIST_RADIOS || picture == PictureStyle.ARTISTS
+    // A round photo stands on its card's colour wherever it's shown whole.
+    if (photos) return row.look !in PICTURE_CAROUSELS
+    // The covers Siansa Beats drew for On this day fill their picture, with a name on them or without.
+    val drawn = picture == PictureStyle.BEATS && of.section == HomeSection.ON_THIS_DAY
+    // Covers as they are: a mix's four or its one, and an album's, which a carousel's Auto sets on its own light.
+    val covers = drawn || picture in COVERS_ALONE || (of.kind != RowKind.MIXES && row.look != HomeLook.CAROUSEL)
+    val apart = row.look == HomeLook.TILES || row.look == HomeLook.CAROUSEL || layout == LookVariant.EVEN
+    val named = row.names.shown(picture) == CardNames.ON
+    val filled = row.look in PICTURE_CAROUSELS || layout == LookVariant.FEATURED || (apart && (named || drawn)) || (named && row.look == HomeLook.PLAIN)
+    return !(covers && filled)
+}
+
+/** The colours [of]'s cog offers while it's set as [row]: without Glow where it shows nothing of its own, unless it's the one chosen, so that it can be seen and changed. */
+internal fun rowColours(of: RowOf, row: CardRow): List<RowColour> =
+    RowColour.entries.filter { it != RowColour.GLOW || glowShows(of, row) || row.ownColour == PictureColours.GLOW }
 
 /** A row's card type and pictures in a few words, under its name: "Hero · Siansa Beats". */
 internal fun rowSummary(look: HomeLook, picture: PictureStyle): String = if (picture == PictureStyle.AUTO) look.label else "${look.label} · ${picture.label}"
