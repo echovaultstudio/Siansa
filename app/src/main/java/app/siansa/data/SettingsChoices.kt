@@ -67,15 +67,17 @@ val BOX_LIGHT = 0..10
 const val SCHEME_BOX_LIGHT = 2
 
 /**
- * The page and the boxes as an install starts with them, until they're set. Which one it started with is kept with its
- * settings ([SettingsRepository]), so a change here is for new installs: a phone that has Siansa already keeps the look it
+ * What an install starts with: the page and the boxes here, and the rest in [StartSettings]. Which one it started with is
+ * kept with its settings ([SettingsRepository]), so a new one is for new installs: a phone that has Siansa already keeps the look it
  * has, and a restored backup brings back the look it was made with.
  */
 enum class StartColours(val pureBlack: Boolean, val boxLight: Int) {
     /** The TV app, and every phone from before there was another: grey pages when dark, the boxes as the scheme has them. */
     GREY(pureBlack = false, boxLight = SCHEME_BOX_LIGHT),
-    /** A new install on a phone: black pages when dark, with boxes that barely stand out. */
-    BLACK(pureBlack = true, boxLight = 0);
+    /** A phone's before [PHONE]: black pages when dark, with boxes that barely stand out. */
+    BLACK(pureBlack = true, boxLight = 0),
+    /** A new install on a phone: black pages with grey boxes that stand out, and [StartSettings]' values for the rest. */
+    PHONE(pureBlack = true, boxLight = 8);
 
     companion object {
         /** The one kept as [saved]; with none kept, it's from before there was another. */

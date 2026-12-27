@@ -17,7 +17,9 @@ private const val PORTAL_DAILY = "home_portal_daily"
 
 /** One user's settings: by default the user in use, or another user's (to show their music too). */
 class SettingsRepository(context: Context, user: Int = Users.active) {
-    private val prefs = context.getSharedPreferences(UserFiles.scoped("settings", user), Context.MODE_PRIVATE)
+    private val saved = context.getSharedPreferences(UserFiles.scoped("settings", user), Context.MODE_PRIVATE)
+    /** What's saved, and what this install started with where nothing is ([StartSettings]). */
+    private val prefs = StartPrefs(saved) { StartSettings.of(StartColours.of(saved.getString(START_COLOURS, null))) }
 
     private val shared = sharedStore(context, prefs)
     private val files = SettingsFiles(prefs, shared)
@@ -41,12 +43,12 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
     val current: AppSettings get() = _state.value
 
     /**
-     * What this install's colours started as. Settings with nothing in them yet are a new install's, or a login just
-     * added: a phone's start as [StartColours.BLACK], and that's kept with them here, before anything else is.
+     * What this install started with ([StartSettings]). Settings with nothing in them yet are a new install's, or a login just
+     * added: a phone's start as [StartColours.PHONE], and that's kept with them here, before anything else is.
      */
     private fun startColours(): StartColours {
         if (app.siansa.BuildConfig.TV_APP) return StartColours.GREY
-        if (prefs.all.isEmpty()) prefs.edit().putString(START_COLOURS, StartColours.BLACK.name).apply()
+        if (prefs.all.isEmpty()) prefs.edit().putString(START_COLOURS, StartColours.PHONE.name).apply()
         return StartColours.of(prefs.getString(START_COLOURS, null))
     }
 
@@ -176,9 +178,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(animatedCovers = on)
     }
 
-    /** Keeps the Design lab's sliders; Siansa's own look is kept as nothing saved. */
+    /** Keeps the Design lab's sliders; the look this install came with is kept as nothing saved. */
     fun setGlassLook(look: GlassLook) {
-        if (look == GlassLook.Default) prefs.edit().remove("glass_look").apply()
+        if (look == current.came.glassLook) prefs.edit().remove("glass_look").apply()
         else prefs.edit().putString("glass_look", look.format()).apply()
         _state.value = _state.value.copy(glassLook = look)
     }
@@ -262,14 +264,18 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
      */
     fun resetHomeRow(section: HomeSection) {
         val now = _state.value
+        val came = now.came
+        fun <T> Map<HomeSection, T>.asIn(start: Map<HomeSection, T>) = this - section + start.filterKeys { it == section }
+        fun Set<HomeSection>.asIn(start: Set<HomeSection>) = if (section in start) this + section else this - section
         val next = now.copy(
-            homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeMost = now.homeMost - section, homeVariants = now.homeVariants - section,
-            homeCoverGrids = now.homeCoverGrids - section, homePictures = now.homePictures - section,
-            homeRowColours = now.homeRowColours - section + ROWS_AS_THEY_COME.filterKeys { it == section },
-            homeNames = now.homeNames - section,
-            homeCarouselOnCover = now.homeCarouselOnCover - section, homeCarouselCompact = now.homeCarouselCompact - section,
-            homeCarouselSmall = now.homeCarouselSmall - section, homeNoLines = now.homeNoLines - section, homeUntitled = now.homeUntitled - section,
-            homeBlackWhite = now.homeBlackWhite - section,
+            homeLooks = now.homeLooks.asIn(came.homeLooks), homeGridSizes = now.homeGridSizes.asIn(came.homeGridSizes),
+            homeMost = now.homeMost.asIn(came.homeMost), homeVariants = now.homeVariants.asIn(came.homeVariants),
+            homeCoverGrids = now.homeCoverGrids.asIn(came.homeCoverGrids), homePictures = now.homePictures.asIn(came.homePictures),
+            homeRowColours = now.homeRowColours.asIn(came.homeRowColours),
+            homeNames = now.homeNames.asIn(came.homeNames),
+            homeCarouselOnCover = now.homeCarouselOnCover.asIn(came.homeCarouselOnCover), homeCarouselCompact = now.homeCarouselCompact.asIn(came.homeCarouselCompact),
+            homeCarouselSmall = now.homeCarouselSmall.asIn(came.homeCarouselSmall), homeNoLines = now.homeNoLines.asIn(came.homeNoLines), homeUntitled = now.homeUntitled.asIn(came.homeUntitled),
+            homeBlackWhite = now.homeBlackWhite.asIn(came.homeBlackWhite),
         )
         prefs.edit()
             .putString("home_looks", HomeLook.format(next.homeLooks)).putString("home_grid_sizes", HomeLook.formatGridSizes(next.homeGridSizes))
@@ -285,9 +291,9 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .apply()
         _state.value = next
         when (section) {
-            HomeSection.QUICK -> { setShortcutsFill(ShortcutFill.RECENT); setHomeShortcuts(HomeLook.GRID_MOST); setShortcutsTitled(false) }
+            HomeSection.QUICK -> { setShortcutsFill(ShortcutFill.RECENT); setHomeShortcuts(came.homeShortcuts); setShortcutsTitled(came.shortcutsTitled) }
             HomeSection.ON_THIS_DAY -> setHiddenMemories(emptySet())
-            HomeSection.TIME_MACHINE -> setListenRange(app.siansa.mix.ListenRange.default.id)
+            HomeSection.TIME_MACHINE -> setListenRange(came.listenRange)
             HomeSection.ARTIST_RADIOS -> setArtistRadiosFrom(app.siansa.mix.ArtistsFrom.BOTH)
             else -> Unit
         }
@@ -567,10 +573,16 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeCoverGrids = sizes)
     }
 
-    /** Every row back in its own look, and every card in its cover's colour at its strongest. */
+    /** Every row back in the look it came with, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_black_white").putString("home_picture_colours", PictureColours.format(ROWS_AS_THEY_COME)).remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = ROWS_AS_THEY_COME, homeNames = emptyMap(), homeNoLines = emptySet(), homeBlackWhite = emptySet())
+        val came = _state.value.came
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").remove("home_black_white").putString("home_picture_colours", PictureColours.format(came.homeRowColours)).remove("home_names").apply()
+        _state.value = _state.value.copy(
+            homeLooks = came.homeLooks, homeGridSizes = came.homeGridSizes, homeMost = came.homeMost, homeColour = came.homeColour, homeIntensity = came.homeIntensity,
+            homeCarouselOnCover = came.homeCarouselOnCover, homeCarouselCompact = came.homeCarouselCompact, homeCarouselSmall = came.homeCarouselSmall,
+            homeCoverGrids = came.homeCoverGrids, homeVariants = came.homeVariants, homePictures = came.homePictures, homeRowColours = came.homeRowColours,
+            homeNames = came.homeNames, homeNoLines = came.homeNoLines, homeBlackWhite = came.homeBlackWhite,
+        )
     }
 
     fun setSyncFolders(ids: Set<String>) {

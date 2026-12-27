@@ -1610,6 +1610,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.SetupMomentParts(app.siansa.situation.SituationOptions(weather = true), note = null, onChange = {}, onAi = {}) {}
                 }
             },
+            Scene("setup_crashes") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) { app.siansa.ui.SetupCrashesParts {} }
+            },
             // Everything back from Siansa Beats at setup, first where it is: here it asked for a key.
             Scene("setup_restore_connect") {
                 Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {

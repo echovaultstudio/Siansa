@@ -15,6 +15,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class HomeCardTest {
+    @org.junit.Before fun before() = installedBefore()
+
     private fun now(look: HomeLook?, variant: LookVariant? = null, size: CrateSize = CrateSize.BIG, carousel: Boolean = false) = HomeCard.of(look, variant, size, carousel)
 
     @Test fun aTypeThereIsNoMoreIsTheOneThatDoesItsJob() {

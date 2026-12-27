@@ -14,6 +14,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class TabNameColourTest {
+    @org.junit.Before fun before() = installedBefore()
+
     private fun settings() = SettingsRepository(ApplicationProvider.getApplicationContext())
 
     @Test fun theThemesAtFirstAndKeptWhenChosen() {

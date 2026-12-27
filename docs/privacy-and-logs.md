@@ -24,7 +24,7 @@ The full privacy policy: <https://siansa.app/privacy.html>
 
 ## The log
 
-**Settings › Help › Debug logs**. The log helps find problems. While it's on, it writes
+**Settings › Help › Debug logs**, on from the start on a new install. The log helps find problems. While it's on, it writes
 what Siansa does, with one short line for each request to your servers (the server and what was asked; covers are
 counted, not listed). **Full requests**, a second switch under it, writes every request in full: whole addresses,
 server IPs, headers and how it answered. It's off unless you turn it on, as the log fills up fast with it.
@@ -65,7 +65,7 @@ Android version, the kind of music server you use, and your name if you typed on
 
 ## Crashes
 
-**Settings › Help › Send crashes** is off unless you turn it on. While it's off, nothing about a crash leaves your phone, and
+**Settings › Help › Send crashes** is off unless you turn it on, there or when the setup asks. While it's off, nothing about a crash leaves your phone, and
 switching it off forgets one that's still waiting to be sent.
 
 While it's on, Siansa tells our own error tracker, errors.siansa.app, when:

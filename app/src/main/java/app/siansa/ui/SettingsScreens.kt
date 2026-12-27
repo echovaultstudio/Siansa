@@ -115,7 +115,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
                 graph.sync.start()
                 // A player alone starts with cards made from its tags and plays (issue #1981).
                 if (mixes == SetupMixes.PLAYER && !app.siansa.BuildConfig.TV_APP) graph.scope.launch { runCatching { graph.cards.addStartersAfterSync() } }
-                if (mixes == SetupMixes.SMART) nav.homeThenSetupBeats() else nav.homeAfterSetup()
+                if (mixes == SetupMixes.SMART) nav.homeThenSetupBeats() else nav.homeAfterSetup(asksAboutCrashes(graph.settings.current))
             }
             !firstRun -> nav.popBackStack()
         }

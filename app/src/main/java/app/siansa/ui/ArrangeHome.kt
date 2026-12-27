@@ -3,6 +3,7 @@ package app.siansa.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import app.siansa.data.came
 import app.siansa.data.homeRow
 import app.siansa.mix.CardRow
 import androidx.compose.material.icons.rounded.Add
@@ -143,7 +144,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     fun beats(section: HomeSection) = section in beatsRows || section.portal
     ArrangeHomeSheet(rows.filter { it.section != HomeSection.NOTICES && (!it.section.shown || it.section in beatsRows) && (!it.section.portal || portalRows) }, s.homeHidden, holds = beatsRows,
         names = shownNames(others), whose = whose,
-        sections = HomeRow.of(HomeSection.default, "", cards.map { it.id }).filter { it.section !in offered },
+        sections = HomeRow.of(s.came.homeOrder, "", cards.map { it.id }).filter { it.section !in offered },
         cardTitles = cards.associate { it.id to it.title.ifBlank { "Your card" } },
         hiddenCards = cards.filter { !it.shown }.map { it.id }.toSet(),
         onCardShown = { id, shown ->
@@ -221,6 +222,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
         },
        
         colourSamples = colourSamples(graph.recentPlays.state.collectAsStateWithLifecycle().value.orEmpty()),
+        came = s.came,
         onResetLooks = {
             AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
             graph.settings.resetHomeLooks()
@@ -261,6 +263,8 @@ fun ArrangeHomeSheet(
     // How each row is set (issue #655), what its cog does to that, and back to how it came. The same for every row; a
     // card of yours has the same sheet, opened by [onOpenCard].
     rowOf: (HomeSection) -> CardRow = { cameAs(RowOf(it)) },
+    // The settings Home came with, which Reset goes back to.
+    came: AppSettings = AppSettings(),
     onRowChange: (HomeSection, CardRow) -> Unit = { _, _ -> },
     onResetRow: (HomeSection) -> Unit = {},
     // What single rows have of their own under their cogs.
@@ -304,6 +308,7 @@ fun ArrangeHomeSheet(
             onHome = section.id !in hiddenItems,
             onOnHome = { hiddenItems = if (it) hiddenItems - section.id else hiddenItems + section.id; onHiddenChange(hiddenSections()) },
             homeColour = homeColour, onReset = { onResetRow(section) }, needs = own.needsOf(section), own = own.linesOf(section),
+            came = cameAs(of(section), came),
         )
     }
     // The colour of its own a row or a card of yours has; null: Home's.
@@ -381,12 +386,16 @@ fun ArrangeHomeSheet(
     }
 
     // What Reset puts back: a row's title and how many shortcuts there are stay as they were set.
-    val relooked = homeColour != PictureColours.COVERS || homeIntensity != AppSettings.HOME_INTENSITY_MAX || items.any { row ->
+    val relooked = homeColour != came.homeColour || homeIntensity != came.homeIntensity || items.any { row ->
         row.card == null && row.section.lookable && rowOf(row.section).let { now ->
-            val came = cameAs(of(row.section))
-            now != came.copy(title = now.title, gridSize = if (row.section == HomeSection.QUICK) now.gridSize else came.gridSize)
+            val first = cameAs(of(row.section), came)
+            now != first.copy(title = now.title, gridSize = if (row.section == HomeSection.QUICK) now.gridSize else first.gridSize)
         }
     }
+    // The rows listed here that came hidden, and whether others are hidden now.
+    val listed = sections.filter { it.card == null }.map { it.key }.toSet()
+    val hiddenAtFirst = came.homeHidden.map { it.id }.toSet() intersect listed
+    val rehidden = (hiddenItems intersect listed) != hiddenAtFirst
     SheetOrPage(asPage, onDismiss) {
         androidx.compose.foundation.layout.BoxWithConstraints {
         // With Colour open, or in large letters, what's above the list scrolls by itself: the list keeps its room.
@@ -409,17 +418,16 @@ fun ArrangeHomeSheet(
                             items = sections
                             onChange(items)
                         }
-                        // Only what's listed here shows again: notices hidden in Settings stay hidden; your cards stay as
-                        // you set them.
-                        val listed = sections.filter { it.card == null }.map { it.key }.toSet()
-                        if (hiddenItems.any { it in listed }) {
-                            hiddenItems = hiddenItems - listed
+                        // Only what's listed here shows or hides as it came: notices hidden in Settings stay hidden; your
+                        // cards stay as you set them.
+                        if (rehidden) {
+                            hiddenItems = hiddenItems - listed + hiddenAtFirst
                             onHiddenChange(hiddenSections())
                         }
-                        if (gap != AppSettings.HOME_GAP_DEFAULT) onGapChange(AppSettings.HOME_GAP_DEFAULT)
+                        if (gap != came.homeGap) onGapChange(came.homeGap)
                         if (relooked) onResetLooks()
                     },
-                    enabled = items != sections || hiddenItems.any { key -> sections.any { it.card == null && it.key == key } } || gap != AppSettings.HOME_GAP_DEFAULT || relooked,
+                    enabled = items != sections || rehidden || gap != came.homeGap || relooked,
                 ) { Text("Reset") }
             }
             Column(Modifier.heightIn(max = topMost).verticalScroll(rememberScrollState()).testTag("arrangeAbove")) {

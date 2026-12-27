@@ -566,10 +566,13 @@ internal fun KeepToSetup(nav: NavController, settingUp: Boolean) {
     }
 }
 
-/** A first server is set: Home, with the library's first sync over it. Nothing of the setup is left to go back to. */
-internal fun NavController.homeAfterSetup() {
+/**
+ * A first server is set: Home, with the library's first sync over it, or the setup's question about crashes first
+ * ([askCrashes]). Nothing of the setup is left to go back to.
+ */
+internal fun NavController.homeAfterSetup(askCrashes: Boolean) {
     startAt("home")
-    navigate("sync")
+    navigate(if (askCrashes) SETUP_CRASHES else "sync")
 }
 
 /** A first server is set in a smart setup: Home, with Siansa Beats' page of the setup over it. */

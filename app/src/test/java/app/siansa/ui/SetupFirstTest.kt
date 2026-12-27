@@ -36,7 +36,7 @@ class SetupFirstTest {
         compose.setContent {
             nav = rememberNavController()
             NavHost(nav, startDestination = remember { if (settingUp) SETUP else "home" }) {
-                for (page in listOf(SETUP, RESTORE_CONNECT, "home", "settings", "sync")) composable(page) { Text(page) }
+                for (page in listOf(SETUP, RESTORE_CONNECT, SETUP_CRASHES, "home", "settings", "sync")) composable(page) { Text(page) }
             }
             KeepToSetup(nav, settingUp)
         }
@@ -65,10 +65,30 @@ class SetupFirstTest {
         open(RESTORE_CONNECT)
         compose.runOnIdle {
             settingUp = false
-            nav.homeAfterSetup()
+            nav.homeAfterSetup(askCrashes = false)
         }
         compose.waitForIdle()
         assertEquals(listOf("sync", "home"), pages())
+    }
+
+    /** The question about crashes comes before the sync, once, and Back from either is Home. */
+    @Test fun theSetupAsksAboutCrashesThenSyncs() {
+        app(settingUpAtFirst = true)
+        compose.runOnIdle {
+            settingUp = false
+            nav.homeAfterSetup(askCrashes = true)
+        }
+        compose.waitForIdle()
+        compose.runOnIdle { assertEquals(SETUP_CRASHES, nav.currentDestination?.route) }
+        compose.runOnIdle { nav.setupDone(askCrashes = false) }
+        compose.waitForIdle()
+        assertEquals(listOf("sync", "home"), pages())
+    }
+
+    @Test fun onlyAPhoneWithItOffIsAskedAboutCrashes() {
+        assertTrue(asksAboutCrashes(AppSettings(), tv = false))
+        assertFalse(asksAboutCrashes(AppSettings(sendCrashes = true), tv = false))
+        assertFalse(asksAboutCrashes(AppSettings(), tv = true))
     }
 
     @Test fun aServerSetSomeOtherWayOpensHome() {
