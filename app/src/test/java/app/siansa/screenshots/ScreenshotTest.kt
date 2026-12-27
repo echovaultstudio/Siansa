@@ -295,8 +295,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // screen 900 dp wide has them.
             Scene("home_centre_carousel") { CentreCarouselScene(1f) },
             Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
-            // Home's Edge: a row in line, then rows edge to edge, their titles still in line.
-            Scene("home_edge_rows") { EdgeRowsScene() },
+            // Home's Edge: a row in line, then rows edge to edge, their titles still in line; in two pictures, as tall as a phone.
+            Scene("home_edge_rows") { EdgeRowsScene(first = true) },
+            Scene("home_edge_rows_strip_plain") { EdgeRowsScene(first = false) },
             // Arrange Home's Edge, open: as it comes, and edge to edge with two rows that have their own.
             Scene("home_edge_part") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
