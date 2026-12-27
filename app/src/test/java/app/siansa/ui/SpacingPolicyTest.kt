@@ -38,11 +38,11 @@ class SpacingPolicyTest {
 
     /**
      * A page's title bar is see-through ([Screen]), so its list starts below the bar: with the bar's height as room
-     * inside the list instead, the rows scroll through the title.
+     * inside the list instead, the rows scroll through the title. Over several lines too, whatever the padding is called.
      */
     @Test fun listsStartBelowTheTitleBar() {
         val root = roots.firstOrNull { it.isDirectory } ?: return fail("UI sources not found")
-        val inside = Regex("""contentPadding\s*=\s*PaddingValues\([^\n]*padding\.calculateTopPadding\(\)""")
+        val inside = Regex("""contentPadding\s*=\s*PaddingValues\([^)]*\.calculateTopPadding\(\)""")
         val found = root.walkTopDown().filter { it.extension == "kt" }.filter { inside.containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertTrue("Put the bar's height on the list's modifier, not in its contentPadding: $found", found.isEmpty())
     }
