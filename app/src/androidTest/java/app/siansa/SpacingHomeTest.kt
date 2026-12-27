@@ -39,6 +39,25 @@ import org.junit.runner.RunWith
 /** Even spacing, measured on a real screen: Home, its cards and rows, the source filter, mixes, vibes and discovery. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingHomeTest : SpacingCheck() {
+    /** Home with the hour's vibe off: the card a page margin from both edges, its words as far in as its button, and Turn on gives that vibe. */
+    @Test fun theVibeOffCardIsEvenAndTurnsItOn() {
+        val vibe = app.siansa.data.Selector("day", "Daytime", 11, 17, guidance = "", baseQuery = "", enabled = false)
+        var turnedOn: app.siansa.data.Selector? = null
+        compose.setContent {
+            SiansaTheme { Column(Modifier.fillMaxWidth()) { app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(vibe, allOff = true), onTurnOn = { turnedOn = it }, onVibes = {}) } }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val card = compose.onNodeWithTag("noVibe").getBoundsInRoot()
+        assertEven("The card's margins", card.left - screen.left, screen.right - card.right)
+        val title = compose.onNodeWithText("Your vibes are off").getBoundsInRoot()
+        val button = compose.onNodeWithText("Turn on").getBoundsInRoot()
+        assertEven("In from the card's left edge", title.left - card.left, Space.Page)
+        assertEven("The words and the button, as far in", title.left - card.left, card.right - button.right)
+        assertEven("Above and below the button", button.top - card.top, card.bottom - button.bottom)
+        compose.onNodeWithText("Turn on").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(vibe, turnedOn) }
+    }
+
     /** Home's menu button with the login's picture: the picture fills the circle exactly, so the rings sit round it. */
     @Test fun thePictureFillsTheMenuButton() {
         compose.setContent {
