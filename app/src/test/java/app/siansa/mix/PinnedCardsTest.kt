@@ -73,7 +73,11 @@ class PinnedCardsTest {
         assertNull(pinnedCardProblem(card.copy(words = "love"), audioMuseReady = false))
         val sound = card.copy(source = CardSource.SOUND, sound = "rainy jazz piano")
         assertNull(pinnedCardProblem(sound, audioMuseReady = true))
-        assertNotNull(pinnedCardProblem(sound, audioMuseReady = false))  // needs AudioMuse
+        // Nobody searches by words: said with both that can.
+        assertEquals(
+            "A card by sound needs the search by words: Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services).",
+            pinnedCardProblem(sound, audioMuseReady = false),
+        )
         assertEquals("Describe the sound.", pinnedCardProblem(sound.copy(sound = ""), audioMuseReady = true))
         assertEquals("The first year comes before the second.", pinnedCardProblem(card.copy(fromYear = 2000, toYear = 1990), audioMuseReady = true))
         assertNotNull(pinnedCardProblem(card.copy(fromYear = 1850), audioMuseReady = true, thisYear = 2026))

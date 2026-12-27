@@ -227,7 +227,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     }
                 }
             } else if (c.source == CardSource.SOUND && c.contents == CardContents.SONGS) {
-                if (!audioMuseReady) Hint("Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services.")
+                if (!audioMuseReady) Hint("Needs the search by words: Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services).")
                 OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"), shape = FieldShape.Block)
             } else {
                 EditorHeading("Rules")

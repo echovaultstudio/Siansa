@@ -90,10 +90,10 @@ with only a trace of it stays slow. The other shapes (Steady build, Euphoric, Wi
 **Surprises** (None, A few, Some, Lots): at None every song is a close neighbour of the last in tempo and how
 alike it is; the further right, the further a song may stray, though its key still has to go with the last
 song's, so a surprise still mixes in. It starts at None. The shape and surprises also apply to Keep playing in DJ
-mode, and are kept in Settings; each new song radio starts again from Steady vibes with no surprises. Energy and brightness come from AudioMuse-AI's analysis; a song it hasn't analysed counts as
+mode, and are kept in Settings; each new song radio starts again from Steady vibes with no surprises. Energy and brightness come from your sound service's analysis (Siansa Beats, or AudioMuse-AI); a song it hasn't analysed counts as
 middling.
 
-Without AudioMuse-AI, song radio uses Navidrome's similar songs, or Emby's Instant Mix.
+Without Siansa Beats or AudioMuse-AI, song radio uses Navidrome's similar songs, or Emby's Instant Mix.
 
 ## Keep playing
 
@@ -114,7 +114,7 @@ like it do that album's songs come.) Nor does it add another version (live, rema
 From a song's menu: **Similar songs** and **Similar albums**. On an artist's page: **Fans also like**.
 
 On an album's page, the buttons under its name and details: the **+** and the album's **heart** (a favourite album) on the left,
-**Play** in the middle, **Similar albums** (with AudioMuse-AI; without it, **Add to queue** stands there) and
+**Play** in the middle, **Similar albums** (with Siansa Beats or AudioMuse-AI; without one, **Add to queue** stands there) and
 **Shuffle** on the right.
 
 - **Play** carries on where you stopped, when you left the album part way: a ring round it shows how far you got,
@@ -158,9 +158,9 @@ and work without a connection, also for an artist who is only featured on songs.
 credits is asked from your server. Their biography, similar artists and popular songs are kept on the phone too: they
 show at once, and your server is asked again behind that when they're more than a day old (popular songs, three days).
 
-- **Similar songs** come from the best source your setup has: Navidrome's sonic similarity (if the AudioMuse-AI
-  Navidrome plugin is installed), else AudioMuse-AI directly, else Navidrome's similar songs (or Emby's Instant
-  Mix).
+- **Similar songs** come from the best source your setup has: Siansa Beats, once it has your songs' sound; else
+  Navidrome's sonic similarity (if the AudioMuse-AI Navidrome plugin is installed), else AudioMuse-AI directly,
+  else Navidrome's similar songs (or Emby's Instant Mix).
 - **Similar albums and artists** come from the Siansa Analysis plugin: albums and artists that *sound* alike.
   "Fans also like" lists those first, then the artists your server suggests.
   An album you've only just added has none until its sound has been analysed: Siansa says so, and it works later.
@@ -233,7 +233,7 @@ or both, then press the round arrow beside the words box: the mix starts playing
 - **Sounds and genres**: tap **+ Add a sound or genre** (**+ Add a sound, genre or mood** with Siansa Beats 0.51
   or newer) and pick from the list. Nothing is suggested: you choose,
   up to six. **Sounds** are the words your sound search understands (piano, vocals, dreamy…), its own list from
-  AudioMuse-AI or Siansa Beats, without its genre words. **Genres** are the ones Siansa Beats hears in your music,
+  Siansa Beats or AudioMuse-AI, without its genre words. **Genres** are the ones Siansa Beats hears in your music,
   or your songs' genre tags without it: the main ones (those with most songs) first, and the search box finds the
   rest. Each pick starts as **more** of it (filled). Tap it for **less** (dashed, struck through); tap again to
   take it off. A sound steers the search. A genre comes first: with **more** of a genre the mix is made of that
@@ -272,7 +272,7 @@ again as soon as you change something.
 ## Search
 
 **Search** looks in two ways at once: by name (artists, albums, songs) as you type, and by sound once you pause
-("dreamy synth pop", "energetic electronic"), where AudioMuse-AI finds songs that sound like your words. Each kind
+("dreamy synth pop", "energetic electronic"), where your sound service (Siansa Beats, or AudioMuse-AI) finds songs that sound like your words. Each kind
 shows its top five; tap a section's title (**Artists**, **Albums**, **Songs**, **Sounds like …**) to see every
 match on a page of its own, with Play and Shuffle at the top for songs.
 
@@ -288,7 +288,7 @@ it sounds like (its tags play no part there), and a genre's page lists all its s
 half hour. When Siansa Beats is slow or away, the saved list stays. A genre whose songs are all in libraries you hide
 (Home's filter) isn't listed, and each genre counts only its songs in the libraries you show. A genre's page shows the
 first three lines of what it is, with **Show more** for the rest. Home's **Your genres** shows the same list. Without
-AudioMuse or Siansa Beats, or until Siansa Beats has heard enough songs, Search and Home show your library's genre
+Siansa Beats or AudioMuse-AI, or until Siansa Beats has heard enough songs, Search and Home show your library's genre
 tags as always: Siansa Beats is never needed. The genre on an album's or an artist's page is still the one in its tags.
 
 ## Roll the dice

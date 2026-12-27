@@ -122,7 +122,7 @@ answers at once: left and right move along the choices (OK picks one) or move th
   Singles, DJ-mixes…) and similar artists. There are no top songs on the TV, so the albums are one press down.
 - **Search**: type with the on-screen keyboard or press the microphone button and say it. "Play … on Siansa" from
   Google TV's own search opens it too. With nothing typed, it shows your recent searches (the phone's, kept when you
-  search or go into the results; **Clear** forgets them), then radios (with AudioMuse) and your genres, as on the phone:
+  search or go into the results; **Clear** forgets them), then radios (with Siansa Beats or AudioMuse-AI) and your genres, as on the phone:
   with Siansa Beats, the genres it heard in your music (Home's Your genres and Library's genres too),
   otherwise your genre tags.
 - Search is only search on the TV: Discover (artists you may like, new releases, what's missing) is on the phone
@@ -139,7 +139,7 @@ answers at once: left and right move along the choices (OK picks one) or move th
   plays and pauses (paused, the cover darkens under a pause sign), **left** and **right** go to the previous and next
   song (hold them to wind back or forward through the song, faster the longer you hold; it plays from there when you
   let go), and **down** opens the menu: Like, Shuffle and Repeat (each saying how it's set), Lyrics, Up next, Start a mix
-  (Stop the mix while one plays), Go to the artist, Go to the album, Song path (with AudioMuse), Add to playlist,
+  (Stop the mix while one plays), Go to the artist, Go to the album, Song path (with Siansa Beats or AudioMuse-AI), Add to playlist,
   Similar songs and Song details. Lyrics and Up next open on the right: press right to move into them (up and down
   scroll the lyrics; OK on a song in Up next plays from it) and Back to close them. In Up next, songs Siansa added on its
   own (a radio, Keep playing) have a star, as in the phone's queue; synced lyrics follow the song. With the lyrics
@@ -153,9 +153,9 @@ answers at once: left and right move along the choices (OK picks one) or move th
 - **Skipping within a song**: rewind and fast forward on the remote go back and forward 10 seconds anywhere in the
   app.
 
-## AudioMuse
+## Siansa Beats or AudioMuse-AI
 
-With AudioMuse set up (on the phone or under **Settings › Connections** on the TV), the TV has what it adds on
+With Siansa Beats or AudioMuse-AI set up (on the phone or under **Settings › Connections** on the TV), the TV has what it adds on
 the phone:
 
 - **Your sound** and **Discover for you** among Your mixes on Home, made when you pick them.
@@ -166,7 +166,7 @@ the phone:
 - **Sonic fingerprint** in the Library: how your library sounds, as on the phone.
 - **Song path** in Now playing and in a song's actions: from that song to another, through songs that sound in between.
 - **More like this playlist** on a playlist's page: songs that blend the sound of its songs.
-- Loudness and fade shapes from the Siansa plugin for crossfades and levelling, as on the phone.
+- Loudness and fade shapes from Siansa Beats (or the Siansa plugin on AudioMuse-AI) for crossfades and levelling, as on the phone.
 
 ## Scrobbling
 

@@ -189,7 +189,7 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("Wind down", style = TextStyles.Body, color = if (audioMuse) SheetText else SheetSubtle)
                     Text(
-                        if (audioMuse) "From this song toward calmer, quieter ones. Without a time, the music stops after them" else "Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services",
+                        if (audioMuse) "From this song toward calmer, quieter ones. Without a time, the music stops after them" else "Needs Siansa Beats (with the songs' sound) or AudioMuse-AI (Settings › Services)",
                         style = TextStyles.Small,
                         color = SheetSubtle,
                     )
