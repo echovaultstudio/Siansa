@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -495,6 +496,45 @@ class SpacingHomeTest : SpacingCheck() {
         assertEven("The slider's margins", slider.left - screen.left, screen.right - slider.right, 1.dp)
     }
 
+    /** Arrange Home's Edge, open: its bar between the page's margins, its two choices as wide as each other, its words under it. */
+    @Test fun homesEdgePartIsEven() {
+        compose.setContent {
+            SiansaTheme { app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.EDGE, {}, Modifier.padding(horizontal = Space.Page), apart = 2, opened = true) }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val choices = app.siansa.data.HomeEdge.entries.map { compose.onNodeWithTag("homeEdge-${it.id}").getBoundsInRoot() }
+        assertEven("Edge: its choices are as wide", choices[0].right - choices[0].left, choices[1].right - choices[1].left, 1.dp)
+        val line = compose.onNodeWithTag("homeEdgeLine").getBoundsInRoot()
+        assertEven("Edge: the line's margins", line.left - screen.left, screen.right - line.right, 1.dp)
+        assertEven("Edge: the line's left margin is the page's", line.left - screen.left, Space.Page, 1.dp)
+        val words = compose.onNodeWithTag("homeEdgeWords").getBoundsInRoot()
+        assertEven("Edge: its words start where the line does", words.left, line.left, 1.dp)
+        assertTrue("Edge: the bar is under its line and over its words", choices[0].top >= line.bottom && words.top >= choices[0].bottom)
+    }
+
+    /** A row edge to edge starts at the very edge of the screen, its title still at the page's margin; in line, both at the margin. */
+    @Test fun aRowEdgeToEdgeStartsAtTheScreensEdge() {
+        var edge by androidx.compose.runtime.mutableStateOf(app.siansa.data.HomeEdge.IN_LINE)
+        val items = (1..8).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", open = {}) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalRowInset provides app.siansa.ui.insetOf(edge)) {
+                    Column { app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.STRIP, "added", "Recently added", items) }
+                }
+            }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        // A Strip's first name stands where its first picture starts.
+        fun firstCard() = compose.onAllNodesWithText("Album 1", useUnmergedTree = true)[0].getBoundsInRoot().left
+        fun title() = compose.onAllNodesWithText("Recently added", useUnmergedTree = true)[0].getBoundsInRoot().left
+        val inLine = firstCard()
+        assertEven("In line: the title at the page's margin", title() - screen.left, Space.Page, 1.dp)
+        edge = app.siansa.data.HomeEdge.EDGE
+        compose.waitForIdle()
+        assertEven("Edge to edge: the first card is the page's margin further out", inLine - firstCard(), Space.Page, 1.dp)
+        assertEven("Edge to edge: the title stays at the page's margin", title() - screen.left, Space.Page, 1.dp)
+    }
+
     private fun assertEvenSwatches(what: String, cells: List<androidx.compose.ui.unit.DpRect>, left: androidx.compose.ui.unit.Dp, right: androidx.compose.ui.unit.Dp) {
         val width = cells[0].right - cells[0].left
         cells.forEach { assertEven("$what: each as wide as the first", it.right - it.left, width, 1.dp) }
@@ -580,7 +620,7 @@ class SpacingHomeTest : SpacingCheck() {
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowEdge", "rowPicture", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         val first = lines()
         for (one in rows) {
             row = one
@@ -709,6 +749,20 @@ class SpacingHomeTest : SpacingCheck() {
         // The tag sits inside each row's padding, so the gaps are the padding: the same between every pair of rows.
         val gaps = rows.zipWithNext().map { (a, b) -> b.top - a.bottom }
         gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between switch rows", a, b, 1.dp) }
+    }
+
+    /** Use the moment's page with Siansa Beats' words on each switch: the rows are still the same distance apart, and as wide. */
+    @Test fun situationSwitchesWithSiansaBeatsWordsAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme { app.siansa.ui.SituationSwitches(app.siansa.situation.SituationOptions(weather = true), beats = true) { } }
+        }
+        val rows = listOf("Weather", "Movement", "Light", "Charging", "Listening device").map { compose.onNodeWithTag("situation-$it").getBoundsInRoot() }
+        val gaps = rows.zipWithNext().map { (a, b) -> b.top - a.bottom }
+        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between switch rows", a, b, 1.dp) }
+        rows.zipWithNext().forEach { (a, b) ->
+            assertEven("Switch rows start in line", a.left, b.left, 1.dp)
+            assertEven("Switch rows end in line", a.right, b.right, 1.dp)
+        }
     }
 
     /** Daily vibes (issue #348): the day chips sit one even gap apart. */

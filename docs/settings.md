@@ -103,7 +103,7 @@ See [Playback](playback.md).
 
 | Setting | What it does |
 |---|---|
-| **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (your vibes and Today's mix). While Siansa Beats makes them, the phone makes none of its own. With Siansa Beats: **Mix settings** (what goes into them) and **Use the moment** (the switches for movement, light and weather, which its mixes of now take; see [Situation](ai.md#situation)). With this phone: **Today's mix and vibes**. See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
+| **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (your vibes and Today's mix). While Siansa Beats makes them, the phone makes none of its own. Under it, the settings of who makes them, one panel at a time. With Siansa Beats: **Mix settings** (what goes into its mixes), **Use the moment** and **Today's mix and vibes** (Today's mix is made on this phone either way). With this phone: **Today's mix and vibes**, **Use the moment** and **Smooth run in More of you**. **Use the moment** is a page of its own, the same switches for both (weather, movement, light, charging, the listening device), its line saying how many are on; see [Situation](ai.md#situation). See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
 | **Your cards** | Opens the cards' page: **Made for you** (cards of your own on Home's Made for you; each gets new songs every day; tap a name to change it) and **Custom cards** (cards pinned to Home's **Your cards** section, each with a name, a look and its songs, from your library by tags or by a sound described to AudioMuse-AI; the switch takes it off Home without removing it). See [Your cards](home-and-mixes.md#your-cards). |
 | **Radios** | **Radio wandering**: how far a song radio may wander: Stay close, A little, Wander. |
 | **Wind down** | How many calm songs Wind down plays without a sleep timer: 10, 20 or 30. |
@@ -166,7 +166,7 @@ top of Home.
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
   **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
-- **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' **Colour** and **Intensity**, and the
+- **Arrange Home**: the order of Home's rows, which are hidden, their looks and titles, the cards' **Colour** and **Intensity**, the rows' **Edge**, and the
   spacing; the same as Arrange Home in the menu behind Home's round button.
 - **Home menu**: the order of the options along Home's menu, the pill the round button opens (Roll the dice, Play
   on…, Sources, Arrange Home): hold a row and drag it.
@@ -262,10 +262,14 @@ back.
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page
 with a one-line mini player (the progress line along its bottom) floating just above it.
 
-Classic has one setting, **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
+Classic has two settings. **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
 the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page shows
 through it, as it is, not blurred. The bar always fades out softly at its top edge. Classic is Material Design's own
-navigation bar: the chosen tab stands on a small pill, and its name takes a colour of the theme.
+navigation bar: the chosen tab stands on a small pill.
+
+**Chosen tab's name** (Theme at first) is the colour of the chosen tab's name: **Theme** (a colour of the theme, violet
+in Siansa's own), **Accent** (your accent) or **Plain** (the colour of the page's words). Each bar keeps its own
+choice.
 
 In both, a change of tab moves the same way: the pill grows from its middle on the tab you chose and shrinks away on
 the one you left, and the icons and names change colour with it.
@@ -273,6 +277,8 @@ the one you left, and the icons and names change colour with it.
 Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
+- **Chosen tab's name** (Accent at first; shown while the names are on): the colour of the chosen tab's name, the same
+  three as on the Classic bar: **Theme**, **Accent** or **Plain**. Its icon stays your accent.
 - **Shrink while scrolling** (on at first): scrolling down a page hides the tabs and the mini player slides down into
   their place, looking just as it did; scrolling up brings the tabs back.
 - **Opacity** (70 % at first): how solid the bar is, from **Solid** (100 %, black in the dark theme) down to 0 %, the

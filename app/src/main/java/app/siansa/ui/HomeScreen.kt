@@ -431,6 +431,8 @@ private fun HomeContent(nav: NavController) {
     CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill, LocalTapPlays provides homeSettings.homeTapPlays,
         // Its cards' colour and how strong it is, on Home alone; a row with a colour of its own gives it to its cards.
         LocalPictureColours provides homeSettings.homeColour, LocalCardStrength provides CardStrength.of(homeSettings.homeIntensity),
+        // Where its swiped rows start and end; a row with an edge of its own has that.
+        LocalHomeEdge provides homeSettings.homeEdge,
         // A row's title opens its items as a list, where the row has no page of its own.
         LocalOpenRow provides { title, items -> HomeRowList.shown = title to items; nav.navigate(HomeRowList.ROUTE) }) {
     HomePullToRefresh(onRefresh = pull) {
@@ -776,7 +778,7 @@ internal fun shortcutRows(count: Int): Int = ((count + 1) / 2).coerceIn(SHORTCUT
 
 /**
  * A section of Home as one list item, drawn as its cog sets it ([row]): its title shown or not (issue #961), and all its
- * cards take from their row. Their colour is the row's own, else [homeColour]. [heightKey] is what its height is kept by
+ * cards take from their row. Their colour is the row's own, else [homeColour]; its edge is its own, else Home's ([LocalHomeEdge]). [heightKey] is what its height is kept by
  * ([keepRowHeight]): one of your cards' changes with the card, so a card set to a smaller look is that small at once.
  */
 internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
@@ -793,6 +795,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.titledItem(
         LocalGridSize provides row.gridSize, LocalCoverGridSize provides row.coverGrid, LocalCrateSize provides row.size, LocalRowMost provides row.most,
         LocalCardNames provides names, LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON),
         LocalPictureStyle provides row.picture.drawn, LocalPictureColours provides (row.ownColour ?: homeColour).now,
+        LocalRowInset provides insetOf(row.edge ?: LocalHomeEdge.current),
     ) {
         // As tall as it was while it loads: the page is laid out as it was left. In a column, as
         // a list's item sets what it holds one under the other.

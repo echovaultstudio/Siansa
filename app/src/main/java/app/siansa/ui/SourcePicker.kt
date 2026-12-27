@@ -344,7 +344,7 @@ private suspend fun keepBeatsAtSetup(graph: AppGraph, typed: AppSettings): Strin
 
 /**
  * The last page of a smart setup, once Siansa Beats is connected: what of the moment the mixes may use, each on its
- * own, as in Settings ([SituationPanel]), and a way to the phone's own AI where Siansa Beats names no mixes itself.
+ * own, as in Settings ([SituationSwitches]), and a way to the phone's own AI where Siansa Beats names no mixes itself.
  */
 @Composable
 fun SetupMomentScreen(nav: NavController) {
@@ -369,7 +369,7 @@ fun SetupMomentScreen(nav: NavController) {
 @Composable
 internal fun SetupMomentParts(options: SituationOptions, note: String?, onChange: (SituationOptions) -> Unit, onAi: (() -> Unit)?, onNext: () -> Unit) {
     Text(SETUP_MOMENT_WORDS, style = TextStyles.Detail)
-    SituationSwitches(options, onChange)
+    SituationSwitches(options, onChange = onChange)
     note?.let { ErrorText(it, Modifier.testTag("momentNote")) }
     if (onAi != null) PageLink("Names by AI", "Titles for your mixes from an AI service of your choice", "setupAi", onClick = onAi)
     Button(onClick = onNext, modifier = Modifier.focusRing().fillMaxWidth().testTag("momentNext")) { Text("Done") }

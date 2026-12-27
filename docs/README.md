@@ -24,7 +24,7 @@ the hood, and what to do when something goes wrong.
 - [Audiobooks and podcasts](books.md): Audiobookshelf, the Books panel and chips, the book player.
 - [Your Stations](stations.md): internet radio from your server and your own links, and podcasts by their feed.
 - [Siansa on your TV](tv.md): the Android TV and Google TV app (in beta), signing in from your phone, audio passthrough.
-- [AI features](ai.md): what the optional AI does, what it's sent, and the Situation panel.
+- [AI features](ai.md): what the optional AI does, what it's sent, and Use the moment.
 - [Settings](settings.md): every settings page, one by one.
 
 ## Under the hood

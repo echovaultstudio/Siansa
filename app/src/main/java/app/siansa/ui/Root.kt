@@ -129,14 +129,38 @@ internal fun NavTab.icon(): ImageVector = when (this) {
     NavTab.SETTINGS -> Icons.Rounded.Settings
 }
 
-/** The tabs along the bottom, [current] lit; on their own so screenshot tests can draw them (#710). */
+/**
+ * The colour of the chosen tab's name on the Classic bar, as Navigation's Chosen tab's name says: Material's own for the
+ * theme (unspecified, so its bar takes the theme's second colour), the accent, or the colour of the page's words.
+ */
 @Composable
-internal fun BottomTabs(shown: List<NavTab>, current: String, onTab: (NavTab) -> Unit) {
+internal fun tabNameColour(choice: app.siansa.data.TabNameColour): Color = when (choice) {
+    app.siansa.data.TabNameColour.THEME -> Color.Unspecified
+    app.siansa.data.TabNameColour.ACCENT -> Accent
+    app.siansa.data.TabNameColour.PLAIN -> MaterialTheme.colorScheme.onSurface
+}
+
+/**
+ * The colour of the chosen tab's name on the Floating bar, which draws its own names: the theme's second colour (the one
+ * Material's bar takes for [tabNameColour]'s Theme), the accent, or the colour of the page's words.
+ */
+@Composable
+internal fun floatingTabNameColour(choice: app.siansa.data.TabNameColour): Color = when (choice) {
+    app.siansa.data.TabNameColour.THEME -> MaterialTheme.colorScheme.secondary
+    app.siansa.data.TabNameColour.ACCENT -> Accent
+    app.siansa.data.TabNameColour.PLAIN -> MaterialTheme.colorScheme.onSurface
+}
+
+/** The tabs along the bottom, [current] lit, its name in [name]; on their own so screenshot tests can draw them (#710). */
+@Composable
+internal fun BottomTabs(shown: List<NavTab>, current: String, name: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.THEME, onTab: (NavTab) -> Unit) {
+    val colours = androidx.compose.material3.NavigationBarItemDefaults.colors(selectedTextColor = tabNameColour(name))
     NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
         shown.forEach { tab ->
             NavigationBarItem(
                 selected = current == tab.route,
                 onClick = { onTab(tab) },
+                colors = colours,
                 icon = { Icon(tab.icon(), null) },
                 // One line that gets a little smaller instead of cutting a word: "Your Library" stays whole with a
                 // larger font (issue #720).
@@ -347,6 +371,7 @@ fun SiansaRoot(restored: Boolean = false) {
                         tabs = appSettings.navTabs,
                         current = currentTab,
                         labels = appSettings.floatingLabels,
+                        name = appSettings.floatingTabName,
                         folded = folded && (slot == app.siansa.playback.MiniSlot.MUSIC || slot == app.siansa.playback.MiniSlot.PREVIEW),
                         onTop = { backdrop.barTop = it },
                         onTab = { tab ->
@@ -417,7 +442,7 @@ fun SiansaRoot(restored: Boolean = false) {
                                 app.siansa.playback.MiniSlot.NONE -> Unit
                             }
                         }
-                        BottomTabs(appSettings.navTabs, currentTab) { tab ->
+                        BottomTabs(appSettings.navTabs, currentTab, appSettings.classicTabName) { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
@@ -579,6 +604,8 @@ private fun FloatingBottomBar(
     tabs: List<NavTab>,
     current: String,
     labels: Boolean,
+    /** The colour of the open tab's name. */
+    name: app.siansa.data.TabNameColour,
     folded: Boolean,
     /** Where the bar's top is on the screen, for the glass to blur all of the page behind it. */
     onTop: (Float) -> Unit = {},
@@ -608,6 +635,7 @@ private fun FloatingBottomBar(
             tabs, current, labels,
             glass = glass,
             backdrop = backdrop,
+            name = name,
             onTab = { if (!folded) onTab(it) },
             modifier = Modifier.graphicsLayer { alpha = 1f - fold; translationY = shiftPx * fold * FOLD_SINK },
         )

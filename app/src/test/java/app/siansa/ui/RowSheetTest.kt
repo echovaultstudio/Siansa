@@ -40,7 +40,7 @@ class RowSheetTest {
     @get:Rule val compose = createComposeRule()
 
     /** What every cog has, top to bottom. */
-    private val lines = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour")
+    private val lines = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowEdge", "rowPicture", "rowNames", "rowColour")
 
     private var of by mutableStateOf(RowOf(HomeSection.RECENT))
     private var row by mutableStateOf(CardRow())
@@ -107,6 +107,32 @@ class RowSheetTest {
         compose.onNodeWithTag("rowMost-50").performClick()
         assertEquals(50, given.last().most)
         compose.onNodeWithTag("rowAmount").assertTextContains("Up to 50")
+    }
+
+    @Test fun theEdgeIsPickedWhereTheRowIsSwipedFromSideToSide() {
+        row = CardRow(HomeLook.TILES)
+        opened = setOf("edge")
+        sheet()
+        compose.onNodeWithTag("rowEdge").assertIsEnabled().assertTextContains("As Home")
+        compose.onNodeWithTag("rowEdge-edge").performClick()
+        assertEquals(app.siansa.data.HomeEdge.EDGE, given.last().edge)
+        compose.onNodeWithTag("rowEdge").assertTextContains("Edge to edge")
+        compose.onNodeWithTag("rowEdge-line").performClick()
+        assertEquals(app.siansa.data.HomeEdge.IN_LINE, given.last().edge)
+        // As Home is no edge of its own.
+        compose.onNodeWithTag("rowEdge-home").performClick()
+        assertEquals(null, given.last().edge)
+    }
+
+    @Test fun aRowWithNothingToSwipeToTheEdgeHasNoEdgeToPick() {
+        row = CardRow(HomeLook.CAROUSEL)
+        opened = setOf("edge")
+        sheet()
+        compose.onNodeWithTag("rowEdge").assertIsNotEnabled().assertTextContains("Its front cover is in the middle")
+        assertTrue(compose.onAllNodesWithTag("rowEdge-edge").fetchSemanticsNodes().isEmpty())
+        row = CardRow(HomeLook.COVER_GRID)
+        compose.onNodeWithTag("rowEdge").assertIsNotEnabled().assertTextContains("Nothing to swipe")
+        assertTrue(given.isEmpty())
     }
 
     @Test fun aLineTheCardTypeSettlesSaysHowAndCantBePressed() {

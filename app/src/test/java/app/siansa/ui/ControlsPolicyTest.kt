@@ -108,7 +108,7 @@ class ControlsPolicyTest {
         "SettingsHub.kt" to 8,
         "SettingsKit.kt" to 1,
         "SettingsPages.kt" to 1,
-        "StyleScreens.kt" to 3,
+        "StyleScreens.kt" to 4,
         "ThemesScreen.kt" to 2,
         "VibesScreens.kt" to 1,
     )

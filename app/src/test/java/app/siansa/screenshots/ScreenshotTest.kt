@@ -298,6 +298,18 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
+            // Home's Edge: a row in line, then rows edge to edge, their titles still in line; in two pictures, as tall as a phone.
+            Scene("home_edge_rows") { EdgeRowsScene(first = true) },
+            Scene("home_edge_rows_strip_plain") { EdgeRowsScene(first = false) },
+            // Arrange Home's Edge, open: as it comes, and edge to edge with two rows that have their own.
+            Scene("home_edge_part") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.IN_LINE, {}, opened = true)
+                    app.siansa.ui.HomeEdgePart(app.siansa.data.HomeEdge.EDGE, {}, apart = 2, opened = true)
+                }
+            },
+            // A row's cog with its Edge open, its own chosen.
+            Scene("row_settings_edge") { CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.TILES, edge = app.siansa.data.HomeEdge.EDGE), opened = setOf("edge")) },
             // Every card type as its cog lists them, three across, Centre chosen.
             Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
@@ -359,6 +371,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {})
                     app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
+                }
+            },
+            // The Floating bar with the open tab's name in each of Navigation's three colours: the theme's, the accent, plain.
+            Scene("floating_tabs_name_colours") {
+                Column(
+                    Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface)).padding(Space.Medium),
+                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                ) {
+                    for (colour in app.siansa.data.TabNameColour.entries) app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {}, name = colour)
                 }
             },
             // The floating bar's glass at 70 % over a busy page (the blur needs a phone: here, see-through only).
@@ -451,7 +472,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Settings › Navigation's Bar: Floating chosen, with its three switches.
+            // The Classic bar with the open tab's name in each of Navigation's three colours: the theme's, the accent, plain.
+            Scene("bottom_tabs_name_colours") {
+                Column(Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface))) {
+                    for (colour in app.siansa.data.TabNameColour.entries) BottomTabs(NavTab.default, "library", colour) {}
+                }
+            },
+            // Settings › Navigation's Bar: Floating chosen, with its switches and the open tab's name's colour.
             Scene("nav_bar_choice") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
@@ -460,7 +487,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style.
+            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style, then the open tab's name's colour.
             Scene("nav_bar_choice_classic") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
@@ -1494,6 +1521,26 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("setup_first_page") { app.siansa.ui.SetupRows({}, onRestore = {}) },
             // Its second: a player or smart, each with its line under its name.
             Scene("setup_mixes") { app.siansa.ui.SetupMixesRows(SourceKind.OPENSUBSONIC, beats = true) {} },
+            // Settings › Mixes › Home's mixes: the panel of who makes them, Siansa Beats' over this phone's.
+            Scene("mixes_panels") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (beats in listOf(true, false)) app.siansa.ui.SettingsGroup(if (beats) "Home's mixes, by Siansa Beats" else "Home's mixes, by this phone") {
+                        app.siansa.ui.HomesMixesPanel(beats, autoUpdate = true, smoothRun = true, moment = "3 on", onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // Use the moment's own page while Siansa Beats makes Home's mixes: each switch with what Siansa Beats does with it.
+            Scene("moment_page") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.MomentParts(app.siansa.situation.SituationOptions(weather = true, light = true), beats = true, note = null) {}
+                }
+            },
+            // Its last group, past a phone's screen in the picture above: who takes the moment, with Siansa Beats making the mixes and with the phone.
+            Scene("moment_page_who") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (beats in listOf(true, false)) app.siansa.ui.MomentWho(beats)
+                }
+            },
             // A smart setup's own pages: Siansa Beats, here not answering, then the moment with one switch on.
             Scene("setup_beats") {
                 Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {

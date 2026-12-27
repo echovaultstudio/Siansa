@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +55,8 @@ import app.siansa.playback.PlayerState
 
 /**
  * The floating bar (Settings › Design lab › Navigation › Floating): the tabs in a rounded bar over the page,
- * the open one lit in a soft pill, [labels] under the icons or icons only. The mini player floats just above it.
+ * the open one lit in a soft pill, [labels] under the icons or icons only, the open one's name in [name]. The mini
+ * player floats just above it.
  */
 @Composable
 internal fun FloatingTabs(
@@ -66,8 +69,11 @@ internal fun FloatingTabs(
     glass: Float = 0f,
     /** The page behind it, blurred, for the frosted glass; null draws it see-through only. */
     backdrop: Backdrop? = null,
+    /** The colour of the open tab's name (Navigation's Chosen tab's name); its icon stays the accent. */
+    name: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.ACCENT,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val chosenName = floatingTabNameColour(name)
     val surface = floatingBarColor(scheme).copy(alpha = glassSurfaceAlpha(glass))
     val at = androidx.compose.runtime.remember { floatArrayOf(0f, 0f) }
     Row(
@@ -99,12 +105,14 @@ internal fun FloatingTabs(
             val grown = animateFloatAsState(if (selected) 1f else 0f, Motion.snappy(), label = "floatingTabPill")
             val lit = animateFloatAsState(if (selected) 1f else 0f, Motion.fast(), label = "floatingTabLit")
             val tint by animateColorAsState(if (selected) Accent else scheme.onSurfaceVariant, Motion.fast(), label = "floatingTabTint")
+            val named by animateColorAsState(if (selected) chosenName else scheme.onSurfaceVariant, Motion.fast(), label = "floatingTabName")
             Column(
                 Modifier
                     .weight(1f)
                     .height(FLOATING_ITEM_HEIGHT)
-                    .clip(RoundedCornerShape(Corner.Card))
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onTab(tab) })
+                    // No flash behind the tab on a tap: the pill growing on it is the tap's answer, as on the Classic
+                    // bar, where the flash is in the pill alone.
+                    .selectable(selected = selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = { onTab(tab) })
                     .testTag("floatingTab-${tab.route}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -137,7 +145,7 @@ internal fun FloatingTabs(
                     WholeWordsText(
                         tab.label,
                         TextStyles.Small.medium.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold),  // text: exact
-                        color = tint,
+                        color = named,
                         maxLines = 1,
                     )
                 }

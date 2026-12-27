@@ -190,6 +190,10 @@ data class AppSettings(
     val floatingGlass: Int = FLOATING_GLASS_DEFAULT,
     /** How see-through the classic bar is, 0 (solid) to 100. */
     val classicGlass: Int = CLASSIC_GLASS_DEFAULT,
+    /** The colour of the chosen tab's name on the classic bar. */
+    val classicTabName: TabNameColour = TabNameColour.THEME,
+    /** The colour of the chosen tab's name on the floating bar: the accent at first, as its icon. */
+    val floatingTabName: TabNameColour = TabNameColour.ACCENT,
     /** The floating bar's mini player's size, 0 (slim) to 100 (as tall as the classic one). */
     val floatingMiniSize: Int = FLOATING_MINI_SIZE_DEFAULT,
     /** How much of the page shows through the floating bar's mini player, 0 (solid) to 100, blurred like the bar's. */
@@ -239,6 +243,9 @@ data class AppSettings(
     val homeVariants: Map<HomeSection, LookVariant> = emptyMap(),
     /** How each row's card pictures show; a row not in it is [PictureStyle.AUTO]. */
     val homePictures: Map<HomeSection, PictureStyle> = emptyMap(),
+    /** Where Home's swiped rows start and end; a row in [homeRowEdges] has its own. */
+    val homeEdge: HomeEdge = HomeEdge.IN_LINE,
+    val homeRowEdges: Map<HomeSection, HomeEdge> = emptyMap(),
     /** The rows with a colour of their own; a row not in it follows [homeColour]. Shortcuts come with one: none. */
     val homeRowColours: Map<HomeSection, PictureColours> = ROWS_AS_THEY_COME,
     /** The gap between Home's sections (#554), as a step of the spacing scale: 0 tight … 4 airy. 2 is the default. */
@@ -688,6 +695,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         floatingSwipe = prefs.getBoolean("floating_swipe", true),
         floatingGlass = prefs.getInt("floating_glass", FLOATING_GLASS_DEFAULT).coerceIn(0, 100),
         classicGlass = prefs.getInt("classic_glass", CLASSIC_GLASS_DEFAULT).coerceIn(0, 100),
+        classicTabName = TabNameColour.of(prefs.getString("classic_tab_name", null)),
+        floatingTabName = TabNameColour.of(prefs.getString("floating_tab_name", null), TabNameColour.ACCENT),
         floatingMiniSize = prefs.getInt("floating_mini_size", FLOATING_MINI_SIZE_DEFAULT).coerceIn(0, 100),
         floatingMiniGlass = prefs.getInt("floating_mini_glass", 0).coerceIn(0, 100),
         homeMenu = HomeMenuItem.parse(prefs.getString("home_menu", null)),
@@ -705,6 +714,8 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
         homeColour = PictureColours.of(prefs.getString("home_colour", null)),
+        homeEdge = HomeEdge.of(prefs.getString("home_edge", null)),
+        homeRowEdges = HomeEdge.parse(prefs.getString("home_row_edges", null)),
         homeIntensity = prefs.getInt("home_intensity", AppSettings.HOME_INTENSITY_MAX).coerceIn(0, AppSettings.HOME_INTENSITY_MAX),
         homeCoverGrids = CoverGridSize.parse(prefs.getString("home_cover_grid_sizes", null)),
         homeVariants = LookVariant.parse(prefs.getString("home_variants", null)),
@@ -1062,7 +1073,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             homeLooks = now.homeLooks - section, homeGridSizes = now.homeGridSizes - section, homeMost = now.homeMost - section, homeVariants = now.homeVariants - section,
             homeCoverGrids = now.homeCoverGrids - section, homePictures = now.homePictures - section,
             homeRowColours = now.homeRowColours - section + ROWS_AS_THEY_COME.filterKeys { it == section },
-            homeNames = now.homeNames - section,
+            homeNames = now.homeNames - section, homeRowEdges = now.homeRowEdges - section,
             homeCarouselOnCover = now.homeCarouselOnCover - section, homeCarouselCompact = now.homeCarouselCompact - section,
             homeCarouselSmall = now.homeCarouselSmall - section, homeNoLines = now.homeNoLines - section, homeUntitled = now.homeUntitled - section,
         )
@@ -1072,6 +1083,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
             .putString("home_variants", LookVariant.format(next.homeVariants)).putString("home_cover_grid_sizes", CoverGridSize.format(next.homeCoverGrids))
             .putString("home_pictures", PictureStyle.format(next.homePictures))
             .putString("home_picture_colours", PictureColours.format(next.homeRowColours)).putString("home_names", CardNames.format(next.homeNames))
+            .putString("home_row_edges", HomeEdge.format(next.homeRowEdges))
             .putString("home_carousel_on_cover", HomeSection.formatHidden(next.homeCarouselOnCover))
             .putString("home_carousel_compact", HomeSection.formatHidden(next.homeCarouselCompact))
             .putString("home_carousel_small", HomeSection.formatHidden(next.homeCarouselSmall))
@@ -1104,6 +1116,7 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         if (row.names != was.names) setHomeNames(section, row.names)
         if (row.size != was.size) setHomeCarouselSize(section, row.size)
         if (row.ownColour != was.ownColour) setHomeRowColour(section, row.ownColour)
+        if (row.edge != was.edge) setHomeRowEdge(section, row.edge)
     }
 
     /** Whether Shortcuts as its own tiles shows its title: it comes without one. */
@@ -1199,6 +1212,16 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         val kept = percent.coerceIn(0, 100)
         prefs.edit().putInt("classic_glass", kept).apply()
         _state.value = _state.value.copy(classicGlass = kept)
+    }
+
+    fun setClassicTabName(colour: TabNameColour) {
+        prefs.edit().putString("classic_tab_name", colour.id).apply()
+        _state.value = _state.value.copy(classicTabName = colour)
+    }
+
+    fun setFloatingTabName(colour: TabNameColour) {
+        prefs.edit().putString("floating_tab_name", colour.id).apply()
+        _state.value = _state.value.copy(floatingTabName = colour)
     }
 
     fun setFloatingMiniSize(percent: Int) {
@@ -1317,6 +1340,19 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeColour = colour)
     }
 
+    /** Where every swiped row on Home starts and ends; a row with its own keeps it. */
+    fun setHomeEdge(edge: HomeEdge) {
+        prefs.edit().putString("home_edge", edge.id).apply()
+        _state.value = _state.value.copy(homeEdge = edge)
+    }
+
+    /** [section]'s own edge, or with null Home's. */
+    fun setHomeRowEdge(section: HomeSection, edge: HomeEdge?) {
+        val chosen = if (edge == null) _state.value.homeRowEdges - section else _state.value.homeRowEdges + (section to edge)
+        prefs.edit().putString("home_row_edges", HomeEdge.format(chosen)).apply()
+        _state.value = _state.value.copy(homeRowEdges = chosen)
+    }
+
     /** How strong the colour of Home's cards is, 0 to [AppSettings.HOME_INTENSITY_MAX]. */
     fun setHomeIntensity(amount: Int) {
         val kept = amount.coerceIn(0, AppSettings.HOME_INTENSITY_MAX)
@@ -1343,10 +1379,10 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
         _state.value = _state.value.copy(homeCoverGrids = sizes)
     }
 
-    /** Every row back in its own look, and every card in its cover's colour at its strongest. */
+    /** Every row back in its own look and in line, and every card in its cover's colour at its strongest. */
     fun resetHomeLooks() {
-        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").putString("home_picture_colours", PictureColours.format(ROWS_AS_THEY_COME)).remove("home_names").apply()
-        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = ROWS_AS_THEY_COME, homeNames = emptyMap(), homeNoLines = emptySet())
+        prefs.edit().remove("home_looks").remove("home_grid_sizes").remove("home_most").remove("home_colour").remove("home_edge").remove("home_row_edges").remove("home_intensity").remove("home_carousel_on_cover").remove("home_carousel_compact").remove("home_carousel_small").remove("home_cover_grid_sizes").remove("home_variants").remove("home_pictures").remove("home_hero_card_pictures").remove("home_no_lines").putString("home_picture_colours", PictureColours.format(ROWS_AS_THEY_COME)).remove("home_names").apply()
+        _state.value = _state.value.copy(homeLooks = emptyMap(), homeGridSizes = emptyMap(), homeMost = emptyMap(), homeColour = PictureColours.COVERS, homeEdge = HomeEdge.IN_LINE, homeRowEdges = emptyMap(), homeIntensity = AppSettings.HOME_INTENSITY_MAX, homeCarouselOnCover = emptySet(), homeCarouselCompact = emptySet(), homeCarouselSmall = emptySet(), homeCoverGrids = emptyMap(), homeVariants = emptyMap(), homePictures = emptyMap(), homeRowColours = ROWS_AS_THEY_COME, homeNames = emptyMap(), homeNoLines = emptySet())
     }
 
     fun setSyncFolders(ids: Set<String>) {
