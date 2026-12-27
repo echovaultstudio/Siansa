@@ -140,6 +140,17 @@ internal fun tabNameColour(choice: app.siansa.data.TabNameColour): Color = when 
     app.siansa.data.TabNameColour.PLAIN -> MaterialTheme.colorScheme.onSurface
 }
 
+/**
+ * The colour of the chosen tab's name on the Floating bar, which draws its own names: the theme's second colour (the one
+ * Material's bar takes for [tabNameColour]'s Theme), the accent, or the colour of the page's words.
+ */
+@Composable
+internal fun floatingTabNameColour(choice: app.siansa.data.TabNameColour): Color = when (choice) {
+    app.siansa.data.TabNameColour.THEME -> MaterialTheme.colorScheme.secondary
+    app.siansa.data.TabNameColour.ACCENT -> Accent
+    app.siansa.data.TabNameColour.PLAIN -> MaterialTheme.colorScheme.onSurface
+}
+
 /** The tabs along the bottom, [current] lit, its name in [name]; on their own so screenshot tests can draw them (#710). */
 @Composable
 internal fun BottomTabs(shown: List<NavTab>, current: String, name: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.THEME, onTab: (NavTab) -> Unit) {
@@ -360,6 +371,7 @@ fun SiansaRoot(restored: Boolean = false) {
                         tabs = appSettings.navTabs,
                         current = currentTab,
                         labels = appSettings.floatingLabels,
+                        name = appSettings.floatingTabName,
                         folded = folded && (slot == app.siansa.playback.MiniSlot.MUSIC || slot == app.siansa.playback.MiniSlot.PREVIEW),
                         onTop = { backdrop.barTop = it },
                         onTab = { tab ->
@@ -592,6 +604,8 @@ private fun FloatingBottomBar(
     tabs: List<NavTab>,
     current: String,
     labels: Boolean,
+    /** The colour of the open tab's name. */
+    name: app.siansa.data.TabNameColour,
     folded: Boolean,
     /** Where the bar's top is on the screen, for the glass to blur all of the page behind it. */
     onTop: (Float) -> Unit = {},
@@ -621,6 +635,7 @@ private fun FloatingBottomBar(
             tabs, current, labels,
             glass = glass,
             backdrop = backdrop,
+            name = name,
             onTab = { if (!folded) onTab(it) },
             modifier = Modifier.graphicsLayer { alpha = 1f - fold; translationY = shiftPx * fold * FOLD_SINK },
         )

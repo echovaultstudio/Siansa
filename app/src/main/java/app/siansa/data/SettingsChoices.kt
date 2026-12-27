@@ -37,9 +37,9 @@ enum class NavBarStyle(val id: String, val label: String, val hint: String) {
 }
 
 /**
- * The colour of the chosen tab's name on the Classic bar (Settings › Navigation): [THEME], as Material's bar comes,
- * a colour of the theme (its second one); [ACCENT], the accent, as the Floating bar's chosen tab; or [PLAIN], the
- * colour of the page's own words.
+ * The colour of the chosen tab's name on the bar (Settings › Navigation), each bar with its own choice: [THEME], a
+ * colour of the theme (its second one), as the Classic bar comes; [ACCENT], the accent, as the Floating bar comes; or
+ * [PLAIN], the colour of the page's own words.
  */
 enum class TabNameColour(val id: String, val label: String) {
     THEME("theme", "Theme"),
@@ -47,7 +47,8 @@ enum class TabNameColour(val id: String, val label: String) {
     PLAIN("plain", "Plain");
 
     companion object {
-        fun of(id: String?): TabNameColour = entries.firstOrNull { it.id == id } ?: THEME
+        /** The colour saved as [id]; [otherwise] for none or a word it doesn't know: each bar's own first colour. */
+        fun of(id: String?, otherwise: TabNameColour = THEME): TabNameColour = entries.firstOrNull { it.id == id } ?: otherwise
     }
 }
 

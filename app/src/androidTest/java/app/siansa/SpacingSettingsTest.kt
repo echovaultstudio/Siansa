@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -780,7 +782,8 @@ class SpacingSettingsTest : SpacingCheck() {
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page)) {
+                // Scrolled, as the page is: with the bar's rows over it, the mini player's last row is past a phone's screen.
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
                         app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
                         onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
@@ -788,12 +791,17 @@ class SpacingSettingsTest : SpacingCheck() {
                 }
             }
         }
+        // The bar's own rows first, at the top of the page.
+        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
+        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+        // Then down to the mini player's last row: what's past the screen has no place to measure.
+        compose.onNodeWithTag("floatingSwipe").performScrollTo()
+        compose.waitForIdle()
         val size = compose.onNodeWithTag("floatingMiniSize").getBoundsInRoot()
         val miniGlass = compose.onNodeWithTag("floatingMiniGlass").getBoundsInRoot()
         val swipe = compose.onNodeWithTag("floatingSwipe").getBoundsInRoot()
+        assertTrue("The mini player's three rows are on the screen together", size.bottom > size.top && swipe.bottom > swipe.top)
         assertEven("Mini player size to opacity to swipes", miniGlass.top - size.bottom, swipe.top - miniGlass.bottom, tolerance = 1.dp)
-        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
-        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
     }
 
     /** The classic bar's Opacity sits under Style like the floating bar's, as far in from the group's edges. */
@@ -819,5 +827,28 @@ class SpacingSettingsTest : SpacingCheck() {
         // One bar under its name and hint, as Style: the same room between a bar and the row after it.
         val opacity = compose.onNodeWithTag("classicGlass").getBoundsInRoot()
         assertTrue("Chosen tab's name comes after Opacity", name.top > opacity.bottom)
+    }
+
+    /** The floating bar's Chosen tab's name: a bar like Style's, as wide and as far in, under the switch its names are set by. */
+    @Test fun floatingBarTabNameLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
+            }
+        }
+        assertBarIsEven("Chosen tab's name", app.siansa.data.TabNameColour.entries.map { "floatingTabName-${it.name}" })
+        val style = compose.onNodeWithTag("navBar").getBoundsInRoot()
+        val name = compose.onNodeWithTag("floatingTabName").getBoundsInRoot()
+        assertEven("Chosen tab's name starts where Style does", name.left, style.left, 1.dp)
+        assertEven("Chosen tab's name ends where Style does", name.right, style.right, 1.dp)
+        val names = compose.onNodeWithTag("floatingLabels").getBoundsInRoot()
+        val shrink = compose.onNodeWithTag("floatingFold").getBoundsInRoot()
+        assertTrue("Chosen tab's name comes after Names under the icons", name.top >= names.bottom)
+        assertTrue("and before Shrink while scrolling", shrink.top >= name.bottom)
     }
 }
