@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -173,7 +175,8 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
 
     /**
      * API keys checked with their servers before anything is kept (issue #493): false (with [problem] set) when a
-     * server doesn't take keys or doesn't know the key. A key's user fills an empty username.
+     * server doesn't take keys or doesn't know the key, or when a box holds an address that can't be used. A key's
+     * user fills an empty username.
      */
     suspend fun keysChecked(): Boolean {
         val label = users.associate { it.id to it.label }
@@ -187,8 +190,13 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
             step = ""
             draft = keyChecked(graph, draft, graph.settings.current.sourceKind, graph.settings.current)
             true
-        } catch (e: ApiException) {
-            problem = if (step.isEmpty()) e.message else "$step: ${e.message}"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Whatever it is, it's said on the page: nothing catches it after this, and it would close Siansa.
+            val reason = e.message ?: "That address can't be used"
+            AppLog.i("Settings", "Connections not saved: ${AppLog.redact(reason)}")
+            problem = if (step.isEmpty()) reason else "$step: $reason"
             false
         }
     }
@@ -244,7 +252,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
             val service = only?.let(::serviceOf)
             if (service != null) {
                 ServicePage(graph, service, draft, { draft = it; problem = null }, ::save, nav)
-                problem?.let { ErrorText(it, Modifier) }
+                problem?.let { SaveProblem(it) }
                 return@Column
             }
             Hint("Your music servers and logins. Services (Siansa Beats, Audiobookshelf and the rest) are under Settings › Services.")
@@ -316,7 +324,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 }
             }
 
-            problem?.let { ErrorText(it, Modifier) }
+            problem?.let { SaveProblem(it) }
         }
     }
 
@@ -342,6 +350,14 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
             dismissButton = { TextButton(onClick = { removing = null }, modifier = Modifier.focusRing()) { Text("Cancel") } },
         )
     }
+}
+
+/** Why Save kept nothing, at the end of the page: scrolled to, as the tick that saves is at its top. */
+@Composable
+private fun SaveProblem(reason: String) {
+    val place = remember { BringIntoViewRequester() }
+    LaunchedEffect(reason) { place.bringIntoView() }
+    ErrorText(reason, Modifier.bringIntoViewRequester(place).testTag("saveProblem"))
 }
 
 @Composable
