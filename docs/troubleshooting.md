@@ -98,6 +98,14 @@ every picture at once, when you press it.
 Storage › Database › Rebuild database** builds what Siansa keeps of it anew, artists' biographies and playlists' songs
 too. Your play history and downloads stay.
 
+## The music stops, or skips a song by itself
+
+- **No connection:** when your server can't be reached, the song waits and carries on from the same spot once the
+  connection is back, for up to ten minutes. After that, or when another app has started playing meanwhile, press play.
+- **A song that can't be played** (deleted on the server, or a broken file) is passed over, and Siansa says which one.
+  After three in a row the music stops: then look at your server first.
+- To keep playing without a connection, turn up **Load songs ahead** or [download](playback.md#downloads) the music.
+
 ## Songs show the wrong length, or the seek bar jumps
 
 Some files carry a wrong length in their header (often Dolby E-AC3 .m4a). Siansa uses your server's length when
