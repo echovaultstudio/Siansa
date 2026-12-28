@@ -90,7 +90,7 @@ class TestPhone(private val app: Application, change: (AppSettings) -> AppSettin
         // The mixer and the player work on threads of their own: they get to finish this moment's work.
         Thread.sleep(1)
         var tries = 0
-        while (!TestSoundCard.caughtUp() && tries++ < 20) Thread.sleep(1)
+        while (!TestSoundCard.caughtUp() && tries++ < 50) Thread.sleep(1)
     }
 
     /** Lets [seconds] go by. */
@@ -278,8 +278,13 @@ class TestSoundCard : ShadowAudioTrack() {
         val frameBytes = 2 * track.channelCount
         val taken = minOf(size / frameBytes, (rate / 2 - (frames - heard())).toInt().coerceAtLeast(0))
         frames += taken
+        if (taken > 0) bookWrite = now()
+        book = this
         return taken * frameBytes
     }
+
+    /** A book that plays has less than a fifth of a second left, though it was still being written just now. */
+    private fun runsDry() = pausedAt == null && frames - heard() < rate / 5 && now() - bookWrite <= 500
 
     @Implementation
     protected fun pause() {
@@ -333,11 +338,14 @@ class TestSoundCard : ShadowAudioTrack() {
         @Volatile private var waiting = false
         @Volatile private var lastWrite = 0L
 
-        /** Whether the mixer has written all that this moment takes, or has nothing to write. */
-        fun caughtUp() = waiting || SystemClock.uptimeMillis() - lastWrite > 500
+        @Volatile private var bookWrite = 0L
+        @Volatile private var book: TestSoundCard? = null
+
+        /** Whether the mixer has written all that this moment takes, or has nothing to write; the book's player too. */
+        fun caughtUp() = (waiting || SystemClock.uptimeMillis() - lastWrite > 500) && book?.runsDry() != true
 
         /** Lets go of a mixer still waiting to write, so it can end. */
         fun off() { off = true }
-        fun on() { off = false; waiting = false; lastWrite = 0L }
+        fun on() { off = false; waiting = false; lastWrite = 0L; bookWrite = 0L; book = null }
     }
 }
