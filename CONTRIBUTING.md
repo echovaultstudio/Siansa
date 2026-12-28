@@ -42,8 +42,14 @@ The app is never published as a file on GitHub: it reaches people only through F
 
 ## Building it yourself
 
-`gradle :app:assembleRelease` with Gradle 8.14+, JDK 17 and the Android SDK (platform 36). Before a pull request, run
-`gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
+`./gradlew :app:assembleRelease` (`gradlew.bat` on Windows) with JDK 17 or 21 and the Android SDK (platform 36). It
+downloads the right Gradle by itself, the same version CI uses. Before a pull request, run
+`./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
+
+In **Android Studio**, open the repository's folder and let it sync, then choose `app` (the phone) or `tv` (Android TV)
+and an emulator, and press Run. Newer versions of Android Studio come with Java 25, which this Gradle can't run on: if
+the sync says the Java version is incompatible, choose a JDK 21 (or download one there) under Settings › Build,
+Execution, Deployment › Build Tools › Gradle › Gradle JDK.
 
 The release signing key isn't in the repository: CI gets it from its secrets, and a local build is unsigned. To sign
 one with a key of your own, set `SIANSA_KEYSTORE` (the file's path), `SIANSA_KEYSTORE_PASSWORD`, `SIANSA_KEY_ALIAS` and

@@ -1,8 +1,8 @@
 name: Dependency graph
 
 # Sends GitHub the full list of Gradle libraries the app is built with (Insights › Dependency graph), so Dependabot
-# alerts cover everything the apps ship, including what other libraries bring in. GitHub's automatic submission builds with a
-# Gradle wrapper, which Siansa doesn't have; this uses Gradle 8.14.9 as CI does.
+# alerts cover everything the apps ship, including what other libraries bring in. GitHub's automatic submission
+# (Settings › Advanced Security) stays off: it would send a second list, with the tests' and build tools' libraries in it.
 on:
   push:
     branches: [main, dev]
