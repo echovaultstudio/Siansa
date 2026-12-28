@@ -1687,6 +1687,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Siansa Beats added by the phone.
             Scene("tv_setup_from_phone") {
                 Column {
+                    app.siansa.ui.TvSetupIntro("192.168.100.142")
                     app.siansa.ui.PanelLabel("SERVERS")
                     app.siansa.ui.TvSetupServerRow("max", "OpenSubsonic · Home · In use on this phone", picked = true,
                         libraries = listOf("Music" to true, "Two-hour mixes and continuous DJ sets" to false, "Kids" to true), onToggle = {}, onLibrary = {})
