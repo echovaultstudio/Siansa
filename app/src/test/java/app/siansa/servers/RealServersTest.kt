@@ -285,7 +285,9 @@ class RealServersTest(private val server: String) {
         val before = source().playlist(id).songs.map { it.id }
         assertEquals("$server: in it once, but it holds $before", 1, app.siansa.data.PlaylistDuplicates.count(before, adding))
         source().addToPlaylist(id, listOf(a.id))
-        val after = source().playlist(id).songs.map { it.id }
+        var after = source().playlist(id).songs.map { it.id }
+        // Emby can answer before its list has the song: asked again for a moment, as with a new name above.
+        if (server != "jellyfin") repeat(20) { if (after.size < 2) { Thread.sleep(500); after = source().playlist(id).songs.map { it.id } } }
         println("$server: after adding the song again, the playlist holds $after")
         // Navidrome and Emby keep it twice; an older Jellyfin (10.10) keeps each song once, and the app says so after
         // Add again. Either way the badge counts what the server lists.
