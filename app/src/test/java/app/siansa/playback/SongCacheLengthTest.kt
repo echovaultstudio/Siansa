@@ -138,7 +138,7 @@ class SongCacheLengthTest {
     @Test fun aSongThePlayerHasOpenIsStillLoadedAhead() = onEveryServer { server, song ->
         val key = songCacheKey(song.uri)
         val players = CacheDataSource.Factory()
-            .setCache(PlayersSongCache(cache) { it == key })
+            .setCache(PlayersSongCache(cache) { at, _ -> at == key })
             .setUpstreamDataSourceFactory { Server() }
             .setCacheKeyFactory { songCacheKey(it.uri) }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)

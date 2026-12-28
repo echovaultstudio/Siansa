@@ -6,7 +6,6 @@ import app.siansa.playback.TestPhone.Companion.songs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -60,26 +59,21 @@ class SongsAheadTest {
         assertEquals("while a still plays", "a", phone.playing)
     }
 
-    @Test fun aSongWhoseStartWentPastTheCacheIsKeptWholeAfterTheNextOne() {
-        startPartWayIn(past = true)
-        phone.waitFor("b and then a to be kept", seconds = 45) { kept("a").also { if (it) assertTrue("b first", kept("b")) } }
+    @Test fun ofThisSongOnlyWhatWentPastTheCacheIsFetchedAgain() {
+        start(seconds = 400) { it.copy(preloadWifi = 1) }
+        play("z")
+        phone.service.streamedPast.note("song:a:raw:", 2_000_000)
+        phone.music.play(songs("a", "b", seconds = 400), startMs = 350_000)
+        phone.waitFor("b and that part of a to be kept", seconds = 45) { kept("b") && phone.graph.songCache.isCached("song:a:raw:", 2_000_000, 100 * 1024) }
+        phone.pass(2.0)
+        assertFalse("what the listener skipped isn't", phone.graph.songCache.isCached("song:a:raw:", 3_000_000, 1))
         assertEquals("while a still plays", "a", phone.playing)
     }
 
-    @Test fun whatTheListenerSkippedIsNotFetched() {
-        startPartWayIn(past = false)
-        phone.waitFor("b to be kept", seconds = 45) { kept("b") }
-        phone.pass(5.0)
-        assertFalse(kept("a"))
-    }
-
-    /** Song a from its middle, with b next; [past]: the player opened a early, as a next song. */
-    private fun startPartWayIn(past: Boolean) {
-        start(seconds = 100) { it.copy(preloadWifi = 1) }
-        play("z", "a", "b")
-        phone.graph.songCache.run { listOf("a", "b").forEach { removeResource("song:$it:raw:") } }
-        phone.music.play(songs("a", "b", seconds = 100), startMs = 50_000)
-        phone.waitFor("a to play") { phone.playing == "a" }
-        phone.service.streamedPast.run { if (past) add("a") else remove("a") }
+    @Test fun partsStreamedOneAfterTheOtherAreOne() {
+        val past = StreamedPast()
+        for (at in listOf(0L, 104_000L, 210_000L, 5_000_000L)) past.note("a", at)
+        assertEquals(listOf(0L..377_935L, 5_000_000L..5_167_935L), past.of("a"))
+        assertEquals(emptyList<LongRange>(), past.of("b"))
     }
 }

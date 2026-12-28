@@ -388,8 +388,8 @@ class PlaybackService : MediaLibraryService() {
     /** The id of the song that's on, read as the player opens a song, on a thread of its own ([loadsAhead]). */
     @Volatile internal var thisSong: String? = null
 
-    /** The ids of songs whose start may be missing from the song cache, as the player streamed it past ([loadsAhead]). */
-    internal val streamedPast: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** What the player didn't put in the song cache, leaving it to loading ahead ([loadsAhead]). */
+    internal val streamedPast = StreamedPast()
 
     // ---- Sleep timer: finish the song, fade out over its last seconds, then pause ----
 

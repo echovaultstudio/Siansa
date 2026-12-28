@@ -65,8 +65,8 @@ object PlayerFactory {
          * for a player that only ever plays through the mixer (a fade's second player).
          */
         untouched: (() -> Boolean)? = null,
-        /** Whether the song under this cache key is to be loaded ahead, so this player leaves it to that ([PlayersSongCache]). */
-        loadsAhead: (String) -> Boolean = { false },
+        /** Whether the song under this cache key, read from this byte, is left to loading ahead by this player ([PlayersSongCache]). */
+        loadsAhead: (String, Long) -> Boolean = { _, _ -> false },
     ): Built {
         // Streams use their own HTTP queue and connections (graph.streamHttp), so covers and API calls never
         // hold them up, and report their size and arrival speed to StreamStats.
