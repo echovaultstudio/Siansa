@@ -4,8 +4,8 @@ import android.content.Context
 import app.siansa.data.Book
 import app.siansa.log.AppLog
 import app.siansa.net.AudiobookshelfApi
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,8 +37,11 @@ class BookDownloads(context: Context, private val http: OkHttpClient, private va
     /** The downloaded file for the book's file [index], or null when the book isn't on the phone. */
     fun fileFor(bookId: String, index: Int): File? = File(dir(bookId), "$index.audio").takeIf { isDownloaded(bookId) && it.isFile }
 
-    /** Fetches every file of [book]. Opens a session for the file list, then closes it without a listen. */
-    suspend fun download(book: Book) = withContext(Dispatchers.IO) {
+    /**
+     * Fetches every file of [book]. Opens a session for the file list, then closes it without a listen. Once begun it
+     * goes on to its end, also when the page it was asked on is left.
+     */
+    suspend fun download(book: Book) = withContext(Dispatchers.IO + NonCancellable) {
         val d = dir(book.id)
         d.mkdirs()
         _state.value = _state.value.copy(fetching = book.id, fetched = 0, of = 0)
@@ -63,8 +66,6 @@ class BookDownloads(context: Context, private val http: OkHttpClient, private va
             File(d, DONE).writeText(book.id)
             _state.value = scan().copy(fetching = null)
             AppLog.i("BookDownloads", "Downloaded \"${book.title}\" (${session.tracks.size} files)")
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
             AppLog.w("BookDownloads", "Download of \"${book.title}\" failed: ${e.message}")
             _state.value = scan().copy(fetching = null)

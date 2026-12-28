@@ -4,7 +4,13 @@ import android.app.Application
 import app.siansa.data.AppSettings
 import app.siansa.data.Book
 import app.siansa.net.AudiobookshelfApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -21,6 +27,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 
 /** A downloaded audiobook is the whole book or none of it, and its files go when it's removed. */
 @RunWith(RobolectricTestRunner::class)
@@ -33,9 +40,15 @@ class BookDownloadsTest {
     /** Files Audiobookshelf can't send now. */
     private val broken = Collections.synchronizedSet(mutableSetOf<String>())
 
+    /** The request that isn't answered until [letGo], and [held] once it was asked. */
+    @Volatile private var heldBack = ""
+    private val held = CountDownLatch(1)
+    private val letGo = CountDownLatch(1)
+
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         val path = chain.request().url.encodedPath
         asked += path
+        if (path == heldBack) { held.countDown(); letGo.await() }
         val (code, type, body) = when {
             path == "/api/items/li_1/play" -> Triple(200, "application/json",
                 """{"id":"s1","startTime":0,"duration":30,"audioTracks":[${(1..3).joinToString { """{"startOffset":${it * 10 - 10},"duration":10,"contentUrl":"/file/$it"}""" }}]}""")
@@ -76,6 +89,23 @@ class BookDownloadsTest {
         books.download(book)
         assertEquals("the first is here already", listOf("/file/2", "/file/3"), fetched())
         assertTrue(books.isDownloaded(book.id))
+    }
+
+    @Test fun aBookWhosePageIsLeftBeforeTheServerAnswersStillComes() = leftDuring("/api/items/li_1/play")
+
+    @Test fun aBookWhosePageIsLeftWhileAFileIsOnItsWayStillComes() = leftDuring("/file/2")
+
+    private fun leftDuring(request: String) = runBlocking {
+        heldBack = request
+        val books = books()
+        val page = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val download = page.launch { books.download(book) }
+        held.await()
+        page.cancel()
+        letGo.countDown()
+        withTimeout(10_000) { download.join() }
+        assertEquals("not left as downloading", BookDownloadState(done = setOf("li_1")), books.state.value)
+        assertEquals(listOf("/file/1", "/file/2", "/file/3"), fetched())
     }
 
     @Test fun aRemovedBookLeavesNothing() = runBlocking {
