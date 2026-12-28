@@ -70,6 +70,10 @@ blends work offline too. Songs downloaded before get theirs in the background. T
 - **Download on Wi-Fi only** (on by default).
 - **Download quality**: the original file, or Opus to save space.
 - **Storage limit**: downloads stop when it's reached.
+- **When a download fails**, because your server can't be reached or your phone is full, Siansa tries again by itself:
+  after a minute, then less and less often, up to once an hour, and soon after your server answers again while Siansa is
+  running. A song your server can't send doesn't hold up the others; after five tries it's left alone until you tap
+  **Resume** on the Downloads page.
 - **Only downloaded music** (in the source filter on Home) hides everything that isn't on the phone. When you're
   offline, Siansa offers to switch it on.
 
