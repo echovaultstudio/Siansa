@@ -432,12 +432,12 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
     val wanted = remember(portal, daily) { portal?.mixes.orEmpty() + daily }
     // Each mix's songs from the phone's copy of the library (the ids are the music server's own), and each side's most
     // played ones. Null until they're read: the page shows then, whole, instead of filling in part by part.
-    val read by produceState<PortalSongs?>(null, wanted, portal) {
-        value = withContext(Dispatchers.IO) { PortalSongs(wanted.associate { it.id to graph.library.songs(it.songIds) }, portal?.let { sideSongs(it, graph.library::songs) }.orEmpty()) }
+    val only = rememberOnlyShelf()
+    val read by produceState<PortalSongs?>(null, wanted, portal, only) {
+        value = withContext(Dispatchers.IO) { PortalSongs(wanted.associate { it.id to graph.library.songs(it.songIds) }, portal?.let { sideSongs(it) { ids -> only.keep(graph.library.songs(ids)) } }.orEmpty()) }
     }
     val songs = read?.mixes.orEmpty()
-    val only = rememberOnlyShelf()
-    val sideSongs = read?.sides.orEmpty().map { only.keep(it) }
+    val sideSongs = read?.sides.orEmpty()
     fun record(mix: BeatsMixes.BeatsMix, line: String? = null): CrateRecord? =
         homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose, only)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
     fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section, own).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
@@ -603,8 +603,8 @@ fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> =
         } else if (portal.mapped) {
             val graph = LocalGraph.current
             val records = portalRecords(nav, user, source, remember(portal) { portal.sides.map { it.mix } })
-            val songs by produceState(emptyList<List<Song>>(), portal) { value = withContext(Dispatchers.IO) { sideSongs(portal, graph.library::songs) } }
-            if (only == null || records.isNotEmpty()) SoundMap(title, portal, pin = null, portal.sides.map { records[it.mix.id] }, songs.map { only.keep(it) }, own = !section.shown) { graph.player.play(it) }
+            val songs by produceState(emptyList<List<Song>>(), portal, only) { value = withContext(Dispatchers.IO) { sideSongs(portal) { ids -> only.keep(graph.library.songs(ids)) } } }
+            if (only == null || records.isNotEmpty()) SoundMap(title, portal, pin = null, portal.sides.map { records[it.mix.id] }, songs, own = !section.shown) { graph.player.play(it) }
         }
     }
 }

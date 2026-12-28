@@ -183,6 +183,8 @@ internal fun PageActionsSheet(
     offline: OfflineItem?,
     songs: List<Song>,
     onDismiss: () -> Unit,
+    // Every song of it, where [songs] are only the downloaded ones: what Download goes by.
+    wholeSongs: List<Song> = songs,
     roundCover: Boolean = false,
     logTag: String = "Page",
     // False for a genre or an empty list: no Add to queue or Add to playlist (see [PageActions]).
@@ -193,7 +195,7 @@ internal fun PageActionsSheet(
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
-    val songIds = remember(songs) { songs.map { it.id } }
+    val songIds = remember(wholeSongs) { wholeSongs.map { it.id } }
     val download = if (offline != null) AlbumDownload.of(offline.key in ids.items, songIds, ids.done) else songsDownload(songIds, ids.items, ids.done)
     val shortcut = rememberShortcutPin(pin)?.closing(onDismiss)
     val card = rememberCardPin(pin)?.closing(onDismiss)
@@ -210,7 +212,7 @@ internal fun PageActionsSheet(
     }
     if (removing) {
         RemoveDialog(title, onDismiss = { removing = false }) {
-            if (offline != null) graph.downloads.drop(offline.key) else songs.forEach { graph.downloads.drop(it.offlineItem().key) }
+            if (offline != null) graph.downloads.drop(offline.key) else wholeSongs.forEach { graph.downloads.drop(it.offlineItem().key) }
             removing = false
             onDismiss()
         }
@@ -227,8 +229,8 @@ internal fun PageActionsSheet(
                 onDownload = {
                     if (download.chosen) removing = true else {
                         AppLog.i(logTag, "$title: download chosen from its +")
-                        if (offline != null) graph.downloads.choose(offline, songs)
-                        else songs.forEach { graph.downloads.choose(it.offlineItem(), listOf(it)) }
+                        if (offline != null) graph.downloads.choose(offline, wholeSongs)
+                        else wholeSongs.forEach { graph.downloads.choose(it.offlineItem(), listOf(it)) }
                         onDismiss()
                         say("Downloading $title")
                     }

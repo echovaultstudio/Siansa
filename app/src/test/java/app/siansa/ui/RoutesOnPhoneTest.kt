@@ -34,4 +34,25 @@ class RoutesOnPhoneTest {
         graph.library.downloadedOnly = { OfflineShelf(songs = setOf("s1"), albums = setOf("here"), artists = setOf("ar"), playlists = setOf("p")) }
         assertEquals(setOf("album/here", "artist/ar", "playlist/p", "mix/m1", "${LATEST_MIX}k1"), graph.routesOnPhone(routes))
     }
+
+    @Test fun favouritesAreKnownWithoutTheServer() = runBlocking {
+        val pages = listOf("favourite-albums", "favourite-artists")
+        fun favourites(name: String, id: String) = RuntimeEnvironment.getApplication().getSharedPreferences(app.siansa.data.Users.scoped(name), 0).edit().putStringSet("ids", setOf(id)).commit()
+        favourites("favourite_albums", "here")
+        favourites("favourite_artists", "x")
+        val graph = AppGraph(RuntimeEnvironment.getApplication())
+        try {
+            graph.library.downloadedOnly = { OfflineShelf(songs = setOf("s1"), albums = setOf("here"), artists = setOf("ar")) }
+            assertEquals(setOf("favourite-albums"), graph.routesOnPhone(pages))
+        } finally {
+            graph.history.close()
+        }
+    }
+
+    /** With no server set up its search fails: the car's then comes from the phone, and has nothing here. */
+    @Test fun theCarSearchesThePhone() = runBlocking {
+        graph.settings.setDownloadedOnly(true)
+        val found = app.siansa.car.GraphCarLibrary(graph).search("anything")
+        assertEquals(emptyList<Song>(), found.songs)
+    }
 }

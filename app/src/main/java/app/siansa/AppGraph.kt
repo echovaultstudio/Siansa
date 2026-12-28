@@ -578,7 +578,7 @@ class AppGraph(val app: Application) {
         library.downloadedOnly = { if (settings.current.downloadedOnly) d.shelf.value else null }
         scope.launch(CoroutineName("downloaded-only")) {
             // The books on the phone too, which Your Library then lists.
-            combine(settings.state.map { it.downloadedOnly }.distinctUntilChanged(), d.shelf, bookDownloads.books) { on, shelf, books -> if (on) shelf to books.map { it.id } else null }
+            combine(settings.state.map { it.downloadedOnly }.distinctUntilChanged(), d.shelf, bookDownloads.books) { on, shelf, books -> if (on) shelf to books.map { it.id to it.book?.title } else null }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { library.bump() }

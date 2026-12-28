@@ -211,13 +211,17 @@ class Insights(private val graph: AppGraph) {
      * Albums you played a lot but not for at least five months: Navidrome's most-played albums with an
      * old "last played" date, plus Koito's favourites from 6–24 months ago that you haven't played since.
      */
-    private var rediscoverCache: Pair<Long, List<Rediscovery>>? = null
+    private var rediscoverCache: KeptRediscoveries? = null
+
+    /** What was found [at] a time; [whole] unless only downloaded music showed then. */
+    private class KeptRediscoveries(val at: Long, val whole: Boolean, val list: List<Rediscovery>)
 
     suspend fun rediscover(limit: Int = 20): List<Rediscovery> {
-        val cached = rediscoverCache?.takeIf { (at, _) -> System.currentTimeMillis() - at < 6 * 3_600_000L }?.second
-        val list = cached ?: findRediscoveries(limit).also { rediscoverCache = System.currentTimeMillis() to it }
-        // With "Only downloaded music" on, only albums on the phone.
-        val only = graph.library.onlyDownloaded() ?: return list
+        // With "Only downloaded music" on, only albums on the phone. What was found then isn't all there is once it's off.
+        val only = graph.library.onlyDownloaded()
+        val cached = rediscoverCache?.takeIf { System.currentTimeMillis() - it.at < 6 * 3_600_000L && (it.whole || only != null) }?.list
+        val list = cached ?: findRediscoveries(limit).also { rediscoverCache = KeptRediscoveries(System.currentTimeMillis(), only == null, it) }
+        if (only == null) return list
         return list.filter { only.albums(listOf(it.album)).isNotEmpty() }
     }
 

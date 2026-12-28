@@ -539,9 +539,9 @@ private fun ArtistContent(nav: NavController, id: String) {
 
                 if (everything) artistInfo?.biography?.let { bio -> full { Biography(bio) } }
 
-                val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, soundsAlike.valueOrNull().orEmpty(), artistInfo?.similar.orEmpty())
-                    // Those with music on the phone, while only downloaded music shows.
-                    .filter { onlyShelf == null || it.id in onlyShelf.artists }
+                // Those with music on the phone, while only downloaded music shows.
+                fun shown(list: List<SimilarArtist>?) = list.orEmpty().filter { onlyShelf == null || it.id in onlyShelf.artists }
+                val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, shown(soundsAlike.valueOrNull()), shown(artistInfo?.similar))
                 if (similar.isNotEmpty()) {
                     full { SectionTitle("Fans also like") }
                     full { SimilarRow(similar, route, nav) }

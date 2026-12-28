@@ -503,8 +503,13 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
     /** Today's songs for [card] and their albums; [round] above 0 makes a new set. */
     suspend fun content(card: PinnedCard, round: Int = 0): CardContent {
         val only = graph.library.onlyDownloaded() ?: return contentOf(card, round, "")
-        // Kept apart from the whole card, and picked again as downloads come and go.
-        return contentOf(card, round, "-downloaded${only.shelf.songs.hashCode()}").onPhone(only, graph.bookDownloads::isDownloaded)
+        // Kept apart from the whole card, and picked again as downloads come and go; a radio or a sound search, which a
+        // server answers, once a day as ever.
+        val asked = card.source == CardSource.RADIO || card.source == CardSource.SOUND || card.pinnedPage == PinnedPage.RADIO
+        val shown = DOWNLOADED + if (asked) "" else only.shelf.songs.hashCode().toString()
+        // Only the latest pick is kept, not one for each song that was downloaded.
+        made.keys.removeAll { "-${card.id}-" in it && DOWNLOADED in it && !it.endsWith(shown) }
+        return contentOf(card, round, shown).onPhone(only, graph.bookDownloads::isDownloaded)
     }
 
     private suspend fun contentOf(card: PinnedCard, round: Int, shown: String): CardContent {
@@ -660,6 +665,8 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         /** A podcast episodes card looks at this many podcasts, and their newest few episodes each. */
         const val EPISODE_PODCASTS = 12
         const val EPISODES_EACH = 4
+        /** In the key of a card kept while only downloaded music showed. */
+        const val DOWNLOADED = "-downloaded"
     }
 }
 

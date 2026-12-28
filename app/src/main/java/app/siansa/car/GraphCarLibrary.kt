@@ -32,7 +32,9 @@ class GraphCarLibrary(private val graph: AppGraph) : CarLibrary {
     override suspend fun artists(): List<Artist> = graph.library.artists()
     override suspend fun artist(id: String): Artist? = graph.library.artist(id)
     override suspend fun artistSongs(id: String): List<Song> = graph.library.artist(id)?.let { graph.library.allSongsOf(it) }.orEmpty()
-    override suspend fun search(query: String): SearchResults = graph.source.search(query)
+    override suspend fun search(query: String): SearchResults =
+        // Only downloaded shows: found on the phone, so nothing else is played either.
+        if (graph.onlyShelf() != null) graph.library.search(query) else graph.source.search(query)
     override suspend fun anything(): List<Song> = graph.library.randomSongs(100)
 }
 

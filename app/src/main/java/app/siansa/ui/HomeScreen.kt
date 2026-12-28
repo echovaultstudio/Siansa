@@ -278,7 +278,10 @@ private fun HomeContent(nav: NavController) {
     // Each row starts with what it showed last (HomeStore): Home opens complete, and what's fetched
     // takes its place.
     val albumList = kotlinx.serialization.builtins.ListSerializer(Album.serializer())
-    val playlists by keptLoadState(graph.homeStore, "playlists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Playlist.serializer())) { graph.library.refreshPlaylists { graph.source.playlists() }.let(graph.playlists.removed::visible) }
+    val playlists by keptLoadState(graph.homeStore, "playlists", version, kotlinx.serialization.builtins.ListSerializer(app.siansa.data.Playlist.serializer())) {
+        // The downloaded ones are known without the server.
+        (if (graph.library.onlyDownloaded() != null) graph.library.playlists() else graph.library.refreshPlaylists { graph.source.playlists() }).let(graph.playlists.removed::visible)
+    }
     // As many as their rows have under How many, and never fewer than they come with, so a grid is still full.
     fun mostOf(section: HomeSection): Int = maxOf(homeSettings.homeRow(section).most, HomeLook.mostOf(section))
     val recentMost = mostOf(HomeSection.RECENT)
@@ -326,9 +329,9 @@ private fun HomeContent(nav: NavController) {
         if (graph.library.isSynced) graph.library.randomAlbums(randomMost)
         else graph.source.albums("random", randomMost, 0).distinctBy { it.name + "|" + it.artist }
     }
-    // The shortcuts that have something to play while only downloaded music shows; null while they're looked for.
-    val shortcutRoutes by produceState<Set<String>?>(null, only, version, recentPlays, pinnedList, allMixes, beatsAnswer) {
-        value = if (only == null) null else withContext(Dispatchers.IO) { graph.routesOnPhone((recentPlays.orEmpty() + pinnedList.orEmpty()).map { it.route }.distinct()) }
+    // The shortcuts that have something to play while only downloaded music shows: as last seen until they're looked for.
+    val shortcutRoutes by produceState<Set<String>?>(graph.homeStore.seen("shortcuts-on-phone"), only, version, recentPlays, pinnedList, allMixes, beatsAnswer) {
+        value = if (only == null) null else withContext(Dispatchers.IO) { graph.routesOnPhone((recentPlays.orEmpty() + pinnedList.orEmpty()).map { it.route }.distinct()) }.also { graph.homeStore.see("shortcuts-on-phone", it) }
     }
     // The genres Siansa Beats hears, as last saved, or the songs' tags (the same list as Search).
     val genres by rememberBrowseGenres(12)

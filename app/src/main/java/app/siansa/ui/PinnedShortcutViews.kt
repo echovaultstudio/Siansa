@@ -94,8 +94,7 @@ internal suspend fun latestMix(graph: AppGraph, selector: String): Mix? {
     // Today's mix is asked for by Home, and kept: the newest kept one is it.
     if (selector.startsWith("beats-") && selector != app.siansa.mix.BeatsToday.KIND) {
         val whose = BeatsMixes.madeFor(selector)
-        // A shown user's ("beats-side-1~for:Kids"): from their own mixes and Portal.
-        val user = if (whose == null) Users.active else (graph.guests.shown.value - Users.active).firstOrNull { BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) == whose }
+        val user = mixUser(graph, selector)
         if (user != null) {
             val kind = selector.removePrefix("beats-").substringBefore("~for:")
             val source = graph.beatsMixesOf(user)
@@ -117,6 +116,22 @@ internal suspend fun latestMix(graph: AppGraph, selector: String): Mix? {
         runCatching { graph.generator.ensurePersonal(kind) }.getOrNull()?.let { return it }
     }
     return graph.mixes.all().filter { it.selectorId == selector }.maxByOrNull { it.createdAt }
+}
+
+/** Whose Siansa Beats mix [selector] is: yours, or a shown user's ("beats-side-1~for:Kids"); null when they aren't shown any more. */
+private fun mixUser(graph: AppGraph, selector: String): Int? {
+    val whose = BeatsMixes.madeFor(selector) ?: return Users.active
+    return (graph.guests.shown.value - Users.active).firstOrNull { BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) == whose }
+}
+
+/** The songs of the mix [latestMix] would open, as far as the phone has it already: no server is asked. */
+internal suspend fun latestMixSongIds(graph: AppGraph, selector: String): List<String> {
+    if (selector.startsWith("beats-") && selector != app.siansa.mix.BeatsToday.KIND) mixUser(graph, selector)?.let { user ->
+        val kind = selector.removePrefix("beats-").substringBefore("~for:")
+        val mix = graph.beatsMixesOf(user).state.value?.shelves?.flatMap { it.mixes }?.firstOrNull { it.id == kind } ?: graph.beatsPortalOf(user).mix(kind)
+        if (mix != null) return mix.songIds
+    }
+    return graph.mixes.all().filter { it.selectorId == selector }.maxByOrNull { it.createdAt }?.songs.orEmpty().map { it.id }
 }
 
 /** [latestMix]'s id, to open its page: Siansa Beats' is kept on the phone first, as its page reads it from there. */

@@ -7,8 +7,6 @@ import app.siansa.AppGraph
 import app.siansa.data.LATEST_MIX
 import app.siansa.data.LocalPlaylists
 import app.siansa.mix.PinnedPage
-import app.siansa.mix.favouriteAlbums
-import app.siansa.mix.favouriteArtists
 import app.siansa.offline.OfflineShelf
 
 /** What's on the phone while only downloaded music shows, for a page to narrow what it has to ([app.siansa.offline.keep]); null while all of it shows. */
@@ -26,6 +24,7 @@ internal fun AppGraph.onlyShelf(): OfflineShelf? = if (settings.current.download
 /**
  * Which of [routes], the pages shortcuts open, have something downloaded to play; all of them while everything shows.
  * A radio by mood, or like a playlist, is made by a server from everything there is: none while only downloads show.
+ * Answered from the phone alone: Home, Your Library and the car wait for it, with or without a connection.
  */
 internal suspend fun AppGraph.routesOnPhone(routes: Collection<String>): Set<String> {
     val only = library.onlyDownloaded() ?: return routes.toSet()
@@ -33,14 +32,15 @@ internal suspend fun AppGraph.routesOnPhone(routes: Collection<String>): Set<Str
     suspend fun has(route: String): Boolean {
         val id = PinnedPage.idOf(route)
         return when {
-            route.startsWith(LATEST_MIX) ->
-                beatsMixes.state.value?.shelves.orEmpty().flatMap { it.mixes }.any { "beats-${it.id}" == id && it.songIds.any(songs::contains) } ||
-                    mixes.all().filter { it.selectorId == id }.maxByOrNull { it.createdAt }?.songs.orEmpty().any { it.id in songs }
-            route.startsWith(GENRE_ROUTE) -> genreRadio.songsOf(PinnedPage.idOf(route.removePrefix("radio/"))).any { it.id in songs }
+            route.startsWith(LATEST_MIX) -> latestMixSongIds(this, id).any { it in songs }
+            // By its tags, or by what Siansa Beats last heard in it.
+            route.startsWith(GENRE_ROUTE) -> PinnedPage.idOf(route.removePrefix("radio/")).let { genre ->
+                library.songsOfGenre(genre, 1).isNotEmpty() || beatsGenres.weightsOf(genre).keys.any { it in songs }
+            }
             else -> when (PinnedPage.of(route)) {
                 PinnedPage.LIKED -> library.likedSongs().isNotEmpty()
-                PinnedPage.FAVOURITE_ALBUMS -> favouriteAlbums(this).isNotEmpty()
-                PinnedPage.FAVOURITE_ARTISTS -> favouriteArtists(this).isNotEmpty()
+                PinnedPage.FAVOURITE_ALBUMS -> favouriteAlbums.ids.value.any { it in only.albumIds }
+                PinnedPage.FAVOURITE_ARTISTS -> favouriteArtists.ids.value.any { it in only.shelf.artists }
                 PinnedPage.ALBUM -> id in only.albumIds
                 PinnedPage.ARTIST -> id in only.shelf.artists
                 PinnedPage.PLAYLIST -> if (LocalPlaylists.isLocal(id)) localPlaylists.get(id)?.songs.orEmpty().any { it.id in songs } else id in only.shelf.playlists

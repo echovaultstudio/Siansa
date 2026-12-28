@@ -290,6 +290,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         // Its buttons in the cover's colour, with Dynamic colours on pages (issue #1028).
         coverId = playlist?.coverArt,
         songs = shownSongs,
+        wholeSongs = d?.songs,
         error = (detail as? Load.Err)?.message,
         cover = { m -> PageCover(playlist?.coverArt, known = playlist != null || detail is Load.Err, m) },
         header = {
@@ -574,6 +575,7 @@ fun MixScreen(nav: NavController, id: String) {
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,
+        wholeSongs = whole?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
         // Its name is on its cover, as every page with a drawn cover, where its card had it there. A mix that's gone has no
