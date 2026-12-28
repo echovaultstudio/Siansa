@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.Key
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,5 +35,12 @@ class SliderKeysTest {
 
     @Test fun aSliderWithoutPlacesGoesInTwentyFifths() {
         assertEquals(4f, remoteStep(0f..100f, 0f))
+    }
+
+    @Test fun upAndDownLeaveTheSliderAndLeftAndRightStay() {
+        assertEquals(FocusDirection.Up, sliderExit(Key.DirectionUp))
+        assertEquals(FocusDirection.Down, sliderExit(Key.DirectionDown))
+        assertEquals(null, sliderExit(Key.DirectionLeft))
+        assertEquals(null, sliderExit(Key.DirectionRight))
     }
 }

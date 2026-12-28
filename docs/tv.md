@@ -58,8 +58,9 @@ and a new code shows. Services the TV already has and the phone doesn't send sta
 To add a server later, use **Settings › Add a server or user** on the TV: scan the new code and leave on what you
 want. A server the TV already has is brought up to date instead of added twice.
 
-No Siansa on your phone, or the TV isn't on Wi-Fi or Ethernet? Pick **Type it in instead** and enter the server
-address, username and password with the remote.
+No Siansa on your phone, or the TV isn't on Wi-Fi or Ethernet? Pick **Type it in instead**, choose
+your music server (OpenSubsonic, which is Navidrome too, Jellyfin or Emby), and enter its address, username and
+password with the remote. An Emby or Jellyfin account without a password signs in with the password left empty.
 
 To sign out, go to **Settings › Sign out** on the TV. Your phone stays signed in.
 
