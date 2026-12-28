@@ -8,6 +8,7 @@ import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.OfflinePlan
 import app.siansa.offline.OfflineState
+import app.siansa.offline.OthersDownloads
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,6 +22,25 @@ class OfflinePlanTest {
     private fun playlist(id: String) = OfflineItem(OfflineKind.PLAYLIST, id, "Playlist $id")
 
     private fun DownloadList.doneAll() = waiting.fold(this) { list, s -> OfflinePlan.finished(list, s, 100, 1) }
+
+    @Test fun aRemovedLoginsSongsGoWithoutCountingAsRemovedByHand() {
+        val both = OfflinePlan.choose(OfflinePlan.choose(DownloadList(), album("mine"), songs("1", "2")), playlist("mix"), songs("2", "3", "4"))
+            .let { OfflinePlan.choose(it, album("theirs"), songs("3")) }.doneAll()
+        val list = OthersDownloads.noted(both, mapOf("3" to 1, "4" to 1, "9" to 1))
+        assertEquals("Only what's downloaded", mapOf("3" to 1, "4" to 1), list.others)
+        assertEquals("Login 1 is still here", emptyList<Song>(), OthersDownloads.left(list, listOf(0, 1)))
+        assertEquals(songs("3", "4"), OthersDownloads.left(list, listOf(0)))
+
+        // Song 4 is on another shown login's server too.
+        val after = OthersDownloads.without(list, setOf("3"), mapOf("4" to 2))
+        assertEquals(listOf("1", "2", "4"), after.done.map { it.song.id })
+        assertEquals("The album with nothing left goes", listOf("ALBUM:mine", "PLAYLIST:mix"), after.items.map { it.key })
+        assertEquals(listOf("2", "4"), after.items[1].songIds)
+        assertEquals(mapOf("4" to 2), after.others)
+        assertEquals(emptySet<String>(), after.skipped)
+        // The login in use has it: its own from now on.
+        assertEquals(emptyMap<String, Int>(), OthersDownloads.without(after, emptySet(), mapOf("4" to null)).others)
+    }
 
     @Test fun choosingQueuesItsSongs() {
         val list = OfflinePlan.choose(DownloadList(), album("a"), songs("1", "2"))

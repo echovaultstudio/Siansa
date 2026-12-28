@@ -341,8 +341,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     if (inUse) {
                         Users.removeInUse(context)  // Siansa restarts as the next one
                     } else {
-                        graph.guests.setShown(user.id, false)
-                        Users.remove(context, user.id)
+                        graph.guests.remove(user.id)
                         changes++
                     }
                 }) { Text("Remove") }
