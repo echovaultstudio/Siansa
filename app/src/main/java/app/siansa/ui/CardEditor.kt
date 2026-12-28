@@ -97,10 +97,15 @@ fun CardEditorScreen(nav: NavController, id: String) {
     val genres by loadState("card-genres") { if (graph.library.isSynced) graph.library.genres(40).map { it.name } else emptyList() }
     val labels by loadState("card-labels") { if (graph.library.isSynced) graph.library.labels(40) else emptyList() }
 
+    // Once: the page is still there, and its buttons with it, while the card is written and the page fades out.
+    var saving by remember { mutableStateOf(false) }
+
     fun save() {
+        if (saving) return
         val done = card ?: return
         problem = pinnedCardProblem(done, audioMuseReady, booksReady = graph.settings.current.booksReady)
         if (problem != null) return
+        saving = true
         scope.launch {
             // A new card is a row of its own, first on Home.
             if (!isNew) graph.pinnedCards.update(done) else if (done.notice) graph.pinnedCards.add(done) else graph.pinnedCards.addFirst(done)
