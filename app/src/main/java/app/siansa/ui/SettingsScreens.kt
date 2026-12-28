@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,6 +78,8 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
     var showProxy by remember { mutableStateOf(graph.settings.current.proxyUser.isNotBlank()) }
     var problem by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    // How often Save was tapped: what's wrong is scrolled to each time, as the tick at the top saves too.
+    var saves by remember { mutableIntStateOf(0) }
     var navidromeTest by remember { mutableStateOf<String?>(null) }
     var audioMuseTest by remember { mutableStateOf<String?>(null) }
 
@@ -124,6 +127,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
     fun save() {
         // An API key is checked with the server first (issue #493).
         if (saving) return
+        saves++
         if (firstRun) draft.copy(sourceKind = kind).withPasswordAsTyped().loginMissing?.let { problem = it; return }
         saving = true
         scope.launch {
@@ -226,7 +230,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
                 AiFields(graph, draft) { draft = it }
             }
 
-            problem?.let { ErrorText(it, Modifier) }
+            problem?.let { SaveProblem(it, saves) }
             Button(onClick = { save() }, enabled = !saving, modifier = Modifier.focusRing().fillMaxWidth()) { Text(if (saving) "Checking…" else "Save") }
         }
     }
