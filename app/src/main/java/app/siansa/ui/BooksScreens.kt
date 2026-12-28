@@ -63,6 +63,8 @@ import app.siansa.data.BookProgress
 import app.siansa.data.Chapter
 import app.siansa.data.bookLength
 import app.siansa.log.AppLog
+import app.siansa.playback.BookPlayer
+import java.io.IOException
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -253,7 +255,14 @@ fun BookScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val progressAll by graph.books.progress.collectAsStateWithLifecycle()
     // A downloaded book is there at once, and without a connection too.
-    val page by pageState("book/$id", "book", onPhone = { withContext(Dispatchers.IO) { graph.bookDownloads.book(id) } }) { graph.books.book(id) }
+    val page by pageState("book/$id", "book", onPhone = { withContext(Dispatchers.IO) { graph.bookDownloads.book(id) } }) {
+        try {
+            graph.books.book(id)
+        } catch (e: IOException) {
+            AppLog.i("Books", "Book $id couldn't be read: ${e.message}")
+            throw IOException(BookPlayer.UNREACHABLE, e)
+        }
+    }
     val book = page.valueOrNull()
     FreshBookProgress()
     val progress = progressAll[id]
@@ -283,7 +292,9 @@ fun BookScreen(nav: NavController, id: String) {
     val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, there(), statusPx + barPx / 2f, scrolled, density.density, barStep)
     Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
         GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
-        LoadBox(page, Modifier) { b ->
+        // The cover goes up under the status bar; the spinner or a problem starts below the back arrow.
+        val belowBar = Modifier.statusBarsPadding().padding(top = GlassBar.HEIGHT)
+        LoadBox(page, if (page is Load.Ok) Modifier else belowBar) { b ->
             // Loaded here: a list's content block isn't composable (issue #521).
             val episodes by loadState("episodes-${b.id}") { if (b.podcast) graph.audiobookshelf.episodes(b.id) else emptyList() }
             val bookmarks by loadState("bookmarks-${b.id}") { runCatching { graph.audiobookshelf.bookmarks(b.id) }.getOrDefault(emptyList()) }

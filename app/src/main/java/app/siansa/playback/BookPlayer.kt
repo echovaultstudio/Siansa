@@ -381,7 +381,7 @@ class BookPlayer(
 
     /** What went wrong, in words: a server out of reach is named, not its address. */
     private fun problem(e: Exception, otherwise: String): String =
-        if (e is IOException) "Can't reach Audiobookshelf" else e.message ?: otherwise
+        if (e is IOException) UNREACHABLE else e.message ?: otherwise
 
     fun togglePlay() = withController { c ->
         if (c.isPlaying) c.pause() else { graph.activePlayer.choose(MiniFor.BOOK); graph.player.pause(); c.play() }
@@ -621,6 +621,9 @@ class BookPlayer(
     }
 
     companion object {
+        /** What a page or a message says when the server can't be reached: its name, not its address. */
+        const val UNREACHABLE = "Can't reach Audiobookshelf"
+
         /** What a ▶ for [tapped] does while [loaded] is the book in the player. */
         fun bookTap(loaded: String?, tapped: String): BookTap = if (loaded == tapped) BookTap.TOGGLE else BookTap.START
 
