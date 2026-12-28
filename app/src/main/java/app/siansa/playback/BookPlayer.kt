@@ -237,7 +237,7 @@ class BookPlayer(private val graph: AppGraph, private val context: Context = gra
                             MediaMetadata.Builder()
                                 .setTitle(book.title)
                                 .setArtist(book.author.ifBlank { book.narrator })
-                                .setArtworkUri(android.net.Uri.parse(graph.audiobookshelf.coverUrl(book.id, 300)))
+                                .setArtworkUri(coverForOthers(book.cover))
                                 .setExtras(Bundle().apply {
                                     putDouble(BookSession.EXTRA_OFFSET_SEC, t.startOffsetSec)
                                     putDouble(BookSession.EXTRA_DURATION_SEC, t.durationSec)

@@ -55,15 +55,22 @@ class BookSession(private val service: PlaybackService, private val graph: AppGr
         })
         val openApp = PendingIntent.getActivity(service, 1, AppEntry.intent(service), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         session = MediaLibrarySession.Builder(service, player, object : MediaLibrarySession.Callback {
-            // Items arrive from the app's controller without their URI: the app sets it, so keep as sent.
+            // Items arrive from the app's controller with the address the app set: kept as sent. Only Siansa starts a
+            // book, so no other app can make this player open an address of its choosing.
             override fun onAddMediaItems(
                 mediaSession: MediaSession,
                 controller: MediaSession.ControllerInfo,
                 mediaItems: MutableList<MediaItem>,
-            ): ListenableFuture<MutableList<MediaItem>> = Futures.immediateFuture(mediaItems)
+            ): ListenableFuture<MutableList<MediaItem>> {
+                if (controller.uid == android.os.Process.myUid()) return Futures.immediateFuture(mediaItems)
+                AppLog.w("BookPlayer", "${controller.packageName} tried to queue ${mediaItems.size} items: left out")
+                return Futures.immediateFailedFuture(UnsupportedOperationException("Only Siansa starts a book"))
+            }
         })
             .setId(SESSION_ID)
             .setSessionActivity(openApp)
+            // The book's cover is named by Siansa's own address, as a song's is ([coverForOthers]).
+            .setBitmapLoader(CoverBitmapLoader(service, graph.scope) { graph.source.coverUrl(it, app.siansa.ui.SMALL_COVER) })
             .build()
         AppLog.d("BookPlayer", "Book session ready")
     }
