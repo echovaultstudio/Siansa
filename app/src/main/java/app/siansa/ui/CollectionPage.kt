@@ -78,6 +78,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import app.siansa.log.AppLog
+import app.siansa.mix.GenreRadio
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -124,7 +125,7 @@ fun CollectionPage(
     subtitleOf: ((Song) -> String?)? = null,
     // What the download button keeps on the phone; null shows no button (mixes, radios).
     offline: OfflineItem? = null,
-    // Buttons at the right of the title bar (a playlist's ⋮ menu).
+    // Signs at the right of the title bar (a playlist being checked).
     actions: @Composable () -> Unit = {},
     // "Find similar albums" beside Shuffle (album pages, issue #228); null shows no button.
     onSimilar: (() -> Unit)? = null,
@@ -146,13 +147,17 @@ fun CollectionPage(
     // False for a page whose cover Siansa draws (a radio): Home's shortcut shows that, not its first song's cover.
     shortcutCover: Boolean = true,
     // What the + sheet pins to Home: this page, or a mix by its kind
-    // ([app.siansa.data.shortcutRoute]); "" for no pin. A genre's + has only this.
+    // ([app.siansa.data.shortcutRoute]); "" for no pin.
     pinRoute: String? = null,
-    // A list too long to queue whole (a genre): its radio button calls this with no song (its radio), a song with that
-    // song (the genre page plays the list in order from it), and there's no Add all to queue or DJ mix.
+    // A list too long to queue whole (a genre): Play calls this with no song (the list from its top), a song with that
+    // song (the list from it), and there's no Add all to queue or DJ mix.
     playAs: ((first: Song?) -> Unit)? = null,
-    // With [playAs]: the colour of its one button, the radio (a genre's own colour).
-    radioColour: Color? = null,
+    // With [playAs]: Shuffle, a line of its + sheet.
+    shuffleAs: (() -> Unit)? = null,
+    // With [playAs]: Play's colour (a genre's own).
+    playColour: Color? = null,
+    // The page's own lines at the end of its + sheet (a playlist's Rename and picture); each closes the sheet.
+    sheetExtras: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
     // The title under the cover: it rides up with the page and glides into the title bar (as an artist's name). False: no title under the cover (a genre's is on its cover), and the bar shows it as before.
     showTitle: Boolean = true,
     // A page whose cover Siansa draws (a radio, a mix): the cover's own colour, which Play takes with Dynamic colours
@@ -271,7 +276,9 @@ fun CollectionPage(
                 pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() && title.isNotBlank() }?.let { PagePin(it, title, firstCover) },
                 onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
                 playAs = playAs,
-                radioColour = radioColour,
+                shuffleAs = shuffleAs,
+                playColour = playColour,
+                sheetExtras = sheetExtras,
                 // Shuffle is a plain shuffle: a DJ mix starts only from now playing.
                 resume = resume,
                 rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks,
@@ -311,7 +318,7 @@ fun CollectionPage(
                         }
                     }
                     // The title and details under the picture, then the dock (style kit › Page buttons), then what
-                    // belongs to the list (its sort). A genre's radio row stays under its details.
+                    // belongs to the list (its sort). A genre's dock stays under its details.
                     Spacer(Modifier.height(Space.Page))
                     // The head (title, details) is centred on the dock under it.
                     val centred = true
@@ -386,7 +393,7 @@ fun CollectionPage(
 
         // Shown once the cover has scrolled away, so it never covers the page's buttons. The top of the list is
         // its first song, which keeps the handle in view while you drag.
-        // No Play and no heart up here: only what a page gives it (a playlist's menu).
+        // No Play and no heart up here: only what a page gives it.
         GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
             actions()
         })
@@ -455,7 +462,7 @@ private fun DiscHeading(label: String, cover: Color) {
 
 /**
  * The page's buttons (style kit › Page buttons): the [PlayDock], whose + opens the page's sheet ([PageActionsSheet], or
- * an album's own [onAlbumPlus]). A genre (a list too long to play whole, [playAs]) keeps its one radio button.
+ * an album's own [onAlbumPlus]). A genre (a list too long to play whole, [playAs]) has its Shuffle in the sheet.
  */
 @Composable
 private fun ActionRow(
@@ -469,25 +476,30 @@ private fun ActionRow(
     saveAs: String? = null,
     resume: PlayResume? = null,
     playAs: ((first: Song?) -> Unit)? = null,
-    radioColour: Color? = null,
+    shuffleAs: (() -> Unit)? = null,
+    playColour: Color? = null,
+    sheetExtras: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
     rowExtras: (@Composable () -> Unit)? = null,
     onAlbumPlus: (() -> Unit)? = null,
     onNewPicks: (() -> Unit)? = null,
 ) {
     val graph = LocalGraph.current
-    // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour playing its radio;
-    // its + has only the two pins, as the list is too long to queue, download or add whole.
+    // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour; its + has
+    // the two pins and Shuffle, as the list is too long to queue, download or add whole.
     if (playAs != null) {
         var pinSheet by remember { mutableStateOf(false) }
         if (pinSheet) PageActionsSheet(
             // No songs: only the pins show, and a genre's whole list needs no download state worked out.
             title = title, details = songsWord(songs.size), cover = sheetCover, pin = pin, offline = null, songs = emptyList(),
             onDismiss = { pinSheet = false }, wholeList = false, logTag = "Genre",
-        )
+        ) { close ->
+            if (shuffleAs != null && songs.isNotEmpty()) GenreShuffleLine { close(); shuffleAs(); onPlayed() }
+            sheetExtras?.invoke(this, close)
+        }
         PlayDock(
             onPlus = { pinSheet = true },
             heart = rowExtras,
-            play = { BigRadioButton(radioColour ?: Accent, enabled = songs.isNotEmpty()) { playAs(null); onPlayed() } },
+            play = { GenrePlayButton(playColour ?: Accent, enabled = songs.isNotEmpty()) { playAs(null); onPlayed() } },
         )
         return
     }
@@ -504,14 +516,19 @@ private fun ActionRow(
         offline = offline,
         songs = songs,
         onDismiss = { sheet = false },
+        // Nothing to queue or add from an empty playlist; its own lines stay.
+        wholeList = songs.isNotEmpty(),
     ) { close ->
         // A mix, radio or card: its songs as a new playlist, named like it.
         if (saveAs != null) ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") { close(); saving = true }
+        sheetExtras?.invoke(this, close)
     }
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
     ActionButtons(
         enabled = songs.isNotEmpty(),
+        // An empty playlist's options are in its +.
+        plusEnabled = songs.isNotEmpty() || sheetExtras != null,
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
         onNewPicks = onNewPicks,
@@ -546,6 +563,7 @@ internal fun ActionButtons(
     onPlus: () -> Unit,
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
+    plusEnabled: Boolean = enabled,
     onSimilar: (() -> Unit)? = null,
     // In Similar's place, with none: a new set of songs (a radio, a card).
     onNewPicks: (() -> Unit)? = null,
@@ -563,6 +581,7 @@ internal fun ActionButtons(
     PlayDock(
         onPlus = onPlus,
         enabled = enabled,
+        plusEnabled = plusEnabled,
         dim = dim,
         heart = heart,
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
@@ -604,10 +623,10 @@ fun PlayButtonRow(
 
 /**
  * A genre page's Play, in the dock's middle: round, with the genre's [colour] for its own, in the look's Play style as
- * every big Play is (solid in that colour, or glass with it for its ring and mark); it plays the genre's radio.
+ * every big Play is (solid in that colour, or glass with it for its ring and mark).
  */
 @Composable
-fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
+fun GenrePlayButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
     WithAccent(colour, Color.White) {
         Box(
             Modifier
@@ -616,13 +635,18 @@ fun BigRadioButton(colour: Color, enabled: Boolean, onClick: () -> Unit) {
                 .alpha(if (enabled) 1f else 0.4f)
                 .playDisc()
                 .clickable(enabled = enabled, onClick = onClick)
-                .testTag("genreRadioButton"),
+                .testTag("genrePlayButton"),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.PlayArrow, "Play the genre's radio", tint = playDiscMark, modifier = Modifier.size(IconSize.Big))
+            Icon(Icons.Rounded.PlayArrow, "Play from the top", tint = playDiscMark, modifier = Modifier.size(IconSize.Big))
         }
     }
 }
+
+/** A genre's Shuffle, in its + sheet. */
+@Composable
+internal fun GenreShuffleLine(onClick: () -> Unit) =
+    ActionLine(Icons.Rounded.Shuffle, "Shuffle", "${GenreRadio.PICKS} songs at random, more as they play", tag = "genreShuffle", onClick = onClick)
 
 /** The big round Play button of album, playlist, mix and artist pages. Only ever inside a [PlayButtonRow]. */
 @OptIn(ExperimentalFoundationApi::class)

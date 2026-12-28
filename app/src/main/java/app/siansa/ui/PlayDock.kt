@@ -95,6 +95,8 @@ internal fun PlayDock(
     play: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    // The + on a page with no songs but lines of its own in the sheet (an empty playlist).
+    plusEnabled: Boolean = enabled,
     dim: Float = 1f,
     heart: (@Composable () -> Unit)? = null,
     similar: (@Composable () -> Unit)? = null,
@@ -115,7 +117,7 @@ internal fun PlayDock(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DockSlot {
-                IconButton(onClick = onPlus, enabled = enabled, modifier = Modifier.alpha(dim).testTag("pagePlus")) {
+                IconButton(onClick = onPlus, enabled = plusEnabled, modifier = Modifier.alpha(dim).testTag("pagePlus")) {
                     Icon(Icons.Rounded.AddCircleOutline, "More for this page", tint = ink, modifier = Modifier.size(IconSize.Big))
                 }
             }

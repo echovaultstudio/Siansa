@@ -38,13 +38,13 @@ class GenrePlayStyleTest {
         compose.setContent {
             SiansaTheme(ThemeChoice(mode = ThemeMode.DARK)) {
                 Surface(color = Color.Black, contentColor = Color.White) {
-                    CompositionLocalProvider(LocalGlassLook provides GlassLook(playStyle = style)) { Box { BigRadioButton(genre, enabled = true) {} } }
+                    CompositionLocalProvider(LocalGlassLook provides GlassLook(playStyle = style)) { Box { GenrePlayButton(genre, enabled = true) {} } }
                 }
             }
         }
         // Drawn to a picture of its own and read back: the test's own way to take a picture of a node needs a screen.
         val file = java.io.File.createTempFile("genre-play-$style", ".png").apply { deleteOnExit() }
-        compose.onNodeWithTag("genreRadioButton").captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
+        compose.onNodeWithTag("genrePlayButton").captureRoboImage(file, RoborazziOptions(taskType = RoborazziTaskType.Record))
         val picture = android.graphics.BitmapFactory.decodeFile(file.path)
         // A fifth of the way in, level with the middle: on the disc, clear of its mark and its edge. The middle: the mark.
         return Color(picture.getPixel(picture.width / 5, picture.height / 2)) to Color(picture.getPixel(picture.width / 2, picture.height / 2))

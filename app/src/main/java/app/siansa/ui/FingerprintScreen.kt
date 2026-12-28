@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 private const val FINGERPRINT_COVERS = 4
 
 /**
- * Your sonic fingerprint (issue #216), a page of its own under Your Library → Your listening (issue #255):
+ * Your sound (issue #216; AudioMuse calls it a sonic fingerprint), a page of its own under Your Library → Your listening (issue #255):
  * what the music you play most sounds like, from AudioMuse. Its six moods as bars, the leading genres, the
  * typical tempo and key, then the songs themselves to play. Made once a day.
  */
@@ -72,7 +72,7 @@ private fun FingerprintPage(nav: NavController) {
     val scope = rememberCoroutineScope()
     var round by rememberSaveable { mutableIntStateOf(0) }
     val profile by loadStateFresh("fingerprint-$round") {
-        if (!graph.settings.current.soundReady) error("Your sonic fingerprint needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
+        if (!graph.settings.current.soundReady) error("Your sound needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
         graph.fingerprint.today(force = round > 0)
     }
     val p = profile.valueOrNull()
@@ -95,7 +95,7 @@ private fun FingerprintPage(nav: NavController) {
                 PictureHeader(nav, pictures, tint) {
                     HeaderKicker("YOUR LISTENING")
                     Text(
-                        "Sonic fingerprint",
+                        "Your sound",
                         style = TextStyles.Display,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
@@ -121,7 +121,7 @@ private fun FingerprintPage(nav: NavController) {
                         Spacer(Modifier.weight(1f))
                         val playback = rememberListPlayback(list)
                         RoundPlayButton(
-                            playback.playing, if (playback.playing) "Pause your fingerprint" else "Play your fingerprint", 52.dp, 30.dp,
+                            playback.playing, if (playback.playing) "Pause your sound" else "Play your sound", 52.dp, 30.dp,
                             enabled = list.isNotEmpty(),
                         ) { playback.press { scope.launch { graph.player.play(list.shuffled()) } } }
                     }

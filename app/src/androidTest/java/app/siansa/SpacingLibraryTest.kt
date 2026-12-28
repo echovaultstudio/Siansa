@@ -196,14 +196,14 @@ class SpacingLibraryTest : SpacingCheck() {
                     app.siansa.ui.PlayDock(
                         onPlus = {},
                         heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
-                        play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                        play = { app.siansa.ui.GenrePlayButton(app.siansa.ui.Accent, enabled = true) {} },
                     )
                 }
             }
         }
         val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
         val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
-        val play = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
+        val play = compose.onNodeWithTag("genrePlayButton").getBoundsInRoot()
         val dock = compose.onNodeWithTag("playDock").getBoundsInRoot()
         val middle = (play.left + play.right) / 2
         assertEven("Play in the middle", middle, 180.dp, 1.dp)
@@ -896,7 +896,7 @@ class SpacingLibraryTest : SpacingCheck() {
                         header = { app.siansa.ui.CollectionByline(null, null, null, "2,000 songs") },
                         showTitle = false,
                         playAs = { },
-                        radioColour = androidx.compose.ui.graphics.Color(0xFFE53935),
+                        playColour = androidx.compose.ui.graphics.Color(0xFFE53935),
                         rowExtras = { Box(Modifier.size(Space.Section).testTag("pageHeartStandIn")) },
                     )
                 }
@@ -904,7 +904,7 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         compose.waitForIdle()
         val cover = compose.onNodeWithTag("genreCover").getBoundsInRoot()
-        val radio = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
+        val radio = compose.onNodeWithTag("genrePlayButton").getBoundsInRoot()
         val heart = compose.onNodeWithTag("pageHeartStandIn").getBoundsInRoot()
         val screen = compose.onRoot().getBoundsInRoot()
         val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()

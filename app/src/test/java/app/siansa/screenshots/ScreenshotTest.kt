@@ -58,6 +58,7 @@ import app.siansa.mix.MixShape
 import app.siansa.mix.RuleField
 import app.siansa.mix.RuleOp
 import app.siansa.playback.dlna.DlnaDevice
+import app.siansa.ui.PlaylistActionLines
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.BottomTabs
 import app.siansa.ui.ChromecastSettingsContent
@@ -2220,7 +2221,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                 app.siansa.ui.PlayDock(
                                     onPlus = {},
                                     heart = { app.siansa.ui.DockHeart(on, "Favourite", "heart") {} },
-                                    play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                                    play = { app.siansa.ui.GenrePlayButton(app.siansa.ui.Accent, enabled = true) {} },
                                 )
                             }
                         }
@@ -2264,6 +2265,28 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.ui.ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") {}
                         }
                     }
+                }
+            },
+            // A playlist's + sheet: every page's lines, then its own, all of them (one on this phone, with a sound service).
+            Scene("playlist_actions") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    app.siansa.ui.PageActions(
+                        "Sunday mornings, slow coffee and records nobody else likes", "1204 songs", null, false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
+                        download = app.siansa.ui.AlbumDownload(false, 0, 42), onDownload = {}, onQueue = {}, onPlaylist = {},
+                    ) {
+                        PlaylistActionLines(onPhone = true, onRename = {}, onPicture = {}, onNoPicture = {}, onSend = {}, onMoreLike = {}, onDelete = {})
+                    }
+                }
+            },
+            // A genre's + sheet: the two pins and Shuffle.
+            Scene("genre_actions") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    app.siansa.ui.PageActions(
+                        "Neo-Classical Downtempo With Field Recordings", "2000 songs", null, false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
+                        download = null, onDownload = {}, onQueue = {}, onPlaylist = {}, wholeList = false,
+                    ) { app.siansa.ui.GenreShuffleLine {} }
                 }
             },
             // Now playing's dynamic colours (issue #970): a seek bar and Play in each cover's colour, on its backdrop; a cool
@@ -2558,7 +2581,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.ui.PlayDock(
                             onPlus = {},
                             heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
-                            play = { app.siansa.ui.BigRadioButton(Color(0xFFB0203A), enabled = true) {} },
+                            play = { app.siansa.ui.GenrePlayButton(Color(0xFFB0203A), enabled = true) {} },
                         )
                     }
                 }

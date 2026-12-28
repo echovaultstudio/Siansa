@@ -45,7 +45,7 @@ More in [Getting started](docs/getting-started.md).
   their new releases and the albums you're missing, with 30-second previews. See [Discovery](docs/discovery.md).
 - **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads and a song cache,
   a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
-- **Your listening**: your month and your year, Time Machine, your sonic fingerprint, your whole play history on your phone, and scrobbling to Siansa Beats,
+- **Your listening**: your month and your year, Time Machine, your sound, your whole play history on your phone, and scrobbling to Siansa Beats,
   Last.fm or Koito. See [Your listening](docs/your-listening.md).
 - **Audiobooks and podcasts** from Audiobookshelf, and **internet radio and podcast feeds** in Your Stations.
 - **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)). Scan one code with your phone and

@@ -157,9 +157,9 @@ An artist's release types are on their releases heading, not in the head: **All 
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 
 The **+** sheet has the same lines in the same order on every page: **Add to Shortcuts** and **Pin as a card** (where the page can be pinned),
-**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only the two pins: its list
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only the two pins of these: its list
 is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
-playlist) comes after them.
+playlist; a playlist's Rename, pictures and Remove; a genre's Shuffle) comes after them.
 
 In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`
 (`ui/PageActions.kt`). A new page with a Play button uses them, with its own buttons in the heart and similar places.

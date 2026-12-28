@@ -121,6 +121,74 @@ class GenreRadioTopUpTest {
         assertFalse(graph.genreRadio.active)
     }
 
+    private fun ids(range: IntRange) = range.map { "s$it" }
+
+    @Test fun playGoesThroughTheListInItsOrder() {
+        graph.genreRadio.startInOrder("Trance", songs)
+        waitFor("the first songs") { queue().size == GenreRadio.PICKS }
+        settle()
+        assertEquals(ids(1..30), queue())
+        for (round in 2..3) {
+            skipToTheLastSongs()
+            waitFor("batch $round") { queue().size == GenreRadio.PICKS * round }
+            assertEquals(ids(1..GenreRadio.PICKS * round), queue())
+        }
+    }
+
+    @Test fun aTappedSongPlaysTheListFromItToItsEnd() {
+        graph.genreRadio.startInOrder("Trance", songs, songs[149])
+        waitFor("the first songs") { queue().size == GenreRadio.PICKS }
+        settle()
+        assertEquals(ids(150..179), queue())
+        skipToTheLastSongs()
+        waitFor("the rest of the list") { queue().size == 51 }
+        assertEquals(ids(150..200), queue())
+        assertFalse("What follows the list is left to When the queue ends", graph.genreRadio.active)
+        skipToTheLastSongs()
+        settle()
+        assertEquals("The list doesn't start over", 51, queue().size)
+    }
+
+    @Test fun aShortListIsQueuedWhole() {
+        graph.genreRadio.startInOrder("Trance", songs, songs[197])
+        waitFor("its songs") { queue() == ids(198..200) }
+        assertFalse(graph.genreRadio.active)
+    }
+
+    @Test fun withoutAConnectionTheDownloadedOnesPlayInOrder() {
+        graph.player.isOffline = { true }
+        graph.player.isDownloaded = { it.drop(1).toInt() % 4 == 0 }
+        graph.genreRadio.startInOrder("Trance", songs, songs[0])
+        waitFor("the first songs") { queue().size == GenreRadio.PICKS }
+        assertEquals((4..120 step 4).map { "s$it" }, queue())
+        settle()
+        skipToTheLastSongs()
+        waitFor("the rest") { queue().size == 50 }
+        assertEquals((4..200 step 4).map { "s$it" }, queue())
+    }
+
+    @Test fun shuffledWithoutAConnectionOnlyDownloadedOnesArePicked() {
+        graph.player.isOffline = { true }
+        graph.player.isDownloaded = { it.drop(1).toInt() <= 40 }
+        assertEquals(GenreRadio.PICKS, graph.genreRadio.start("Trance", songs))
+        waitFor("the first songs") { queue().size == GenreRadio.PICKS }
+        assertTrue(queue().all { it in ids(1..40) })
+        settle()
+        skipToTheLastSongs()
+        waitFor("the rest of them") { queue().size == 40 }
+        assertEquals(ids(1..40).toSet(), queue().toSet())
+    }
+
+    @Test fun nothingDownloadedStartsNothing() {
+        graph.player.isOffline = { true }
+        graph.player.isDownloaded = { false }
+        assertEquals(0, graph.genreRadio.start("Trance", songs))
+        graph.genreRadio.startInOrder("Trance", songs)
+        settle()
+        assertFalse(graph.genreRadio.active)
+        assertTrue(queue().isEmpty())
+    }
+
     /** A song's address isn't sent to the session, which finds it again itself, as the app's own does. */
     private object TakesSongs : MediaSession.Callback {
         override fun onAddMediaItems(

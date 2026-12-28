@@ -10,6 +10,7 @@ import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.PlayEvent
 import app.siansa.data.Song
+import app.siansa.data.creditedNames
 import app.siansa.data.normalizeKey
 import app.siansa.log.AppLog
 import app.siansa.net.HistoryApi
@@ -32,6 +33,56 @@ data class Rediscovery(val album: Album, val lastPlayed: LocalDate?, val plays: 
 @kotlinx.serialization.Serializable
 data class RediscoveryKept(val album: Album, val lastPlayed: String?, val plays: Long) {
     fun rediscovery() = Rediscovery(album, lastPlayed?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, plays)
+}
+
+/**
+ * [found] (each with its album's songs) with an album the server split in two there once: songs of "Alien" tagged with
+ * the album artist "A feat. B" are an album of their own beside A's "Alien". [others] are the library's other albums of
+ * the same names: they join the album they're a part of, and add none of their own. An album keeps the place of the
+ * first of its parts and shows the one with the most songs, with the songs of them all, the most plays and the last day.
+ */
+internal fun eachAlbumOnce(
+    found: List<Pair<Rediscovery, List<Song>>>,
+    others: List<Pair<Album, List<Song>>> = emptyList(),
+): List<Pair<Rediscovery, List<Song>>> {
+    class Entry(var best: Rediscovery, val parts: MutableList<AlbumPart>)
+    val byName = LinkedHashMap<String, MutableList<Entry>>()
+    fun partOf(part: AlbumPart) = byName[normalizeKey(part.album.name)]?.firstOrNull { e -> e.parts.any { it.sameAlbumAs(part) } }
+    val entries = ArrayList<Entry>()
+    fun join(entry: Entry, part: AlbumPart, plays: Long, last: LocalDate?) {
+        AppLog.d("Rediscover", "\"${part.album.name}\" is there more than once on the server (${entry.best.album.artist}, ${part.album.artist}): shown once")
+        entry.parts += part
+        entry.best = Rediscovery(entry.parts.maxBy { it.size }.album, listOfNotNull(entry.best.lastPlayed, last).maxOrNull(), maxOf(entry.best.plays, plays))
+    }
+    for ((r, songs) in found) {
+        val part = AlbumPart(r.album, songs)
+        val same = partOf(part)
+        if (same != null) join(same, part, r.plays, r.lastPlayed)
+        else Entry(r, mutableListOf(part)).also { entries += it; byName.getOrPut(normalizeKey(r.album.name)) { ArrayList() } += it }
+    }
+    for ((album, songs) in others) {
+        val part = AlbumPart(album, songs)
+        partOf(part)?.let { join(it, part, 0, null) }
+    }
+    return entries.map { e -> e.best to e.parts.flatMap { it.songs } }
+}
+
+/** An album as the server has it, to see whether it's a part of another one of the same name. */
+private class AlbumPart(val album: Album, val songs: List<Song>) {
+    val size = maxOf(album.songCount, songs.size)
+    private val owners = creditedNames(album.artist)
+    private val credited = owners + songs.flatMap { creditedNames(it.artist) }
+    private val places = songs.mapNotNull { s -> s.track?.let { (s.disc ?: 1) to it } }
+
+    /**
+     * By an artist both albums are by; or by one's artist being on the other's songs when their track numbers fit
+     * together, as the parts of one album do. Two "Greatest Hits" that share a duet each have a track 1.
+     */
+    fun sameAlbumAs(other: AlbumPart): Boolean = when {
+        owners.any { it in other.owners } -> true
+        owners.none { it in other.credited } && other.owners.none { it in credited } -> false
+        else -> places.isNotEmpty() && other.places.isNotEmpty() && places.none { it in other.places }
+    }
 }
 
 /** One period of listening, as a year in review shows it. */
@@ -223,11 +274,18 @@ class Insights(private val graph: AppGraph) {
             val album = albums.find(played) ?: return@forEach
             found[k] = Rediscovery(album, null, played.count)
         }
-        // Each album once: the history can name one album under several artists ("A" for songs on an album by "A & B"). Not if
-        // you've played any of it lately in Siansa.
-        val result = found.values.distinctBy { it.album.id }.filter { r ->
-            runCatching { graph.library.songsOf(r.album) }.getOrDefault(emptyList()).none { it.id in recentlyPlayedIds }
-        }.take(limit)
+        // Each album once: the history can name one album under several artists ("A" for songs on an album by "A & B"), and
+        // a server can keep a few of an album's songs as an album of their own. Not if you've played any of it lately in
+        // Siansa.
+        val candidates = found.values.distinctBy { it.album.id }
+        val candidateIds = candidates.mapTo(HashSet()) { it.album.id }
+        suspend fun songsOf(album: Album) = runCatching { graph.library.songsOf(album) }.getOrDefault(emptyList())
+        val result = eachAlbumOnce(
+            candidates.map { it to songsOf(it.album) },
+            // The rest of an album whose few split-off songs were found (the whole one was played lately, or too little).
+            runCatching { graph.library.albumsNamed(candidates.map { it.album.name }) }.getOrDefault(emptyList())
+                .filter { it.id !in candidateIds }.map { it to songsOf(it) },
+        ).filter { (_, songs) -> songs.none { it.id in recentlyPlayedIds } }.map { it.first }.take(limit)
         AppLog.i("Rediscover", "${result.size} albums (Navidrome ${navidrome.await().size} checked, $historyFrom ${koito.await()?.size ?: "off"})")
         result
     }

@@ -20,7 +20,7 @@ the hood, and what to do when something goes wrong.
 - [Discovery](discovery.md): song radio, Keep playing, similar music, Song path, Portal (Your Sound, Create a Vibe, Time Machine), the dice.
 - [Playback](playback.md): quality, cache, downloads, levelling, crossfades, equaliser, lyrics, sleep timer, casting,
   Android Auto.
-- [Your listening](your-listening.md): your month and year, Time Machine, sonic fingerprint, scrobbling.
+- [Your listening](your-listening.md): your month and year, Time Machine, Your sound, scrobbling.
 - [Audiobooks and podcasts](books.md): Audiobookshelf, the Books panel and chips, the book player.
 - [Your Stations](stations.md): internet radio from your server and your own links, and podcasts by their feed.
 - [Siansa on your TV](tv.md): the Android TV and Google TV app (in beta), signing in from your phone, audio passthrough.

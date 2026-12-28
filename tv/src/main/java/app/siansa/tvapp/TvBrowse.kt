@@ -150,8 +150,8 @@ fun TvLibrary() {
             // (issue #949): laying it out froze a SHIELD for seconds.
             if (settings.soundReady) {
                 item { TvPillDivider() }
-                // Named as on the phone: "Your sound" is Home's mix; this page is about your library's sound.
-                item { TvButton("Sonic fingerprint", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
+                // Named as on the phone.
+                item { TvButton("Your sound", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
             }
             // A new playlist on your server, as the phone's + on its playlists (issue #895); songs go in from their actions.
             if (shelf == Shelf.PLAYLISTS) {
@@ -317,7 +317,7 @@ fun TvPlaylist(id: String) {
             about = listOfNotNull(if (onPhone) "Playlist kept here" else "Playlist", "${d.songs.size} songs", "$total min".takeIf { total > 0 }).joinToString(" · "),
             note = d.playlist.comment?.takeIf { it.isNotBlank() },
             buttons = {
-                // Songs that blend the sound of this playlist's songs, named as on the phone's playlist menu.
+                // Songs that blend the sound of this playlist's songs, named as in the + of the phone's playlist page.
                 if (settings.soundReady) TvButton("More like this playlist", Icons.Rounded.AutoAwesome, onClick = { nav.navigate("blend/${android.net.Uri.encode(id)}") })
                 if (editable) TvButton("Rename", Icons.Rounded.Edit, onClick = { renaming = true })
                 if (onPhone) TvButton("Send to your server", Icons.Rounded.CloudUpload, onClick = {
