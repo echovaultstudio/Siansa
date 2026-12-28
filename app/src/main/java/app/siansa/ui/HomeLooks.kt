@@ -139,7 +139,8 @@ fun HomeLookRow(
     // The row's title opens a list of what's in it: the row's own page where it has one ([openAll]), else every item listed. It
     // used to open the row's first item. A row of one thing (Today's mix) opens that: it is the list.
     val openRow = LocalOpenRow.current
-    val given = items
+    // Each thing once: a card is told apart by its key, and two with one key on the screen stop Home as it draws them.
+    val given = androidx.compose.runtime.remember(items) { items.distinctBy { it.key } }
     val all: (() -> Unit)? = openAll ?: openRow?.takeIf { given.size > 1 }?.let { show -> { show(title, given) } }
     // Play on tap: each card as a tap does it.
     val tapPlays = LocalTapPlays.current
@@ -147,9 +148,9 @@ fun HomeLookRow(
     val lines = LocalCardLines.current
     val most = LocalRowMost.current
     @Suppress("NAME_SHADOWING")
-    val items = androidx.compose.runtime.remember(items, tapPlays, lines, most, look) {
+    val items = androidx.compose.runtime.remember(given, tapPlays, lines, most, look) {
         // A type with a number of its own (a hero, a grid, shortcuts) takes what it shows from all of them.
-        (if (swiped(look)) items.take(most) else items).map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
+        (if (swiped(look)) given.take(most) else given).map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
     }
     if (items.isEmpty()) return
     val open = all ?: items.first().open

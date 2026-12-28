@@ -126,7 +126,10 @@ data class TvRow(
     val gridSize: Int = TV_GRID_SIZE,
     val colour: PictureColours? = null,
     val key: String = title,
-)
+) {
+    /** Its [items] as they're drawn, each once: two with one key on the screen stop the app as the row draws them. */
+    val cards: List<TvItem> = items.distinctBy { it.key }
+}
 
 /**
  * The looks a Home row can take on the TV (issue #895), of the phone's: covers in a row ([HomeLook.TILES]), cards with
@@ -660,18 +663,18 @@ fun TvItemRow(row: TvRow) {
                         horizontalArrangement = Arrangement.spacedBy(Space.Page),
                         modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
                     ) {
-                        items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LocalCoverSize.current.landscapeWidth), wide = true) }
+                        items(row.cards, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LocalCoverSize.current.landscapeWidth), wide = true) }
                     }
                 }
                 // At the cover size too (issue #1687): as many columns as Arrange Home says, but no more than fit across.
                 app.siansa.data.HomeLook.COVER_GRID -> {
                     val columns = coverGridColumns(row.coverGrid.columns, LocalCoverSize.current.across)
-                    TvGrid(row.items.take(columns * row.coverGrid.rows), columns, "tvCoverGrid", fill = false) { item, m -> TvItemTile(item, m) }
+                    TvGrid(row.cards.take(columns * row.coverGrid.rows), columns, "tvCoverGrid", fill = false) { item, m -> TvItemTile(item, m) }
                 }
-                app.siansa.data.HomeLook.GRID -> TvGrid(row.items.take(row.gridSize), WIDE_SLOTS, "tvShortcutGrid") { item, m ->
+                app.siansa.data.HomeLook.GRID -> TvGrid(row.cards.take(row.gridSize), WIDE_SLOTS, "tvShortcutGrid") { item, m ->
                     TvItemTile(item, m, wide = true)
                 }
-                else -> CoversRow(row.items)
+                else -> CoversRow(row.cards)
             }
         }
     }
