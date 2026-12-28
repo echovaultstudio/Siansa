@@ -113,9 +113,6 @@ internal fun BuildingCard() {
     }
 }
 
-@Composable
-fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.siansa.data.albumCovers(mix.songs), modifier)
-
 /**
  * A mix's picture on its own page: the one its card had on Home when it was opened ([MixPictures]: its row's Pictures
  * look, with the cover Siansa Beats drew where that's the look, its name on it as there: [mixPageNamed]), else four of its
@@ -124,13 +121,19 @@ fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.sians
 @Composable
 fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
     val shown = MixPictures.of(mix.id)
-    if (shown == null) {
-        CoverMosaic(mix, modifier)
-        return
-    }
-    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = mixPageNamed(shown), style = shown.style.now,
-        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
+    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, FACE_COVERS) }
+    MixPicture(mix.id, mix.title, covers, shown, modifier, RoundedCornerShape(Corner.Piece), px = 600, named = mixPageNamed(shown),
+        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) })
+}
+
+/** The picture of the mix [id] wherever it's not a card of Home's: its page's, and Your Library's. [shown] null: four of its [covers]. */
+@Composable
+internal fun MixPicture(
+    id: String, title: String, covers: List<String?>, shown: MixPictures.Shown?, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, px: Int, named: Boolean,
+    songIds: List<String> = emptyList(), artists: String = "",
+) {
+    if (shown == null) CoverMosaic(covers, modifier)
+    else CardPicture(covers, null, tileColors(id), title, modifier, shape, px, names = named, style = shown.style.now, songIds = songIds, artists = artists, own = shown.own)
 }
 
 /**
@@ -154,7 +157,7 @@ internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean
  */
 internal fun mixPageCovers(mix: Mix, mosaic: Boolean): List<String> =
     if (mosaic) app.siansa.data.albumCovers(mix.songs).distinct().let { if (it.size < 4) it.take(1) else it.take(4) }
-    else app.siansa.data.albumCovers(mix.songs, 6)
+    else app.siansa.data.albumCovers(mix.songs, FACE_COVERS)
 
 /**
  * The cover a mix's page takes its colour from (issue #1597, the page had the wrong colour): the

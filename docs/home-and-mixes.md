@@ -594,7 +594,8 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
   mixes), these are its mixes as it has them now, opened or not, under **For now**, **Made for you** and **More of
   you**, with today's Today's mix under **Today**; the phone's own earlier mixes aren't listed (they come back when
   you choose **This phone**). While the phone makes them, its own: **Made for you** and **Vibes**, the newest of each,
-  with **Today** and **Earlier**.
+  with **Today** and **Earlier**. Each mix has the cover of its own page: the one Siansa Beats drew, or the
+  **Pictures** you chose for its row on Home.
 - **Music** holds your albums, artists and songs; tap **Albums**, **Artists** or **Songs** under it to see one kind.
   **Songs** lists every song in the libraries you sync; tap one to play it and the songs after it. Its **Recents** and
   **Most played** go by what you heard in Siansa and by your server's count, whichever is more.
