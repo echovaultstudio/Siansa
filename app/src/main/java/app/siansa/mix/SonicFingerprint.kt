@@ -11,7 +11,7 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * Your sonic fingerprint (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
+ * Your sound (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
  * the songs its sonic fingerprint picks (the songs closest to the sound of your most-played ones).
  */
 @Serializable
