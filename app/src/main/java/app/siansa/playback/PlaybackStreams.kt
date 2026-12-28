@@ -144,15 +144,17 @@ internal fun PlaybackService.precacheNext(player: Player) {
     precachedIds = upcomingIds(player, ahead)
     val factory = cacheFactory ?: return
     fun uriOf(item: MediaItem) = Uri.parse(Streaming.withoutReload(item.localConfiguration!!.uri.toString()))
-    val (now, next) = upcomingIndices(player, ahead).map { player.getMediaItemAt(it) }.filter { item ->
-        // Only originals are cached; downloaded songs are on the phone already.
+    // Only originals are cached; downloaded songs are on the phone already.
+    fun loads(item: MediaItem) =
         item.localConfiguration?.uri != null && !OutsideMedia.isOutside(item.mediaId) && kbpsFor(item.mediaId) <= 0 && graph.downloads.fileFor(item.mediaId) == null &&
             !fullyCached(item)
-    }.partition { it.mediaId == player.currentMediaItem?.mediaId }
-    val past = now.take(1).filter { songCacheOn(graph.settings.current) }.map(::uriOf).flatMap { uri ->
-        streamedPast.of(songCacheKey(uri)).map { DataSpec(uri, it.first, it.last - it.first + 1) }
+    val upcoming = upcomingIndices(player, ahead).map { player.getMediaItemAt(it) }
+    val next = upcoming.drop(1).filter(::loads).map { it.mediaId to DataSpec(uriOf(it)) }
+    val past = upcoming.take(1).filter { songCacheOn(graph.settings.current) && loads(it) }.flatMap { now ->
+        val uri = uriOf(now)
+        streamedPast.of(songCacheKey(uri)).map { "${now.mediaId}, from byte ${it.first}" to DataSpec(uri, it.first, it.last - it.first + 1) }
     }
-    val parts = next.map { it.mediaId to DataSpec(uriOf(it)) } + past.map { "${now[0].mediaId}, from byte ${it.position}" to it }
+    val parts = next + past
     if (parts.isEmpty()) return
     // Only called once the current song has fully loaded, so they never share the connection; one at a time.
     AppLog.i("Cache", "Pre-caching, $ahead song(s) ahead: ${parts.joinToString("; ") { it.first }}")
