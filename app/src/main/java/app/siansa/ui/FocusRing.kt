@@ -130,6 +130,7 @@ fun Modifier.tvSliderKeys(
     return onPreviewKeyEvent { e ->
         val leaves = sliderExit(e.key)
         if (leaves != null) {
+            // The release is taken too: Material's slider would act on it.
             if (e.type == KeyEventType.KeyDown) focus.moveFocus(leaves)
             return@onPreviewKeyEvent true
         }

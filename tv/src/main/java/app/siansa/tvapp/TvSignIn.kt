@@ -170,7 +170,7 @@ internal fun TypedSignIn(onBack: () -> Unit) {
                 items(SourceKind.entries.size) { i ->
                     val k = SourceKind.entries[i]
                     TvButton(
-                        k.label, null, onClick = { kind = k }, strong = k == kind, quiet = k != kind,
+                        k.label, null, onClick = { kind = k; signInProblem = null }, strong = k == kind, quiet = k != kind,
                         modifier = (if (i == 0) Modifier.initialFocus() else Modifier).semantics { selected = k == kind }.testTag("tvKind-${k.name}"),
                     )
                 }
