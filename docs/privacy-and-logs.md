@@ -29,7 +29,7 @@ what Siansa does, with one short line for each request to your servers (the serv
 counted, not listed). **Full requests**, a second switch under it, writes every request in full: whole addresses,
 server IPs, headers and how it answered. It's off unless you turn it on, as the log fills up fast with it.
 
-- It **never** holds passwords, tokens or API keys. They're replaced with `•••`.
+- It **never** holds passwords, tokens or API keys, nor your location. They're replaced with `•••`.
 - It **does** hold your servers' addresses and what you played.
 - It stays on the phone unless you send a report. **Show the log** (in Help) has **Save logs**, which writes a text file you can upload anywhere; **Share** and **Copy** do what
   they say; **Problems** shows only errors and warnings.
