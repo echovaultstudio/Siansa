@@ -50,8 +50,8 @@ class BookDownloadsTest {
         asked += path
         if (path == heldBack) { held.countDown(); letGo.await() }
         val (code, type, body) = when {
-            path == "/api/items/li_1/play" -> Triple(200, "application/json",
-                """{"id":"s1","startTime":0,"duration":30,"audioTracks":[${(1..3).joinToString { """{"startOffset":${it * 10 - 10},"duration":10,"contentUrl":"/file/$it"}""" }}]}""")
+            path == "/api/items/li_1/play" -> session("s1", 1..3)
+            path == "/api/items/li_2/play" -> session("s2", 4..5)
             path in broken -> Triple(500, "text/plain", "")
             path.startsWith("/file/") -> Triple(200, "audio/mp4", "sound of $path")
             else -> Triple(200, "application/json", "{}")
@@ -59,6 +59,9 @@ class BookDownloadsTest {
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("x")
             .body(body.toResponseBody(type.toMediaType())).build()
     }.build()
+
+    private fun session(id: String, files: IntRange) = Triple(200, "application/json",
+        """{"id":"$id","startTime":0,"duration":30,"audioTracks":[${files.joinToString { """{"startOffset":${(it - files.first) * 10},"duration":10,"contentUrl":"/file/$it"}""" }}]}""")
 
     private fun books() = BookDownloads(context, http, AudiobookshelfApi(http) { AppSettings(audiobookshelfUrl = "http://books.test", audiobookshelfToken = "t") })
 
@@ -106,6 +109,23 @@ class BookDownloadsTest {
         withTimeout(10_000) { download.join() }
         assertEquals("not left as downloading", BookDownloadState(done = setOf("li_1")), books.state.value)
         assertEquals(listOf("/file/1", "/file/2", "/file/3"), fetched())
+    }
+
+    @Test fun aSecondBookKeepsTheFirstOnItsWay() = runBlocking {
+        heldBack = "/file/2"
+        val books = books()
+        val first = launch(Dispatchers.Default) { books.download(book) }
+        held.await()
+        books.download(Book(id = "li_2", title = "Salt and Lanterns"))
+        val onItsWay = mapOf("li_1" to BookFetch(1, 3))
+        assertEquals(BookDownloadState(setOf("li_2"), onItsWay), books.state.value)
+        books.download(book)
+        books.remove("li_2")
+        assertEquals("still on its way after another tap, and after the other is removed", BookDownloadState(fetching = onItsWay), books.state.value)
+        letGo.countDown()
+        withTimeout(10_000) { first.join() }
+        assertEquals(BookDownloadState(done = setOf("li_1")), books.state.value)
+        assertEquals("each file once", listOf(1, 4, 5, 2, 3).map { "/file/$it" }.sorted(), fetched().sorted())
     }
 
     @Test fun aRemovedBookLeavesNothing() = runBlocking {

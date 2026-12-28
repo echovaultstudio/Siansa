@@ -9,6 +9,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -22,15 +24,13 @@ import java.io.IOException
  */
 class BookDownloads(context: Context, private val http: OkHttpClient, private val api: AudiobookshelfApi) {
     private val root = File(context.filesDir, "books")
-    private val _state = MutableStateFlow(scan())
-    /** Downloaded book ids, and the one being fetched with its progress (files done of total). */
+    private val _state = MutableStateFlow(BookDownloadState(done = onPhone()))
+    /** Downloaded book ids, and the ones being fetched, each with its own progress. */
     val state: StateFlow<BookDownloadState> = _state.asStateFlow()
 
     private fun dir(id: String) = File(root, id.replace(Regex("[^A-Za-z0-9_-]"), "_"))
 
-    private fun scan(): BookDownloadState = BookDownloadState(
-        done = root.listFiles()?.filter { File(it, DONE).isFile }?.map { it.name }?.toSet().orEmpty(),
-    )
+    private fun onPhone(): Set<String> = root.listFiles()?.filter { File(it, DONE).isFile }?.map { it.name }?.toSet().orEmpty()
 
     fun isDownloaded(bookId: String): Boolean = File(dir(bookId), DONE).isFile
 
@@ -39,15 +39,17 @@ class BookDownloads(context: Context, private val http: OkHttpClient, private va
 
     /**
      * Fetches every file of [book]. Opens a session for the file list, then closes it without a listen. Once begun it
-     * goes on to its end, also when the page it was asked on is left.
+     * goes on to its end, also when the page it was asked on is left. Books can come at the same time; a book that's
+     * already on its way isn't fetched twice.
      */
     suspend fun download(book: Book) = withContext(Dispatchers.IO + NonCancellable) {
+        val before = _state.getAndUpdate { if (book.id in it.fetching) it else it.at(book.id, BookFetch()) }
+        if (book.id in before.fetching) return@withContext
         val d = dir(book.id)
         d.mkdirs()
-        _state.value = _state.value.copy(fetching = book.id, fetched = 0, of = 0)
         try {
             val session = api.startSession(book.id)
-            _state.value = _state.value.copy(of = session.tracks.size)
+            _state.update { it.at(book.id, BookFetch(of = session.tracks.size)) }
             AppLog.i("BookDownloads", "Downloading \"${book.title}\": ${session.tracks.size} files")
             session.tracks.forEachIndexed { i, track ->
                 val target = File(d, "$i.audio")
@@ -60,22 +62,24 @@ class BookDownloads(context: Context, private val http: OkHttpClient, private va
                     }
                     if (!part.renameTo(target)) throw IOException("Couldn't save file ${i + 1}")
                 }
-                _state.value = _state.value.copy(fetched = i + 1)
+                _state.update { it.at(book.id, BookFetch(i + 1, session.tracks.size)) }
             }
             runCatching { api.syncSession(session.id, session.startSec, 0.0, session.durationSec, close = true) }
             File(d, DONE).writeText(book.id)
-            _state.value = scan().copy(fetching = null)
+            ended(book.id)
             AppLog.i("BookDownloads", "Downloaded \"${book.title}\" (${session.tracks.size} files)")
         } catch (e: Exception) {
             AppLog.w("BookDownloads", "Download of \"${book.title}\" failed: ${e.message}")
-            _state.value = scan().copy(fetching = null)
+            ended(book.id)
             throw e
         }
     }
 
+    private fun ended(bookId: String) = _state.update { BookDownloadState(onPhone(), it.fetching - bookId) }
+
     fun remove(bookId: String) {
         dir(bookId).deleteRecursively()
-        _state.value = scan()
+        _state.update { it.copy(done = onPhone()) }
         AppLog.i("BookDownloads", "Removed the download of $bookId")
     }
 
@@ -84,4 +88,10 @@ class BookDownloads(context: Context, private val http: OkHttpClient, private va
     }
 }
 
-data class BookDownloadState(val done: Set<String> = emptySet(), val fetching: String? = null, val fetched: Int = 0, val of: Int = 0)
+/** The books on the phone ([done]) and the ones on their way ([fetching]), by id. */
+data class BookDownloadState(val done: Set<String> = emptySet(), val fetching: Map<String, BookFetch> = emptyMap()) {
+    internal fun at(bookId: String, progress: BookFetch) = copy(fetching = fetching + (bookId to progress))
+}
+
+/** Files here ([fetched]) of all the book's files ([of]; 0 until the server has said how many). */
+data class BookFetch(val fetched: Int = 0, val of: Int = 0)
