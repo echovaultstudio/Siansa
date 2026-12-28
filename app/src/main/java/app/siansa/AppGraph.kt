@@ -345,13 +345,7 @@ class AppGraph(val app: Application) {
      * Follows the source in the settings, so picking Emby or Navidrome in setup takes effect at once.
      */
     val source: MusicSource = ActiveSource(
-        pick = {
-            when (settings.current.sourceKind) {
-                SourceKind.EMBY -> emby
-                SourceKind.JELLYFIN -> jellyfin
-                else -> subsonic
-            }
-        },
+        pick = ::ownSource,
         // Another shown user's songs, albums and covers go to their own server, of whatever kind (issue #427);
         // a book's cover ("bk-…") to Audiobookshelf (issue #521), through the same cover cache as everything.
         // A radio station's or podcast episode's id and a web cover (issue #353) to their own addresses.
@@ -584,8 +578,21 @@ class AppGraph(val app: Application) {
         scope.launch(CoroutineName("guest-sync")) {
             sync.progress.map { it.phase to it.afresh }.distinctUntilChanged().collect { (phase, afresh) -> if (phase == SyncPhase.DONE) guests.syncAll(force = afresh) }
         }
+        guests.beforeHiding = d::noteOthers
+        guests.afterRemoving = { clearRemovedDownloads(d) }
         guests.start()
     }
+
+    /** The server of the login in use, also for what [source] sends to another shown login's. */
+    private fun ownSource(): MusicSource = when (settings.current.sourceKind) {
+        SourceKind.EMBY -> emby
+        SourceKind.JELLYFIN -> jellyfin
+        else -> subsonic
+    }
+
+    /** Deletes the downloads that came with a removed login, but for what a login shown now has too. */
+    private suspend fun clearRemovedDownloads(downloads: Downloads) =
+        downloads.clearRemoved(Users.ids(app), mapOf<Int?, MusicSource>(null to ownSource()) + guests.others().associateWith { guests.apiOf(it) })
 
     /** What's kept beside downloaded songs, for without a connection: their lyrics, loudness, beats and keys. */
     val downloadExtras: DownloadExtras = DownloadExtras(
@@ -731,7 +738,10 @@ class AppGraph(val app: Application) {
     init {
         // Back home, or the server is up again: downloads that failed needn't wait out their pause.
         scope.launch(CoroutineName("downloads-server-back")) {
-            connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect { downloads.serverBack() }
+            connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect {
+                downloads.serverBack()
+                clearRemovedDownloads(downloads)
+            }
         }
     }
 

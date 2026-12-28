@@ -917,6 +917,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_BUFFERING) rescue.waiting()
             if (playbackState == Player.STATE_ENDED) {
                 finishCurrent()
                 // A wind down without a timer ends with its last calm song (issue #330).

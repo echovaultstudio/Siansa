@@ -3,6 +3,7 @@ package app.siansa.ui
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,6 +34,9 @@ class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers
 
     /** Whether there's anything to draw: open, or still on its way out. */
     val isVisible: Boolean get() = isOpen || progress.value > 0f
+
+    /** Whether it hides the page behind it: more than halfway up, so a drag that only starts doesn't move what's there. */
+    val covers: Boolean by derivedStateOf { progress.value > 0.5f }
 
     fun open(velocityPxPerSec: Float = 0f) { isOpen = true; settleTo(1f, velocityPxPerSec) }
     fun close(velocityPxPerSec: Float = 0f) {

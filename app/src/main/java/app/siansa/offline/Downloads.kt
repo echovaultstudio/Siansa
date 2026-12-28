@@ -90,6 +90,8 @@ data class DownloadList(
     val tries: Map<String, Int> = emptyMap(),
     /** Rounds of tries in a row in which nothing was downloaded: the more, the longer the pause before the next. */
     val failedRounds: Int = 0,
+    /** Songs that came from another login shown next to the one in use, with that login's id ([OthersDownloads]). */
+    val others: Map<String, Int> = emptyMap(),
 )
 
 /** How much of an album or playlist is on the phone, for its download button. */
@@ -205,7 +207,8 @@ object OfflinePlan {
 
     /** [list] without the songs [ids] (an item that fails for good keeps its other songs). */
     fun remove(list: DownloadList, ids: Set<String>): DownloadList =
-        list.copy(done = list.done.filterNot { it.song.id in ids }, waiting = list.waiting.filterNot { it.id in ids }, tries = list.tries - ids)
+        list.copy(done = list.done.filterNot { it.song.id in ids }, waiting = list.waiting.filterNot { it.id in ids },
+            tries = list.tries - ids, others = list.others - ids)
 
     /** [song] moved from waiting to done. */
     fun finished(list: DownloadList, song: Song, bytes: Long, at: Long, kbps: Int = 0): DownloadList = list.copy(
@@ -302,19 +305,18 @@ class Downloads(
     // Each phone-only playlist's songs at the last sync, to tell songs added to it.
     private var lastPhone: Map<String, Set<String>>? = null
 
-    init {
-        scope.launch {
-            publish(json.read())
-            // Songs whose file is gone (a restored backup, or storage cleared) are downloaded again.
-            val missing = _list.value.done.filter { fileFor(it.song.id) == null }
-            if (missing.isNotEmpty()) {
-                AppLog.i("Downloads", "${missing.size} downloaded songs aren't on the phone any more; downloading them again")
-                val ids = missing.mapTo(HashSet()) { it.song.id }
-                publish(json.update { l -> l.copy(done = l.done.filterNot { it.song.id in ids }, waiting = l.waiting + missing.map { it.song }) })
-            }
-            if (_list.value.waiting.isNotEmpty()) start("left from last time")
-            if (settings().navidromeReady && _list.value.items.isNotEmpty()) refresh()
+    /** The list as it was kept is read. */
+    private val loaded = scope.launch {
+        publish(json.read())
+        // Songs whose file is gone (a restored backup, or storage cleared) are downloaded again.
+        val missing = _list.value.done.filter { fileFor(it.song.id) == null }
+        if (missing.isNotEmpty()) {
+            AppLog.i("Downloads", "${missing.size} downloaded songs aren't on the phone any more; downloading them again")
+            val ids = missing.mapTo(HashSet()) { it.song.id }
+            publish(json.update { l -> l.copy(done = l.done.filterNot { it.song.id in ids }, waiting = l.waiting + missing.map { it.song }) })
         }
+        if (_list.value.waiting.isNotEmpty()) start("left from last time")
+        if (settings().navidromeReady && _list.value.items.isNotEmpty()) refresh()
     }
 
     /** The song's file when it's downloaded. Called by the player for every song it opens, so it only looks at the disk. */
@@ -467,6 +469,35 @@ class Downloads(
             }
             .getOrElse { library.starredSongs() }
         OfflineKind.SONG -> listOfNotNull(library.song(item.id))
+    }
+
+    /** Notes which downloads are another login's, by the ids of what's theirs ([owners]): before their music is hidden. */
+    suspend fun noteOthers(owners: Map<String, Int>) {
+        loaded.join()
+        if (OthersDownloads.noted(_list.value, owners) != _list.value) note { OthersDownloads.noted(it, owners) }
+    }
+
+    /**
+     * Deletes the downloads that came with a login that was removed, except the songs one of [sources] has too: the
+     * logins whose music shows now, by id, the one in use's under null. While one of them can't be asked nothing is
+     * deleted; it's tried again at the next start, or when the server is back.
+     */
+    suspend fun clearRemoved(logins: Collection<Int>, sources: Map<Int?, MusicSource>) {
+        loaded.join()
+        val left = OthersDownloads.left(_list.value, logins)
+        if (left.isEmpty()) return
+        val kept = HashMap<String, Int?>()
+        for ((login, source) in sources) {
+            val has = OthersDownloads.has(source, left.filter { it.id !in kept })
+            if (has == null) {
+                AppLog.i("Downloads", "${left.size} songs of a removed login stay until the server can say whose else they are")
+                return
+            }
+            has.forEach { kept[it] = login }
+        }
+        val gone = left.mapTo(HashSet()) { it.id } - kept.keys
+        change { OthersDownloads.without(it, gone, kept) }
+        AppLog.i("Downloads", "A removed login's downloads: ${gone.size} songs gone, ${kept.size} kept as a login here has them too")
     }
 
     /** Applies [edit] to the list, and deletes the files of songs it no longer has. */

@@ -32,7 +32,7 @@ import com.google.common.util.concurrent.ListenableFuture
 @OptIn(UnstableApi::class)
 class BookSession(private val service: PlaybackService, private val graph: AppGraph, private val pauseMusic: () -> Unit) {
     val player: ExoPlayer = ExoPlayer.Builder(service)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(service, OkHttpDataSource.Factory(graph.streamHttp))))
+        .setMediaSourceFactory(DefaultMediaSourceFactory(OpenErrorsLater.Factory(DefaultDataSource.Factory(service, OkHttpDataSource.Factory(graph.streamHttp)))))
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
         .setHandleAudioBecomingNoisy(true)
         // Starts once a second is buffered instead of 2.5 (beta #44: books took a few seconds to start on mobile data).

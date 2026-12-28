@@ -24,7 +24,7 @@ fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
 fun JsonObject.arr(key: String): List<JsonObject> =
     (this[key] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
 
-/** A failed request; [code] is the Subsonic error code when Navidrome sent one (see [SubsonicErrors]). */
+/** A failed request; [code] is the Subsonic error code when Navidrome sent one (see [SubsonicErrors]), 404 when Emby or Jellyfin has no such thing. */
 open class ApiException(message: String, val code: Int? = null) : Exception(message)
 
 /** An AudioMuse answer with an HTTP error status ([http]), for telling "not there" (404) from other failures. */
