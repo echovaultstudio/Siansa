@@ -223,6 +223,21 @@ class BookPlayerPlaceTest {
         assertEquals(emptyList<Double>(), server.writes)
     }
 
+    /** Its own place couldn't be compared as it opened: it is once the server answers, and the place further on counts. */
+    @Test fun aPlaceThatWaitedIsComparedOnceTheServerAnswers() {
+        graph.bookPlaces.startHere("b1", null)
+        graph.bookPlaces.reached("b1", 100.0, LENGTH.toDouble())
+        server.at = 10_800.0
+        server.progressFails = true
+        play()
+        near("starts from its own", 100.0, audio.sec())
+        pass(40)
+        assertEquals("nothing sent unasked", emptyList<Double>(), server.writes)
+        server.progressFails = false
+        pass(16)
+        until("It goes to the place further on") { audio.sec() > 10_000 }
+    }
+
     @Test fun aSessionTheServerForgotStillSavesThePlace() {
         server.at = 3600.0
         play()

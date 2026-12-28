@@ -321,7 +321,7 @@ class BookPlayer(
                     if (start != starts) return@post
                     sessionId = session?.id
                     // Not asked yet where the listener was: another device's newer place is still taken once it can be.
-                    if (session == null && fromSec == null) {
+                    if (fromSec == null && (session == null || places.unasked(key))) {
                         waitedSince = waiting
                         resumedAt = SystemClock.elapsedRealtime()
                     }
@@ -499,14 +499,15 @@ class BookPlayer(
                         if (there != null && newer) {
                             AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere, at ${there.currentSec.toInt()} s: ${sec.toInt()} s isn't sent ($reason)")
                             // One left paused goes there when it plays again ([resumed]).
-                            if (close) places.take(key, there) else if (away != null && !leftPaused) follow(book, there, key, away)
+                            if (close) places.take(key, there) else if (s.playing && !leftPaused) follow(book, there, key, away)
                             return@withLock
                         }
-                        if (resumedAt == away) resumedAt = null
                     }
+                    places.trying(key, sec)
                     send(id, key, sec, listened, book.durationSec.toDouble(), close)
                     if (finished) graph.audiobookshelf.setProgress(key, sec, book.durationSec.toDouble(), true)
                     places.saved(key, sec, finished)
+                    if (resumedAt == away) resumedAt = null
                     AppLog.d("BookPlayer", "Synced \"${book.title}\" at ${sec.toInt()} s ($reason)")
                 } catch (e: CancellationException) {
                     throw e
@@ -540,7 +541,7 @@ class BookPlayer(
     }
 
     /** Goes to the place another device left on the server, unless the listener has chosen another since. */
-    private suspend fun follow(book: Book, there: BookProgress, key: String, away: Long) = withContext(Dispatchers.Main) {
+    private suspend fun follow(book: Book, there: BookProgress, key: String, away: Long?) = withContext(Dispatchers.Main) {
         if (placeKey != key || opening || resumedAt != away) return@withContext
         AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere: from ${_state.value.positionSec.toInt()} to ${there.currentSec.toInt()} s")
         moves++

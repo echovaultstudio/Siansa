@@ -221,6 +221,7 @@ class BookRepository(
                 AppLog.i("Books", "$key went on elsewhere, at ${there.currentSec.toInt()} s: ${place.currentSec.toInt()} s isn't sent")
                 places.take(key, there)
             } else {
+                places.trying(key, place.currentSec)
                 api.setProgress(key, place.currentSec, place.durationSec, place.finished)
                 places.saved(key, place.currentSec, place.finished)
                 AppLog.i("Books", "Sent the place reached without a connection: $key at ${place.currentSec.toInt()} s")

@@ -181,4 +181,15 @@ class BookPlacesTest {
         assertTrue("still to be compared", places.unasked("b"))
         assertTrue(places.unsent("b"))
     }
+
+    @Test fun aPlaceTheServerTookWithoutItsAnswerComingIsThisPhonesOwn() {
+        val places = kept()
+        places.startHere("b", null)
+        places.reached("b", 5400.0, 7200.0)
+        places.trying("b", 5400.0)
+        places.reached("b", 5430.0, 7200.0)
+        assertFalse(places.movedElsewhere("b", heard(5400.0, at = Long.MAX_VALUE)))
+        assertFalse(places.newerThere("b", heard(5400.0, at = Long.MAX_VALUE)))
+        assertEquals(5430.0, places.start("b", 5400.0, null), 0.0)
+    }
 }

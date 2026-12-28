@@ -43,6 +43,9 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     /** When each was last saved on the server, epoch ms, while the app runs. */
     private val savedAt = HashMap<String, Long>()
 
+    /** The place last sent for each: the server may have it although its answer never came. */
+    private val tried = HashMap<String, Double>()
+
     /** What the player has loaded: it sends that one's place itself. */
     @Volatile var loaded: String? = null
 
@@ -66,12 +69,12 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
      */
     @Synchronized fun start(key: String, server: Double, chose: Double?): Double {
         val known = of(key)
-        if (chose == null && known?.sent == false && !same(server, known.onServer)) {
+        if (chose == null && known?.sent == false && !leftAsIs(key, known, server)) {
             // Both moved, and the two couldn't be compared before this: it goes on from here until they are.
             put(key, known.copy(asked = false))
             return known.here
         }
-        val from = chose ?: known?.takeIf { same(server, it.onServer) }?.here ?: server
+        val from = chose ?: known?.takeIf { leftAsIs(key, it, server) }?.here ?: server
         put(key, Place(onServer = server, here = from, durationSec = known?.durationSec ?: 0.0, sent = same(from, server), at = System.currentTimeMillis()))
         return from
     }
@@ -112,6 +115,13 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     /** Whether this phone has a place the server isn't known to have. */
     @Synchronized fun unsent(key: String): Boolean = of(key)?.sent == false
 
+    /** [sec] is about to be sent. */
+    @Synchronized fun trying(key: String, sec: Double) { tried[ours(key)] = sec }
+
+    /** Whether the server is still where this phone last knew it to be, or put it. */
+    private fun leftAsIs(key: String, known: Place, server: Double) =
+        same(server, known.onServer) || tried[ours(key)]?.let { same(server, it) } == true
+
     /** The server has [sec] now, or knows it's [finished]. */
     @Synchronized fun saved(key: String, sec: Double, finished: Boolean = false) {
         val p = of(key) ?: return
@@ -131,7 +141,7 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
      */
     @Synchronized fun movedElsewhere(key: String, server: BookProgress?): Boolean {
         val known = of(key) ?: return false
-        return server != null && !server.finished && !same(server.currentSec, known.onServer)
+        return server != null && !server.finished && !leftAsIs(key, known, server.currentSec)
     }
 
     /**
@@ -141,7 +151,7 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
      */
     @Synchronized fun newerThere(key: String, server: BookProgress, since: Long? = null): Boolean {
         val known = of(key) ?: return true
-        if (same(server.currentSec, known.onServer)) return false
+        if (leftAsIs(key, known, server.currentSec)) return false
         return server.updatedAt > (since ?: known.at) || (!known.asked && !known.finished && !server.finished && server.currentSec > known.here)
     }
 
