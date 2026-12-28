@@ -275,7 +275,11 @@ class BookPlayer(
                 // Its last place may still be on its way to the server, which would answer with the one before it.
                 if (places.unsent(key)) sending.withLock { }
                 val session = graph.audiobookshelf.startSession(book.id, episodeId)
-                if (start != starts) return@launch
+                if (start != starts) {
+                    // Overtaken or stopped meanwhile: nothing will play in this one.
+                    graph.audiobookshelf.closeSession(session.id)
+                    return@launch
+                }
                 val from = places.start(key, session.startSec, fromSec)
                 val offline = graph.bookDownloads.isDownloaded(book.id)
                 val items = session.tracks.map { t ->
@@ -409,9 +413,10 @@ class BookPlayer(
     )
 
     /**
-     * Tells Audiobookshelf where the listener is: the open session, else the progress record. After a pause it first
-     * looks whether another device has moved on, and goes there instead ([follow]). When that can't be read nothing is
-     * sent, and the next sync looks again.
+     * Tells Audiobookshelf where the listener is: the open session, else the progress record. After a pause, or when
+     * it's stopped or replaced while paused, it first looks whether another device has moved on. If so this place
+     * isn't sent, and a book that plays goes there instead ([follow]). When that can't be read nothing is sent, and
+     * the next sync looks again.
      */
     private fun sync(reason: String, finished: Boolean = false, close: Boolean = false) {
         val s = _state.value; val book = s.book ?: return
@@ -424,6 +429,8 @@ class BookPlayer(
         if (close) sessionId = null
         val key = placeKey
         val away = resumedAt
+        // Left paused all the while, this phone can't have the newest place unless the server still has it too.
+        val leftPaused = away == null && pausedAt?.let { SystemClock.elapsedRealtime() - it >= AWAY_MS } == true
         val asOf = moves
         places.reached(key, if (finished) 0.0 else sec)
         graph.books.noteProgress(progressAt(book, sec, finished))
@@ -431,12 +438,13 @@ class BookPlayer(
             sending.withLock {
                 try {
                     if (asOf != moves) return@withLock
-                    if (away != null && !finished) {
+                    if ((away != null || leftPaused) && !finished) {
                         val there = graph.audiobookshelf.progress(key)
                         // Listened on here for a while before the server could be reached: then this phone's is the newest.
-                        val justBack = SystemClock.elapsedRealtime() - away < FOLLOW_MS
+                        val justBack = away == null || SystemClock.elapsedRealtime() - away < FOLLOW_MS
                         if (there != null && justBack && places.movedElsewhere(key, there)) {
-                            if (!close) follow(book, there, key, away)
+                            AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere, at ${there.currentSec.toInt()} s: ${sec.toInt()} s isn't sent ($reason)")
+                            if (!close && away != null) follow(book, there, key, away)
                             return@withLock
                         }
                         if (resumedAt == away) resumedAt = null

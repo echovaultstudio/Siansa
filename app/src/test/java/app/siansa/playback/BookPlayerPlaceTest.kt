@@ -133,6 +133,45 @@ class BookPlayerPlaceTest {
         near("sent", 3600.0, server.writes.last())
     }
 
+    private fun leftPausedWhileListenedOnElsewhere() {
+        server.at = 3600.0
+        play()
+        pauseSaved()
+        pass(120)
+        server.at = 10_800.0
+        server.writes.clear()
+        server.asked.clear()
+    }
+    private fun asked() = server.asked.any { it.startsWith("GET /api/me/progress/b1") }
+
+    @Test fun stoppedAfterListeningOnElsewhereTheNewerPlaceStays() {
+        leftPausedWhileListenedOnElsewhere()
+        player.stop()
+        until("It asks first") { asked() }
+        Thread.sleep(200)
+        assertEquals(emptyList<Double>(), server.writes)
+    }
+
+    @Test fun anotherBookStartedAfterListeningOnElsewhereTheNewerPlaceStays() {
+        leftPausedWhileListenedOnElsewhere()
+        player.play(book.copy(id = "b2", title = "Another"), 0.0)
+        until("It asks first") { asked() }
+        loaded()
+        Thread.sleep(200)
+        assertEquals(emptyList<Double>(), server.writes)
+    }
+
+    @Test fun stoppedAfterAPauseWithNothingNewElsewhereItIsSaved() {
+        server.at = 3600.0
+        play()
+        pauseSaved()
+        pass(120)
+        server.writes.clear()
+        player.stop()
+        until("It's saved") { server.writes.isNotEmpty() }
+        near("saved", 3600.0, server.writes.single())
+    }
+
     @Test fun aPlaceChosenWhilePausedStays() {
         server.at = 3600.0
         play()
@@ -178,7 +217,7 @@ class BookPlayerPlaceTest {
         player.playOrToggle(book)
         player.stop()
         until("The session opens") { server.asked.any { it.contains("/play") } }
-        Thread.sleep(600)
+        until("The session nothing played in is closed") { server.asked.any { it.contains("/api/session/s1/close") } }
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(emptyList<Double>(), server.writes)
         assertTrue(!audio.isPlaying)
@@ -225,7 +264,7 @@ class BookPlayerPlaceTest {
                 Thread.sleep(slowMs)
                 200 to """{"id":"s1","startTime":$at,"duration":$LENGTH,"audioTracks":[{"startOffset":0,"duration":$LENGTH,"contentUrl":"/f1"}]}"""
             }
-            "/api/session/" in request -> if (sessionsGone) 404 to "{}" else { write(body); 200 to "{}" }
+            "/api/session/" in request -> if (sessionsGone) 404 to "{}" else { if (body != "{}") write(body); 200 to "{}" }
             request.startsWith("PATCH") -> { write(body); 200 to "{}" }
             "/api/me/progress/" in request -> if (progressFails) 500 to "{}" else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}"""
             else -> 404 to "{}"
