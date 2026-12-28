@@ -214,6 +214,11 @@ fun PlaylistScreen(nav: NavController, id: String) {
     // (beta #18: playlists the server rewrites every hour). [checking] turns the cog in the title bar.
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
+    // From the server, also when the check found a change before: the copy it kept is older than this.
+    fun readAgain() {
+        checked = false
+        version++
+    }
     // While it loads again after a change, the page keeps showing the playlist as it was.
     val route = "playlist/$id"
     val detail by pageState(route, "songs", version) {
@@ -259,10 +264,10 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 removing = true
                 scope.launch {
                     graph.playlists.remove(loaded.id, song, order?.getOrNull(index) ?: index)
-                        .onSuccess { launcher.notify("Removed ${song.title}"); version++ }
+                        .onSuccess { launcher.notify("Removed ${song.title}"); readAgain() }
                         .onFailure {
                             launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
-                            if (it is PlaylistEditor.NotInPlaylist) version++
+                            if (it is PlaylistEditor.NotInPlaylist) readAgain()
                         }
                     removing = false
                 }
@@ -301,7 +306,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         actions = {
             if (checking) CheckingCog()
             if (d != null) {
-                PlaylistMenuButton(d.playlist, editable, notify = launcher::notify, onChanged = { version++ }, onDeleted = { nav.popBackStack() }, onMoved = { made ->
+                PlaylistMenuButton(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.popBackStack() }, onMoved = { made ->
                     nav.popBackStack()
                     made?.let { nav.navigate("playlist/${it.id}") }
                 })
