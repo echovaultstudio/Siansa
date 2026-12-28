@@ -17,6 +17,8 @@ import kotlinx.coroutines.withContext
  */
 suspend fun AppGraph.browseGenres(limit: Int): List<Genre> {
     if (!library.isSynced) return emptyList()
+    // Only downloaded music: its own genres, as its songs' tags have them (Siansa Beats counts all your music).
+    if (settings.current.downloadedOnly) return library.genres(limit)
     val heard = withContext(Dispatchers.IO) { beatsGenres.saved(shownLibraries()) }
     return heard?.take(limit) ?: library.genres(limit)
 }
@@ -33,7 +35,7 @@ fun rememberBrowseGenres(limit: Int): State<List<Genre>?> {
     val name = "genres-$limit"
     return produceState<List<Genre>?>(initialValue = graph.homeStore.seen(name), version, limit) {
         value = graph.browseGenres(limit).also { graph.homeStore.see(name, it) }
-        if (graph.library.isSynced && graph.beatsGenres.stale()) graph.beatsGenres.refresh(graph.shownLibraries())?.let { value = it.take(limit).also { g -> graph.homeStore.see(name, g) } }
+        if (graph.library.isSynced && !graph.settings.current.downloadedOnly && graph.beatsGenres.stale()) graph.beatsGenres.refresh(graph.shownLibraries())?.let { value = it.take(limit).also { g -> graph.homeStore.see(name, g) } }
     }
 }
 

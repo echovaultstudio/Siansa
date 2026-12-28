@@ -1,5 +1,6 @@
 package app.siansa.mix
 
+import app.siansa.offline.keep
 import android.content.Context
 import app.siansa.AppGraph
 import app.siansa.data.Album
@@ -400,6 +401,12 @@ data class CardContent(
 ) {
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty() && artists.isEmpty()
 
+    /** What of it is on the phone, while only downloaded music shows. Podcast episodes are streamed: none of them is. */
+    fun onPhone(only: app.siansa.offline.OnlyDownloaded, hasBook: (String) -> Boolean): CardContent = copy(
+        songs = only.songs(songs), albums = only.albums(albums), books = books.filter { hasBook(it.id) }, episodes = emptyList(),
+        artists = only.artists(artists), mix = mix?.let { only.shelf.keep(it) },
+    )
+
     /**
      * How many things the card shows, as its page counts them (a notice of 2026's albums said 491 for
      * 103 albums, its albums and the songs of the first ten added together): its albums when it has any (the songs are
@@ -495,10 +502,16 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
 
     /** Today's songs for [card] and their albums; [round] above 0 makes a new set. */
     suspend fun content(card: PinnedCard, round: Int = 0): CardContent {
+        val only = graph.library.onlyDownloaded() ?: return contentOf(card, round, "")
+        // Kept apart from the whole card, and picked again as downloads come and go.
+        return contentOf(card, round, "-downloaded${only.shelf.songs.hashCode()}").onPhone(only, graph.bookDownloads::isDownloaded)
+    }
+
+    private suspend fun contentOf(card: PinnedCard, round: Int, shown: String): CardContent {
         // A Siansa Beats card shows its mixes, not songs of its own.
         if (card.source == CardSource.BEATS) return CardContent(emptyList(), emptyList())
         val day = LocalDate.now()
-        val key = "$day-${card.id}-${card.contentKey}-$round"
+        val key = "$day-${card.id}-${card.contentKey}-$round$shown"
         made[key]?.let { return it }
         val started = System.currentTimeMillis()
         if (card.source == CardSource.PAGE) {

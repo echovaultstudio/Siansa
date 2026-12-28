@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -100,6 +101,9 @@ internal fun rememberNotices(graph: AppGraph, settings: AppSettings, shown: Bool
  * Home's menu opens in this row: [menuBar] is laid over the chips' room, the chips' exact
  * height, from the page's left edge to the room before the button, and [menuOpen] (0 to 1) brings it in while each
  * chip shrinks towards its left end and fades, so the chips give way to the menu's pills. Nothing changes height.
+ *
+ * With [onDownloadedOnly] (while only downloaded music shows) one "Only downloaded" pill stands in place of the notices
+ * and opens what it's given, so nothing below moves as the filter goes on or off.
  */
 @Composable
 internal fun HomeTopBar(
@@ -108,6 +112,7 @@ internal fun HomeTopBar(
     modifier: Modifier = Modifier,
     menuOpen: Float = 0f,
     menuBar: (@Composable () -> Unit)? = null,
+    onDownloadedOnly: (() -> Unit)? = null,
     menuButton: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -144,11 +149,12 @@ internal fun HomeTopBar(
             ) {
                 // The same pill as Your Library's chips (issue #794), not Material's outlined assist chip. As the menu
                 // opens each chip shrinks towards its left end and fades, the menu's pills taking its place.
-                notices.forEach { notice ->
+                val givesWay = Modifier.graphicsLayer { alpha = chipsAlpha; scaleX = chipShrink(shown); transformOrigin = TransformOrigin(0f, 0.5f) }
+                if (onDownloadedOnly != null) Box(givesWay) {
+                    SiansaPill("Only downloaded", onDownloadedOnly, Modifier.testTag("downloadedOnlyPill"), icon = Icons.Rounded.DownloadForOffline)
+                } else notices.forEach { notice ->
                     androidx.compose.runtime.key(notice.key) {
-                        Box(Modifier.graphicsLayer { alpha = chipsAlpha; scaleX = chipShrink(shown); transformOrigin = TransformOrigin(0f, 0.5f) }) {
-                            NoticePill(notice, onOpen = { onOpen(notice) })
-                        }
+                        Box(givesWay) { NoticePill(notice, onOpen = { onOpen(notice) }) }
                     }
                 }
             }

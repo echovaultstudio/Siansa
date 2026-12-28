@@ -572,7 +572,8 @@ class AppGraph(val app: Application) {
         // "Only downloaded music": every list in the app shows only what's on the phone.
         library.downloadedOnly = { if (settings.current.downloadedOnly) d.shelf.value else null }
         scope.launch(CoroutineName("downloaded-only")) {
-            combine(settings.state.map { it.downloadedOnly }.distinctUntilChanged(), d.shelf) { on, shelf -> if (on) shelf else null }
+            // The books on the phone too, which Your Library then lists.
+            combine(settings.state.map { it.downloadedOnly }.distinctUntilChanged(), d.shelf, bookDownloads.books) { on, shelf, books -> if (on) shelf to books.map { it.id } else null }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { library.bump() }

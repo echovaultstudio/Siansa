@@ -184,7 +184,7 @@ The six parts are spaced evenly down the screen, whatever its height.
   `glassBoxFill` with `glassBoxEdge` (or `Modifier.glassBox`), a pill `glassPillFill`, a chip `SiansaChip`.
   `SurfacePolicyTest` fails on one filled by hand. **The font** is set once, at the app's root.
 - **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): Your Library's filters, Home's notices
-  and source chips. A row with more than fits fades out at its end; there is no arrow.
+  and the Only downloaded pill. A row with more than fits fades out at its end; there is no arrow.
 - **Release types** are a heading, not pills: what shows (**All releases ▾**) in the heading's own words, with the grid
   / list switch at its end; tapped, a pick list of the types with their counts. "Show more" stays a word.
 - **A row of pills that goes on off the right edge** fades itself out there (`fadesOutAtEnd`). Never a strip of the

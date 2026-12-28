@@ -32,6 +32,16 @@ object HomeRowHeights {
      */
     fun clear() { heights.clear(); cleared.intValue++ }
 
+    /**
+     * Starts over, and holds no row for as long as a held one would be: what Home shows was changed by a switch, so a
+     * row left with less, or nothing, is that small at once instead of leaving its room empty for a while.
+     */
+    fun letGo(now: Long = System.currentTimeMillis()) { freeUntil = now + ROW_HOLD_MS; clear() }
+
+    /** Until when no row is held ([letGo]). */
+    @Volatile internal var freeUntil = 0L
+        private set
+
     /** Counts each [clear]: read by the rows, so they're laid out again without their old heights. */
     internal val cleared = mutableIntStateOf(0)
 }
@@ -64,7 +74,8 @@ fun Modifier.keepRowHeight(key: String, now: () -> Long = System::currentTimeMil
         HomeRowHeights.cleared.intValue
         val placed = measurable.measure(constraints)
         val was = short[0]
-        val row = rowHeight(placed.height, HomeRowHeights.of(key), was, now())
+        val time = now()
+        val row = rowHeight(placed.height, HomeRowHeights.of(key), was, time, if (time < HomeRowHeights.freeUntil) 0L else ROW_HOLD_MS)
         short[0] = row.shortSince
         if (row.shortSince == null) HomeRowHeights.keep(key, row.height)
         // Just gone short: look again when the wait is over, in case nothing else lays it out by then.

@@ -1826,6 +1826,21 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = false, onPick = {})
                 }
             },
+            // Only downloaded music on: its pill stands in the notices' place, in line with the menu button, lit by the
+            // filter; the row above it is the same without it, so what is below doesn't move.
+            Scene("home_only_downloaded") {
+                Column {
+                    for (on in listOf(false, true)) {
+                        app.siansa.ui.HomeTopBar(
+                            listOf(app.siansa.mix.Notices.liked(), app.siansa.mix.Notices.newAlbums(23, "a")!!), onOpen = {},
+                            onDownloadedOnly = if (on) ({}) else null,
+                        ) {
+                            app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = on, onPick = {})
+                        }
+                        app.siansa.ui.SectionTitle("On this day")
+                    }
+                }
+            },
             // Home's notices and its menu button on the wash at the page's top (the Design lab's Page tops), from a red cover
             // and from the amber accent.
             Scene("home_top_wash") {

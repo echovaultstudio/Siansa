@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +26,7 @@ internal fun memoriesOf(card: TimeCard?, s: AppSettings): List<TimeCardList> =
 /** Plays one of the look back lists, or your top songs: read from the phone's library first. */
 internal fun AppGraph.playTimeList(list: TimeCardList) {
     scope.launch(Dispatchers.Main) {
-        val songs = withContext(Dispatchers.IO) { library.songs(list.songIds) }
+        val songs = withContext(Dispatchers.IO) { onlyShelf().keep(library.songs(list.songIds)) }
         if (songs.isEmpty()) return@launch
         StartedList.started(timeListRoute(list.kind), songs)
         player.play(songs)
@@ -73,7 +74,8 @@ internal fun portalMemories(nav: NavController): List<CrateRecord> {
     // And once the library is there: the lists are made from it.
     val library by graph.library.status.collectAsStateWithLifecycle()
     LaunchedEffect(library != null) { withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } } }
-    return memoryItems(nav, card?.day, memoriesOf(card, settings), PictureStyle.AUTO).map(::recordOf)
+    val only = rememberOnlyShelf()
+    return memoryItems(nav, card?.day, memoriesOf(card?.let { only.keep(it) }, settings), PictureStyle.AUTO).map(::recordOf)
 }
 
 /** [item] as a tile of the Portal's rows. */

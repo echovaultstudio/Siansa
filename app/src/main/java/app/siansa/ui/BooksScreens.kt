@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.shownBooks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +85,12 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
     FreshBookProgress()
     // Worked out again only when something they say has changed: a library can be thousands of books.
     val shelves = shelvesAll[podcasts].orEmpty()
-    val cards = remember(shelves, progress) { booksForCarousel(shelves.flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress) }
+    // Only downloaded shows: the books on the phone, known without the server.
+    val downloaded by graph.bookDownloads.books.collectAsStateWithLifecycle()
+    val only = rememberOnlyShelf() != null
+    val cards = remember(shelves, progress, downloaded, only) {
+        booksForCarousel(if (only) downloaded.shownBooks(podcasts).map { app.siansa.data.BookShelf.ALL to it } else shelves.flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress)
+    }
     if (cards.isEmpty()) return
     val title = if (podcasts) "Your podcasts" else "Your books"
     // The one playing shows ⏸, wherever it is on the row (#553).

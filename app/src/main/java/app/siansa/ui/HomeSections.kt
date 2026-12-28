@@ -185,7 +185,7 @@ private suspend fun loadSection(graph: AppGraph, section: HomeSection): List<Sec
     val synced = graph.library.isSynced
     val list: List<SectionItem> = when (section) {
         HomeSection.Rediscover -> graph.insights.rediscover().map { SectionItem.AlbumItem(it.album, rediscoverSubtitle(it)) }
-        HomeSection.Radios -> moodRadios.map { SectionItem.Radio(it) }
+        HomeSection.Radios -> (if (graph.settings.current.downloadedOnly) emptyList() else moodRadios).map { SectionItem.Radio(it) }
         HomeSection.Playlists -> graph.library.refreshPlaylists { graph.source.playlists() }
             .let(graph.playlists.removed::visible)
             .map { SectionItem.PlaylistItem(it) }

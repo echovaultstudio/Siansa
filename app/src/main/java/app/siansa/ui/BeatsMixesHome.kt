@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
@@ -61,6 +62,7 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook, own
         }
     }
     val answer = made ?: return
+    val only = rememberOnlyShelf()
     val artistsFrom = app.siansa.mix.ArtistsFrom.of(graph.settings.state.collectAsStateWithLifecycle().value.artistRadiosFrom)
     val shown = answer.shelves.filter { it.key in shelves }
     if (shown.isEmpty()) return
@@ -89,7 +91,7 @@ fun BeatsMixesHome(nav: NavController, shelves: Set<String>, look: HomeLook, own
     Column(Modifier.fillMaxWidth().graphicsLayer { alpha = dim }.testTag("beatsMixes")) {
         shown.forEachIndexed { i, shelf ->
             // Forgotten artists' artists are in Artist radios, unless that's your listening only.
-            val mixes = shelf.mixes.filter { it.id !in found.artists || artistsFrom == app.siansa.mix.ArtistsFrom.MINE }.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph, whose) }
+            val mixes = shelf.mixes.filter { it.id !in found.artists || artistsFrom == app.siansa.mix.ArtistsFrom.MINE }.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph, whose, only) }
             val title = BeatsMixes.title(shelf).let { t -> whose?.let { BeatsMixes.titleFor(t, it) } ?: t }
             if (mixes.isNotEmpty()) androidx.compose.runtime.CompositionLocalProvider(LocalWhose provides whose) {
                 BeatsMixesRow("beats-" + (owner?.let { "u$it-" } ?: "") + shelf.key, title, mixes, look, top = if (i == 0) LocalSectionGap.current else Space.Section)
@@ -157,9 +159,10 @@ fun BeatsCardRow(nav: NavController, card: app.siansa.mix.PinnedCard) {
     val made by graph.beatsMixes.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.beatsMixes.refresh() }
     val answer = made ?: return
+    val only = rememberOnlyShelf()
     val chosen = remember(answer, card.beats) { app.siansa.mix.BeatsKind.mixes(answer, card.beats) }
     val songs by seenState("beats-card-${card.id}", emptyMap<String, List<Song>>(), chosen) { chosen.associate { it.id to graph.library.songs(it.songIds) } }
-    val mixes = chosen.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph) }
+    val mixes = chosen.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), answer.keepDays, nav, graph, only = only) }
     if (mixes.isEmpty()) return
     BeatsMixesRow("pinned-${card.id}", card.title, mixes, card.homeLook)
 }
@@ -220,13 +223,18 @@ private const val REMAKING_AFTER_MS = 600L
 
 /**
  * A mix as a sleeve or a tile: what's in it under its name; it opens as a mix page, kept as the app's own mixes are, for
- * as many days as Siansa Beats keeps it; played from there it becomes a shortcut in the recent plays.
+ * as many days as Siansa Beats keeps it; played from there it becomes a shortcut in the recent plays. While only
+ * downloaded music shows it has its songs [only] has, and isn't there without any; it's kept with [whole], all of them.
  */
-internal fun homeMix(mix: BeatsMixes.BeatsMix, songs: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph, whose: String? = null): CrateRecord? {
+internal fun homeMix(
+    mix: BeatsMixes.BeatsMix, whole: List<Song>, keepDays: Int, nav: NavController, graph: AppGraph, whose: String? = null,
+    only: app.siansa.offline.OfflineShelf? = null,
+): CrateRecord? {
+    val songs = only.keep(whole)
     if (songs.isEmpty()) return null
     // Its shape, for its picture (issue #153): any card of these songs finds it.
     val id = beatsMixId(mix, LocalDate.now().toString(), whose)
-    fun saved() = keptBeatsMix(mix, songs, keepDays, whose)
+    fun saved() = keptBeatsMix(mix, whole, keepDays, whose)
     val open = {
         graph.scope.launch {
             runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix ${mix.name} wasn't kept: ${it.message}") }

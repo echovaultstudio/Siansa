@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import app.siansa.net.soundReady
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.animateFloat
@@ -250,9 +251,12 @@ fun PlaylistScreen(nav: NavController, id: String) {
     var sort by remember { mutableStateOf(graph.listSort.get("playlist")) }
     val heard by loadState("heard-at-playlist") { lastHeard(graph) }
     // The playlist's positions in the order shown, so "Remove" still removes the right one when sorted.
-    val order = remember(d, sort, heard) {
+    val only = rememberOnlyShelf()
+    val order = remember(d, sort, heard, only) {
         d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }) }
+            ?.filter { only == null || d.songs[it].id in only.songs }
     }
+    val shownSongs = remember(d, order) { d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs } }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
         SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
@@ -285,7 +289,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         color = rememberCoverColor(playlist?.coverArt),
         // Its buttons in the cover's colour, with Dynamic colours on pages (issue #1028).
         coverId = playlist?.coverArt,
-        songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
+        songs = shownSongs,
         error = (detail as? Load.Err)?.message,
         cover = { m -> PageCover(playlist?.coverArt, known = playlist != null || detail is Load.Err, m) },
         header = {
@@ -298,7 +302,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 null,
                 null,
                 when {
-                    d != null -> "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}"
+                    shownSongs != null -> "Playlist · ${shownSongs.size} songs · ${formatDuration(shownSongs.sumOf { it.durationSec.toLong() })}"
                     playlist != null -> "Playlist · ${playlist.songCount} songs · ${formatDuration(playlist.durationSec.toLong())}"
                     else -> ""
                 },
@@ -555,7 +559,10 @@ fun MixScreen(nav: NavController, id: String) {
     }
     // The mix as last shown while it loads again (issue #1622): the page has its colours in its first frame, coming back to it.
     // Only while it loads: a mix that's gone shows its error alone, with nothing to play or pin.
-    val m = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
+    val whole = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
+    val only = rememberOnlyShelf()
+    // Its songs on the phone, while only those show; the mix itself is kept whole.
+    val m = remember(whole, only) { whole?.let { only.keep(it) ?: it.copy(songs = emptyList()) } }
     if (mix is Load.Err) SideEffect { ShownMixes.forget(id) }
     // Painted in its cover's colour when it shows the one Siansa Beats drew, as an album's page is (issue #1597). Known
     // from the page's id, not the loaded mix, so it's there from the first frame.

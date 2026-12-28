@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -87,7 +88,11 @@ private fun HomeContent(nav: NavController) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val launch = rememberPlayLauncher()
-    val mixes by graph.mixes.state.collectAsStateWithLifecycle()
+    val allMixes by graph.mixes.state.collectAsStateWithLifecycle()
+    // While only downloaded music shows, all on Home that holds songs is narrowed to those on the phone, and goes when
+    // it has none; what would have to be made first isn't offered.
+    val only = rememberOnlyShelf()
+    val mixes = remember(allMixes, only) { allMixes?.mapNotNull { only.keep(it) } }
     val resumePoints by graph.mixResume.points.collectAsStateWithLifecycle()
     val recentPlays by graph.recentPlays.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.recentPlays.all() }
@@ -122,7 +127,8 @@ private fun HomeContent(nav: NavController) {
     // from another day.
     // From its first frame: with it missing for a moment, Your listening and On this day weren't
     // rows yet, so the place Home kept, a row's number, was another row's when it came back.
-    val timeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
+    val wholeTimeCard by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = graph.timeCards.current)
+    val timeCard = remember(wholeTimeCard, only) { wholeTimeCard?.let { only.keep(it) } }
     val timeCardShown = HomeSection.entries.any { it.usesTimeCard && it !in homeHidden }
     // Again when the music shown changes in Sources (issue #1788): the card keeps whose music it was made with. And once
     // the library is there (opened at the start, or synced for the first time): the card is made from it.
@@ -295,9 +301,9 @@ private fun HomeContent(nav: NavController) {
             made.associate { mix -> "beats-${mix.id}" to app.siansa.data.albumCovers(graph.library.songs(mix.songIds.take(PIN_COVERS))) }
         }
     }
-    val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes) {
+    val beatsArtistPicks by produceState(emptyList<ForgottenArtist>(), beatsAnswer, beatsMakesMixes, only) {
         value = if (!beatsMakesMixes || !graph.settings.current.beatsFor(app.siansa.data.BeatsUse.MIXES)) emptyList()
-            else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }
+            else beatsArtists(beatsAnswer, { graph.library.songs(it) }) { graph.library.artist(it) }.filter { only == null || it.artist.id in only.artists }
     }
     val freshCovers by graph.artistPhotos.covers.collectAsStateWithLifecycle()
     val newestMost = mostOf(HomeSection.ADDED)
@@ -319,6 +325,10 @@ private fun HomeContent(nav: NavController) {
     val rediscover by keptLoadState(graph.homeStore, "random", version to randomMost, albumList, freshMs = RANDOM_FRESH_MS) {
         if (graph.library.isSynced) graph.library.randomAlbums(randomMost)
         else graph.source.albums("random", randomMost, 0).distinctBy { it.name + "|" + it.artist }
+    }
+    // The shortcuts that have something to play while only downloaded music shows; null while they're looked for.
+    val shortcutRoutes by produceState<Set<String>?>(null, only, version, recentPlays, pinnedList, allMixes, beatsAnswer) {
+        value = if (only == null) null else withContext(Dispatchers.IO) { graph.routesOnPhone((recentPlays.orEmpty() + pinnedList.orEmpty()).map { it.route }.distinct()) }
     }
     // The genres Siansa Beats hears, as last saved, or the songs' tags (the same list as Search).
     val genres by rememberBrowseGenres(12)
@@ -367,27 +377,30 @@ private fun HomeContent(nav: NavController) {
     // #1353): Made for you has the kinds of music you play
     // most (this hour's vibe, Your sound) and your own cards; More of you has On repeat and Discover for you
     // ([MixRules.personalIn]). Each in its row's own look.
+    // A card of your own there is made by a server when it's opened, so it goes too while only downloaded music shows.
+    val ownCards = customCards.orEmpty().takeIf { only == null }.orEmpty()
+    fun offered(mix: Mix?): Boolean = only == null || mix != null
     val phoneMixRow: @Composable (HomeSection, HomeLook) -> Unit = { row, look ->
         // The same tiles as plain items, for the other looks (issue #655).
         val made: List<HomeItem> = buildList {
             applicable.filter { aiMixes && row == HomeSection.MADE_FOR_YOU }.forEach { selector ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == selector.id }
-                add(HomeItem(selector.id, mix?.title ?: "${selector.name} mix", madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make today's mix"),
+                if (offered(mix)) add(HomeItem(selector.id, mix?.title ?: "${selector.name} mix", madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make today's mix"),
                     mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else build(selector, force = false, open = true) }, mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()), songs = mix?.songs.orEmpty()))
             }
             MixRules.personalIn(row).filter { kind ->
                 MixRules.showsPersonalTile(kind, homeSettings.mixSoundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
             }.forEach { kind ->
                 val mix = todaysMixes.firstOrNull { it.selectorId == kind.id }
-                add(HomeItem(kind.id, kind.title, madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make it"),
+                if (offered(mix)) add(HomeItem(kind.id, kind.title, madeForYouCaption(mix?.songs?.size, mixDown != null, "Tap to make it"),
                     mix?.songs?.firstOrNull()?.coverArt, open = { if (mix != null) nav.navigate("mix/${mix.id}") else buildPersonal(kind, open = true) }, mosaic = app.siansa.data.albumCovers(mix?.songs.orEmpty()), songs = mix?.songs.orEmpty()))
             }
-            customCards.orEmpty().filter { row == HomeSection.MADE_FOR_YOU }.forEach { card -> add(HomeItem(card.id, card.title, open = { nav.navigate("card/${card.id}") })) }
+            ownCards.filter { row == HomeSection.MADE_FOR_YOU }.forEach { card -> add(HomeItem(card.id, card.title, open = { nav.navigate("card/${card.id}") })) }
         }
         val tiles: List<Pair<String, @Composable () -> Unit>> = buildList {
             // The vibe's mix is an AI mix: only with AudioMuse (issue #486).
             applicable.filter { aiMixes && row == HomeSection.MADE_FOR_YOU }.forEach { selector ->
-                add(selector.id to @Composable {
+                if (offered(todaysMixes.firstOrNull { it.selectorId == selector.id })) add(selector.id to @Composable {
                     val mix = todaysMixes.firstOrNull { it.selectorId == selector.id }
                     // Just the title and track count (issue #338): the description is on the mix's page.
                     GradientTile(
@@ -409,7 +422,7 @@ private fun HomeContent(nav: NavController) {
                     smoothOn = homeSettings.phoneSmoothRun,
                 )
             }.forEach { kind ->
-                add(kind.id to @Composable {
+                if (offered(todaysMixes.firstOrNull { it.selectorId == kind.id })) add(kind.id to @Composable {
                     val mix = todaysMixes.firstOrNull { it.selectorId == kind.id }
                     GradientTile(
                         title = kind.title,
@@ -423,7 +436,7 @@ private fun HomeContent(nav: NavController) {
                 })
             }
             // Your own cards, added and named in Settings › Home › Cards (issue #274).
-            customCards.orEmpty().filter { row == HomeSection.MADE_FOR_YOU }.forEach { card ->
+            ownCards.filter { row == HomeSection.MADE_FOR_YOU }.forEach { card ->
                 add(card.id to @Composable {
                     GradientTile(
                         title = card.title,
@@ -440,8 +453,8 @@ private fun HomeContent(nav: NavController) {
     // Whether a row has something of this phone's own: a mix from your listening that can be made or was made today;
     // for Made for you, this hour's vibe or a card of your own too. A row with nothing isn't drawn, title and all.
     fun phoneHas(row: HomeSection): Boolean = MixRules.personalIn(row).any { kind ->
-        MixRules.showsPersonalTile(kind, homeSettings.mixSoundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
-    } || (row == HomeSection.MADE_FOR_YOU && ((aiMixes && applicable.isNotEmpty()) || customCards.orEmpty().isNotEmpty()))
+        offered(todaysMixes.firstOrNull { it.selectorId == kind.id }) && MixRules.showsPersonalTile(kind, homeSettings.mixSoundReady, madeToday = todaysMixes.any { it.selectorId == kind.id }, notEnough = kind.id in notEnough, smoothOn = homeSettings.phoneSmoothRun)
+    } || (row == HomeSection.MADE_FOR_YOU && ((aiMixes && applicable.any { vibe -> offered(todaysMixes.firstOrNull { it.selectorId == vibe.id }) }) || ownCards.isNotEmpty()))
     CompositionLocalProvider(LocalSectionGap provides homeGap(homeSettings.homeGap), LocalPictureMotion provides homeStill, LocalTapPlays provides homeSettings.homeTapPlays,
         // Its cards' colour and how strong it is, on Home alone; a row with a colour of its own gives it to its cards.
         LocalPictureColours provides homeSettings.homeColour, LocalCardStrength provides CardStrength.of(homeSettings.homeIntensity),
@@ -469,6 +482,7 @@ private fun HomeContent(nav: NavController) {
                 modifier = Modifier.statusBarsPadding().padding(top = Space.Medium),
                 menuOpen = menuOpen,
                 menuBar = { HomeMenuBar(menu, menuInfo, homeSettings.homeMenu, open = menuOpen, onPick = ::pick) },
+                onDownloadedOnly = if (homeSettings.downloadedOnly) ({ panel = true }) else null,
             ) {
                 HomeMenuButton(
                     menu, casting = menuInfo.playOn.active, filterActive = menuInfo.filterActive, onPick = ::pick,
@@ -479,7 +493,8 @@ private fun HomeContent(nav: NavController) {
                 )
             }
         }
-        heldItem("sources") { SourceChips { panel = true } }
+        // Not held at the height it had, as the rows are: it waits for nothing, so once it goes its room goes with it.
+        item(key = "sources", contentType = "sources") { OfflineOffer() }
 
         if (loaded && !synced) {
             item(key = "sync") { Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small)) { SyncPrompt(nav) } }
@@ -512,10 +527,11 @@ private fun HomeContent(nav: NavController) {
                         }
                         val played = shownRecents(recentPlays.orEmpty(), shownRecentAlbums)
                             .filter { !it.route.startsWith("mix/") || it.route.removePrefix("mix/") in mixIds }
+                            .filter { only == null || it.route in shortcutRoutes.orEmpty() }
                         // What's pinned first, then what the cog's Filled with chooses. A mix
                         // pinned by its kind shows its newest one's name (Siansa Beats' daily mixes are named each day).
                         val beatsNames = beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.associate { "beats-${it.id}" to it.name }
-                        val pins = pinnedList.orEmpty().map { p ->
+                        val pins = pinnedList.orEmpty().filter { only == null || it.route in shortcutRoutes.orEmpty() }.map { p ->
                             val kind = p.route.takeIf { it.startsWith(app.siansa.data.LATEST_MIX) }?.removePrefix(app.siansa.data.LATEST_MIX)
                             // Its newest covers' first, else the newest kept one's, else the one it had when pinned.
                             if (kind != null) p.copy(title = beatsNames[kind] ?: p.title,
@@ -524,7 +540,7 @@ private fun HomeContent(nav: NavController) {
                             else p
                         }
                         val yourMixes = if (beatsMixesShown) {
-                            beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.filter { it.people.isEmpty() }
+                            beatsAnswer?.shelves.orEmpty().flatMap { it.mixes }.filter { it.people.isEmpty() && (only == null || it.songIds.any(only.songs::contains)) }
                                 .map { RecentPlay(app.siansa.data.LATEST_MIX + "beats-${it.id}", it.name, pinCovers["beats-${it.id}"]?.firstOrNull { c -> c != null }) }
                         } else todaysMixes.map { m -> RecentPlay("mix/${m.id}", m.title, m.songs.firstOrNull()?.cover) }
                         val quick = pinnedShortcuts(
@@ -575,7 +591,7 @@ private fun HomeContent(nav: NavController) {
                 // Today's mix, this phone's or Siansa Beats' (issue #2025): the same card.
                 HomeSection.TODAY -> run {
                     titledItem(row, homeSettings.homeColour, "today") {
-                        val mix = current
+                        val mix = current?.let { only.keep(it) }
                         when {
                             mix != null -> {
                                 // Where Play carries on from, when the mix was left part-way (issue #269).
@@ -593,6 +609,8 @@ private fun HomeContent(nav: NavController) {
                                     extra = { NewMixButton(busySelector == "current") { build(null, force = true, open = false) } },
                                 )
                             }
+                            // None of it is downloaded, or there's none yet: nothing to say about it either.
+                            only != null -> Unit
                             busySelector == "current" -> BuildingCard()
                             mixDown != null -> AiUnavailable(mixDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
                             // Only once Home has looked for a mix: not for the moment before it does.
@@ -617,7 +635,7 @@ private fun HomeContent(nav: NavController) {
                     }
                     // While AudioMuse can't be reached the card above says so; no error and Try again as well. Without
                     // AudioMuse at all there's no today's mix (issue #486).
-                    error?.takeIf { mixDown == null && todayMix }?.let { message ->
+                    error?.takeIf { mixDown == null && todayMix && only == null }?.let { message ->
                         titledItem(row, homeSettings.homeColour, "today_error") {
                             Column(Modifier.padding(horizontal = Space.Page)) {
                                 ErrorText(message, Modifier)
@@ -659,7 +677,8 @@ private fun HomeContent(nav: NavController) {
                             openAll = nav.openAll(app.siansa.ui.HomeSection.Rediscover), play = albums.takeIf { it.isNotEmpty() }?.let { { playAlbums("Rediscover", it.map { r -> r.album }) } })
                     }
                 }
-                HomeSection.RADIOS -> {
+                // By mood, from all your music: not while only downloaded music shows.
+                HomeSection.RADIOS -> if (only == null) {
                     titledItem(row, homeSettings.homeColour, "radios") {
                         HomeLookRow(look, "radios", "Radios", moodRadios.map { radio ->
                             HomeItem(radio.id, radio.name, colors = Color(radio.colors.first) to Color(radio.colors.second), open = { nav.openMoodRadio(radio.id) })

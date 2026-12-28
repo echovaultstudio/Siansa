@@ -57,7 +57,9 @@ internal suspend fun artistRadioArtists(graph: AppGraph, count: Int = ArtistRadi
     val byKey = library.associateBy { normalizeKey(it.name) }
     val mostPlayed = graph.history.lately().groupingBy { normalizeKey(it.artist) }.eachCount()
         .entries.sortedByDescending { it.value }.mapNotNull { byKey[it.key] }
-    val picked = mixArtistRadios(recent, similar, mostPlayed + library.shuffled(), count)
+    // Artists like yours may have nothing downloaded: only those who have, while only that shows.
+    val only = graph.library.onlyDownloaded()
+    val picked = mixArtistRadios(recent, similar.map { list -> only?.artists(list) ?: list }, mostPlayed + library.shuffled(), count)
     // Their photos as the server has them now, once per run (beta report 95a30366); the tiles pick them up at once.
     graph.scope.launch { graph.artistPhotos.refresh(picked) }
     AppLog.d("Home", "Artist radios: ${picked.size} (${recent.size} played lately, ${similar.sumOf { it.size }} like them)")

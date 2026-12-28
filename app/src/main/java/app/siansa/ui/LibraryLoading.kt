@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import app.siansa.offline.shownBooks
+import app.siansa.offline.keep
 import app.siansa.net.soundReady
 import app.siansa.data.cover
 import app.siansa.data.homeRow
@@ -174,9 +176,14 @@ private suspend fun stationEntries(graph: app.siansa.AppGraph): List<LibraryEntr
 private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): LibraryData {
     val entries = ArrayList<LibraryEntry>()
     val now = LocalDate.now()
+    // What's on the phone, while only downloaded music shows; else null.
+    val only = graph.library.onlyDownloaded()
+    val shelf = only?.shelf
     // Audiobookshelf's books and podcasts (issue #521), live from the server: a server that can't be reached
     // leaves the rest of the library as it is.
-    if (graph.settings.current.booksReady && !graph.connection.current.offline) {
+    if (only != null) {
+        graph.bookDownloads.books.value.shownBooks().forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
+    } else if (graph.settings.current.booksReady && !graph.connection.current.offline) {
         runCatching { graph.books.refreshProgress() }
         for (podcasts in listOf(false, true)) {
             runCatching { graph.books.all(podcasts, app.siansa.data.BookSort.TITLE) }
@@ -185,12 +192,13 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
                 .forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
         }
     }
-    stationEntries(graph).forEach { entries += it }
+    // Stations and podcast feeds are streamed: not there while only downloads show.
+    if (only == null) stationEntries(graph).forEach { entries += it }
 
     // Favourite albums as Navidrome last sent them (refreshed in refreshFromServer), or the phone's copy (issue #275).
-    val favouriteAlbums = graph.favouriteAlbums.albums
+    val favouriteAlbums = graph.favouriteAlbums.albums.let { list -> only?.albums(list) ?: list }
     // And favourite artists the same way (issue #397).
-    val favouriteArtists = graph.favouriteArtists.artists
+    val favouriteArtists = graph.favouriteArtists.artists.let { list -> only?.artists(list) ?: list }
 
     // What you've played: the play history, and Navidrome's recently played albums (other apps too).
     val history = graph.history.bySong()
@@ -259,7 +267,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     }
 
     // Playlists kept only on this phone.
-    graph.localPlaylists.all().forEach { local ->
+    graph.localPlaylists.all().map { it.copy(songs = shelf.keep(it.songs)) }.filter { only == null || it.songs.isNotEmpty() }.forEach { local ->
         val p = local.toPlaylist()
         entries += LibraryEntry(
             key = "playlist-${p.id}",
@@ -297,7 +305,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     // own, the newest of each kind, whatever the source filter showed when they were made (issue #486).
     val s = graph.settings.current
     val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
-    val beats = if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null
+    val beats = (if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null)?.let { shelf.keep(it) }
     val beatsFaces = beats?.shelves.orEmpty().flatMap { shelf -> shelf.mixes.map { shelf.key to it } }.distinctBy { it.second.id }
         .associate { (shelf, mix) ->
             val here = app.siansa.data.albumCovers(runCatching { graph.library.songs(mix.songIds) }.getOrNull().orEmpty(), FACE_COVERS)
@@ -305,7 +313,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
             val covers = here.ifEmpty { listOfNotNull(mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } }) }
             mix.id to MixFace(beatsMixId(mix, now.toString()), covers, shownOnHome(s.homeRow(rowOfShelf(shelf), beats = true), mix.cover))
         }
-    val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsFaces)
+    val listed = libraryMixes(graph.mixes.all().mapNotNull { shelf.keep(it) }, beats, beatsOn, now.toString(), beatsFaces)
     AppLog.i("Library", "Mixes: ${listed.size} listed, " + if (!beatsOn) "the phone's own" else if (beats == null) "Siansa Beats' kept here (it can't be reached)" else "Siansa Beats' ${listed.count { it.route.startsWith(app.siansa.data.LATEST_MIX) }} and today's mix")
     listed.forEach { m ->
         entries += LibraryEntry(
@@ -347,7 +355,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
     // One card for all favourite albums (issue #289): its page lists them, as a grid or a list.
-    entries += LibraryEntry(
+    if (only == null || favouriteAlbums.isNotEmpty()) entries += LibraryEntry(
         key = "favourite-albums",
         kind = null,
         title = "Favourite albums",
@@ -363,7 +371,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         favourite = true,
     )
     // One card for all favourite artists (issue #397), next to the albums one.
-    entries += LibraryEntry(
+    if (only == null || favouriteArtists.isNotEmpty()) entries += LibraryEntry(
         key = "favourite-artists",
         kind = null,
         title = "Favourite artists",
@@ -381,7 +389,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     )
 
     // Favourite radios: each its own entry, in its cover's colours, opening its page.
-    graph.favouriteRadios.all.value.forEach { r ->
+    val radios = graph.favouriteRadios.all.value
+    val radiosShown = graph.routesOnPhone(radios.map { it.route })
+    radios.filter { it.route in radiosShown }.forEach { r ->
         entries += LibraryEntry(
             key = "radio-${r.route}",
             kind = null,

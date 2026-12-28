@@ -151,7 +151,7 @@ private const val GLASS_CHIP_EDGE = 0.22f
 
 /**
  * A pill that isn't chosen, wherever one is (an artist's release types, Your Library's filters, Home's notices and
- * source chips): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
+ * Only downloaded pill): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
  * the Design lab's Surfaces says. The chosen one is filled instead.
  */
 @Composable

@@ -208,6 +208,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     val info by pageState(route, "info", onPhone = { graph.kept.artistInfoHere(id) }) { graph.kept.artistInfo(id, graph.source) }
     // Artists that sound alike, from the Siansa plugin (issue #223); nothing when it isn't there. None also means nobody
     // answered: what was kept then stays.
+    val onlyShelf = rememberOnlyShelf()
     val soundsAlike by pageState(route, "alike", onPhone = { graph.kept.read(AnswerKind.ALIKE, id, ALIKE)?.value }) {
         graph.kept.answer(AnswerKind.ALIKE, id, ALIKE, says = { it.isNotEmpty() }) { graph.similar.artists(thePage().artist.name) }
     }
@@ -539,6 +540,8 @@ private fun ArtistContent(nav: NavController, id: String) {
                 if (everything) artistInfo?.biography?.let { bio -> full { Biography(bio) } }
 
                 val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, soundsAlike.valueOrNull().orEmpty(), artistInfo?.similar.orEmpty())
+                    // Those with music on the phone, while only downloaded music shows.
+                    .filter { onlyShelf == null || it.id in onlyShelf.artists }
                 if (similar.isNotEmpty()) {
                     full { SectionTitle("Fans also like") }
                     full { SimilarRow(similar, route, nav) }
