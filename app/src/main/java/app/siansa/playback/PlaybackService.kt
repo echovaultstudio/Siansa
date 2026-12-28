@@ -3,35 +3,23 @@ package app.siansa.playback
 import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import app.siansa.playback.dlna.Dlna
-import app.siansa.playback.dlna.DlnaDevice
 import app.siansa.playback.dlna.DlnaPlayer
 import app.siansa.playback.dlna.LanWatch
-import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.CacheWriter
-import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.common.Tracks
-import androidx.media3.decoder.ffmpeg.FfmpegLibrary
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import app.siansa.car.CarCoverProvider
@@ -47,7 +35,6 @@ import app.siansa.data.OutsideMedia
 import app.siansa.data.PlayEvent
 import app.siansa.data.Song
 import app.siansa.log.AppLog
-import app.siansa.mix.ContinuousMode
 import app.siansa.log.Level
 import app.siansa.log.Trace
 import com.google.android.gms.cast.framework.CastSession
@@ -64,10 +51,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
-import java.io.InterruptedIOException
 import java.util.Collections
 
-private const val FALLBACK_KBPS = 320
+internal const val FALLBACK_KBPS = 320
 
 /** The stuck-song rescue leaves the last seconds of a song alone: the player is finishing it (issue #860). */
 private const val END_GRACE_MS = 3_000L
@@ -78,7 +64,7 @@ private const val SAVE_QUEUE_EVERY_MS = 10_000L
 /** How long music stays on a TV that Cast lost touch with, waiting for it to come back (issue #114). */
 private const val CAST_RESUME_WAIT_MS = 30_000L
 /** How long after the TV screen closed by itself joining it again still carries the music on (issue #972). */
-private const val REJOIN_PLAY_MS = 30_000L
+internal const val REJOIN_PLAY_MS = 30_000L
 
 /** How long songs may take to get ready for the TV (their file types asked from the server) before they go anyway. */
 private const val CAST_PREP_MS = 3_000L
@@ -97,109 +83,51 @@ private const val TIMELINE_MS = 30_000L
  */
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
-    private var session: MediaLibrarySession? = null
-    private lateinit var exo: ExoPlayer
+    internal var session: MediaLibrarySession? = null
+    internal lateinit var exo: ExoPlayer
     /** Whether the last output opened was a bitstream to the receiver (issue #860), so a stall is never "fixed" by converting. */
     @Volatile private var bitstreamOut = false
     /** [exo] as the rest of the app sees it: converted songs seek on Navidrome (issue #162). */
-    private lateinit var phone: ServerSeekPlayer
+    internal lateinit var phone: ServerSeekPlayer
     /** The Chromecast or Google TV, playing the phone's queue (issue #114). */
-    private var castPlayer: TvPlayer? = null
+    internal var castPlayer: TvPlayer? = null
     /** The phone lost touch with the TV for a moment (Cast suspended the session); it may come back (issue #114). */
-    private var castSuspended = false
+    internal var castSuspended = false
     /** Whether the music was playing on a TV the phone is joining again (issue #972), and when it asked. */
-    private var rejoinPlay = false
-    private var rejoinAskedAt = 0L
-    private var dlnaPlayer: DlnaPlayer? = null
+    internal var rejoinPlay = false
+    internal var rejoinAskedAt = 0L
+    internal var dlnaPlayer: DlnaPlayer? = null
     /** Follows the Wi-Fi while music plays on a DLNA device, to bring it back the moment the phone leaves (issue #624). */
-    private var lanWatch: LanWatch? = null
+    internal var lanWatch: LanWatch? = null
     // Where the music was on the TV as casting began to end, in case the TV forgets its queue while stopping.
-    private var castSaved: CastSpot<MediaItem>? = null
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    internal var castSaved: CastSpot<MediaItem>? = null
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** What the play history is told, one thing after another: how long a song was heard before that the next one started. */
     private val inOrder = Dispatchers.IO.limitedParallelism(1)
-    private lateinit var graph: AppGraph
-    private var events: Events? = null
-    private var crossfader: Fader? = null
+    internal lateinit var graph: AppGraph
+    internal var events: Events? = null
+    internal var crossfader: Fader? = null
     /** The new audio engine (issue #826), in Siansa Dev: one output every music player is mixed into. */
     private var engine: AudioEngine? = null
     /** The main player's sink with its two ways out: through the mixer, or straight to the phone's output (Untouched playback). */
-    private var soundSwitch: app.siansa.playback.engine.SwitchSink? = null
+    internal var soundSwitch: app.siansa.playback.engine.SwitchSink? = null
 
-    /**
-     * Untouched playback was switched: the player lets go of its sink and takes it up again, which is when the sink
-     * changes its way out ([app.siansa.playback.engine.SwitchSink]). The song carries on from where it was after a
-     * short pause; a fade under way is given up first, as nothing can be blended on the phone's own output.
-     */
     // Untouched playback set aside for a DJ mix (issue #1345): when, and whether the mix has been seen playing since.
-    private var untouchedPausedAt = 0L
-    private var djSeenWhilePaused = false
+    internal var untouchedPausedAt = 0L
+    internal var djSeenWhilePaused = false
 
-    /**
-     * At a change of song: Untouched playback, set aside for a DJ mix, is taken up again once what plays isn't a DJ
-     * mix any more ([untouchedResumes]). The new song then starts on the phone's own output after a short pause.
-     */
-    private fun resumeUntouchedAfterDj(player: Player) {
-        if (!graph.settings.current.untouchedPaused) return
-        val dj = djPlayback(player)
-        if (dj) djSeenWhilePaused = true
-        if (untouchedResumes(dj, djSeenWhilePaused, android.os.SystemClock.elapsedRealtime() - untouchedPausedAt)) graph.settings.pauseUntouched(false)
-    }
+    internal val djElsewhere = DjElsewhere()
 
-    private val djElsewhere = DjElsewhere()
-
-    /** A DJ mix plays on a TV or speaker, where its songs don't blend: a short note says so ([DjElsewhere]). */
-    private fun sayDjElsewhere() {
-        val player = session?.player ?: return
-        if (player === phone) return
-        val device = playsOn() ?: Cast.deviceName()
-        djElsewhere.note(device, djPlayback(player))?.let { graph.player.notice(it) }
-    }
-
-    /** The music came back to the phone, paused: a DJ mix started elsewhere needs Untouched playback set aside to blend here. */
-    private fun askForBlends() {
-        if (!djElsewhere.asksOnReturn(djPlayback(phone), graph.settings.current.untouchedNow, phone.mediaItemCount)) return
-        app.siansa.ui.DjNeedsBlends.then(untouched = true) { if (!graph.player.state.value.isPlaying) graph.player.togglePlay() }
-    }
-
-    private fun onSoundPathChanged() {
-        val switch = soundSwitch ?: return
-        val want = graph.settings.current.untouchedNow
-        if (switch.isDirect == want) return
-        crossfader?.cancel("Untouched playback was switched " + if (want) "on" else "off")
-        if (exo.playbackState == Player.STATE_IDLE) {
-            // Nothing prepared, so the player holds no sink: it changes here, and the next song starts on it.
-            switch.reset()
-            return
-        }
-        AppLog.i("Player", "Untouched playback ${if (want) "on" else "off"}: the song starts again where it is, at ${exo.currentPosition} ms")
-        exo.stop()
-        exo.prepare()
-    }
-    private var cacheFactory: CacheDataSource.Factory? = null
-    private var precacheJob: Job? = null
-    private var precacheWriter: CacheWriter? = null
+    internal var cacheFactory: CacheDataSource.Factory? = null
+    internal var precacheJob: Job? = null
+    internal var precacheWriter: CacheWriter? = null
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     // The quality chosen when a song's stream first opens, so a network change can't switch format mid-song.
-    private val chosenKbps: MutableMap<String, Int> = Collections.synchronizedMap(object : LinkedHashMap<String, Int>(64, 0.75f, true) {
+    internal val chosenKbps: MutableMap<String, Int> = Collections.synchronizedMap(object : LinkedHashMap<String, Int>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Int>?) = size > 200
     })
-
-    /**
-     * Whether the change coming up is DJ playback: DJ radio, songs Keep playing added in DJ mode,
-     * or a DJ mix of an album or playlist, into or out of. Only then are changes beat-matched; an album or playlist
-     * playing on its own never is. Keep playing in DJ mode used to count for every song, its album's too.
-     */
-    private fun djPlayback(exo: androidx.media3.common.Player): Boolean {
-        if (graph.songRadio.seed.value != null && graph.songRadio.mode == ContinuousMode.DJ) return true
-        val next = exo.nextMediaItemIndex.takeIf { it != androidx.media3.common.C.INDEX_UNSET }?.let { exo.getMediaItemAt(it).mediaId }
-        return listOf(exo.currentMediaItem?.mediaId, next).any { id ->
-            // An album's or playlist's DJ mix blends as one (issue #965).
-            graph.continuousPlay.addedForDj(id) || app.siansa.mix.AlbumDjMix.isOn(id)
-        }
-    }
 
     override fun onCreate() {
         super.onCreate()
@@ -440,199 +368,23 @@ class PlaybackService : MediaLibraryService() {
         scope.launch { runCatching { graph.scrobbler.flush() } }
     }
 
-    /** Whether the song playing or the next one goes to the receiver as a bitstream (issue #860, TV app only). */
-    private fun passthroughNearby(): Boolean {
-        val mode = graph.settings.current.audioPassthrough
-        if (!BuildConfig.TV_APP || mode == PassthroughMode.OFF) return false
-        val next = exo.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { exo.getMediaItemAt(it).mediaId }
-        return listOfNotNull(exo.currentMediaItem?.mediaId, next).any { id -> Passthrough.involves(mode, id, SongRegistry.get(id)?.suffix) }
-    }
-
-    private fun keepsOriginal(songId: String): Boolean = Streaming.keepsOriginal(graph.source.kind, SongRegistry.get(songId)?.suffix)
-
-    private fun kbpsFor(songId: String): Int = if (OutsideMedia.isOutside(songId)) 0 else chosenKbps.getOrPut(songId) {
-        // A file type the phone can't open is converted from the start (issue #354).
-        SongRegistry.get(songId)?.suffix?.takeIf { Formats.mustConvert(it) }?.let { suffix ->
-            val kbps = Streaming.bitrate(this, graph.settings.current).takeIf { it > 0 } ?: FALLBACK_KBPS
-            AppLog.i("Stream", "Song $songId: Opus $kbps kbit/s, as the phone can't open .$suffix files")
-            return@getOrPut kbps
-        }
-        // A Dolby or DTS file always streams untouched while passthrough is on (issue #860): Opus can't go to the receiver.
-        SongRegistry.get(songId)?.suffix?.takeIf { Passthrough.keepsOriginal(graph.settings.current.audioPassthrough, it) }?.let { suffix ->
-            AppLog.i("Stream", "Song $songId: original .$suffix, for audio passthrough")
-            return@getOrPut 0
-        }
-        // A file that is Opus already plays as it is (issue #1204): it's small, and the servers don't convert it again.
-        if (keepsOriginal(songId)) {
-            if (Streaming.bitrate(this, graph.settings.current) > 0) AppLog.i("Stream", "Song $songId: original, it's an Opus file already")
-            return@getOrPut 0
-        }
-        // Otherwise only what's chosen in Settings → Playback: Siansa never switches quality on its own.
-        Streaming.bitrate(this, graph.settings.current).also {
-            AppLog.i("Stream", "Song $songId: " + if (it > 0) "Opus $it kbit/s" else "original")
-        }
-    }
-
-    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    internal val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** The title a radio station's stream last sent (ICY), with the station's id (issue #353). */
-    private var streamTitle: Pair<String, String>? = null
+    internal var streamTitle: Pair<String, String>? = null
 
-    /** Tells the app's screens what the current song streams as (Opus kbit/s, or 0 for the original file). */
-    private fun publishQuality() {
-        val s = session ?: return
-        val id = s.player.currentMediaItem?.mediaId
-        val kbps = id?.let { chosenKbps[it] } ?: 0
-        s.setSessionExtras(Bundle().apply {
-            putString(StreamQuality.EXTRA_SONG_ID, id)
-            putInt(StreamQuality.EXTRA_KBPS, kbps)
-            // What a radio station is playing now, from its stream (issue #353).
-            streamTitle?.takeIf { it.first == id }?.let { putString(StreamQuality.EXTRA_STREAM_TITLE, it.second) }
-        })
-    }
+    internal var reloads = 0
 
-    /**
-     * Wi-Fi or mobile quality changed in Settings. The next songs pick theirs afresh; the current one is
-     * loaded again at the new quality, carrying on from where it was, when it streams at another one.
-     */
-    private fun onQualitySettingsChanged() {
-        val player = session?.player ?: return
-        val item = player.currentMediaItem
-        val kbps = Streaming.bitrate(this, graph.settings.current)
-        val playing = item?.let { chosenKbps[it.mediaId] }
-        if (item == null || playing == null || playing == kbps || player.playbackState == Player.STATE_IDLE) {
-            // Nothing is streaming at another quality: just forget the choices made for the next songs.
-            AppLog.i("Stream", "Quality setting changed to ${if (kbps > 0) "Opus $kbps kbit/s" else "original"}; applies from the next song that loads")
-            precacheWriter?.cancel()
-            precacheJob?.cancel()
-            precachedFor = null
-            // A stopped song starts afresh too when it's played again, so only a loaded, playing one keeps its choice.
-            if (player.playbackState == Player.STATE_IDLE) chosenKbps.clear() else chosenKbps.keys.retainAll(setOfNotNull(item?.mediaId))
-            return
-        }
-        reloadAt(kbps)
-    }
-
-    private var reloads = 0
-
-    /**
-     * Loads the current song again at [kbps] (0 = the original file) from where it was, keeping it
-     * playing or paused; the next songs are chosen afresh from the settings.
-     */
-    private fun reloadAt(kbps: Int) {
-        val player = session?.player ?: return
-        if (player !== phone) {
-            AppLog.i("Stream", "Quality change ignored while casting; the TV gets its own stream")
-            return
-        }
-        val item = player.currentMediaItem ?: return
-        precacheWriter?.cancel()
-        precacheJob?.cancel()
-        precachedFor = null
-        chosenKbps.clear()
-        chosenKbps[item.mediaId] = kbps
-        val index = player.currentMediaItemIndex
-        val position = player.currentPosition
-        AppLog.i("Stream", "Song ${item.mediaId}: loading again as ${if (kbps > 0) "Opus $kbps kbit/s" else "the original"} at $position ms, after a quality change in Settings")
-        // The plain stream address, pointed at the chosen quality when it opens. The reload marker makes
-        // the address differ from before, otherwise the player would carry on with the old stream.
-        val uri = Uri.parse(Streaming.withReload(graph.source.streamUrl(item.mediaId), ++reloads))
-        player.replaceMediaItem(index, item.buildUpon().setUri(uri).build())
-        player.seekTo(index, position)
-        publishQuality()
-    }
-
-    /**
-     * Downloads the next song in the queue into the song cache while this one plays, so the change
-     * is instant and survives a dropped connection. Only originals are cached.
-     */
-    private var precachedFor: String? = null
-
-    /** Whether all of [item] is in the song cache already (it was loaded ahead), so the next one may load now. */
-    private fun fullyCached(item: MediaItem): Boolean {
-        val uri = item.localConfiguration?.uri ?: return false
-        return songFullyCached(graph.songCache, songCacheKey(uri))
-    }
-
-    private fun precacheNext(player: Player) {
-        precacheWriter?.cancel()
-        precacheJob?.cancel()
-        precachedFor = player.currentMediaItem?.mediaId
-        // How many songs to load ahead, as set for Wi-Fi or mobile data (issue #254); 0 loads none.
-        val ahead = Preload.count(graph.settings.current, Streaming.isUnmetered(this))
-        if (ahead <= 0) return
-        val factory = cacheFactory ?: return
-        val items = upcomingIndices(player, ahead).drop(1).map { player.getMediaItemAt(it) }.filter { item ->
-            // Only originals are cached; downloaded songs are on the phone already.
-            item.localConfiguration?.uri != null && !OutsideMedia.isOutside(item.mediaId) && kbpsFor(item.mediaId) <= 0 && graph.downloads.fileFor(item.mediaId) == null
-        }
-        if (items.isEmpty()) return
-        // Only called once the current song has fully loaded, so they never share the connection; one at a time.
-        AppLog.i("Cache", "Pre-caching the next ${items.size} of $ahead song(s): ${items.joinToString { it.mediaId }}")
-        precacheJob = scope.launch {
-            for (item in items) {
-                val writer = CacheWriter(factory.createDataSourceForDownloading(), DataSpec(item.localConfiguration!!.uri), null, null)
-                precacheWriter = writer
-                try {
-                    writer.cache()
-                    AppLog.i("Cache", "Pre-cached song ${item.mediaId}")
-                } catch (e: InterruptedIOException) {
-                    return@launch // Cancelled because the queue moved on.
-                } catch (e: Exception) {
-                    AppLog.w("Cache", "Pre-caching ${item.mediaId} failed: ${e.message}")
-                }
-            }
-        }
-    }
-
-    /**
-     * With the song cache off, songs are held only while they play or wait to (loaded ahead): everything else is
-     * removed from its store, so nothing is kept once played.
-     */
-    private fun dropPlayedSongs(player: Player) {
-        val s = graph.settings.current
-        if (songCacheOn(s)) return
-        val keep = upcomingIndices(player, Preload.count(s, Streaming.isUnmetered(this))).map { player.getMediaItemAt(it).mediaId }.toSet()
-        scope.launch {
-            runCatching {
-                val cache = graph.songCache
-                val drop = songCacheKeysToDrop(cache.keys.toList(), keep)
-                drop.forEach { key -> runCatching { cache.removeResource(key) } }
-                if (drop.isNotEmpty()) AppLog.d("Cache", "Song cache off: removed ${drop.size} played song(s), kept ${keep.size}")
-            }.onFailure { AppLog.w("Cache", "Removing played songs failed: ${it.message}") }
-        }
-    }
+    internal var precachedFor: String? = null
 
     // ---- Sleep timer: finish the song, fade out over its last seconds, then pause ----
 
     /** The ReplayGain volume of the current song, and how far the sleep timer has faded it (1 = not at all). */
-    private var baseVolume = 1f
+    internal var baseVolume = 1f
     private var baseSource = Levelling.Source.NONE
     /** Smart levelling takes a queue of up to this many songs, all from one album, as that album. */
     private val ONE_ALBUM_MOST = 300
-    private var sleepLevel = 1f
-
-    private fun applyVolume(player: Player) {
-        val fade = if (player === phone || player === exo) crossfader?.level ?: 1f else 1f
-        player.volume = baseVolume * sleepLevel * fade
-    }
-
-    /** Time left in the current song, or -1 when its length isn't known yet. */
-    private fun songLeftMs(player: Player): Long {
-        // The server's length when the file's header is wrong (beta report 7552a06d), so fades and the timer still fit.
-        val duration = songDurationMs(player.duration, player.currentMediaItem?.toSong()?.durationSec ?: 0)
-        if (duration <= 0) return -1
-        return (duration - player.currentPosition).coerceAtLeast(0)
-    }
-
-    /** Puts the volume back and lets the queue play on, after the timer has paused or been turned off. */
-    private fun endSleepFade(player: ExoPlayer) {
-        if (player.pauseAtEndOfMediaItems) player.pauseAtEndOfMediaItems = false
-        if (sleepLevel != 1f) {
-            sleepLevel = 1f
-            applyVolume(player)
-        }
-    }
+    internal var sleepLevel = 1f
 
     /** Every second while the timer runs, ten times a second while the last song fades out. */
     private val sleepTick = object : Runnable {
@@ -673,28 +425,6 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Moves the music to the DLNA [device] picked in the app, or back to the phone when it's null. */
-    private fun onDlnaDevice(device: DlnaDevice?) {
-        val session = session ?: return
-        val old = dlnaPlayer
-        if (device != null) {
-            if (old?.deviceId == device.id && session.player === old) return
-            // Casting to a Chromecast stops first; its music comes here instead.
-            if (session.player === castPlayer) Cast.disconnect()
-            val player = DlnaPlayer(device, graph.source)
-            dlnaPlayer = player
-            moveTo(player)
-            lanWatch?.stop()
-            lanWatch = LanWatch(this) { Dlna.lost(device, "the phone left the Wi-Fi") }.also { it.start() }
-        } else {
-            lanWatch?.stop()
-            lanWatch = null
-            dlnaPlayer = null
-            if (old != null && session.player === old) moveTo(phone)
-        }
-        if (old != null && old !== dlnaPlayer) old.release()
-    }
-
     /**
      * Cast let go of the TV. A session that's only suspended (the phone's network dropped for a moment, as when a VPN
      * reconnects) usually comes back within seconds with the music still playing there, so the music stays with the
@@ -714,42 +444,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** The TV didn't come back after a moment away: the music comes back to the phone. */
-    private val castGaveUp = Runnable {
+    internal val castGaveUp = Runnable {
         castSuspended = false
         val tv = castPlayer ?: return@Runnable
         if (session?.player !== tv || tv.connected) return@Runnable
         AppLog.w("Cast", "The TV didn't come back within ${CAST_RESUME_WAIT_MS / 1000}s")
         moveTo(phone)
-    }
-
-    /** The Cast session ended (also after being suspended, when Media3 says nothing more): back to the phone. */
-    private fun castEnded() {
-        castSuspended = false
-        handler.removeCallbacks(castGaveUp)
-        if (castPlayer != null && session?.player === castPlayer) moveTo(phone)
-    }
-
-    /** A Cast session is on (started, resumed, or already there): the music goes to the TV unless it's there. */
-    private fun castAvailable(tv: TvPlayer) {
-        handler.removeCallbacks(castGaveUp)
-        if (session?.player === tv) return // back in touch after a moment away: the music never left the TV
-        // Only one place plays at a time: a TV picked through DLNA lets go.
-        Dlna.select(null)
-        castStarted(tv)
-    }
-
-    /** A Cast session started: the TV plays the queue. */
-    private fun castStarted(tv: Player) {
-        if (session?.player === tv) return
-        if (phone.mediaItemCount == 0) AppLog.i("Cast", "Nothing playing yet: the TV shows Siansa's screen, and music goes there when it starts")
-        val resume = rejoinPlay && android.os.SystemClock.elapsedRealtime() - rejoinAskedAt < REJOIN_PLAY_MS
-        rejoinPlay = false
-        moveTo(tv)
-        // Joined again after the TV screen closed by itself: the music carries on where it was.
-        if (resume) {
-            AppLog.i("Cast", "Back on the TV after its screen closed: playing on")
-            tv.play()
-        }
     }
 
     /**
@@ -784,131 +484,6 @@ class PlaybackService : MediaLibraryService() {
             AppLog.i("Cast", "To the TV: ${songs.size} songs (${bytes / 1024} KB), ${summary.describe(quality)}")
             if (bytes > CAST_MESSAGE_WARN_BYTES) AppLog.w("Cast", "That's near Cast's 64 KB limit for one message: the TV may not take it")
         }
-    }
-
-    /**
-     * Moves the queue, song and position between the phone and a Cast device. Music moving to a TV
-     * keeps playing; music coming back to the phone waits paused, rather than suddenly playing out loud.
-     */
-    private fun moveTo(target: Player) {
-        val session = session ?: return
-        val from = session.player
-        if (from === target) return
-        val toCast = target !== phone
-        val spot = when {
-            from === castPlayer -> spotFromTv(from)
-            // Hold to stop on a DLNA TV or speaker (issue #491): its queue was cleared, nothing comes back.
-            from === dlnaPlayer && !toCast && StopCasting.requested -> { StopCasting.requested = false; CastSpot(emptyList(), 0, 0L) }
-            else -> spotOf(from)
-        }
-        if (toCast) StopCasting.requested = false
-        castSaved = null
-        // A song with no id can't play anywhere: it would only be "Now playing" nothing (issue #114).
-        val named = CastHandBack.withoutNameless(spot) { it.mediaId }
-        if (named.items.size != spot.items.size) AppLog.w("Cast", "Left out ${spot.items.size - named.items.size} songs nobody could name")
-        val (items, index, position) = named
-        val play = toCast && from.playWhenReady
-        AppLog.i(
-            "Cast",
-            (if (toCast) "Playing on ${(target as? DlnaPlayer)?.name ?: Cast.deviceName() ?: "a Cast device"}" else "Cast ended; music back on the phone, paused") +
-                " (${items.size} songs, song ${index + 1} at ${position / 1000}s" +
-                (if (target === castPlayer) ", ${CastSettings.quality.value.label}" else "") + ")",
-        )
-        precacheWriter?.cancel()
-        precacheJob?.cancel()
-        crossfader?.cancel("the music moved to another device")
-        events?.let { from.removeListener(it) }
-        from.stop()
-        if (from === phone) exo.clearMediaItems()
-        target.repeatMode = from.repeatMode
-        if (items.isNotEmpty()) {
-            try {
-                target.setMediaItems(items, index, position)
-                target.playWhenReady = play
-                target.prepare()
-            } catch (e: RuntimeException) {
-                // Better an empty queue than the app closing.
-                AppLog.e("Cast", "Couldn't move the queue (${items.size} songs, song ${index + 1})", e)
-                target.clearMediaItems()
-            }
-        }
-        events?.attach(target)
-        session.player = target
-        showButtons()
-        if (toCast) sayDjElsewhere() else askForBlends()
-    }
-
-    private fun spotOf(player: Player): CastSpot<MediaItem> {
-        val (items, index) = queueInPlayOrder(player)
-        return CastSpot(items, index, player.currentPosition.coerceAtLeast(0L))
-    }
-
-    /**
-     * The TV's queue, made playable on the phone. Songs the TV hands back can lack their stream address,
-     * or (when the TV has already let go) be blank; those are rebuilt or taken from [castSaved].
-     */
-    private fun spotFromTv(tv: Player): CastSpot<MediaItem> {
-        val live = spotOf(tv)
-        val stopped = StopCasting.requested
-        StopCasting.requested = false
-        // The TV plays the phone's own queue (TvPlayer), so it comes back as it is.
-        val picked = CastHandBack.afterEnd(live, castSaved, stopped) { it.mediaId }
-        if (stopped) AppLog.i("Cast", "Stopped with hold to stop: nothing comes back to the phone")
-        when {
-            stopped || picked === live -> {}
-            picked === castSaved -> AppLog.w("Cast", "The TV forgot the queue while stopping; using the one saved as casting ended")
-            else -> AppLog.w("Cast", "The TV forgot the queue while stopping; using the one the phone last saw on the TV (${picked.items.size} songs, song ${picked.index + 1} at ${picked.positionMs / 1000}s)")
-        }
-        val spot = CastHandBack.withoutNameless(picked) { it.mediaId }
-        if (spot.items.size != picked.items.size) {
-            AppLog.w("Cast", "Left out ${picked.items.size - spot.items.size} of the TV's ${picked.items.size} songs: neither the TV nor the phone's copy could name them")
-        }
-        return spot.copy(items = spot.items.map(::playableOnPhone))
-    }
-
-    private fun playableOnPhone(item: MediaItem): MediaItem {
-        if (item.localConfiguration != null) return item
-        return SongRegistry.get(item.mediaId)?.toMediaItem(graph.source)
-            ?: item.buildUpon().setUri(graph.source.streamUrl(item.mediaId)).build()
-    }
-
-    /**
-     * The queue in the order it will play. Cast devices can't shuffle, so a shuffled queue moves over
-     * already in its shuffled order.
-     */
-    private fun queueInPlayOrder(player: Player): Pair<List<MediaItem>, Int> {
-        val count = player.mediaItemCount
-        if (count == 0) return emptyList<MediaItem>() to 0
-        val current = player.currentMediaItemIndex.coerceIn(0, count - 1)
-        if (!player.shuffleModeEnabled) return List(count) { player.getMediaItemAt(it) } to current
-        val timeline = player.currentTimeline
-        val order = ArrayList<Int>(count)
-        var i = timeline.getFirstWindowIndex(true)
-        while (i != C.INDEX_UNSET && order.size < count) {
-            order += i
-            i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, true)
-        }
-        if (order.size != count) return List(count) { player.getMediaItemAt(it) } to current
-        return order.map { player.getMediaItemAt(it) } to order.indexOf(current).coerceAtLeast(0)
-    }
-
-    /** The current song and the next [ahead] in the order they will play. */
-    private fun upcomingIds(player: Player, ahead: Int): List<String> =
-        upcomingIndices(player, ahead).map { player.getMediaItemAt(it).mediaId }
-
-    /** The queue positions of the current song and the next [ahead], in the order they will play. */
-    private fun upcomingIndices(player: Player, ahead: Int): List<Int> {
-        val count = player.mediaItemCount
-        if (count == 0) return emptyList()
-        val timeline = player.currentTimeline
-        var index = player.currentMediaItemIndex.coerceIn(0, count - 1)
-        if (timeline.isEmpty) return listOf(index)
-        val indices = ArrayList<Int>(ahead + 1)
-        while (index != C.INDEX_UNSET && index < count && indices.size <= ahead) {
-            indices += index
-            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
-        }
-        return indices
     }
 
     /** The book session (issue #521), made when the first book controller connects. */
@@ -1039,7 +614,7 @@ class PlaybackService : MediaLibraryService() {
     private var shownButtons = app.siansa.car.CarButtons.buttons(liked = null, shuffle = false, repeat = Player.REPEAT_MODE_OFF)
 
     /** Like, Shuffle and Repeat as they're set now, for the car and the notification ([app.siansa.car.CarButtons]). */
-    private fun showButtons() {
+    internal fun showButtons() {
         val session = session ?: return
         val player = session.player
         val song = player.currentMediaItem?.toSong()?.takeUnless { OutsideMedia.isOutside(it.id) }
@@ -1049,7 +624,7 @@ class PlaybackService : MediaLibraryService() {
         session.setMediaButtonPreferences(buttons)
     }
 
-    private inner class Events(private var player: Player) : Player.Listener {
+    internal inner class Events(private var player: Player) : Player.Listener {
         private var current: Song? = null
         // The song playing when playback moved between phone and TV: still the same listen.
         private var carriedOver: String? = null
