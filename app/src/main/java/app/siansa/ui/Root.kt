@@ -357,7 +357,7 @@ fun SiansaRoot(restored: Boolean = false) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             // An open player covers the whole page: its messages show over it, below.
-            snackbarHost = { if (!sheet.isVisible && !bookSheet.isVisible) SnackbarHost(snack) },
+            snackbarHost = { if (!sheet.covers && !bookSheet.covers) SnackbarHost(snack) },
             bottomBar = {
                 if (settingUp || isSetupPage(route)) {
                     // Nothing to go to yet: only the room of the phone's own bar, so the setup's pages end clear of it.
@@ -520,14 +520,14 @@ fun SiansaRoot(restored: Boolean = false) {
                 }
             }
         }
-        if (sheet.isVisible || bookSheet.isVisible) MessagesOverPlayer(snack)
+        if (sheet.covers || bookSheet.covers) MessagesOverPlayer(snack)
       }
     }
 }
 
 /**
  * The app's messages while a player is open, at the bottom as on every page: over the player, which covers the page's
- * own. Clear of the phone's bar, they lie on the row under the controls, so Play and the seek bar stay in reach.
+ * own. Clear of the phone's bar, they lie on the row under the controls for as long as they show, so Play and the seek bar stay in reach.
  */
 @Composable
 internal fun BoxScope.MessagesOverPlayer(snack: SnackbarHostState) {

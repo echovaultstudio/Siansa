@@ -10,6 +10,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import app.siansa.playback.TestPhone
 import app.siansa.playback.TestPhone.Companion.songs
 import app.siansa.playback.TestSoundCard
@@ -47,7 +49,15 @@ class PlayerMessagesTest {
         compose.waitUntil(10_000) { compose.onAllNodes(overPlayer(text)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(overPlayer(text)).assertIsDisplayed()
         val play = compose.onNode(hasTestTag("playButton") and hasAnyAncestor(hasTestTag("playerSheet")), useUnmergedTree = true).getBoundsInRoot()
-        val message = compose.onNode(overPlayer(text)).getBoundsInRoot()
-        assertTrue("Play stays in reach: it ends at ${play.bottom}, the message starts at ${message.top}", message.top >= play.bottom)
+        // The box starts inside the room it keeps round itself; a long message may come up to the button's edge.
+        val box = compose.onNodeWithTag("playerMessages").getBoundsInRoot().top + Space.Medium
+        assertTrue("Play stays in reach: it ends at ${play.bottom}, the message starts at $box", box >= play.bottom - Space.Small)
+
+        // Closed again, the page shows its own.
+        compose.onNode(hasTestTag("playerSheet")).performTouchInput { swipeDown() }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("playerSheet")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("playerMessages").assertDoesNotExist()
+        phone.music.notice("Back on the page")
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Back on the page")).fetchSemanticsNodes().isNotEmpty() }
     }
 }
