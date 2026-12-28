@@ -58,9 +58,23 @@ object DownloadRetry {
 
     fun troubleOf(e: IOException): DownloadTrouble = (e as? DownloadFailure)?.trouble ?: DownloadTrouble.SERVER
 
-    /** What an HTTP error of the server's says: a gateway's (502 to 504, Cloudflare's 520 and up) means the server is away. */
+    /**
+     * What an HTTP error of the server's says: a gateway's (502 to 504, Cloudflare's 520 and up) means the server is
+     * away, and 408 and 429 (too slow, too many requests) that it wants a rest.
+     */
     fun troubleOf(status: Int): DownloadTrouble =
-        if (status in 502..504 || status in 520..530) DownloadTrouble.SERVER else DownloadTrouble.SONG
+        if (status in 502..504 || status in 520..530 || status == 408 || status == 429) DownloadTrouble.SERVER else DownloadTrouble.SONG
+
+    /** Whether [status] says the server doesn't have the song: no point asking again. Any other refusal (a sign-in, say) may pass. */
+    fun gone(status: Int): Boolean = status == 404 || status == 410
+
+    /** Whether Subsonic's [answer] in place of a song, in JSON or XML, says it isn't there (error 70). */
+    fun gone(answer: String): Boolean = SUBSONIC_NOT_FOUND.containsMatchIn(answer)
+
+    private val SUBSONIC_NOT_FOUND = Regex("""\bcode"?\s*[:=]\s*"?70\b""")
+
+    /** Whether an answer of [type] is a message or a web page, never a song. */
+    fun notAudio(type: String): Boolean = listOf("application/json", "text/xml", "application/xml", "text/html").any { type.startsWith(it, ignoreCase = true) }
 
     /** What the Downloads page says while it waits to try again. */
     fun note(trouble: DownloadTrouble): String = when (trouble) {

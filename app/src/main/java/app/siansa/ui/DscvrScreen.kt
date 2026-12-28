@@ -495,7 +495,7 @@ fun VibeScreen(nav: NavController, id: String) {
                         menu = false
                         AppLog.i("Vibe", "Deleted \"${vibe.shownTitle}\"")
                         scope.launch { graph.savedVibes.remove(vibe.id) }
-                        nav.popBackStack()
+                        nav.back()
                     })
                 }
             }

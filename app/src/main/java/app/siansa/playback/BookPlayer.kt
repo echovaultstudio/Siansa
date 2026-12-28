@@ -77,6 +77,8 @@ class BookPlayer(
     private val places get() = graph.bookPlaces
     /** What [places] calls what's loaded: the book, or the podcast and its episode. */
     private var placeKey = ""
+    /** The episode in [placeKey]: what's loaded, also while [episode] is already the next one. */
+    private val loadedEpisode: String? get() = BookPlaces.episodeOf(placeKey)
     /** Which [play] is the latest: one that was overtaken, or stopped, while it asked the server loads nothing. */
     @Volatile private var starts = 0
     /** From [play] until its files are loaded. Where the listener is isn't known yet, so nothing is sent. */
@@ -183,7 +185,7 @@ class BookPlayer(
         if (c.playbackState == Player.STATE_ENDED && !_state.value.book?.let { it.id == endedId }.let { it == true }) {
             endedId = book.id
             AppLog.i("BookPlayer", "\"${book.title}\" finished")
-            graph.books.noteProgress(progressAt(book, book.durationSec.toDouble(), finished = true))
+            graph.books.noteProgress(progressAt(book, book.durationSec.toDouble(), finished = true, loadedEpisode))
             sync(reason = "finished")
         }
     }
@@ -335,7 +337,7 @@ class BookPlayer(
                         lastSynced = SystemClock.elapsedRealtime()
                         listenedSinceSync = 0.0
                         _state.value = _state.value.copy(positionSec = from)
-                        graph.books.noteProgress(progressAt(book, from))
+                        graph.books.noteProgress(progressAt(book, from, episodeId = episodeId))
                     }
                 }
                 AppLog.i("BookPlayer", "${session?.let { "Session ${it.id}" } ?: "Without the server"}: ${items.size} files${if (offline) " from the phone" else ""}, starting in file ${index + 1} at ${inFile.toInt()} s")
@@ -451,13 +453,15 @@ class BookPlayer(
         _state.value = BookPlayerState(speed = _state.value.speed)
     }
 
-    private fun progressAt(book: Book, sec: Double, finished: Boolean = false) = BookProgress(
+    /** The progress of [book] at [sec]; [episodeId] when it's a podcast's episode, so its Play finds that one again. */
+    private fun progressAt(book: Book, sec: Double, finished: Boolean = false, episodeId: String? = null) = BookProgress(
         bookId = book.id,
         currentSec = sec,
         durationSec = book.durationSec.toDouble(),
         fraction = if (book.durationSec > 0) (sec / book.durationSec).coerceIn(0.0, 1.0) else 0.0,
         finished = finished,
         updatedAt = System.currentTimeMillis(),
+        episodeId = episodeId,
     )
 
     /**
@@ -485,7 +489,7 @@ class BookPlayer(
         val since = waitedSince
         val asOf = moves
         places.reached(key, sec, book.durationSec.toDouble(), finished)
-        graph.books.noteProgress(progressAt(book, sec, finished))
+        graph.books.noteProgress(progressAt(book, sec, finished, loadedEpisode))
         graph.scope.launch {
             sending.withLock {
                 try {
@@ -548,7 +552,7 @@ class BookPlayer(
         resumedAt = null
         places.take(key, there)
         moveTo(there.currentSec)
-        graph.books.noteProgress(progressAt(book, there.currentSec))
+        graph.books.noteProgress(progressAt(book, there.currentSec, episodeId = loadedEpisode))
     }
 
     /** A bookmark at the current time, named for the chapter and time, kept on the server (issue #521). */

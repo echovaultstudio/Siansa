@@ -1,7 +1,5 @@
 package app.siansa.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -197,13 +195,13 @@ private fun ReportSent(kind: ReportKind, result: Report.Result, nav: NavControll
     // A TV usually has no web browser to open it in (issue #860).
     result.url?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
         OutlinedButton(modifier = Modifier.focusRing(), onClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            openInBrowser(context, url)
         }) { Text("Open the issue") }
     }
     if (result.issue == null) {
         OutlinedButton(onClick = { nav.navigate("settings/my-reports") }, modifier = Modifier.focusRing()) { Text("Your reports") }
     }
-    OutlinedButton(onClick = { nav.popBackStack() }, modifier = Modifier.tvFocusGroup().focusRing()) { Text("Done") }
+    OutlinedButton(onClick = { nav.back() }, modifier = Modifier.tvFocusGroup().focusRing()) { Text("Done") }
 }
 
 /** The report form itself, without the page around it (so spacing can be checked on its own). */

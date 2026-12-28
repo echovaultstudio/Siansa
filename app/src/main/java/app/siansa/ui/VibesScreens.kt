@@ -368,7 +368,7 @@ fun SelectorEditor(nav: NavController, id: String) {
         )
         scope.launch {
             graph.selectors.save(selector)
-            nav.popBackStack()
+            nav.back()
         }
     }
 
@@ -380,7 +380,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                 IconButton(onClick = {
                     scope.launch {
                         graph.selectors.delete(id)
-                        nav.popBackStack()
+                        nav.back()
                     }
                 }) { Icon(Icons.Rounded.Delete, "Delete") }
             }

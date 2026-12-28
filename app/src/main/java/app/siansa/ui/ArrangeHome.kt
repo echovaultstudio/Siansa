@@ -703,7 +703,7 @@ private fun SheetOrPage(asPage: Boolean, onDismiss: () -> Unit, content: @Compos
 fun ArrangeHomePage(nav: androidx.navigation.NavController) {
     Screen(title = "Arrange Home", nav = nav) { padding ->
         Box(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("arrangeHomePage")) {
-            HomeSettingsSheet(nav, startOnSources = false, onDismiss = { nav.popBackStack() }, asPage = true)
+            HomeSettingsSheet(nav, startOnSources = false, onDismiss = { nav.back() }, asPage = true)
         }
     }
 }

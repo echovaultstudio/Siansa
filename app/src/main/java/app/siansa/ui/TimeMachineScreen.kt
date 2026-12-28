@@ -253,7 +253,7 @@ internal fun PictureHeader(nav: NavController, pictures: List<String>, tint: Col
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         HeaderPictures(pictures, tint, Modifier.matchParentSize())
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = Space.Page)) {
-            BackButton(onClick = { nav.popBackStack() }, tint = Color.White)
+            BackButton(onClick = { nav.back() }, tint = Color.White)
             content()
         }
     }

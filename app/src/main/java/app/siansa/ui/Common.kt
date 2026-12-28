@@ -66,6 +66,24 @@ import kotlinx.coroutines.launch
 
 val LocalGraph = staticCompositionLocalOf<AppGraph> { error("AppGraph not provided") }
 val LocalNav = staticCompositionLocalOf<NavController> { error("NavController not provided") }
+/**
+ * Back to the page before this one, for a page's own arrow, Done or Save. The first page is never taken away: a second
+ * quick tap, on a page already leaving, would otherwise leave an empty screen.
+ */
+internal fun NavController.back() {
+    if (previousBackStackEntry != null) popBackStack()
+}
+
+/** Opens [url] in the browser; a phone without one stays where it is. */
+internal fun openInBrowser(context: android.content.Context, url: String) {
+    val open = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(open)
+    } catch (e: android.content.ActivityNotFoundException) {
+        AppLog.w("Links", "No app to open $url: ${e.message}")
+    }
+}
+
 val LocalSnack = staticCompositionLocalOf<SnackbarHostState> { error("Snackbar not provided") }
 
 /**
@@ -187,7 +205,7 @@ fun Screen(
                 title = { Text(beatsNamed(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (nav != null) {
-                        BackButton(onClick = { nav.popBackStack() })
+                        BackButton(onClick = { nav.back() })
                     }
                 },
                 actions = { actions() },

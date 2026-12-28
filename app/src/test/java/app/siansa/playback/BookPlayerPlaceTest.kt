@@ -110,6 +110,23 @@ class BookPlayerPlaceTest {
         near("saved", 900.0, server.writes.last())
     }
 
+    @Test fun aPodcastRemembersWhichEpisodeIsPlaying() {
+        fun remembered() = graph.books.progress.value["p1"]
+        server.at = 900.0
+        player.playEpisode(Book(id = "p1", title = "Night Shift", podcast = true), Episode("e1", "p1", "One", null, 0L, LENGTH, null, null))
+        loaded()
+        until("It's noted at the start") { remembered()?.episodeId == "e1" }
+        pauseSaved()
+        assertEquals("and when it pauses", "e1", remembered()?.episodeId)
+        // Another episode takes over: the place of the first is still the first's.
+        player.playEpisode(Book(id = "p1", title = "Night Shift", podcast = true), Episode("e2", "p1", "Two", null, 0L, LENGTH, null, null))
+        assertEquals("e1", remembered()?.episodeId)
+        until("Then the second") { remembered()?.episodeId == "e2" }
+        player.play(book, null)
+        until("A book has none") { graph.books.progress.value["b1"] != null }
+        assertEquals(null, graph.books.progress.value["b1"]?.episodeId)
+    }
+
     @Test fun listenedOnElsewhereWhilePausedItGoesThere() {
         server.at = 3600.0
         play()
