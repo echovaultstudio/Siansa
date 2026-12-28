@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.media.AudioFormat
 import android.media.AudioTrack
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -23,10 +24,14 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.annotation.RealObject
 import org.robolectric.shadows.ShadowAudioTrack
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
+import org.robolectric.util.reflector.Direct
+import org.robolectric.util.reflector.ForType
+import org.robolectric.util.reflector.Reflector.reflector
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -127,7 +132,10 @@ class TestPhone(private val app: Application, change: (AppSettings) -> AppSettin
     }
 }
 
-/** A Navidrome whose songs are silent WAV files of [seconds]. What it was [asked] for, and what goes wrong with it. */
+/**
+ * A Navidrome whose songs are silent WAV files of [seconds]. What it was [asked] for, and what goes wrong with it. It's
+ * an Audiobookshelf too, whose every book has three such files, asked for as "file b1 1" to "file b1 3".
+ */
 class TestServer {
     private val socket = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     val address = "http://127.0.0.1:${socket.localPort}"
@@ -137,6 +145,9 @@ class TestServer {
     val from = CopyOnWriteArrayList<Int>()
     /** What a song is answered with instead of its sound: an HTTP status. */
     val refuses = ConcurrentHashMap<String, Int>()
+    /** Where the listener is in each book, in seconds, and the books they finished. */
+    val places = ConcurrentHashMap<String, Double>()
+    val finished: MutableSet<String> = ConcurrentHashMap.newKeySet()
     /** Songs whose original can't be decoded; converted to Opus they can. */
     val undecodable: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile var seconds = 20
@@ -167,34 +178,59 @@ class TestServer {
 
     private fun answer(call: Socket) {
         val sent = call.getInputStream().bufferedReader()
-        val address = sent.readLine().split(' ')[1]
+        val (method, address) = sent.readLine().split(' ')
         val headers = generateSequence { sent.readLine()?.ifEmpty { null } }.toList()
         val params = address.substringAfter('?', "").split('&').associate { it.substringBefore('=') to it.substringAfter('=') }
         val id = params["id"].orEmpty()
         val out = call.getOutputStream()
+        val length = headers.firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
+        val told = CharArray(length).also { var at = 0; while (at < length) at += sent.read(it, at, length - at) }.concatToString()
+        fun sound(body: ByteArray, refused: Int? = null) {
+            val from = headers.firstOrNull { it.startsWith("Range:", ignoreCase = true) }?.substringAfter("bytes=")?.substringBefore('-')?.toInt() ?: 0
+            this.from += from
+            val head = when {
+                refused != null -> "$refused No\r\nContent-Length: 0"
+                from > 0 -> "206 Partial Content\r\nContent-Type: audio/wav\r\nContent-Range: bytes $from-${body.size - 1}/${body.size}\r\nContent-Length: ${body.size - from}"
+                else -> "200 OK\r\nContent-Type: audio/wav\r\nContent-Length: ${body.size}"
+            }
+            out.write("HTTP/1.1 $head\r\nConnection: close\r\n\r\n".toByteArray())
+            if (refused == null) out.write(body, from, body.size - from)
+        }
+        fun json(body: String) =
+            out.write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
+        val path = address.substringBefore('?').trim('/').split('/')
+        if (path[0] == "file") {
+            asked += path.joinToString(" ")
+            return sound(wav(seconds))
+        }
+        if (path[0] == "api") return json(shelf(method, path, told))
         when (address.substringBefore('?').substringAfterLast('/')) {
             "stream" -> {
                 val format = params["format"] ?: "raw"
                 asked += "stream $id $format"
                 val refused = refuses[id]
                 val body = if (id in undecodable && format == "raw") ByteArray(4_000) { 7 } else wav(seconds)
-                val from = headers.firstOrNull { it.startsWith("Range:", ignoreCase = true) }?.substringAfter("bytes=")?.substringBefore('-')?.toInt() ?: 0
-                this.from += from
-                val head = when {
-                    refused != null -> "$refused No\r\nContent-Length: 0"
-                    from > 0 -> "206 Partial Content\r\nContent-Type: audio/wav\r\nContent-Range: bytes $from-${body.size - 1}/${body.size}\r\nContent-Length: ${body.size - from}"
-                    else -> "200 OK\r\nContent-Type: audio/wav\r\nContent-Length: ${body.size}"
-                }
-                out.write("HTTP/1.1 $head\r\nConnection: close\r\n\r\n".toByteArray())
-                if (refused == null) out.write(body, from, body.size - from)
+                sound(body, refused)
             }
             else -> {
                 if ("/scrobble" in address) asked += "scrobble $id ${if (params["submission"] == "false") "now" else "played"}"
-                val body = """{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""
-                out.write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
+                json("""{"subsonic-response":{"status":"ok","version":"1.16.1"}}""")
             }
         }
         out.flush()
+    }
+
+    /** Audiobookshelf's part: a book's session is named after the book. */
+    private fun shelf(method: String, path: List<String>, told: String): String {
+        val id = path.getOrNull(if (path[1] == "me") 3 else 2).orEmpty()
+        Regex(""""currentTime":([0-9.]+)""").find(told)?.let { places[id] = it.groupValues[1].toDouble() }
+        if ("\"isFinished\":true" in told) finished += id
+        return when {
+            path.last() == "play" -> """{"id":"$id","startTime":${places[id] ?: 0.0},"duration":${3 * seconds},"audioTracks":[${
+                (1..3).joinToString { """{"startOffset":${(it - 1) * seconds},"duration":$seconds,"contentUrl":"/file/$id/$it"}""" }}]}"""
+            path[1] == "me" && method == "GET" -> """{"libraryItemId":"$id","currentTime":${places[id] ?: 0.0},"duration":${3 * seconds}}"""
+            else -> "{}"
+        }
     }
 
     private fun wav(seconds: Int): ByteArray {
@@ -209,7 +245,7 @@ class TestServer {
 
 /**
  * An output that takes sound as fast as it plays it, by the test's clock. Robolectric's own takes none of the mixer's
- * sound (floats), so nothing would ever be heard.
+ * sound (floats), so nothing would ever be heard. A book's player writes 16-bit sound of the file's own rate instead.
  */
 @Implements(AudioTrack::class)
 @Suppress("unused", "FunctionName")
@@ -219,7 +255,42 @@ class TestSoundCard : ShadowAudioTrack() {
     @Volatile private var since = 0L
 
     private fun now() = SystemClock.uptimeMillis()
-    private fun heard(): Long = minOf(frames, (now() - since) * RATE / 1000)
+    private fun heard(): Long = minOf(frames, ((pausedAt ?: now()) - since) * rate / 1000)
+
+    @RealObject private lateinit var track: AudioTrack
+    @Volatile private var rate = RATE
+    /** Since when a book's sound is paused: none of it is heard meanwhile. */
+    @Volatile private var pausedAt: Long? = null
+
+    /** A book's sound: as much as there's room for, without waiting. */
+    @Implementation
+    override fun native_write_native_bytes(data: ByteBuffer, position: Int, size: Int, format: Int, blocking: Boolean): Int {
+        rate = track.sampleRate
+        if (heard() >= frames) since = (pausedAt ?: now()) - frames * 1000 / rate
+        val frameBytes = 2 * track.channelCount
+        val taken = minOf(size / frameBytes, (rate / 2 - (frames - heard())).toInt().coerceAtLeast(0))
+        frames += taken
+        return taken * frameBytes
+    }
+
+    @Implementation
+    protected fun pause() {
+        if (pausedAt == null) pausedAt = now()
+        reflector(AudioTrackReflector::class.java, track).pause()
+    }
+
+    @Implementation
+    override fun play() {
+        pausedAt?.let { since += now() - it }
+        pausedAt = null
+        reflector(AudioTrackReflector::class.java, track).play()
+    }
+
+    @ForType(AudioTrack::class)
+    private interface AudioTrackReflector {
+        @Direct fun pause()
+        @Direct fun play()
+    }
 
     @Implementation
     protected fun native_write_float(data: FloatArray, offset: Int, size: Int, format: Int, blocking: Boolean): Int {
@@ -240,6 +311,8 @@ class TestSoundCard : ShadowAudioTrack() {
 
     @Implementation
     protected fun native_get_timestamp(stamp: LongArray): Int {
+        // A book's player goes by the playback position alone.
+        if (track.audioFormat != AudioFormat.ENCODING_PCM_FLOAT) return AudioTrack.ERROR_INVALID_OPERATION
         stamp[0] = heard()
         stamp[1] = System.nanoTime()
         return AudioTrack.SUCCESS
