@@ -25,6 +25,9 @@ class GenreRadio(private val graph: AppGraph) {
     private class Session(val name: String, val ids: List<String>, val weights: Map<String, Float>, val used: MutableSet<String>, var lastId: String) {
         /** The player has the radio's songs (until then, the queue before it is still showing). */
         var seen = false
+
+        /** The last song before the newest ones were added: the queue may still show it for a moment after they are. */
+        var lastBefore: String? = null
     }
 
     @Volatile private var session: Session? = null
@@ -36,7 +39,8 @@ class GenreRadio(private val graph: AppGraph) {
     val name: String? get() = session?.name
 
     init {
-        graph.scope.launch {
+        // On the main thread, like the player and [start]: the queue's end is compared with the songs added there.
+        graph.scope.launch(Dispatchers.Main) {
             graph.player.state.map { Triple(it.left, it.queue.lastOrNull()?.id, it.hasMedia) }.distinctUntilChanged().collect { (left, lastId, hasMedia) ->
                 val s = session ?: return@collect
                 if (!hasMedia) return@collect
@@ -44,7 +48,9 @@ class GenreRadio(private val graph: AppGraph) {
                     if (lastId == s.lastId) s.seen = true else return@collect
                 }
                 // The queue isn't the radio's any more (something else plays, or songs were added after its picks).
-                if (lastId != s.lastId) {
+                if (lastId == s.lastId) {
+                    s.lastBefore = null
+                } else if (lastId != s.lastBefore) {
                     AppLog.i("Radio", "Genre radio ${s.name}: the queue changed, so no more songs are added")
                     session = null
                     return@collect
@@ -83,7 +89,7 @@ class GenreRadio(private val graph: AppGraph) {
         session = null
     }
 
-    private var adding = false
+    @Volatile private var adding = false
 
     private fun topUp(s: Session) {
         if (adding) return
@@ -94,10 +100,17 @@ class GenreRadio(private val graph: AppGraph) {
                 if (ids.isEmpty()) return@launch
                 val songs = withContext(Dispatchers.IO) { graph.library.songs(ids) }.associateBy { it.id }
                 val next = ids.mapNotNull { songs[it] }
-                if (next.isEmpty() || session !== s) return@launch
-                next.forEach { s.used += it.id }
-                graph.player.addAll(next)
-                s.lastId = next.last().id
+                if (next.isEmpty()) return@launch
+                // The player only answers on the main thread; called from here, it refused and the radio ended.
+                val added = withContext(Dispatchers.Main) {
+                    if (session !== s) return@withContext false
+                    next.forEach { s.used += it.id }
+                    s.lastBefore = s.lastId
+                    s.lastId = next.last().id
+                    graph.player.addAll(next)
+                    true
+                }
+                if (!added) return@launch
                 AppLog.i("Radio", "Genre radio ${s.name}: added ${next.size} more" + scoresLine(next.map { it.id }, s.weights))
             } finally {
                 adding = false
