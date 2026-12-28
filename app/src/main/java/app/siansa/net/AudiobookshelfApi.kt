@@ -222,6 +222,11 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         call("/api/session/$sessionId/${if (close) "close" else "sync"}", body)
     }
 
+    /** Ends a session nothing was played in: with no place in it, the listener's progress stays as it is. */
+    suspend fun closeSession(sessionId: String) {
+        call("/api/session/$sessionId/close", JSON_EMPTY)
+    }
+
     /** A track's address with the login, for the player ([PlayTrack.contentUrl] is a server path). */
     fun trackUrl(contentUrl: String): String {
         val t = settings().audiobookshelfToken.ifBlank { session?.second.orEmpty() }

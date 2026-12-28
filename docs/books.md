@@ -72,4 +72,7 @@ Music and a book never play at once: starting one pauses the other.
 ## Where you are is kept on the server
 
 Siansa tells Audiobookshelf where you are every 15 seconds and when you pause, so its own apps and the web show
-the same place. Opening a book you listened to elsewhere continues from there.
+the same place. Playing a book you listened to elsewhere continues from there, also one that was paused in Siansa for a
+minute or more: it jumps to the newer place as it starts. A chapter or bookmark you tap, or a place you drag to, always
+plays from there. If the phone listened on without a connection, its own place counts and is sent when the server can be
+reached again.
