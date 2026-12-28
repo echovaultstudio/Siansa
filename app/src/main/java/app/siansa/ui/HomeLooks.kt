@@ -556,9 +556,7 @@ internal fun SlimCard(
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides paint.text) {
             Row(Modifier.heightIn(min = QUICK_TILE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 if (cover != null) ItemArt(item, Modifier.size(QUICK_TILE_HEIGHT), onCard = true)
-                else Box(Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER), contentAlignment = Alignment.Center) {
-                    if (icon != null) Icon(icon, null, tint = paint.text, modifier = Modifier.size(IconSize.Normal))
-                }
+                else NoCoverSquare(item.colors, paint, icon)
                 Column(Modifier.weight(1f).padding(horizontal = Space.Medium, vertical = Space.Small)) {
                     Text(item.title, style = TextStyles.Detail.copy(fontWeight = FontWeight.SemiBold), color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (item.subtitle.isNotBlank()) Text(item.subtitle, style = TextStyles.Small, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)

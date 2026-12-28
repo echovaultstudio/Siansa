@@ -206,7 +206,8 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
   no box: its picture goes out into the page itself, under its name in the page's own ink. Glass and these pictures are
   see-through, so a colour at the top of the page (the Design Lab's **Page tops**) shows in them. Nothing in a picture
   is painted in the cover's colour either: a cover fills its picture where it would have stood on its own light, and
-  something without a cover is a box. Your listening
+  something without a cover is a box, except on a shortcut: the square of a radio, a mood or Liked songs keeps its own
+  colours, as a cover does (plain with **Black and white** on). Your listening
   keeps its cover's colour: it's drawn for white words.
 
 To have pictures that fade out at the bottom with their names on them, as a grid of covers: set a row's **Names** to

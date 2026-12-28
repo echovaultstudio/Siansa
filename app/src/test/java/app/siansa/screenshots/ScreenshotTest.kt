@@ -777,6 +777,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Shortcuts without a cover in a row with no colour, two a row and slim: each square keeps its own colours, and is
+            // plain in black and white.
+            Scene("shortcut_no_colour") {
+                val tiles = listOf(
+                    app.siansa.ui.GridTile("s1", "Heavy Metal", null, app.siansa.ui.tileColors("s1"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
+                    app.siansa.ui.GridTile("s2", "Neo-Classical Downtempo With Field Recordings", null, app.siansa.ui.tileColors("s2"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
+                    app.siansa.ui.GridTile("s3", "Folk", null, app.siansa.ui.tileColors("s3"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
+                    app.siansa.ui.GridTile("s4", "Liked songs", null, androidx.compose.ui.graphics.Color(0xFF4B2BD6) to androidx.compose.ui.graphics.Color(0xFF8FD3C8), Icons.Rounded.Favorite, {}, subtitle = "Your hearts"),
+                )
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (grey in listOf(false, true)) CompositionLocalProvider(
+                        app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.NONE, app.siansa.ui.LocalBlackWhite provides grey,
+                    ) {
+                        app.siansa.ui.ShortcutTiles(tiles, null, Modifier.padding(horizontal = Space.Page))
+                        app.siansa.ui.ShortcutTiles(tiles.take(1), app.siansa.data.LookVariant.WIDE, Modifier.padding(horizontal = Space.Page))
+                    }
+                }
+            },
             // An artist's picture is round whatever the row's Pictures (issue #1355): as it comes, Frost and Stickers,
             // then one with no photo, which keeps the row's own picture.
             Scene("artist_round_pictures") {
