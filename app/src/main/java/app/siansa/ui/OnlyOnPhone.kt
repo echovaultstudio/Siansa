@@ -33,7 +33,7 @@ internal fun rememberWholeSongs(songs: List<Song>, read: suspend AppGraph.() -> 
     val whole by produceState(songs, songs, only) {
         value = if (!only) songs else withContext(Dispatchers.IO) { graph.library.whole { graph.read() } }.ifEmpty { songs }
     }
-    return if (only) whole else songs
+    return if (only) whole.ifEmpty { songs } else songs
 }
 
 /** [rememberOnlyShelf], where a page isn't being drawn. */

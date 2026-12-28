@@ -171,6 +171,7 @@ fun LikedScreen(nav: NavController) {
         },
         aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
+        wholeSongs = rememberWholeSongs(songs.valueOrNull().orEmpty()) { likedOnPhone(this).orEmpty() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
             FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id))

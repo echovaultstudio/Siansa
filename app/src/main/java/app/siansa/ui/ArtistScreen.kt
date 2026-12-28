@@ -403,14 +403,14 @@ private fun ArtistContent(nav: NavController, id: String) {
                         val playback = rememberListPlayback(playable)
                         var sheet by remember { mutableStateOf(false) }
                         if (sheet) PageActionsSheet(
-                            wholeSongs = rememberWholeSongs(playable) { library.artist(p.artist.id)?.let { library.allSongsOf(it) }.orEmpty() },
+                            wholeSongs = rememberWholeSongs(playable) { library.allSongsOf(p.artist) },
                             title = p.artist.name,
                             details = about,
                             cover = artistCover ?: "ar-${p.artist.id}",
                             pin = PagePin("artist/${p.artist.id}", p.artist.name, p.artist.picture),
                             // An artist with releases downloads as the artist, so a refresh brings new songs. Credited songs alone
-                            // download one by one.
-                            offline = if (p.albums.isEmpty()) null else p.artist.offlineItem().copy(cover = artistCover),
+                            // download one by one. Their releases may just not show, while only downloaded music does.
+                            offline = if (p.albums.isEmpty() && !(onlyShelf != null && p.albumArtist)) null else p.artist.offlineItem().copy(cover = artistCover),
                             songs = playable,
                             onDismiss = { sheet = false },
                             roundCover = true,
