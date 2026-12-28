@@ -35,7 +35,8 @@ internal fun stopOf(code: Int?, http: Int?): Stop = when {
  * Gets a song going that should be playing and isn't: one just chosen, or one that stopped halfway because the
  * connection went away. It looks every 2.5 s and does what fits what it finds:
  * - held back by audio focus: asks for the audio again;
- * - waiting for data and nothing new arrives: restarts the download from the same spot, once;
+ * - waiting for data and nothing new arrives: says so once it's clear nothing can (no network, or the server is
+ *   gone), and restarts the download of a song just chosen from the same spot, once;
  * - stopped because nothing answers: tries again for up to [WAIT_MS], often at first and then now and then, and at
  *   once when the connection is back ([connectionBack]), and says so;
  * - stopped because of the song (or nothing comes though the server is there): after a few tries says so and goes on
@@ -58,13 +59,17 @@ internal class SongRescue(
     private val otherSound: () -> Boolean,
     private val say: (String) -> Unit,
 ) {
-    /** When the song was chosen or stopped, until its sound starts; 0 when nothing is awaited. */
+    /** When the song was chosen or stopped, until its sound starts; 0 when nothing is awaited, or only more data. */
     var askedAt = 0L
         private set
 
     /** The next change of song is this class's own doing, not the listener's. */
     private var skipping = false
     private var watching = false
+    /** Since when the watch goes on. */
+    private var since = 0L
+    /** The song ran out of data halfway (or was moved to a spot that isn't loaded), and the player still tries itself. */
+    private var forData = false
     private var looks = 0
     private var restarted = false
     private var lastBytes = -1L
@@ -96,21 +101,37 @@ internal class SongRescue(
     /** Sound: how long it took since the song was asked for, or null when nothing was awaited. */
     fun soundStarted(): Long? {
         failedInARow = 0
-        if (askedAt == 0L) return null
-        return (SystemClock.elapsedRealtime() - askedAt).also { stop() }
+        val asked = askedAt
+        stop()
+        return if (asked == 0L) null else SystemClock.elapsedRealtime() - asked
+    }
+
+    /**
+     * The song waits for data. Without a connection the player tries by itself for some seconds before it stops with
+     * an error, and starts that over at every move of the seek bar: the watch begins here, so the listener hears why
+     * it's quiet however often they try another spot.
+     */
+    fun waiting() {
+        if (watching || !onPhone() || !player().playWhenReady) return
+        watch(afresh = !stoppedHere(), forData = true)
     }
 
     /** Playback stopped with an error nothing else could put right. */
     fun failed() {
-        if (!onPhone() || !player().playWhenReady || watching) return
+        if (!onPhone() || !player().playWhenReady || (watching && !forData)) return
         val song = player().currentMediaItem?.mediaId ?: return
-        val at = player().currentPosition
         // A song that stops again where it stopped before goes on counting, or a broken spot would be tried for ever.
-        val sameSpot = song == stoppedSong && abs(at - stoppedAt) < SAME_SPOT_MS
+        val sameSpot = stoppedHere()
         stoppedSong = song
-        stoppedAt = at
+        stoppedAt = player().currentPosition
+        // What was said while it waited for data isn't said again.
+        val said = watching && saidWaiting
         watch(afresh = !sameSpot)
+        saidWaiting = saidWaiting || said
     }
+
+    private fun stoppedHere(): Boolean =
+        stoppedSong != null && player().currentMediaItem?.mediaId == stoppedSong && abs(player().currentPosition - stoppedAt) < SAME_SPOT_MS
 
     /** The phone has a connection again: a song waiting for it is tried at once. */
     fun connectionBack() {
@@ -131,9 +152,12 @@ internal class SongRescue(
         askedAt = 0L
     }
 
-    private fun watch(afresh: Boolean) {
+    private fun watch(afresh: Boolean, forData: Boolean = false) {
         if (!onPhone()) return
-        askedAt = SystemClock.elapsedRealtime()
+        since = SystemClock.elapsedRealtime()
+        this.forData = forData
+        // More data isn't a start: it has no time to first sound, and doesn't take the audio back from another app.
+        askedAt = if (forData) 0L else since
         if (afresh) {
             looks = 0
             saidWaiting = false
@@ -145,17 +169,22 @@ internal class SongRescue(
         handler.postDelayed(look, LOOK_MS)
     }
 
-    private fun stillAwaited(): Boolean = player().let { it.playWhenReady && !it.isPlaying && it.mediaItemCount > 0 }
+    private fun stillAwaited(): Boolean = player().let { it.playWhenReady && !it.isPlaying && it.mediaItemCount > 0 && it.playbackState != Player.STATE_ENDED }
 
     private fun look() {
         val player = player()
         val id = player.currentMediaItem?.mediaId
-        if (id == null || !stillAwaited()) {
+        // A song that has its data again but is held back, by a spoken direction say, isn't a start that needs the audio.
+        if (id == null || !stillAwaited() || (forData && player.playbackState == Player.STATE_READY)) {
             watching = false
             return
         }
-        val waited = SystemClock.elapsedRealtime() - askedAt
+        val waited = SystemClock.elapsedRealtime() - since
         val loaded = "${player.bufferedPosition / 1000.0}s loaded"
+        // Not a decoder that got stuck with the song's next seconds at hand.
+        val noData = player.playbackState == Player.STATE_BUFFERING && StreamStats.totalBytes() == lastBytes &&
+            player.totalBufferedDuration < NO_DATA_MS
+        if (noData && !OutsideMedia.isOutside(id)) if (offline()) sayWaiting() else checkServer()
         when {
             player.playbackState == Player.STATE_READY && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
                 AppLog.w("Player", "Song $id ready but held back (reason ${player.playbackSuppressionReason}) after ${waited}ms; asking for the audio again")
@@ -167,7 +196,7 @@ internal class SongRescue(
             player.playbackState == Player.STATE_IDLE -> if (!tryAgain(player, id, waited)) return
             // Only when nothing at all has arrived since the last look (a big FLAC can be arriving
             // for a while before the player counts any of it as buffered), and once per song.
-            player.playbackState == Player.STATE_BUFFERING && lastBytes >= 0 && StreamStats.totalBytes() == lastBytes && !restarted -> {
+            player.playbackState == Player.STATE_BUFFERING && lastBytes >= 0 && StreamStats.totalBytes() == lastBytes && !restarted && !forData -> {
                 restarted = true
                 AppLog.w("Player", "Song $id waiting ${waited}ms and no data arrived in the last 2.5 s ($loaded); restarting its download")
                 player.seekTo(player.currentMediaItemIndex, player.currentPosition)
@@ -177,7 +206,8 @@ internal class SongRescue(
         lastBytes = StreamStats.totalBytes()
         looks++
         when {
-            !waitingForConnection && looks >= TRIES -> watching = false // an error from here on starts a new watch ([failed])
+            // An error from here on starts a new watch ([failed]). Offline it goes on: the seek bar puts that error off.
+            !waitingForConnection && looks >= TRIES && !(noData && offline()) -> watching = false
             waitingForConnection && looks >= NETWORK_RESCUES -> handler.postDelayed(look, SLOW_LOOK_MS)
             else -> handler.postDelayed(look, LOOK_MS)
         }
@@ -204,10 +234,7 @@ internal class SongRescue(
                 passOver(player, id, name)
                 return false
             }
-            if (looks >= SAY_AFTER && !saidWaiting) {
-                saidWaiting = true
-                say(if (offline()) "Can't reach your music server. The music goes on when it's back." else "This song isn't loading. Still trying.")
-            }
+            if (looks >= SAY_AFTER || offline()) sayWaiting()
         } else if (looks >= if (stop == Stop.SONG) SONG_TRIES else TRIES - 1) {
             passOver(player, id, name)
             return false
@@ -215,6 +242,12 @@ internal class SongRescue(
         AppLog.w("Player", "Song $id stopped ($name) after ${waited}ms; preparing it again")
         player.prepare()
         return true
+    }
+
+    private fun sayWaiting() {
+        if (saidWaiting) return
+        saidWaiting = true
+        say(if (offline()) "Can't reach your music server. The music goes on when it's back." else "This song isn't loading. Still trying.")
     }
 
     private fun yieldsToOtherSound(): Boolean {
@@ -258,9 +291,14 @@ internal class SongRescue(
         const val WAIT_MS = 10 * 60_000L
         const val TRIES = 5
         const val SONG_TRIES = 1
-        /** Looks before it's said that the server can't be reached: a short gap needs no message. */
+        /**
+         * Looks before it's said that nothing comes while the server seems to be there: a short gap needs no message.
+         * Without a network, or once a check found the server gone, the first look says so.
+         */
         const val SAY_AFTER = 3
         const val FAILED_IN_A_ROW = 3
+        /** Less than this loaded ahead is a song waiting for its data. */
+        const val NO_DATA_MS = 1_000L
         const val SAME_SPOT_MS = 10_000L
     }
 }
