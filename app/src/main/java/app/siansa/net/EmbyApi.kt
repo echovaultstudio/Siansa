@@ -230,7 +230,7 @@ class EmbyApi(
                     // The server says why in a short text (e.g. a missing field): kept in the log to trace it.
                     val why = AppLog.redact(text.trim().take(200)).takeIf { it.isNotEmpty() }?.let { ": $it" }.orEmpty()
                     AppLog.w("Server", "$server $method ${path.substringBefore('?')} answered HTTP ${response.code}$why")
-                    throw ApiException("$server answered HTTP ${response.code}")
+                    throw ApiException("$server answered HTTP ${response.code}", response.code.takeIf { it == 404 })
                 }
                 text
             }

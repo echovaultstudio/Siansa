@@ -55,7 +55,8 @@ library, play history and settings. A user can be on the same server or a differ
 - **Name shown in Siansa**, in the card of the server in use, shows a name like "Home" instead of its address.
 - **⋮** beside each server: **Remove…** takes that login off the phone with everything kept for it there: its library,
   downloads, phone-only playlists, likes, history and settings (Siansa asks first). Nothing changes on the server, and a
-  login you add later starts empty. Removing the server in use restarts Siansa with the next one;
+  login you add later starts empty. Songs you downloaded from it while its music showed next to yours go too, but a
+  song your own login (or another one shown) can also play stays. Removing the server in use restarts Siansa with the next one;
   removing the only one restarts it in setup, to connect a server again. On another server's **⋮**, **Switch to it**
   does the same as the button in its card.
 - **Name a server** with the pencil next to a user, for example "Home" or "Kids". That user then shows the name

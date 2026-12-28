@@ -244,12 +244,14 @@ class Guests(
             writing.withLock {
                 library.sourceUsers().filter { it !in guests }.forEach { gone ->
                     AppLog.i("Sources", "User ${gone + 1} isn't shown any more; removing their music")
+                    beforeHiding(ownedBy(gone))
                     library.removeSource(gone)
                 }
                 reloadRoutes()
             }
             if (guests.isNotEmpty()) library.bump()
             guests.forEach { sync(it) }
+            afterRemoving()
         }
     }
 
@@ -270,15 +272,33 @@ class Guests(
             _state.update { it - user }
             scope.launch {
                 writing.withLock {
+                    beforeHiding(ownedBy(user))
                     library.removeSource(user)
                     reloadRoutes()
                 }
                 library.refreshStatus()
                 library.bump()
                 AppLog.i("Sources", "Hid user ${user + 1}")
+                afterRemoving()
             }
         }
     }
+
+    /** Takes [user] off the phone with everything kept for them ([Users.remove]). */
+    fun remove(user: Int) {
+        // Off the list first: what follows hiding them ([afterRemoving]) then knows they're gone for good.
+        Users.remove(context, user)
+        setShown(user, false)
+    }
+
+    /** The ids of everything in the library that's [user]'s. */
+    private suspend fun ownedBy(user: Int): Map<String, Int> = library.sources().filterValues { it == user }
+
+    /** What to do with the ids of a user's music (each with that user) before it's hidden; set by AppGraph. */
+    @Volatile var beforeHiding: suspend (Map<String, Int>) -> Unit = {}
+
+    /** What to do once a removed user's music is out of the library; set by AppGraph. */
+    @Volatile var afterRemoving: suspend () -> Unit = {}
 
     /** Loads every shown other user's music again when their server has changed (after a library sync). */
     fun syncAll(force: Boolean = false) {
