@@ -136,7 +136,10 @@ class PlayerConnection(
     }
 
     /** Pauses the music; a book starting does this, so the two never play at once (issue #521). */
-    fun pause() = withController { c -> if (c.isPlaying) c.pause() }
+    fun pause() = withController { c ->
+        // Also while it waits for its connection (SongRescue), or it would start over the book once that's back.
+        if (c.playWhenReady) c.pause()
+    }
 
     /** Plays [songs] from [startIndex]; [startMs] starts that song part-way (a mix carried on, issue #269). */
     /** [picked]: songs among them AudioMuse picked (an artist radio's sound-alikes), marked in the queue (issue #337). */

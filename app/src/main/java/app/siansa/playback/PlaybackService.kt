@@ -323,6 +323,11 @@ class PlaybackService : MediaLibraryService() {
             Dlna.lostDevices.collect { name -> graph.player.notice("Lost the connection to $name. The music is paused on the phone.") }
         }
 
+        // The music server can be reached again: a song that stopped for want of it goes on.
+        scope.launch(Dispatchers.Main) {
+            graph.connection.state.map { it.offline }.distinctUntilChanged().collect { offline -> if (!offline) events?.connectionBack() }
+        }
+
         // A new quality in Settings → Playback applies straight away: the current song is loaded again at it.
         scope.launch {
             graph.settings.state
@@ -686,8 +691,9 @@ class PlaybackService : MediaLibraryService() {
             dropPlayedSongs(player)
             resumeUntouchedAfterDj(player)
             sayDjElsewhere()
-            // A seek to another song is the listener's own doing; a song that ran out, or a queue swapped for another, isn't.
-            finishCurrent(movedOn = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && mediaItem != null && mediaItem.mediaId != current?.id)
+            // A seek to another song is the listener's own doing; a song that ran out, or a queue swapped for another, isn't,
+            // and neither is a song passed over because it couldn't be played.
+            finishCurrent(movedOn = !rescue.tookOver() && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && mediaItem != null && mediaItem.mediaId != current?.id)
             val song = mediaItem?.toSong() ?: return
             // Smart levelling looks at the song before: an album playing in order keeps its run's level.
             val before = current
@@ -704,7 +710,6 @@ class PlaybackService : MediaLibraryService() {
                 "source" to if (graph.downloads.isDownloaded(song.id)) "offline" else "stream",
             ))
             focusRescued = false
-            restarted = false
             resetProgressWatch()
             // Already in the song cache (loaded ahead while the last one played): load the next one now, minutes
             // before it's needed, instead of in the last minute of this one, so a dropped connection has a whole
@@ -712,10 +717,7 @@ class PlaybackService : MediaLibraryService() {
             if (onPhone && player.currentMediaItem?.let(::fullyCached) == true) precacheNext(player)
             // A song that ran straight on from the last (gapless) is playing already: nothing to wait for (issue #813:
             // the timer then ran until the next start, and a seek minutes later logged "started 242386 ms after").
-            if (player.isPlaying) {
-                startRequestedAt = 0L
-                handler.removeCallbacks(startWatch)
-            } else if (player.playWhenReady) armStartWatch()
+            rescue.songChanged(awaited = !player.isPlaying && player.playWhenReady)
             val level = Levelling.decide(song, graph.settings.current, graph.profiles.cached(song.id), around(song, player, before, beforeVolume, beforeSource))
             baseVolume = level.volume
             baseSource = level.source
@@ -863,12 +865,9 @@ class PlaybackService : MediaLibraryService() {
             // A file the phone can't open or decode at all (a WMA, say) plays converted to Opus by Navidrome
             // instead of stopping (issue #354). Tracks the phone can open but not decode are handled in
             // onTracksChanged; this covers the ones that never get that far.
-            if (!onPhone || !Formats.convertible(error.errorCode)) return
-            val item = player.currentMediaItem ?: return
-            // Only the music server can convert: a station or episode (issue #353) can't be played another way.
-            if (OutsideMedia.isOutside(item.mediaId)) return
-            if (chosenKbps[item.mediaId] == FALLBACK_KBPS) return
-            if (graph.connection.current.offline) return
+            // Anything else is tried again, waited for or passed over (SongRescue).
+            val item = player.currentMediaItem
+            if (!onPhone || item == null || !convertsAfter(item.mediaId, error.errorCode)) return rescue.failed()
             AppLog.w("Audio", "The phone can't play ${item.mediaId} (${error.errorCodeName}); playing it as Opus $FALLBACK_KBPS kbit/s from the server",
                 event = "playback.recovery", fields = mapOf("song_id" to item.mediaId, "action" to "transcode_opus", "reason" to error.errorCodeName))
             chosenKbps[item.mediaId] = FALLBACK_KBPS
@@ -876,6 +875,13 @@ class PlaybackService : MediaLibraryService() {
             player.replaceMediaItem(player.currentMediaItemIndex, item.buildUpon().setUri(Streaming.rewrite(uri, FALLBACK_KBPS)).build())
             player.prepare()
         }
+
+        /**
+         * Whether [id], failing with error [code], may still play as Opus. Only the music server can convert, and only
+         * once: a station or episode (issue #353) can't be played another way.
+         */
+        private fun convertsAfter(id: String, code: Int): Boolean =
+            Formats.convertible(code) && !OutsideMedia.isOutside(id) && chosenKbps[id] != FALLBACK_KBPS && !graph.connection.current.offline
 
         /**
          * Logs each song's format, and rescues songs whose audio the phone can't decode: instead of
@@ -925,11 +931,18 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
-        // ---- Start watchdog: a chosen song must actually start playing ----
+        // ---- Start watchdog: a song that should play must actually play (SongRescue) ----
 
-        private var startRequestedAt = 0L
-        private var startRescues = 0
-        private var networkDown = false
+        private val rescue = SongRescue(
+            handler, player = { player }, onPhone = { onPhone }, offline = { graph.connection.current.offline },
+            checkServer = { graph.connection.check("a song stopped") },
+            otherSound = { getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true },
+            say = { graph.player.notice(it) },
+        )
+
+        /** The phone can reach the music server again. */
+        fun connectionBack() = rescue.connectionBack()
+
         private var focusRescued = false
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -942,76 +955,16 @@ class PlaybackService : MediaLibraryService() {
             ) {
                 graph.sleepTimer.done()
             }
-            if (playWhenReady) armStartWatch() else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) {
+            if (playWhenReady) rescue.playAsked() else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS) {
                 // Lost the audio moments after a song was chosen: almost always the app we took over
                 // from answering late. Take it back once instead of sitting paused.
-                val sinceStart = SystemClock.elapsedRealtime() - startRequestedAt
+                val sinceStart = SystemClock.elapsedRealtime() - rescue.askedAt
                 if (sinceStart < 3_000 && !focusRescued) {
                     focusRescued = true
                     AppLog.w("Player", "Audio focus lost ${sinceStart}ms after the song was chosen; asking for it again",
                         event = "audio.focus_lost", fields = mapOf("since_start_ms" to sinceStart, "recovery" to "request_again"))
                     handler.postDelayed({ player.play() }, 300)
                 }
-            }
-        }
-
-        private fun armStartWatch() {
-            if (!onPhone) return
-            startRequestedAt = SystemClock.elapsedRealtime()
-            startRescues = 0
-            networkDown = false
-            lastBuffered = -1L
-            lastBytes = StreamStats.totalBytes()
-            handler.removeCallbacks(startWatch)
-            handler.postDelayed(startWatch, 2_500)
-        }
-
-        private var lastBuffered = -1L
-        private var lastBytes = -1L
-        private var restarted = false
-
-        /**
-         * 2.5 s after a song is chosen (or play is pressed) it should be audible. If it isn't:
-         * - held back by audio focus: ask for the audio again;
-         * - still waiting for data and nothing new has arrived since the last look: restart the
-         *   download from the current position (a stalled connection otherwise waits for a timeout).
-         * Checks again every 2.5 s until it plays, up to a few times, logging what it found.
-         */
-        private val startWatch = object : Runnable {
-            override fun run() {
-                if (!player.playWhenReady || player.isPlaying || player.mediaItemCount == 0) return
-                val id = player.currentMediaItem?.mediaId ?: return
-                val waited = SystemClock.elapsedRealtime() - startRequestedAt
-                val buffered = player.bufferedPosition
-                when {
-                    player.playbackState == Player.STATE_READY && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
-                        AppLog.w("Player", "Song $id ready but held back (reason ${player.playbackSuppressionReason}) after ${waited}ms; asking for the audio again")
-                        player.pause()
-                        player.play()
-                    }
-                    player.playbackState == Player.STATE_IDLE -> {
-                        val error = player.playerError?.errorCode
-                        networkDown = error != null && keepsTryingAfter(error)
-                        AppLog.w("Player", "Song $id stopped before it started (${player.playerError?.errorCodeName ?: "no error"}) after ${waited}ms; preparing it again")
-                        player.prepare()
-                    }
-                    // Only when nothing at all has arrived since the last look (a big FLAC can be arriving
-                    // for a while before the player counts any of it as buffered), and once per song.
-                    player.playbackState == Player.STATE_BUFFERING && lastBytes >= 0 && StreamStats.totalBytes() == lastBytes && !restarted -> {
-                        restarted = true
-                        AppLog.w(
-                            "Player",
-                            "Song $id waiting ${waited}ms and no data arrived in the last 2.5 s (${buffered / 1000.0}s loaded); restarting its download",
-                        )
-                        player.seekTo(player.currentMediaItemIndex, player.currentPosition)
-                    }
-                    else -> AppLog.i("Player", "Song $id not playing yet after ${waited}ms (state ${player.playbackState}, ${buffered / 1000.0}s loaded)")
-                }
-                lastBuffered = buffered
-                lastBytes = StreamStats.totalBytes()
-                // A connection that's out (a tunnel stalled, the network cut while the screen was off) is tried for
-                // a couple of minutes, so the music carries on once it's back instead of staying stopped.
-                if (++startRescues < if (networkDown) NETWORK_RESCUES else 5) handler.postDelayed(this, 2_500)
             }
         }
 
@@ -1022,7 +975,7 @@ class PlaybackService : MediaLibraryService() {
         private var stuckRescues = 0
 
         fun stopWatches() {
-            handler.removeCallbacks(startWatch)
+            rescue.stop()
             handler.removeCallbacks(progressWatch)
         }
 
@@ -1115,11 +1068,8 @@ class PlaybackService : MediaLibraryService() {
         }
 
         private fun onIsPlayingChanged2(isPlaying: Boolean) {
-            if (!isPlaying || startRequestedAt == 0L) return
-            val waited = SystemClock.elapsedRealtime() - startRequestedAt
-            startRequestedAt = 0L
-            lastBuffered = -1L
-            handler.removeCallbacks(startWatch)
+            if (!isPlaying) return
+            val waited = rescue.soundStarted() ?: return
             // Time to first audio (issue #237): always recorded as an event, a warning when slow.
             AppLog.event(if (waited > 1500) Level.WARN else Level.INFO, "Player", "playback.first_audio",
                 "Started playing ${waited}ms after it was chosen", mapOf("latency_ms" to waited, "song_id" to current?.id))
