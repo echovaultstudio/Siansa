@@ -18,7 +18,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Whole-book downloads (issue #521, owner's decision: the whole book, never part): a book's files under
+ * Whole-book downloads (issue #521: the whole book, never part): a book's files under
  * books/<id>/, one per file as Audiobookshelf sends them, so the book player plays them off the phone when
  * there, with the same positions. Progress still syncs to the server when it can be reached.
  */
@@ -64,7 +64,8 @@ class BookDownloads(context: Context, private val http: OkHttpClient, private va
                 }
                 _state.update { it.at(book.id, BookFetch(i + 1, session.tracks.size)) }
             }
-            runCatching { api.syncSession(session.id, session.startSec, 0.0, session.durationSec, close = true) }
+            // Without a place: the one it began with may be old by now, and would put the listener back.
+            runCatching { api.closeSession(session.id) }
             File(d, DONE).writeText(book.id)
             ended(book.id)
             AppLog.i("BookDownloads", "Downloaded \"${book.title}\" (${session.tracks.size} files)")

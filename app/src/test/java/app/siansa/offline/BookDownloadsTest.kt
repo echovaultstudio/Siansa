@@ -16,6 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,6 +29,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** A downloaded audiobook is the whole book or none of it, and its files go when it's removed. */
 @RunWith(RobolectricTestRunner::class)
@@ -40,6 +42,9 @@ class BookDownloadsTest {
     /** Files Audiobookshelf can't send now. */
     private val broken = Collections.synchronizedSet(mutableSetOf<String>())
 
+    /** What was sent as the file list's session was closed. */
+    private val closedWith = Collections.synchronizedList(mutableListOf<String>())
+
     /** The request that isn't answered until [letGo], and [held] once it was asked. */
     @Volatile private var heldBack = ""
     private val held = CountDownLatch(1)
@@ -48,7 +53,8 @@ class BookDownloadsTest {
     private val http = OkHttpClient.Builder().addInterceptor { chain ->
         val path = chain.request().url.encodedPath
         asked += path
-        if (path == heldBack) { held.countDown(); letGo.await() }
+        if (path.endsWith("/close")) closedWith += Buffer().also { chain.request().body?.writeTo(it) }.readUtf8()
+        if (path == heldBack) { held.countDown(); letGo.await(10, TimeUnit.SECONDS) }
         val (code, type, body) = when {
             path == "/api/items/li_1/play" -> session("s1", 1..3)
             path == "/api/items/li_2/play" -> session("s2", 4..5)
@@ -74,6 +80,8 @@ class BookDownloadsTest {
         assertEquals(BookDownloadState(done = setOf("li_1")), books.state.value)
         for (n in 0..2) assertEquals("sound of /file/${n + 1}", books.fileFor(book.id, n)?.readText())
         assertNull(books.fileFor(book.id, 3))
+        assertEquals("closed once", 1, closedWith.size)
+        assertFalse("the listener's place stays as it is: ${closedWith[0]}", "currentTime" in closedWith[0])
         val again = books()
         assertTrue(again.isDownloaded(book.id))
         assertEquals(setOf("li_1"), again.state.value.done)
@@ -103,7 +111,7 @@ class BookDownloadsTest {
         val books = books()
         val page = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val download = page.launch { books.download(book) }
-        held.await()
+        assertTrue(held.await(10, TimeUnit.SECONDS))
         page.cancel()
         letGo.countDown()
         withTimeout(10_000) { download.join() }
@@ -115,7 +123,7 @@ class BookDownloadsTest {
         heldBack = "/file/2"
         val books = books()
         val first = launch(Dispatchers.Default) { books.download(book) }
-        held.await()
+        assertTrue(held.await(10, TimeUnit.SECONDS))
         books.download(Book(id = "li_2", title = "Salt and Lanterns"))
         val onItsWay = mapOf("li_1" to BookFetch(1, 3))
         assertEquals(BookDownloadState(setOf("li_2"), onItsWay), books.state.value)
