@@ -156,7 +156,8 @@ internal fun PlaybackService.precacheNext(player: Player) {
     }
     val parts = next + past
     if (parts.isEmpty()) return
-    // Only called once the current song has fully loaded, so they never share the connection; one at a time.
+    // First called once the current song has loaded, and by [upcomingChanged] only after that, so the two don't share the
+    // connection (unless the listener then goes back to a part that isn't on the phone). One at a time.
     AppLog.i("Cache", "Pre-caching, $ahead song(s) ahead: ${parts.joinToString("; ") { it.first }}")
     precacheJob = scope.launch {
         for ((what, part) in parts) {
