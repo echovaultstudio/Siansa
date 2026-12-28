@@ -246,9 +246,12 @@ class DownloadRetryTest {
             }
         }
         val downloads = downloads()
-        downloads.chooseAlbum(songs("gone", "goneJson", "goneXml", "login", "page", "good"))
+        downloads.chooseAlbum(songs("gone", "goneJson", "goneXml", "good", "login", "page"))
         downloads.failedRound(1)
+        // A refused login or a sign-in page would meet every song: one is asked for a round, and none is given up.
+        repeat(6) { runBlocking { downloads.runShared("test") } }
         assertEquals(setOf("login", "page"), ids(downloads.list.value.waiting).toSet())
+        assertTrue(downloads.list.value.tries.isEmpty())
         assertEquals("a web page is never saved as a song", listOf("good"), downloads.list.value.done.map { it.song.id })
     }
 

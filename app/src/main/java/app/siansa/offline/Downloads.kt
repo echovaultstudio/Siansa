@@ -801,8 +801,9 @@ class Downloads(
                 // hotel's Wi-Fi, a proxy) is a web page: never saved as the song.
                 if (DownloadRetry.notAudio(type)) {
                     AppLog.w("Downloads", "Song ${song.id}: got $type instead of audio")
-                    if (DownloadRetry.gone(receiving { response.peekBody(4096).string() })) return null
-                    throw DownloadFailure(DownloadTrouble.SONG, "$type instead of audio")
+                    val said = receiving { response.peekBody(4096).string() }
+                    if (DownloadRetry.gone(said)) return null
+                    throw DownloadFailure(DownloadRetry.troubleOf(type, said), "$type instead of audio")
                 }
                 val total = body.contentLength()
                 // Known not to fit: nothing is fetched only to be thrown away, try after try.

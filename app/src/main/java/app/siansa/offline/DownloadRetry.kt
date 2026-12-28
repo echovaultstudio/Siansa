@@ -60,10 +60,19 @@ object DownloadRetry {
 
     /**
      * What an HTTP error of the server's says: a gateway's (502 to 504, Cloudflare's 520 and up) means the server is
-     * away, and 408 and 429 (too slow, too many requests) that it wants a rest.
+     * away, 408 and 429 (too slow, too many requests) that it wants a rest, and 401 and 407 that it wants a sign-in,
+     * which every other song would hit too.
      */
     fun troubleOf(status: Int): DownloadTrouble =
-        if (status in 502..504 || status in 520..530 || status == 408 || status == 429) DownloadTrouble.SERVER else DownloadTrouble.SONG
+        if (status in 502..504 || status in 520..530 || status in REFUSES_ALL) DownloadTrouble.SERVER else DownloadTrouble.SONG
+
+    private val REFUSES_ALL = setOf(401, 407, 408, 429)
+
+    /** What a message of [type] saying [answer] in place of a song means: a web page or a refused login (Subsonic 40 to 44) is every song's trouble. */
+    fun troubleOf(type: String, answer: String): DownloadTrouble =
+        if (type.startsWith("text/html", ignoreCase = true) || SUBSONIC_LOGIN.containsMatchIn(answer)) DownloadTrouble.SERVER else DownloadTrouble.SONG
+
+    private val SUBSONIC_LOGIN = Regex("""\bcode"?\s*[:=]\s*"?4[0-4]\b""")
 
     /** Whether [status] says the server doesn't have the song: no point asking again. Any other refusal (a sign-in, say) may pass. */
     fun gone(status: Int): Boolean = status == 404 || status == 410
