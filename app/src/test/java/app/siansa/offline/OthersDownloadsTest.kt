@@ -64,7 +64,7 @@ class OthersDownloadsTest {
     private fun subsonicAnswer(request: Request, has: Set<String>): Response {
         val id = request.url.queryParameter("id")
         val inside = when (request.url.pathSegments.last().removeSuffix(".view")) {
-            "getAlbum" -> if (has.isEmpty()) null else """"album":{"id":"al","name":"A","song":[${has.joinToString { """{"id":"$it","title":"T"}""" }}]}"""
+            "getAlbum" -> if (has.isEmpty() || id != "al") null else """"album":{"id":"al","name":"A","song":[${has.joinToString { """{"id":"$it","title":"T"}""" }}]}"""
             "getSong" -> if (id in has) """"song":{"id":"$id","title":"T"}""" else null
             else -> """"type":"navidrome""""
         }
@@ -131,6 +131,12 @@ class OthersDownloadsTest {
         runBlocking { downloads.clearRemoved(listOf(0), mapOf(null to login(server, emptySet()))) }
         assertEquals(server.name, setOf(own), downloads.here())
         assertEquals(server.name, listOf("ALBUM:mine"), downloads.list.value.items.map { it.key })
+    }
+
+    @Test fun aSongWhoseAlbumIsGoneIsAskedForItselfOnEveryServer() = EveryServer.all.forEach { server ->
+        val moved = listOf(song, shared).map { Song(id = it, title = it, albumId = "old album") }
+        val has = runBlocking { OthersDownloads.has(login(server, setOf(shared)), moved) }
+        assertEquals(server.name, setOf(shared), has)
     }
 
     @Test fun aSongAnotherShownLoginHasStays() {

@@ -35,13 +35,14 @@ object OthersDownloads {
 
     /**
      * Which of [songs] the server gives this login, or null when that can't be told now: only a server that answers and
-     * says it doesn't have a song counts as not having it.
+     * says it doesn't have a song counts as not having it. An album is asked for first, as it answers for all its songs at
+     * once; a song it doesn't list, or whose album isn't there (its id changes when it's tagged anew), is asked for itself.
      */
     suspend fun has(source: MusicSource, songs: List<Song>): Set<String>? = try {
         source.ping()
         val found = HashSet<String>()
         for ((album, inAlbum) in songs.groupBy { it.albumId }) {
-            val listed = if (album == null) emptySet() else orNull { source.album(album) }?.songs?.mapTo(HashSet()) { it.id } ?: continue
+            val listed = album?.let { orNull { source.album(it) } }?.songs?.mapTo(HashSet()) { it.id }.orEmpty()
             inAlbum.filterTo(HashSet()) { it.id in listed || orNull { source.song(it.id) } != null }.mapTo(found) { it.id }
         }
         found
