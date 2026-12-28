@@ -647,7 +647,7 @@ class Downloads(
                     val whose = failed(song, word.error)
                     failed += song.id
                     inARow++
-                    if (whose != DownloadTrouble.SONG || inARow >= DownloadRetry.FAILED_IN_A_ROW) trouble = trouble ?: whose
+                    if (whose == DownloadTrouble.SERVER || whose == DownloadTrouble.PHONE || inARow >= DownloadRetry.FAILED_IN_A_ROW) trouble = trouble ?: whose
                 }
                 word.bytes == null -> {
                     inARow = 0

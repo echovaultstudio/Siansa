@@ -246,9 +246,9 @@ class DownloadRetryTest {
             }
         }
         val downloads = downloads()
-        downloads.chooseAlbum(songs("gone", "goneJson", "goneXml", "good", "login", "page"))
+        downloads.chooseAlbum(songs("gone", "goneJson", "goneXml", "login", "page", "good"))
         downloads.failedRound(1)
-        // A refused login or a sign-in page would meet every song: one is asked for a round, and none is given up.
+        // A refused login or a sign-in page doesn't hold up another login's songs, and none is given up over it.
         repeat(6) { runBlocking { downloads.runShared("test") } }
         assertEquals(setOf("login", "page"), ids(downloads.list.value.waiting).toSet())
         assertTrue(downloads.list.value.tries.isEmpty())
