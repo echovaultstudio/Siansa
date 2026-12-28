@@ -1540,12 +1540,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     MenuRow(Icons.Rounded.Bedtime, "Sleep at the end of the chapter, uncharacteristically", badge = "on") {}
                 }
             },
-            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save. The
+            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save, which
+            // says what's missing right above it. The
             // types a row each in their own colours, OpenSubsonic on one line (issue #1678).
             Scene("new_server") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     ServerKindChips(SourceKind.JELLYFIN) {}
-                    NewServerButtons(onSave = {}, onCancel = {})
+                    NewServerButtons(onSave = {}, onCancel = {}) { app.siansa.ui.SaveProblem("New server: Enter the server address first") }
                 }
             },
             // Each kind of server in its own colour (issue #1678) and with its logo: Settings › Your server's rows, each with

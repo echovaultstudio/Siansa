@@ -58,14 +58,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -109,6 +113,9 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
     val scope = rememberCoroutineScope()
     var draft by remember { mutableStateOf(graph.settings.current) }
     var problem by remember { mutableStateOf<String?>(null) }
+    // Where Save was last tapped (a card's key, or the top of the page) and how often: what's wrong is said there.
+    var savedFrom by remember { mutableStateOf(SAVE_TOP) }
+    var saves by remember { mutableIntStateOf(0) }
     var opened by rememberSaveable { mutableStateOf(setOfNotNull(open)) }
     val scroll = rememberScrollState()
     var changes by remember { mutableIntStateOf(0) }
@@ -195,7 +202,6 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
         } catch (e: Exception) {
             // Whatever it is, it's said on the page: nothing catches it after this, and it would close Siansa.
             val reason = e.message ?: "That address can't be used"
-            AppLog.i("Settings", "Connections not saved: ${AppLog.redact(reason)}")
             problem = if (step.isEmpty()) reason else "$step: $reason"
             false
         }
@@ -229,14 +235,21 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
         nav.popBackStack()
     }
 
-    fun save() {
-        scope.launch { if (keysChecked()) saveNow() }
+    fun save(from: String = SAVE_TOP, then: () -> Unit = ::saveNow) {
+        savedFrom = from
+        saves++
+        scope.launch { if (keysChecked()) then() }
+    }
+
+    @Composable
+    fun ProblemAt(place: String) {
+        if (savedFrom == place) problem?.let { SaveProblem(it, saves) }
     }
 
     Screen(
         title = only?.let { serviceOf(it)?.label } ?: "Your server",
         nav = nav,
-        actions = { IconButton(onClick = ::save, modifier = Modifier.testTag("connectionsSave")) { Icon(Icons.Rounded.Check, "Save") } },
+        actions = { IconButton(onClick = { save() }, modifier = Modifier.testTag("connectionsSave")) { Icon(Icons.Rounded.Check, "Save") } },
     ) { padding ->
         Column(
             Modifier
@@ -248,11 +261,11 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 .testTag("connections"),
             verticalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
+            ProblemAt(SAVE_TOP)
             // One page per service: opened from Settings › Services, its settings alone.
             val service = only?.let(::serviceOf)
             if (service != null) {
-                ServicePage(graph, service, draft, { draft = it; problem = null }, ::save, nav)
-                problem?.let { SaveProblem(it) }
+                ServicePage(graph, service, draft, { draft = it; problem = null }, { save("service") }, nav) { ProblemAt("service") }
                 return@Column
             }
             Hint("Your music servers and logins. Services (Siansa Beats, Audiobookshelf and the rest) are under Settings › Services.")
@@ -275,7 +288,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                         ServerMenu(
                             title = user.title,
                             inUse = user.id == Users.active,
-                            onSwitch = { scope.launch { if (keysChecked() && saveOther(user)) Users.switchTo(context, user.id) } },
+                            onSwitch = { save { if (saveOther(user)) Users.switchTo(context, user.id) } },
                             onRemove = { removing = user },
                             tag = "serverMenu-${user.id}",
                         )
@@ -283,7 +296,8 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 ) {
                     if (user.id == Users.active) {
                         ServerFields(graph, draft, { draft = it; problem = null }, serverName, { serverName = it }, nav)
-                        Button(onClick = ::save, modifier = Modifier.focusRing().fillMaxWidth()) { Text("Save") }
+                        ProblemAt(key)
+                        Button(onClick = { save(key) }, modifier = Modifier.focusRing().fillMaxWidth()) { Text("Save") }
                     } else {
                         Hint("Another login, with its own library, history and settings. Change it here; switch to it to use it (Siansa restarts).")
                         others[user.id]?.let { other ->
@@ -292,8 +306,9 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                                 otherNames[user.id].orEmpty(), { otherNames = otherNames + (user.id to it) }, nav, inUse = false,
                             )
                         }
-                        Button(onClick = ::save, modifier = Modifier.focusRing().fillMaxWidth().testTag("saveUser-${user.id}")) { Text("Save") }
-                        Button(onClick = { scope.launch { if (keysChecked() && saveOther(user)) Users.switchTo(context, user.id) } }, modifier = Modifier.focusRing()) { Text("Switch to it") }
+                        ProblemAt(key)
+                        Button(onClick = { save(key) }, modifier = Modifier.focusRing().fillMaxWidth().testTag("saveUser-${user.id}")) { Text("Save") }
+                        Button(onClick = { save(key) { if (saveOther(user)) Users.switchTo(context, user.id) } }, modifier = Modifier.focusRing()) { Text("Switch to it") }
                     }
                 }
             }
@@ -309,7 +324,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 ) {
                     ServerKindChips(newServer.sourceKind) { newServer = newServer.copy(sourceKind = it); problem = null }
                     ServerFields(graph, newServer, { newServer = it; problem = null }, newName, { newName = it }, nav, inUse = false, kindHint = false)
-                    NewServerButtons(onSave = { scope.launch { if (keysChecked()) saveNew() } }, onCancel = { adding = false; newServer = AppSettings(); newName = ""; problem = null })
+                    NewServerButtons(onSave = { save("new") { saveNew() } }, onCancel = { adding = false; newServer = AppSettings(); newName = ""; problem = null }) { ProblemAt("new") }
                 }
             } else {
                 Row(
@@ -323,8 +338,6 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                     }
                 }
             }
-
-            problem?.let { SaveProblem(it) }
         }
     }
 
@@ -352,12 +365,25 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
     }
 }
 
-/** Why Save kept nothing, at the end of the page: scrolled to, as the tick that saves is at its top. */
+private const val SAVE_TOP = "top"
+
+/** Room for the Save button under the message, so both are seen. */
+private val SAVE_UNDER = 72.dp
+
+/**
+ * Why Save kept nothing, beside the Save that was tapped ([tap] counts the taps): scrolled to where it's seen with
+ * the button under it, clear of the mini player and the tabs, which are drawn over the page's end ([endBehindBars]).
+ */
 @Composable
-private fun SaveProblem(reason: String) {
+internal fun SaveProblem(reason: String, tap: Int = 0) {
     val place = remember { BringIntoViewRequester() }
-    LaunchedEffect(reason) { place.bringIntoView() }
-    ErrorText(reason, Modifier.bringIntoViewRequester(place).testTag("saveProblem"))
+    val under = with(LocalDensity.current) { (LocalBottomBarPadding.current + SAVE_UNDER).toPx() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(reason, tap, size) {
+        if (size != IntSize.Zero) place.bringIntoView(Rect(0f, 0f, size.width.toFloat(), size.height + under))
+    }
+    LaunchedEffect(reason, tap) { AppLog.i("Settings", "Not saved, and said so on the page: ${AppLog.redact(reason)}") }
+    ErrorText(reason, Modifier.bringIntoViewRequester(place).onSizeChanged { size = it }.testTag("saveProblem"))
 }
 
 @Composable
@@ -895,8 +921,9 @@ internal fun aiModelFor(provider: AiProvider, typed: String): String = provider.
 
 /** Save or cancel the server being added (issue #828): switching to it is a separate step, once it's saved. */
 @Composable
-internal fun NewServerButtons(onSave: () -> Unit, onCancel: () -> Unit) {
+internal fun NewServerButtons(onSave: () -> Unit, onCancel: () -> Unit, problem: @Composable () -> Unit = {}) {
     Hint("Saved, it shows above as another login. Switch to it there when you want to use it (Siansa restarts).")
+    problem()
     Row(Modifier.tvFocusGroup(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         Button(onClick = onSave, modifier = Modifier.focusRing().testTag("saveNewServer")) { Text("Save") }
         OutlinedButton(onClick = onCancel, modifier = Modifier.focusRing()) { Text("Cancel") }
@@ -956,7 +983,7 @@ private fun usedForEverywhere(service: Service): List<Triple<String, String, Str
  * its Test, and what it's used for, each line opening the page that sets it.
  */
 @Composable
-private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, onChange: (AppSettings) -> Unit, save: () -> Unit, nav: NavController) {
+private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, onChange: (AppSettings) -> Unit, save: () -> Unit, nav: NavController, problem: @Composable () -> Unit) {
     val s by graph.settings.state.collectAsStateWithLifecycle()
     val on = Service.on(s, service)
     SwitchRow("Use ${service.label}", service.gives, on, tag = "serviceOn-${service.id}") { want ->
@@ -978,6 +1005,7 @@ private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, o
             Service.AI -> AiFields(graph, draft, onChange)
             else -> Unit
         }
+        problem()
         Button(onClick = save, modifier = Modifier.focusRing().fillMaxWidth().testTag("serviceSave")) { Text("Save") }
     }
     // Only with something to show: on the TV, AudioMuse's one line is Discovery, which it doesn't have (Gitar's review
