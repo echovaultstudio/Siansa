@@ -124,13 +124,14 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
     fun save() {
         // An API key is checked with the server first (issue #493).
         if (saving) return
+        if (firstRun) draft.copy(sourceKind = kind).withPasswordAsTyped().loginMissing?.let { problem = it; return }
         saving = true
         scope.launch {
             try {
                 draft = keyChecked(graph, draft, kind, graph.settings.current.takeIf { !firstRun })
                 // The first server is asked before it's kept: a mistyped address or password stays on this page with
-                // the reason, and doesn't end the setup on a sync that can't work.
-                if (firstRun) firstLoginProblem(draft) { testServer(graph, graph.settings.clean(it), kind) }?.let { throw ApiException(it) }
+                // the reason, and doesn't end the setup on a sync that can't work. (Without a password, it was just asked.)
+                if (firstRun && !draft.navidromeNoPassword) firstLoginProblem(draft.copy(sourceKind = kind)) { testServer(graph, graph.settings.clean(it), kind) }?.let { throw ApiException(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -233,7 +234,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
 
 /**
  * Why the first server's login in [draft] can't be kept, in words, or null when [ask] (the page's Test) gets an answer
- * from it. A login with nothing to ask with yet is left to the save, which says what's missing.
+ * from it. A login with nothing to ask with yet isn't asked about: the form says what's missing before it comes here.
  */
 internal suspend fun firstLoginProblem(draft: AppSettings, ask: suspend (AppSettings) -> String): String? {
     if (!draft.navidromeReady) return null

@@ -3,6 +3,7 @@ package app.siansa.pairing
 import app.siansa.data.AppSettings
 import app.siansa.net.SourceKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -90,6 +91,16 @@ class PairingTest {
         assertEquals("gate", after.proxyUser)
         assertEquals(160, after.transcodeWifiKbps)
         assertEquals(login, Pairing.Login.of(after))
+    }
+
+    /** An Emby or Jellyfin account without a password signs in on the TV too; a missing password isn't taken for one. */
+    @Test
+    fun anAccountWithoutAPasswordTravels() {
+        val phone = AppSettings(sourceKind = SourceKind.EMBY, navidromeUrl = "https://music.example.org", navidromeUser = "ana", navidromeNoPassword = true)
+        val key = Pairing.newKey()
+        fun onTheTv(s: AppSettings) = Pairing.open(Pairing.seal(Pairing.Login.of(s), key), key)!!.into(AppSettings(navidromeNoPassword = !s.navidromeNoPassword))
+        assertTrue(onTheTv(phone).navidromeReady)
+        assertFalse(onTheTv(phone.copy(navidromeNoPassword = false)).navidromeReady)
     }
 
     @Test

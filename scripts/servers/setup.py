@@ -12,6 +12,7 @@ import urllib.parse
 import urllib.request
 
 USER, PASSWORD = "max", "sesame"
+NO_PASSWORD_USER = "guest"  # on Emby and Jellyfin, an account without a password
 NAVIDROME, EMBY, JELLYFIN = "http://127.0.0.1:4533", "http://127.0.0.1:8096", "http://127.0.0.1:8097"
 
 
@@ -80,6 +81,7 @@ def emby_like(name, base, auth_header, scheme):
         return r["AccessToken"], r["User"]["Id"]
     token, user = wait(f"{name} login", login)
     head = {auth_header: device + f', Token="{token}"', "X-Emby-Token": token, "_login": login, "_jellyfin": name == "Jellyfin"}
+    call("POST", base + "/Users/New", {"Name": NO_PASSWORD_USER}, head)
     # The library as the server's own web page makes it: with each kind of item's default metadata and picture
     # readers switched on (without them Emby read no cover.jpg or folder.jpg at all).
     _, available = call("GET", f"{base}/Libraries/AvailableOptions?LibraryContentType=music&IsNewLibrary=true", headers=head)

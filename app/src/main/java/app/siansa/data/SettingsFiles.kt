@@ -41,6 +41,7 @@ internal class SettingsFiles(private val prefs: SharedPreferences, private val s
         navidromeUrl = prefs.getString("nd_url", "") ?: "",
         navidromeUser = prefs.getString("nd_user", "") ?: "",
         navidromePassword = secret("nd_pass"),
+        navidromeNoPassword = prefs.getBoolean("nd_no_password", false),
         navidromeApiKey = secret("nd_api_key"),
         jellyfinToken = secret("jf_token"),
         proxyUser = prefs.getString("proxy_user", "") ?: "",
@@ -227,6 +228,7 @@ internal class SettingsFiles(private val prefs: SharedPreferences, private val s
             .putString("nd_url", s.navidromeUrl)
             .putString("nd_user", s.navidromeUser)
             .putString("nd_pass", SecretBox.encrypt(s.navidromePassword))
+            .putBoolean("nd_no_password", s.navidromeNoPassword)
             .putString("nd_api_key", SecretBox.encrypt(s.navidromeApiKey))
             .putString("jf_token", SecretBox.encrypt(s.jellyfinToken))
             .putString("proxy_user", s.proxyUser)
