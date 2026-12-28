@@ -38,7 +38,7 @@ fun LocalPlaylist.toPlaylist(): Playlist = Playlist(
  */
 class LocalPlaylists(private val context: Context) {
     private val json = JsonFile(
-        File(context.filesDir, Users.scoped("local_playlists.json")),
+        File(context.filesDir, Users.scoped(FILE)),
         ListSerializer(LocalPlaylist.serializer()),
     ) { emptyList() }
 
@@ -72,7 +72,7 @@ class LocalPlaylists(private val context: Context) {
     /** Keeps a copy of the picture in the app's storage, so it stays when the original is deleted. */
     suspend fun setPicture(id: String, bytes: ByteArray, extension: String) {
         val old = get(id)?.picture
-        val dir = File(context.filesDir, "playlist_pictures").apply { mkdirs() }
+        val dir = File(context.filesDir, PICTURES).apply { mkdirs() }
         // A new name each time, so covers already in memory aren't shown for the new picture.
         val file = File(dir, "$id-${System.currentTimeMillis()}$extension")
         withContext(Dispatchers.IO) { file.writeBytes(bytes) }
@@ -101,6 +101,19 @@ class LocalPlaylists(private val context: Context) {
 
     companion object {
         const val PREFIX = "local-"
+
+        const val FILE = "local_playlists.json"
+
+        /** One folder for every user's pictures, each named by its playlist. */
+        private const val PICTURES = "playlist_pictures"
+
+        /** Deletes the pictures of the playlists in [file], a removed user's: nothing else says whose they are. */
+        fun deletePictures(context: Context, file: File) {
+            val ids = runCatching { AppJson.decodeFromString(ListSerializer(LocalPlaylist.serializer()), file.readText()).map { it.id } }
+                .getOrDefault(emptyList())
+            File(context.filesDir, PICTURES).listFiles().orEmpty()
+                .filter { picture -> ids.any { picture.name.startsWith("$it-") } }.forEach { it.delete() }
+        }
 
         /** How a picture file is named where the app expects a cover id. */
         const val FILE_COVER = "file:"

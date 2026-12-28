@@ -17,6 +17,9 @@ object UserFiles {
 
     private val SUFFIX = Regex("__u(\\d+)(?=\\.|$)")
 
+    /** What a user shown beside another has: `beats_mixes__shown2.json`. */
+    private val SHOWN = Regex("__shown(\\d+)(?=\\.|$)")
+
     fun scoped(name: String, user: Int): String {
         if (user == FIRST) return name
         val dot = name.lastIndexOf('.')
@@ -29,19 +32,39 @@ object UserFiles {
     /** Which user a file belongs to. */
     fun userOf(name: String): Int = SUFFIX.find(name)?.groupValues?.get(1)?.toIntOrNull() ?: FIRST
 
-    /** Settings stores kept per user. */
-    val PREFS = listOf("settings", "library_pins", "artist_suggestions", "emby")
+    /**
+     * The settings stores, files and folders kept per user, by the first user's names. Every other user's are known by
+     * their ending ([ownerOf]); the first user's have none, so a new one is added here too, or it stays behind when the
+     * first user is removed (`UserFilesListTest` checks it against the code).
+     */
+    val PREFS = listOf(
+        "settings", "library_pins", "artist_suggestions", "emby", "library_view", "mix_resume", "last_queue", "ratings",
+        "favourite_albums", "favourite_artists", "notices", "removed_playlists",
+    )
 
-    /** Files in the app's files folder kept per user. */
-    val FILES = listOf("history.json", "mixes.json", "selectors.json", "pending_scrobbles.json")
+    /** In the app's files folder; `offline` and `home` are folders. */
+    val FILES = listOf(
+        "history.json", "mixes.json", "selectors.json", "pending_scrobbles.json", "offline", "downloads.json", "home",
+        "beats_mixes.json", "beats_discover.json", "beats_portal_90.json", "beats_portal_year.json", "beats_portal_all.json",
+        "made_for_you_cards.json", "pinned_cards.json", "time_card.json", "play_counts.json", "report_koito.json", "fingerprint.json",
+        "time_machine_plays.json", "pinned_shortcuts.json", "favourite_radios.json", "recent_plays.json",
+        "recent_searches.json", "local_playlists.json", "playlist-songs.json", "carousels.json", "vibes.json",
+        "stations.json", "server_stations.json", "station_pictures.json",
+    )
+
+    /** In the app's cache folder. */
+    val CACHE_FILES = listOf("top_songs.json")
 
     /**
-     * What Siansa Beats made of a user's listening, kept on the phone: as the user in use, and as one shown beside another.
+     * Whose [name] is, of what's in the app's folders: by its ending, else the first user's when it's one of [firsts]
+     * (a file still being written, `mixes.json.tmp`, and a database's own `-wal` count as theirs). Null when it's no one
+     * user's, such as the covers.
      */
-    fun portalFiles(id: Int): List<String> = listOf("90", "year", "all").flatMap { listOf(scoped("beats_portal_$it.json", id), "beats_portal_${it}__shown$id.json") }
-
-    /** Files in the app's cache folder kept per user. */
-    val CACHE_FILES = listOf("top_songs.json")
+    fun ownerOf(name: String, firsts: Collection<String>): Int? {
+        val ending = SUFFIX.find(name) ?: SHOWN.find(name)
+        if (ending != null) return ending.groupValues[1].toIntOrNull()
+        return FIRST.takeIf { firsts.any { name == it || name.startsWith("$it.") || name.startsWith("$it-") } }
+    }
 
     const val DATABASE = "library.db"
 
@@ -151,8 +174,11 @@ object UserFiles {
     fun parseIds(stored: String?): List<Int> =
         stored?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.distinct()?.sorted()?.ifEmpty { null } ?: listOf(FIRST)
 
-    /** The id for a new user: one more than the highest so far. */
-    fun nextId(existing: Collection<Int>): Int = (existing.maxOrNull() ?: FIRST) + 1
+    /**
+     * The id for a new user: one more than the highest so far, those of removed users ([lastRemoved] the highest)
+     * included, so nobody gets what was kept for another.
+     */
+    fun nextId(existing: Collection<Int>, lastRemoved: Int = FIRST): Int = maxOf(existing.maxOrNull() ?: FIRST, lastRemoved) + 1
 
     /**
      * Whose music shows (issue #141), from what's stored: always the user in use, plus any others shown
@@ -205,6 +231,10 @@ object Users {
     /** A user that was in use when it was removed: removed at the next start, once another user is in use. */
     private const val KEY_REMOVE_AT_START = "removeAtStart"
     private const val KEY_IDS = "ids"
+    /** The highest id a removed user had: never given out again. */
+    private const val KEY_LAST_REMOVED = "lastRemoved"
+    /** The first user is removed and nothing of theirs is left, so their files aren't looked for at every start. */
+    private const val KEY_FIRST_CLEARED = "firstCleared"
     private const val KEY_SHOWN = "shown"
     /** Names kept by server, from before each user named their own (still read until a user on it renames). */
     private const val KEY_SERVER_NAMES = "serverNames"
@@ -222,8 +252,9 @@ object Users {
         val leaving = prefs(context).getInt(KEY_REMOVE_AT_START, -1)
         if (leaving >= 0) {
             prefs(context).edit().remove(KEY_REMOVE_AT_START).commit()
-            if (leaving != active) remove(context, leaving)
+            if (leaving != active) forget(context, leaving)
         }
+        clearInBackground(context)
         if (active != UserFiles.FIRST) AppLog.i("Users", "Using user ${active + 1} of ${ids(context).size}")
     }
 
@@ -289,9 +320,10 @@ object Users {
      * Adds a user whose server [setUp] saves first (issue #828): no switch and no restart, so the music plays on, and
      * nothing is added when [setUp] throws (a login that couldn't be kept). Returns the new user's id.
      */
+    @Synchronized
     fun add(context: Context, setUp: (id: Int) -> Unit): Int {
         val ids = ids(context)
-        val id = UserFiles.nextId(ids)
+        val id = UserFiles.nextId(ids, prefs(context).getInt(KEY_LAST_REMOVED, UserFiles.FIRST))
         setUp(id)
         prefs(context).edit().putString(KEY_IDS, (ids + id).joinToString(",")).commit()
         AppLog.i("Users", "Added user ${id + 1}")
@@ -351,22 +383,85 @@ object Users {
         return next
     }
 
-    /** Removes another user and everything kept for them on this phone. The user in use can't be removed. */
+    /**
+     * Removes another user and everything kept for them on this phone. The user in use can't be removed. Their login
+     * goes at once; their files, which can be thousands of songs, right after it in the background ([clearRemoved]).
+     */
     fun remove(context: Context, id: Int) {
-        if (id == active) return
+        if (forget(context, id)) clearInBackground(context)
+    }
+
+    /** Takes [id] off the list, with their settings and sign-in. False when they're in use or not there. */
+    @Synchronized
+    private fun forget(context: Context, id: Int): Boolean {
         val ids = ids(context)
-        if (id !in ids) return
-        UserFiles.PREFS.forEach { context.deleteSharedPreferences(UserFiles.scoped(it, id)) }
-        UserFiles.FILES.forEach { File(context.filesDir, UserFiles.scoped(it, id)).delete() }
-        UserFiles.portalFiles(id).forEach { File(context.filesDir, it).delete() }
-        UserFiles.CACHE_FILES.forEach { File(context.cacheDir, UserFiles.scoped(it, id)).delete() }
-        context.deleteDatabase(UserFiles.scoped(UserFiles.DATABASE, id))
-        context.deleteDatabase(UserFiles.scoped(UserFiles.PLAYS, id))
+        if (id == active || id !in ids) return false
         prefs(context).edit().putString(KEY_IDS, (ids - id).joinToString(","))
+            .putInt(KEY_LAST_REMOVED, maxOf(id, prefs(context).getInt(KEY_LAST_REMOVED, UserFiles.FIRST)))
             .putString(KEY_SHOWN, UserFiles.formatShown(shown(context) - id))
             .putStringSet(KEY_USER_NAMES, UserFiles.formatServerNames(userNames(context) - id.toString()))
             .commit()
-        AppLog.i("Users", "Removed a user and their library, history and settings")
+        UserFiles.PREFS.forEach { context.deleteSharedPreferences(UserFiles.scoped(it, id)) }
+        AppLog.i("Users", "Removed a user")
+        return true
+    }
+
+    private fun clearInBackground(context: Context) {
+        val app = context.applicationContext
+        Thread({
+            runCatching { clearRemoved(app) }.onFailure { AppLog.w("Users", "Couldn't clear what removed users left: ${it.message}") }
+        }, "removed-users").start()
+    }
+
+    /** One clearing at a time: a start's own can still be going when a user is removed. */
+    private val clearing = Any()
+
+    /** Something kept for one user: a settings store by its name, or a file or folder. */
+    private class Left(val owner: Int, val delete: () -> Boolean)
+
+    /**
+     * Deletes everything on the phone kept for a user who isn't there any more: one just removed, one whose clearing
+     * was cut short, and those removed by a Siansa that left most of it behind.
+     */
+    internal fun clearRemoved(context: Context) = synchronized(clearing) {
+        val left = leftBehind(context)
+        val failed = left.filterNot { it.delete() }
+        if (left.isNotEmpty()) {
+            AppLog.i("Users", "Cleared ${left.size - failed.size} of ${left.size} files and folders of removed users")
+        }
+        if (UserFiles.FIRST !in ids(context) && failed.none { it.owner == UserFiles.FIRST }) {
+            prefs(context).edit().putBoolean(KEY_FIRST_CLEARED, true).commit()
+        }
+    }
+
+    /**
+     * What removed users left. Not while a user is being added ([add] saves their server before they're on the list), and
+     * none of these ids is given out afterwards, so deleting it can take its time.
+     */
+    @Synchronized
+    private fun leftBehind(context: Context): List<Left> {
+        val ids = ids(context)
+        val firstCleared = prefs(context).getBoolean(KEY_FIRST_CLEARED, false)
+        fun of(folder: File?, firsts: List<String>, delete: (File) -> Boolean): List<Left> =
+            folder?.listFiles().orEmpty().mapNotNull { file ->
+                val owner = UserFiles.ownerOf(file.name, firsts) ?: return@mapNotNull null
+                if (owner in ids || owner == UserFiles.FIRST && firstCleared) null else Left(owner) { delete(file) }
+            }
+        val stores = of(File(context.applicationInfo.dataDir, "shared_prefs"), UserFiles.PREFS) {
+            context.deleteSharedPreferences(it.name.substringBefore(".xml"))
+        }
+        val files = of(context.filesDir, UserFiles.FILES) {
+            if (UserFiles.base(it.name) == LocalPlaylists.FILE) LocalPlaylists.deletePictures(context, it)
+            it.deleteRecursively()
+        }
+        val cached = of(context.cacheDir, UserFiles.CACHE_FILES, File::deleteRecursively)
+        val databases = of(context.getDatabasePath(UserFiles.DATABASE).parentFile, listOf(UserFiles.DATABASE, UserFiles.PLAYS)) {
+            it.delete() || !it.exists()
+        }
+        val left = stores + files + cached + databases
+        val highest = left.maxOfOrNull { it.owner } ?: return left
+        if (highest > prefs(context).getInt(KEY_LAST_REMOVED, UserFiles.FIRST)) prefs(context).edit().putInt(KEY_LAST_REMOVED, highest).commit()
+        return left
     }
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
