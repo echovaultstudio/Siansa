@@ -44,6 +44,9 @@ class SongRescueTest {
         var failure: PlaybackException? = null
         var position = 0L
         var prepared = 0
+        var heldBack = false
+        /** How often play was asked for. */
+        var plays = 0
 
         override fun getState(): State = State.Builder()
             .setAvailableCommands(Player.Commands.Builder().addAllCommands().build())
@@ -55,6 +58,7 @@ class SongRescueTest {
             .setContentPositionMs(position)
             .setPlayWhenReady(wants, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
             .setPlaybackState(phase)
+            .setPlaybackSuppressionReason(if (heldBack) Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS else Player.PLAYBACK_SUPPRESSION_REASON_NONE)
             .setPlayerError(failure)
             .build()
 
@@ -71,8 +75,10 @@ class SongRescueTest {
             invalidateState()
         }
 
+        fun refresh() = invalidateState()
+
         override fun handlePrepare(): ListenableFuture<*> { prepared++; load(); return Futures.immediateVoidFuture() }
-        override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> { wants = playWhenReady; return Futures.immediateVoidFuture() }
+        override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> { wants = playWhenReady; if (playWhenReady) plays++; return Futures.immediateVoidFuture() }
         override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
             index = mediaItemIndex
             position = if (positionMs > 0) positionMs else 0L
@@ -99,6 +105,7 @@ class SongRescueTest {
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { if (playWhenReady) rescue.playAsked() }
             override fun onIsPlayingChanged(isPlaying: Boolean) { if (isPlaying) rescue.soundStarted() }
+            override fun onPlaybackStateChanged(playbackState: Int) { if (playbackState == Player.STATE_BUFFERING) rescue.waiting() }
             override fun onPlayerError(error: PlaybackException) = rescue.failed()
         })
     }
@@ -135,6 +142,69 @@ class SongRescueTest {
         pass(3)
         assertEquals("a", playing)
         assertEquals(emptyList<String>(), said)
+    }
+
+    /** The song runs dry at [at], and the player tries by itself for now. */
+    private fun runsDry(at: Long) {
+        player.phase = Player.STATE_BUFFERING
+        player.position = at
+        player.refresh()
+        pass(0)
+    }
+
+    @Test fun runningDryWithoutAConnectionIsSaidAtTheFirstLook() {
+        queue("a"); play()
+        offline = true
+        runsDry(60_000)
+        pass(1)
+        // The seek bar moves: the wait goes on.
+        runsDry(150_000)
+        pass(2)
+        assertEquals(listOf("Can't reach your music server. The music goes on when it's back."), said)
+        player.breaks(gap)
+        pass(60)
+        assertEquals("Not again once the player gives up", 1, said.size)
+        player.wrong.clear()
+        offline = false
+        pass(3)
+        assertEquals("a", playing)
+    }
+
+    @Test fun runningDryForAMomentIsNoStartAndNeedsNoMessage() {
+        queue("a"); play()
+        assertEquals(0L, rescue.askedAt)
+        runsDry(60_000)
+        assertEquals("No time to first sound is counted", 0L, rescue.askedAt)
+        pass(3)
+        assertEquals("Asked whether the server is there", 1, checks)
+        player.phase = Player.STATE_READY
+        player.refresh()
+        pass(60)
+        assertEquals("a", playing)
+        assertEquals(emptyList<String>(), said)
+        assertEquals("Nothing goes on looking", 1, checks)
+    }
+
+    @Test fun aSpokenDirectionAfterAShortGapKeepsTheAudio() {
+        queue("a"); play()
+        runsDry(60_000)
+        player.phase = Player.STATE_READY
+        player.heldBack = true
+        player.refresh()
+        val asked = player.plays
+        pass(30)
+        assertEquals("The audio isn't asked for again", asked, player.plays)
+    }
+
+    @Test fun aServerThatWentAwayIsSaidOnceACheckFoundOut() {
+        queue("a"); play()
+        runsDry(60_000)
+        pass(3)
+        assertEquals(emptyList<String>(), said)
+        offline = true
+        // However long the seek bar keeps the player from giving up.
+        repeat(20) { runsDry(it * 5_000L); pass(1) }
+        assertEquals(1, said.size)
     }
 
     @Test fun itStopsForGoodAfterTenMinutesAndPlayTriesAgain() {

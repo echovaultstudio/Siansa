@@ -100,6 +100,15 @@ class TestPhone(private val app: Application, change: (AppSettings) -> AppSettin
         }
     }
 
+    /** Flight mode, at once: no network, and what was still coming in breaks off. Or the network is back. */
+    fun flightMode(on: Boolean) {
+        val network = app.getSystemService(ConnectivityManager::class.java)
+        val none = ShadowNetworkCapabilities.newInstance()
+        shadowOf(network).setNetworkCapabilities(network.activeNetwork, if (on) none else wifi)
+        server.away = on
+        shadowOf(network).networkCallbacks.toList().forEach { if (on) it.onLost(network.activeNetwork!!) else it.onAvailable(network.activeNetwork!!) }
+    }
+
     fun close() {
         running.destroy()
         server.close()
@@ -124,17 +133,32 @@ class TestServer {
     val address = "http://127.0.0.1:${socket.localPort}"
     /** Each request but pings, in order: "stream s1 raw", "scrobble s1 now", "scrobble s1 played". */
     val asked = CopyOnWriteArrayList<String>()
+    /** From which byte each stream was asked for, in order. */
+    val from = CopyOnWriteArrayList<Int>()
     /** What a song is answered with instead of its sound: an HTTP status. */
     val refuses = ConcurrentHashMap<String, Int>()
     /** Songs whose original can't be decoded; converted to Opus they can. */
     val undecodable: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile var seconds = 20
 
+    /** Out of reach: every call breaks off, also the ones under way. */
+    @Volatile var away = false
+        set(value) {
+            field = value
+            if (value) calls.forEach { runCatching { it.close() } }
+        }
+    private val calls: MutableSet<Socket> = ConcurrentHashMap.newKeySet()
+
     init {
         thread(isDaemon = true) {
             while (!socket.isClosed) runCatching {
                 val call = socket.accept()
-                thread(isDaemon = true) { runCatching { call.use(::answer) } }
+                calls += call
+                if (away) call.close()
+                thread(isDaemon = true) {
+                    runCatching { call.use(::answer) }
+                    calls -= call
+                }
             }
         }
     }
@@ -155,6 +179,7 @@ class TestServer {
                 val refused = refuses[id]
                 val body = if (id in undecodable && format == "raw") ByteArray(4_000) { 7 } else wav(seconds)
                 val from = headers.firstOrNull { it.startsWith("Range:", ignoreCase = true) }?.substringAfter("bytes=")?.substringBefore('-')?.toInt() ?: 0
+                this.from += from
                 val head = when {
                     refused != null -> "$refused No\r\nContent-Length: 0"
                     from > 0 -> "206 Partial Content\r\nContent-Type: audio/wav\r\nContent-Range: bytes $from-${body.size - 1}/${body.size}\r\nContent-Length: ${body.size - from}"
