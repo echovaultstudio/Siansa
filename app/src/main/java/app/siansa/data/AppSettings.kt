@@ -18,6 +18,11 @@ data class AppSettings(
     val navidromeUser: String = "",
     val navidromePassword: String = "",
     /**
+     * An Emby or Jellyfin account that has no password, saved so ([withPasswordAsTyped]). Kept apart from an empty
+     * password, which is also what a restored backup file or a lost key leaves: those ask to sign in again.
+     */
+    val navidromeNoPassword: Boolean = false,
+    /**
      * An OpenSubsonic API key (issue #493), instead of the username and password: with one, requests send `apiKey`
      * and no `u`/`t`/`s`, once the server lists `apiKeyAuthentication`. Kept encrypted, like the password.
      */
@@ -354,7 +359,25 @@ data class AppSettings(
     val fingerprintPassword: String get() = if (sourceKind == SourceKind.OPENSUBSONIC) navidromePassword else ""
 
     val navidromeReady: Boolean
-        get() = navidromeUrl.isNotBlank() && (hasApiKey || hasQuickConnect || navidromeUser.isNotBlank() && navidromePassword.isNotBlank())
+        get() = loginMissing == null
+
+    /** What the music server's login still needs, in words to show, or null when it's all there. */
+    val loginMissing: String?
+        get() = when {
+            navidromeUrl.isBlank() -> "Enter the server address first"
+            hasApiKey || hasQuickConnect -> null
+            navidromeUser.isBlank() -> when (sourceKind) {
+                SourceKind.OPENSUBSONIC -> "Enter your username and password first, or an API key"
+                SourceKind.JELLYFIN -> "Enter your username first, or sign in with Quick Connect"
+                SourceKind.EMBY -> "Enter your username first"
+            }
+            navidromePassword.isNotBlank() || sourceKind.embyLike && navidromeNoPassword -> null
+            else -> "Enter your password first"
+        }
+
+    /** These settings as a login form is saved: an empty password on Emby and Jellyfin means the account has none. */
+    fun withPasswordAsTyped(): AppSettings =
+        copy(navidromeNoPassword = sourceKind.embyLike && !hasQuickConnect && navidromeUrl.isNotBlank() && navidromeUser.isNotBlank() && navidromePassword.isBlank())
 
     /**
      * Whether there's somewhere for Siansa to play from: a music server, or Audiobookshelf alone. Until there is, the
@@ -391,6 +414,7 @@ data class AppSettings(
     fun withConnectionsFrom(page: AppSettings, kind: SourceKind = sourceKind): AppSettings = copy(
         sourceKind = kind,
         navidromeUrl = page.navidromeUrl, navidromeUser = page.navidromeUser, navidromePassword = page.navidromePassword,
+        navidromeNoPassword = page.navidromeNoPassword,
         navidromeApiKey = page.navidromeApiKey, jellyfinToken = page.jellyfinToken,
         proxyUser = page.proxyUser, proxyPassword = page.proxyPassword,
         audioMuseUrl = page.audioMuseUrl, audioMuseToken = page.audioMuseToken,
@@ -408,6 +432,7 @@ data class AppSettings(
      */
     fun withServerFrom(page: AppSettings): AppSettings = copy(
         navidromeUrl = page.navidromeUrl, navidromeUser = page.navidromeUser, navidromePassword = page.navidromePassword,
+        navidromeNoPassword = page.navidromeNoPassword,
         navidromeApiKey = page.navidromeApiKey, jellyfinToken = page.jellyfinToken,
         proxyUser = page.proxyUser, proxyPassword = page.proxyPassword, audioMuseServer = page.audioMuseServer,
     )

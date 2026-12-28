@@ -2,6 +2,7 @@ package app.siansa.servers
 
 import app.siansa.data.AppSettings
 import app.siansa.data.Song
+import app.siansa.net.ApiException
 import app.siansa.net.EmbyApi
 import app.siansa.net.MusicSource
 import app.siansa.net.SourceKind
@@ -89,6 +90,16 @@ class RealServersTest(private val server: String) {
     @Test fun answers() = runBlocking {
         source().ping()
         assertTrue("$server lists its music folders", source().musicFolders().isNotEmpty())
+    }
+
+    /** Emby and Jellyfin accounts can have no password: an empty one signs them in, and only them. */
+    @Test fun anAccountWithoutAPasswordSignsIn() = runBlocking {
+        val kind = source().kind
+        assumeTrue("$server accounts always have a password", kind.embyLike)
+        fun login(user: String) = EmbyApi(http, { AppSettings(navidromeUrl = addresses[server]!!, navidromeUser = user, sourceKind = kind) }, jellyfin = kind == SourceKind.JELLYFIN)
+        login("guest").ping()
+        val refused = runCatching { login("max").ping() }.exceptionOrNull()
+        assertTrue("$server: an account with a password isn't signed in without it: $refused", refused is ApiException)
     }
 
     @Test fun everySongIsInTheLibraryWithItsTags() = runBlocking {

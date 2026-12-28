@@ -37,5 +37,6 @@ class OtherServerSettingsTest {
         assertFalse(saved.serverDiffers(saved))
         assertFalse(saved.serverDiffers(saved.copy(aiModel = "other")))  // not the server's
         assertTrue(saved.serverDiffers(saved.copy(navidromePassword = "new")))
+        assertTrue(saved.serverDiffers(saved.copy(navidromePassword = "", navidromeNoPassword = true)))
     }
 }

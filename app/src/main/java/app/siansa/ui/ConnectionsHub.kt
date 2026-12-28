@@ -127,8 +127,8 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
 
     /** Keeps the server being added as another login; false (with [problem] set) when it can't be. */
     fun saveNew(): Boolean {
-        if (newServer.navidromeUrl.isBlank() || newServer.navidromeUser.isBlank() && !newServer.hasApiKey) {
-            problem = "New server: enter its address and username first"
+        newServer.loginMissing?.let {
+            problem = "New server: $it"
             return false
         }
         val id = try {
@@ -524,9 +524,28 @@ internal suspend fun testServer(graph: AppGraph, s: AppSettings, kind: SourceKin
  * refused with a plain message when the server doesn't take keys (42) or doesn't know this one (44), and an empty
  * username gets the key's user. Unchanged without a key, or when the server can't be reached or answers otherwise
  * (saving doesn't need the server).
+ *
+ * An Emby or Jellyfin login with its password left empty is asked for too, as the account may have none: kept as one
+ * without a password ([AppSettings.navidromeNoPassword]) only when the server signs it in, else refused with the reason
+ * (unless [saved] had no password either).
  */
 internal suspend fun keyChecked(graph: AppGraph, s: AppSettings, kind: SourceKind, saved: AppSettings?): AppSettings {
     val login = graph.settings.clean(s).copy(sourceKind = kind)
+    if (kind.embyLike) {
+        if (saved != null && !saved.serverDiffers(s)) return s
+        val typed = s.copy(sourceKind = kind).withPasswordAsTyped()
+        val sameAccount = saved != null && saved.navidromeUrl == login.navidromeUrl && saved.navidromeUser == login.navidromeUser
+        // Already known to have none: like any saved login, its other settings are kept without asking the server.
+        if (typed.navidromeNoPassword && !(sameAccount && saved?.navidromeNoPassword == true)) {
+            val refused = firstLoginProblem(typed) { testServer(graph, login, kind) }
+            // Its password was missing before (lost with a restored backup, or a Quick Connect sign-out): it stays so,
+            // and doesn't keep the page's other changes from being saved.
+            if (refused != null && sameAccount && saved?.navidromePassword.isNullOrBlank()) return s.copy(navidromeNoPassword = false)
+            if (refused != null) throw ApiException(refused)
+            AppLog.i("Settings", "${kind.label} signed in without a password")
+        }
+        return s.copy(navidromeNoPassword = typed.navidromeNoPassword)
+    }
     if (!login.hasApiKey) return s
     val same = saved != null && saved.navidromeApiKey == login.navidromeApiKey && saved.navidromeUrl == login.navidromeUrl
     if (same && login.navidromeUser.isNotBlank()) return s
