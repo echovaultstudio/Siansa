@@ -154,7 +154,7 @@ class NoPasswordLoginTest {
 
     @Test fun onlyAnAccountSavedAsHavingNoPasswordIsReadyWithoutOne() {
         for (kind in listOf(SourceKind.EMBY, SourceKind.JELLYFIN)) {
-            // As a restored backup file leaves it: the password is missing, and has to be asked for.
+            // As a restored backup file leaves an account that has one: it is missing, and has to be asked for.
             assertFalse(login(kind).navidromeReady)
             assertTrue(login(kind).withPasswordAsTyped().navidromeReady)
             assertFalse(login(kind, user = "").withPasswordAsTyped().navidromeReady)

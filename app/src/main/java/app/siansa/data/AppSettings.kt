@@ -19,7 +19,8 @@ data class AppSettings(
     val navidromePassword: String = "",
     /**
      * An Emby or Jellyfin account that has no password, saved so ([withPasswordAsTyped]). Kept apart from an empty
-     * password, which is also what a restored backup file or a lost key leaves: those ask to sign in again.
+     * password, which is also what a restored backup file or a lost key leaves of an account that has one: that asks to
+     * sign in again. This mark is no secret and is in backups, so an account without a password needs no typing after one.
      */
     val navidromeNoPassword: Boolean = false,
     /**
