@@ -137,7 +137,7 @@ class PlaybackService : MediaLibraryService() {
         val mainMix = mixer?.deck("main")
         val tailMix = mixer?.deck("tail")
         val built = PlayerFactory.build(this, graph, ::kbpsFor, engine = mixer, mixDeck = mainMix, passthrough = BuildConfig.TV_APP,
-            untouched = { graph.settings.current.untouchedNow })
+            untouched = { graph.settings.current.untouchedNow }, loadsAhead = ::loadsAhead)
         exo = built.player
         soundSwitch = built.switch
         if (built.switch?.isDirect == true) AppLog.i("Player", "Untouched playback is on: each song goes out at its own rate, nothing is blended")
@@ -156,6 +156,7 @@ class PlaybackService : MediaLibraryService() {
                     handler.removeCallbacks(saveQueueSoon)
                     handler.postDelayed(saveQueueSoon, SAVE_QUEUE_WAIT_MS)
                 }
+                if (changes.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) upcomingChanged(p)
                 // Where the song is, every few seconds while it plays: Android may close Siansa without warning.
                 if (changes.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                     handler.removeCallbacks(queueTick)
@@ -380,6 +381,15 @@ class PlaybackService : MediaLibraryService() {
     internal var reloads = 0
 
     internal var precachedFor: String? = null
+
+    /** This song and the ones [precacheNext] last loaded ahead after it, in order. */
+    internal var precachedIds: List<String> = emptyList()
+
+    /** The id of the song that's on, read as the player opens a song, on a thread of its own ([loadsAhead]). */
+    @Volatile internal var thisSong: String? = null
+
+    /** What the player didn't put in the song cache, leaving it to loading ahead ([loadsAhead]). */
+    internal val streamedPast = StreamedPast()
 
     // ---- Sleep timer: finish the song, fade out over its last seconds, then pause ----
 

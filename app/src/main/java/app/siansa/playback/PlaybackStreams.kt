@@ -16,6 +16,7 @@ import app.siansa.data.OutsideMedia
 import app.siansa.data.Song
 import app.siansa.log.AppLog
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
@@ -130,7 +131,8 @@ internal fun PlaybackService.fullyCached(item: MediaItem): Boolean {
 
 /**
  * Downloads the next song in the queue into the song cache while this one plays, so the change
- * is instant and survives a dropped connection. Only originals are cached.
+ * is instant and survives a dropped connection. Only originals are cached. With the song cache on, what
+ * streamed past it of this song, as the player opened it early ([streamedPast]), comes last, so the song is kept whole.
  */
 internal fun PlaybackService.precacheNext(player: Player) {
     precacheWriter?.cancel()
@@ -139,29 +141,59 @@ internal fun PlaybackService.precacheNext(player: Player) {
     // How many songs to load ahead, as set for Wi-Fi or mobile data (issue #254); 0 loads none.
     val ahead = Preload.count(graph.settings.current, Streaming.isUnmetered(this))
     if (ahead <= 0) return
+    precachedIds = upcomingIds(player, ahead)
     val factory = cacheFactory ?: return
-    val items = upcomingIndices(player, ahead).drop(1).map { player.getMediaItemAt(it) }.filter { item ->
-        // Only originals are cached; downloaded songs are on the phone already.
-        item.localConfiguration?.uri != null && !OutsideMedia.isOutside(item.mediaId) && kbpsFor(item.mediaId) <= 0 && graph.downloads.fileFor(item.mediaId) == null
+    fun uriOf(item: MediaItem) = Uri.parse(Streaming.withoutReload(item.localConfiguration!!.uri.toString()))
+    // Only originals are cached; downloaded songs are on the phone already.
+    fun loads(item: MediaItem) =
+        item.localConfiguration?.uri != null && !OutsideMedia.isOutside(item.mediaId) && kbpsFor(item.mediaId) <= 0 && graph.downloads.fileFor(item.mediaId) == null &&
+            !fullyCached(item)
+    val upcoming = upcomingIndices(player, ahead).map { player.getMediaItemAt(it) }
+    val next = upcoming.drop(1).filter(::loads).map { it.mediaId to DataSpec(uriOf(it)) }
+    val past = upcoming.take(1).filter { songCacheOn(graph.settings.current) && loads(it) }.flatMap { now ->
+        val uri = uriOf(now)
+        streamedPast.of(songCacheKey(uri)).map { "${now.mediaId}, from byte ${it.first}" to DataSpec(uri, it.first, it.last - it.first + 1) }
     }
-    if (items.isEmpty()) return
-    // Only called once the current song has fully loaded, so they never share the connection; one at a time.
-    AppLog.i("Cache", "Pre-caching the next ${items.size} of $ahead song(s): ${items.joinToString { it.mediaId }}")
+    val parts = next + past
+    if (parts.isEmpty()) return
+    // First called once the current song has loaded, and by [upcomingChanged] only after that, so the two don't share the
+    // connection (unless the listener then goes back to a part that isn't on the phone). One at a time.
+    AppLog.i("Cache", "Pre-caching, $ahead song(s) ahead: ${parts.joinToString("; ") { it.first }}")
     precacheJob = scope.launch {
-        for (item in items) {
-            val writer = CacheWriter(factory.createDataSourceForDownloading(), DataSpec(item.localConfiguration!!.uri), null, null)
+        for ((what, part) in parts) {
+            ensureActive()
+            val writer = CacheWriter(factory.createDataSourceForDownloading(), part, null, null)
             precacheWriter = writer
             try {
                 writer.cache()
-                AppLog.i("Cache", "Pre-cached song ${item.mediaId}")
+                AppLog.i("Cache", "Pre-cached song $what")
             } catch (e: InterruptedIOException) {
                 return@launch // Cancelled because the queue moved on.
             } catch (e: Exception) {
-                AppLog.w("Cache", "Pre-caching ${item.mediaId} failed: ${e.message}")
+                AppLog.w("Cache", "Pre-caching $what failed: ${e.message}")
             }
         }
     }
 }
+
+/**
+ * This song or the ones after it changed. When others come next than were being loaded ahead (one added, moved or
+ * removed), those are loaded now.
+ */
+internal fun PlaybackService.upcomingChanged(player: Player) {
+    val id = player.currentMediaItem?.mediaId
+    thisSong = id
+    val ahead = Preload.count(graph.settings.current, Streaming.isUnmetered(this))
+    if (session?.player === phone && ahead > 0 && id != null && precachedFor == id && upcomingIds(player, ahead) != precachedIds) precacheNext(player)
+}
+
+/**
+ * Whether the song under the cache [key] is left to [precacheNext] by the player: any but this one, as the player may
+ * open a song just added before the service hears of it. What it reads from [position] is noted in [streamedPast].
+ */
+internal fun PlaybackService.loadsAhead(key: String, position: Long): Boolean =
+    (thisSong?.let { !key.startsWith("song:$it:") } == true && Preload.count(graph.settings.current, Streaming.isUnmetered(this)) > 0)
+        .also { if (it) streamedPast.note(key, position) }
 
 /**
  * With the song cache off, songs are held only while they play or wait to (loaded ahead): everything else is

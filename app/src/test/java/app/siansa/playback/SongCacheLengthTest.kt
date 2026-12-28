@@ -8,6 +8,7 @@ import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
@@ -25,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import kotlin.concurrent.thread
 
 /** A song in the song cache always has its length with it, so it can be seeked in when it's played again (issue #1884). */
 @RunWith(RobolectricTestRunner::class)
@@ -131,6 +133,25 @@ class SongCacheLengthTest {
     @Test fun aSongNothingWasReadOfLeavesNothingBehind() = onEveryServer { server, song ->
         source().run { open(song); close() }
         assertTrue(server, cache.getCachedSpans(songCacheKey(song.uri)).isEmpty())
+    }
+
+    @Test fun aSongThePlayerHasOpenIsStillLoadedAhead() = onEveryServer { server, song ->
+        val key = songCacheKey(song.uri)
+        val players = CacheDataSource.Factory()
+            .setCache(PlayersSongCache(cache) { at, _ -> at == key })
+            .setUpstreamDataSourceFactory { Server() }
+            .setCacheKeyFactory { songCacheKey(it.uri) }
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        val player = CachingSwitchDataSource.Factory(players, { Server() }).createDataSource()
+        assertEquals(server, SIZE, player.open(song))
+        player.read(8192)
+        // The player got there first and waits: the song is loaded all the same, without waiting for the player.
+        val ahead = thread { CacheWriter(cached.createDataSourceForDownloading(), song, null, null).cache() }
+        ahead.join(10_000)
+        assertTrue(server, songFullyCached(cache, key))
+        player.read(SIZE)
+        player.close()
+        assertTrue(server, songFullyCached(cache, key))
     }
 
     @Test fun theWholeLengthIsReadFromAnAnswerWithPartOfASong() {

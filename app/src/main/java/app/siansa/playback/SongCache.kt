@@ -7,7 +7,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import app.siansa.data.AppSettings
@@ -80,6 +82,42 @@ fun songCacheKeysToDrop(keys: Collection<String>, keepIds: Set<String>): List<St
 fun totalLength(headers: Map<String, List<String>>): Long? =
     headers.entries.firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }
         ?.value?.firstOrNull()?.substringAfterLast('/', "")?.trim()?.toLongOrNull()?.takeIf { it > 0 }
+
+/**
+ * The song cache as the player has it: a song that's to be loaded ahead ([loadsAhead], by cache key and first byte) isn't written by
+ * the player. Only one can write a song at a time. The player opens the next song as soon as this one is in, but takes
+ * it no faster than it plays; when it got there first, loading ahead waited for it, and neither that song nor the ones
+ * after it were on the phone when the connection dropped. The player streams its start past the cache meanwhile, looks
+ * again every 100 KB, and goes on from the cache once the song is there.
+ */
+@OptIn(UnstableApi::class)
+class PlayersSongCache(private val cache: Cache, private val loadsAhead: (String, Long) -> Boolean) : Cache by cache {
+    override fun startReadWriteNonBlocking(key: String, position: Long, length: Long): CacheSpan? =
+        if (!cache.isCached(key, position, 1) && loadsAhead(key, position)) null else cache.startReadWriteNonBlocking(key, position, length)
+}
+
+/**
+ * The parts of songs the player streamed past the song cache ([PlayersSongCache]), by cache key. Only these are fetched
+ * once more to have the song whole, never what the listener skipped.
+ */
+class StreamedPast {
+    private val parts = HashMap<String, List<LongRange>>()
+
+    /** The player read on from [position] without the cache, until it looks again. */
+    @Synchronized fun note(key: String, position: Long) {
+        val known = parts[key].orEmpty()
+        val last = known.lastOrNull()
+        val end = position + UNTIL_NEXT_LOOK - 1
+        parts[key] = if (last != null && position in last) known.dropLast(1) + listOf(last.first..maxOf(last.last, end)) else known + listOf(position..end)
+    }
+
+    @Synchronized fun of(key: String): List<LongRange> = parts[key].orEmpty()
+
+    private companion object {
+        /** Media3 looks again after 100 KB, at the end of the read it's in (64 KB at most). */
+        const val UNTIL_NEXT_LOOK = (100 + 64) * 1024L
+    }
+}
 
 /**
  * Original files go through the song cache, unless it's switched off ([useCache], checked as each song opens, so
