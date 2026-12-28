@@ -19,16 +19,21 @@ import app.siansa.data.BookProgress
 import app.siansa.data.Chapter
 import app.siansa.log.AppLog
 import app.siansa.net.ApiException
+import app.siansa.net.PlaySession
+import app.siansa.net.PlayTrack
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** What the book player is doing (issue #521), for the book page, the mini player and the player page. */
 enum class BookTap { TOGGLE, START }
@@ -69,7 +74,7 @@ class BookPlayer(
     private var lastSynced = 0L
     private var listenedSinceSync = 0.0
 
-    private val places = BookPlaces()
+    private val places get() = graph.bookPlaces
     /** What [places] calls what's loaded: the book, or the podcast and its episode. */
     private var placeKey = ""
     /** Which [play] is the latest: one that was overtaken, or stopped, while it asked the server loads nothing. */
@@ -79,10 +84,11 @@ class BookPlayer(
     /** When it was paused, and when it went on after a pause long enough to have listened elsewhere ([AWAY_MS]). */
     private var pausedAt: Long? = null
     @Volatile private var resumedAt: Long? = null
+    /** When this phone got to the place that was still waiting to be sent then (epoch ms), or null when none was. */
+    @Volatile private var waitedSince: Long? = null
     /** How often the place was moved to another device's: what was read before the last one isn't sent. */
     @Volatile private var moves = 0
-    /** One at a time, so an older place never arrives after a newer one. */
-    private val sending = Mutex()
+    private val sending get() = places.sending
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = refresh()
@@ -168,13 +174,17 @@ class BookPlayer(
             buffering = c.playbackState == Player.STATE_BUFFERING,
             speed = c.playbackParameters.speed,
         )
-        if (wasPlaying && !playing) pausedAt = SystemClock.elapsedRealtime()
+        if (wasPlaying && !playing) {
+            pausedAt = SystemClock.elapsedRealtime()
+            // However it was paused: from here, the notification or the headphones.
+            if (c.playbackState != Player.STATE_ENDED) sync("paused")
+        }
         if (!wasPlaying && playing) resumed()
         if (c.playbackState == Player.STATE_ENDED && !_state.value.book?.let { it.id == endedId }.let { it == true }) {
             endedId = book.id
             AppLog.i("BookPlayer", "\"${book.title}\" finished")
             graph.books.noteProgress(progressAt(book, book.durationSec.toDouble(), finished = true))
-            sync(reason = "finished", finished = true)
+            sync(reason = "finished")
         }
     }
     private var endedId: String? = null
@@ -188,6 +198,7 @@ class BookPlayer(
         pausedAt = null
         val now = SystemClock.elapsedRealtime()
         if (now - since < AWAY_MS) return
+        waitedSince = places.waitingFor(placeKey)?.updatedAt
         resumedAt = now
         sync("resumed")
     }
@@ -251,15 +262,16 @@ class BookPlayer(
         startAskedAt = System.currentTimeMillis()
         // The session of whatever was playing is closed with where it got to, so the server isn't left with
         // one open session per tap (#553: a card tapped three times opened three).
-        if (sessionId != null) sync("replaced", close = true)
+        sync("replaced", close = true)
         if (episodeId == null) episode = null
         endedId = null
         val start = ++starts
         opening = true
         pausedAt = null
         resumedAt = null
-        placeKey = placeKeyOf(book.id, episodeId)
+        placeKey = BookPlaces.keyOf(book.id, episodeId)
         val key = placeKey
+        places.loaded = key
         val shown = fromSec
             ?: graph.books.progress.value[book.id]?.takeIf { !it.finished && it.episodeId == episodeId }?.currentSec
             ?: 0.0
@@ -272,17 +284,18 @@ class BookPlayer(
         graph.player.pause()
         graph.scope.launch {
             try {
-                // Its last place may still be on its way to the server, which would answer with the one before it.
-                if (places.unsent(key)) sending.withLock { }
-                val session = graph.audiobookshelf.startSession(book.id, episodeId)
+                val downloaded = if (episodeId == null) graph.bookDownloads.files(book.id) else null
+                val session = if (downloaded == null) open(key, book.id, episodeId) else openSoon(key, book)
                 if (start != starts) {
                     // Overtaken or stopped meanwhile: nothing will play in this one.
-                    graph.audiobookshelf.closeSession(session.id)
+                    session?.let { graph.audiobookshelf.closeSession(it.id) }
                     return@launch
                 }
-                val from = places.start(key, session.startSec, fromSec)
+                val tracks = session?.tracks ?: downloaded.orEmpty().map { PlayTrack(it.index, it.startSec, it.durationSec, "", null) }
+                val waiting = places.waitingFor(key)?.updatedAt
+                val from = if (session != null) places.start(key, session.startSec, fromSec) else places.startHere(key, fromSec)
                 val offline = graph.bookDownloads.isDownloaded(book.id)
-                val items = session.tracks.map { t ->
+                val items = tracks.map { t ->
                     // From the phone when the whole book is downloaded, else streamed (issue #521).
                     val uri = graph.bookDownloads.fileFor(book.id, t.index)?.let { android.net.Uri.fromFile(it).toString() }
                         ?: graph.audiobookshelf.trackUrl(t.contentUrl)
@@ -303,10 +316,15 @@ class BookPlayer(
                         )
                         .build()
                 }
-                val (index, inFile) = BookSession.locate(session.tracks.map { it.startOffsetSec to it.durationSec }, from)
+                val (index, inFile) = BookSession.locate(tracks.map { it.startOffsetSec to it.durationSec }, from)
                 handler.post {
                     if (start != starts) return@post
-                    sessionId = session.id
+                    sessionId = session?.id
+                    // Not asked yet where the listener was: another device's newer place is still taken once it can be.
+                    if (fromSec == null && (session == null || places.unasked(key))) {
+                        waitedSince = waiting
+                        resumedAt = SystemClock.elapsedRealtime()
+                    }
                     withController { c ->
                         if (start != starts) return@withController
                         c.setMediaItems(items, index, (inFile * 1000).toLong())
@@ -320,7 +338,7 @@ class BookPlayer(
                         graph.books.noteProgress(progressAt(book, from))
                     }
                 }
-                AppLog.i("BookPlayer", "Session ${session.id}: ${items.size} files${if (offline) " from the phone" else ""}, starting in file ${index + 1} at ${inFile.toInt()} s")
+                AppLog.i("BookPlayer", "${session?.let { "Session ${it.id}" } ?: "Without the server"}: ${items.size} files${if (offline) " from the phone" else ""}, starting in file ${index + 1} at ${inFile.toInt()} s")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -330,23 +348,52 @@ class BookPlayer(
                 // Nothing is loaded, so nothing stays on the screen: a book that never started otherwise kept a
                 // mini player that came back over the music's whenever a song paused (beta #45).
                 sessionId = null
+                places.loaded = null
                 graph.activePlayer.failed(MiniFor.BOOK)
                 _state.value = BookPlayerState()
-                graph.player.notice(e.message ?: "Couldn't play the book")
+                graph.player.notice(problem(e, "Couldn't play the book"))
             }
         }
     }
 
-    fun togglePlay() = withController { c ->
-        if (c.isPlaying) { c.pause(); sync("paused") } else { graph.activePlayer.choose(MiniFor.BOOK); graph.player.pause(); c.play() }
+    private suspend fun open(key: String, bookId: String, episodeId: String?, wanted: () -> Boolean = { true }): PlaySession {
+        // Its last place may still be on its way to the server, which would answer with the one before it.
+        if (places.unsent(key)) sending.withLock { places.waitingFor(key)?.let { graph.books.send(it, wanted) } }
+        return graph.audiobookshelf.startSession(bookId, episodeId)
     }
-    fun pause() = withController { c -> if (c.isPlaying) { c.pause(); sync("paused") } }
+
+    /**
+     * [open] for a downloaded book, which doesn't need the server: null when that can't be reached, or takes longer
+     * than [OPEN_MS], as away from home. One that's opened too late is closed again.
+     */
+    private suspend fun openSoon(key: String, book: Book): PlaySession? {
+        val late = AtomicBoolean()
+        val asked = graph.scope.async { runCatching { open(key, book.id, null) { !late.get() } } }
+        val answer = withTimeoutOrNull(OPEN_MS) { asked.await() }
+        if (answer == null) {
+            late.set(true)
+            graph.scope.launch { asked.await().onSuccess { runCatching { graph.audiobookshelf.closeSession(it.id) } } }
+        }
+        return answer?.getOrNull().also {
+            if (it == null) AppLog.i("BookPlayer", "\"${book.title}\" starts from the phone: ${answer?.exceptionOrNull()?.message ?: "no answer in $OPEN_MS ms"}")
+        }
+    }
+
+    /** What went wrong, in words: a server out of reach is named, not its address. */
+    private fun problem(e: Exception, otherwise: String): String =
+        if (e is IOException) "Can't reach Audiobookshelf" else e.message ?: otherwise
+
+    fun togglePlay() = withController { c ->
+        if (c.isPlaying) c.pause() else { graph.activePlayer.choose(MiniFor.BOOK); graph.player.pause(); c.play() }
+    }
+    fun pause() = withController { c -> if (c.isPlaying) c.pause() }
 
     /** Jumps to [sec] in the whole book, across its files. The listener chose it, so it stays, whatever the server has. */
     fun seekTo(sec: Double) {
         pausedAt = null
         resumedAt = null
         moveTo(sec)
+        _state.value.let { s -> s.book?.let { places.chosen(placeKey, s.positionSec, it.durationSec.toDouble()) } }
     }
 
     private fun moveTo(sec: Double) {
@@ -400,6 +447,7 @@ class BookPlayer(
         withController { c -> c.stop(); c.clearMediaItems() }
         sleepAtChapterEnd = false
         sleepChapter = null
+        places.loaded = null
         _state.value = BookPlayerState(speed = _state.value.speed)
     }
 
@@ -415,12 +463,14 @@ class BookPlayer(
     /**
      * Tells Audiobookshelf where the listener is: the open session, else the progress record. After a pause, or when
      * it's stopped or replaced while paused, it first looks whether another device has moved on. If so this place
-     * isn't sent, and a book that plays goes there instead ([follow]). When that can't be read nothing is sent, and
-     * the next sync looks again.
+     * isn't sent, and a book that plays or just did goes there instead ([follow]). When that can't be read nothing is
+     * sent, and the next sync looks again.
      */
-    private fun sync(reason: String, finished: Boolean = false, close: Boolean = false) {
+    private fun sync(reason: String, close: Boolean = false) {
         val s = _state.value; val book = s.book ?: return
         if (opening) return
+        // At its end it stays finished, also when that is only sent later or it's stopped there.
+        val finished = controller?.playbackState == Player.STATE_ENDED
         val sec = s.positionSec
         val listened = listenedSinceSync
         listenedSinceSync = 0.0
@@ -430,28 +480,34 @@ class BookPlayer(
         val key = placeKey
         val away = resumedAt
         // Left paused all the while, this phone can't have the newest place unless the server still has it too.
-        val leftPaused = away == null && pausedAt?.let { SystemClock.elapsedRealtime() - it >= AWAY_MS } == true
+        val leftPaused = pausedAt?.let { SystemClock.elapsedRealtime() - it >= AWAY_MS } == true
+        val waited = places.unsent(key)
+        val since = waitedSince
         val asOf = moves
-        places.reached(key, if (finished) 0.0 else sec)
+        places.reached(key, sec, book.durationSec.toDouble(), finished)
         graph.books.noteProgress(progressAt(book, sec, finished))
         graph.scope.launch {
             sending.withLock {
                 try {
                     if (asOf != moves) return@withLock
-                    if ((away != null || leftPaused) && !finished) {
+                    if (away != null || leftPaused || places.unasked(key)) {
                         val there = graph.audiobookshelf.progress(key)
-                        // Listened on here for a while before the server could be reached: then this phone's is the newest.
-                        val justBack = away == null || SystemClock.elapsedRealtime() - away < FOLLOW_MS
-                        if (there != null && justBack && places.movedElsewhere(key, there)) {
+                        // Listened on here for a while before the server could be reached: then the later one is the newest.
+                        val justBack = away != null && !leftPaused && SystemClock.elapsedRealtime() - away < FOLLOW_MS
+                        val newer = there != null && places.movedElsewhere(key, there) &&
+                            (!waited || (justBack && since == null) || places.newerThere(key, there, since.takeIf { justBack }))
+                        if (there != null && newer) {
                             AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere, at ${there.currentSec.toInt()} s: ${sec.toInt()} s isn't sent ($reason)")
-                            if (!close && away != null) follow(book, there, key, away)
+                            // One left paused goes there when it plays again ([resumed]). At its end it stays: moving would start it.
+                            if (close) places.take(key, there) else if (!finished && (s.playing || away != null) && !leftPaused) follow(book, there, key, away)
                             return@withLock
                         }
-                        if (resumedAt == away) resumedAt = null
                     }
+                    places.trying(key, sec)
                     send(id, key, sec, listened, book.durationSec.toDouble(), close)
                     if (finished) graph.audiobookshelf.setProgress(key, sec, book.durationSec.toDouble(), true)
-                    places.saved(key, sec)
+                    places.saved(key, sec, finished)
+                    if (resumedAt == away) resumedAt = null
                     AppLog.d("BookPlayer", "Synced \"${book.title}\" at ${sec.toInt()} s ($reason)")
                 } catch (e: CancellationException) {
                     throw e
@@ -479,14 +535,18 @@ class BookPlayer(
         graph.audiobookshelf.setProgress(item, sec, durationSec)
     }
 
+    /** Audiobookshelf may be reachable again: what's loaded and paused has its place sent; one that plays sends it by itself. */
+    fun backOnline() = handler.post {
+        if (_state.value.book != null && !_state.value.playing && places.unsent(placeKey)) sync("back online")
+    }
+
     /** Goes to the place another device left on the server, unless the listener has chosen another since. */
-    private suspend fun follow(book: Book, there: BookProgress, key: String, away: Long) = withContext(Dispatchers.Main) {
+    private suspend fun follow(book: Book, there: BookProgress, key: String, away: Long?) = withContext(Dispatchers.Main) {
         if (placeKey != key || opening || resumedAt != away) return@withContext
         AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere: from ${_state.value.positionSec.toInt()} to ${there.currentSec.toInt()} s")
         moves++
         resumedAt = null
-        places.saved(key, there.currentSec)
-        places.reached(key, there.currentSec)
+        places.take(key, there)
         moveTo(there.currentSec)
         graph.books.noteProgress(progressAt(book, there.currentSec))
     }
@@ -504,7 +564,7 @@ class BookPlayer(
                 throw e
             } catch (e: Exception) {
                 AppLog.w("BookPlayer", "Couldn't bookmark: ${e.message}")
-                handler.post { onDone(e.message ?: "Couldn't add the bookmark") }
+                handler.post { onDone(problem(e, "Couldn't add the bookmark")) }
             }
         }
     }
@@ -514,9 +574,11 @@ class BookPlayer(
         val now = graph.books.progress.value[book.id]
         val sec = if (finished) book.durationSec.toDouble() else now?.currentSec?.takeIf { !now.finished } ?: 0.0
         graph.books.noteProgress(progressAt(book, sec, finished))
+        places.marked(book.id, sec, book.durationSec.toDouble(), finished)
         graph.scope.launch {
             try {
                 graph.audiobookshelf.setProgress(book.id, sec, book.durationSec.toDouble(), finished)
+                places.saved(book.id, sec, finished)
                 AppLog.i("BookPlayer", "\"${book.title}\" marked ${if (finished) "finished" else "unfinished"}")
             } catch (e: CancellationException) {
                 throw e
@@ -543,9 +605,12 @@ class BookPlayer(
                 episodeId = episodeId,
             ),
         )
+        val key = BookPlaces.keyOf(podcast.id, episodeId)
+        places.marked(key, sec, durationSec, finished)
         graph.scope.launch {
             try {
-                graph.audiobookshelf.setProgress("${podcast.id}/$episodeId", sec, durationSec, finished)
+                graph.audiobookshelf.setProgress(key, sec, durationSec, finished)
+                places.saved(key, sec, finished)
                 AppLog.i("BookPlayer", "Episode $episodeId of \"${podcast.title}\" marked ${if (finished) "finished" else "unfinished"}")
             } catch (e: CancellationException) {
                 throw e
@@ -559,13 +624,12 @@ class BookPlayer(
         /** What a ▶ for [tapped] does while [loaded] is the book in the player. */
         fun bookTap(loaded: String?, tapped: String): BookTap = if (loaded == tapped) BookTap.TOGGLE else BookTap.START
 
-        /** A book, or a podcast's episode: as [BookPlaces] and Audiobookshelf's progress addresses name it. */
-        fun placeKeyOf(bookId: String, episodeId: String?): String = if (episodeId == null) bookId else "$bookId/$episodeId"
-
         /** Paused this long, a book may have been listened to on another device meanwhile. */
         const val AWAY_MS = 60_000L
         /** How soon after it goes on again another device's place is still taken; later, this phone has listened on. */
         const val FOLLOW_MS = 30_000L
+        /** How long a downloaded book waits for Audiobookshelf before it starts without it. */
+        const val OPEN_MS = 4_000L
         const val TICK_MS = 1000L
         /** How often Audiobookshelf hears where the listener is while a book plays. */
         const val SYNC_MS = 15_000L

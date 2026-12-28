@@ -6,6 +6,7 @@ import app.siansa.data.AppJson
 import app.siansa.data.Book
 import app.siansa.log.AppLog
 import app.siansa.net.AudiobookshelfApi
+import app.siansa.net.PlayTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -24,7 +25,8 @@ import java.io.IOException
 /**
  * Whole-book downloads (issue #521: the whole book, never part): a book's files under
  * books/<id>/, one per file as Audiobookshelf sends them, so the book player plays them off the phone when
- * there, with the same positions. Progress still syncs to the server when it can be reached.
+ * there, with the same positions. The book itself and how its files follow each other are kept beside them, so it opens
+ * and starts without the server too. Progress still syncs to the server when it can be reached.
  */
 class BookDownloads(
     context: Context,
@@ -50,21 +52,33 @@ class BookDownloads(
         DownloadedBook(d.name, about?.book, about?.files.orEmpty(), bytes = d.listFiles().orEmpty().filter { it.extension == "audio" }.sumOf { it.length() }, at = File(d, DONE).lastModified())
     }.sortedByDescending { it.at }
 
-    /** Asks [find] about books downloaded before their title was kept with them, and keeps it. */
-    suspend fun nameOld(find: suspend (String) -> Book) = withContext(Dispatchers.IO) {
-        for (old in _books.value.filter { it.book == null }) {
-            val book = try {
-                find(old.id)
+    /** Asks the server about the books downloaded before what they are, and where each file is in them, was kept. */
+    suspend fun fillIn() = withContext(Dispatchers.IO) {
+        val old = _books.value.filter { it.book == null || it.files.isEmpty() }
+        if (old.isEmpty()) return@withContext
+        for (one in old) {
+            val about = try {
+                val (book, tracks) = api.bookWithTracks(one.id)
+                about(book, tracks)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AppLog.d("BookDownloads", "No title for the downloaded book ${old.id} yet: ${e.message}")
+                AppLog.d("BookDownloads", "Nothing on the downloaded book ${one.id} yet: ${e.message}")
                 continue
             }
-            if (isDownloaded(old.id)) runCatching { note(KeptBook(book)) }
+            if (isDownloaded(one.id)) runCatching { note(about) }
         }
         _books.update { kept() }
     }
+
+    private fun about(book: Book, tracks: List<PlayTrack>) = KeptBook(book, tracks.map { KeptFile(it.index, it.startOffsetSec, it.durationSec) })
+
+    /** A downloaded book as it was then; null when it isn't on the phone. */
+    fun book(id: String): Book? = _books.value.firstOrNull { it.book?.id == id }?.book
+
+    /** Where a downloaded book's files are in it, to play it without the server; null when they aren't all known and here. */
+    fun files(id: String): List<KeptFile>? =
+        _books.value.firstOrNull { it.book?.id == id }?.files?.takeIf { files -> files.isNotEmpty() && files.all { fileFor(id, it.index) != null } }
 
     private fun note(about: KeptBook) = File(dir(about.book.id), ABOUT).writeText(AppJson.encodeToString(KeptBook.serializer(), about))
 
@@ -131,7 +145,9 @@ class BookDownloads(
             }
             // Without a place: the one it began with may be old by now, and would put the listener back.
             runCatching { api.closeSession(session.id) }
-            note(KeptBook(book, session.tracks.map { KeptFile(it.index, it.startOffsetSec, it.durationSec) }))
+            // The one asked for may be from a list, without its chapters.
+            val whole = if (book.chapters.isNotEmpty()) book else runCatching { api.book(book.id) }.getOrDefault(book)
+            note(about(whole, session.tracks))
             File(d, DONE).writeText(book.id)
             ended(book.id)
             AppLog.i("BookDownloads", "Downloaded \"${book.title}\" (${session.tracks.size} files): ${Transfers.described(came, SystemClock.elapsedRealtime() - began)}")

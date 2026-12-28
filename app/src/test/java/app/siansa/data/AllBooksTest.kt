@@ -23,7 +23,7 @@ class AllBooksTest {
     @Volatile private var held: java.util.concurrent.CountDownLatch? = null
 
     /** A server with a library of books and one of six podcasts, five of them on its shelf; [broken] paths fail. */
-    private fun books(broken: String = "none"): BookRepository {
+    private fun books(broken: String = "none", onPhone: List<Book> = emptyList()): BookRepository {
         val http = OkHttpClient.Builder().addInterceptor { chain ->
             val path = chain.request().url.encodedPath
             val body = when {
@@ -39,7 +39,7 @@ class AllBooksTest {
                 .code(if (path.endsWith(broken)) 500 else 200).body(body.toResponseBody("application/json".toMediaType())).build()
         }.build()
         val settings = AppSettings(audiobookshelfUrl = "http://abs.local", audiobookshelfToken = "t")
-        return BookRepository(AudiobookshelfApi(http) { settings }) { settings }
+        return BookRepository(AudiobookshelfApi(http) { settings }, onPhone = { onPhone }) { settings }
     }
 
     @Test fun everyPodcastIsOnAShelfOfItsOwn() = runBlocking {
@@ -98,5 +98,15 @@ class AllBooksTest {
         assertEquals("asked again, not kept from before", 2, progressReads)
         books.inProgressFresh(now = 1_002)
         assertEquals("and kept from then on", 2, progressReads)
+    }
+
+    @Test fun withoutTheServerHomeHasTheDownloadedBooks() = runBlocking {
+        val here = listOf(Book(id = "b9", title = "The Tide Keeper"), Book(id = "p9", title = "Night Shift", podcast = true))
+        val books = books(broken = "/libraries", onPhone = here)
+        books.refreshShelves(podcasts = false)
+        assertEquals(listOf("b9"), books.shelvesState.value[false]?.flatMap { it.books }?.map { it.id })
+        val back = books(onPhone = here)
+        back.refreshShelves(podcasts = false)
+        assertEquals("the server's own once it answers", listOf("b1", "b2"), back.shelvesState.value[false]?.last()?.books?.map { it.id })
     }
 }

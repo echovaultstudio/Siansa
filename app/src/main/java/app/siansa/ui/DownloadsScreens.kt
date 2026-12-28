@@ -127,7 +127,7 @@ fun DownloadsScreen(nav: NavController) {
     val booksComing by graph.bookDownloads.state.collectAsStateWithLifecycle()
     var removingBook by remember { mutableStateOf<DownloadedBook?>(null) }
     LaunchedEffect(Unit) { graph.downloads.refresh() }
-    LaunchedEffect(books.any { it.book == null }) { graph.bookDownloads.nameOld(graph.books::book) }
+    LaunchedEffect(books.any { it.book == null }) { graph.bookDownloads.fillIn() }
 
     val used = list.done.sumOf { it.bytes }
     val bytesOf = remember(list.done) { list.done.associate { it.song.id to it.bytes } }

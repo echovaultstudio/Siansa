@@ -29,7 +29,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.Bookmark
@@ -250,7 +252,8 @@ internal fun titleBarAlpha(scrolledPx: Float, coverPx: Float): Float = ((scrolle
 fun BookScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val progressAll by graph.books.progress.collectAsStateWithLifecycle()
-    val page by loadState(id) { graph.books.book(id) }
+    // A downloaded book is there at once, and without a connection too.
+    val page by pageState("book/$id", "book", onPhone = { withContext(Dispatchers.IO) { graph.bookDownloads.book(id) } }) { graph.books.book(id) }
     val book = page.valueOrNull()
     FreshBookProgress()
     val progress = progressAll[id]

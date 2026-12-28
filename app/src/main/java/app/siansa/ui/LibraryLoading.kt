@@ -179,16 +179,20 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     // What's on the phone, while only downloaded music shows; else null.
     val only = graph.library.onlyDownloaded()
     val shelf = only?.shelf
-    // Audiobookshelf's books and podcasts (issue #521), live from the server: a server that can't be reached
-    // leaves the rest of the library as it is.
-    if (only != null) {
-        graph.bookDownloads.books.value.shownBooks().forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
-    } else if (graph.settings.current.booksReady && !graph.connection.current.offline) {
-        runCatching { graph.books.refreshProgress() }
+    // Audiobookshelf's books and podcasts (issue #521), live from the server: when it can't be reached, or only
+    // downloaded music shows, the downloaded ones.
+    if (only != null || graph.settings.current.booksReady) {
+        val onPhone = only != null || graph.connection.current.offline
+        if (!onPhone) runCatching { graph.books.refreshProgress() }
         for (podcasts in listOf(false, true)) {
+            val here = graph.bookDownloads.books.value.shownBooks(podcasts)
+            if (onPhone) {
+                here.forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
+                continue
+            }
             runCatching { graph.books.all(podcasts, app.siansa.data.BookSort.TITLE) }
                 .onFailure { AppLog.w("Library", "${if (podcasts) "Podcasts" else "Books"} not loaded: ${it.message}") }
-                .getOrDefault(emptyList())
+                .getOrDefault(here)
                 .forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
         }
     }

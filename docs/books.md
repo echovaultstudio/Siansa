@@ -77,5 +77,16 @@ Music and a book never play at once: starting one pauses the other.
 Siansa tells Audiobookshelf where you are every 15 seconds and when you pause, so its own apps and the web show
 the same place. Playing a book you listened to elsewhere continues from there, also one that was paused in Siansa for a
 minute or more: it jumps to the newer place as it starts. A chapter or bookmark you tap, or a place you drag to, always
-plays from there. If the phone listened on without a connection, its own place counts and is sent when the server can be
-reached again.
+plays from there.
+
+## Without a connection
+
+A downloaded audiobook opens and plays when Audiobookshelf can't be reached, as in airplane mode, from the last place this
+phone knows of. Offline, **Your books** on Home and **Books** in Your Library show the books you've downloaded. When the
+server is slow to answer, a downloaded book starts by itself after about four seconds.
+
+Where you get to is kept on the phone, also when Siansa is closed, and sent to Audiobookshelf once it can be reached
+again. If you listened on another device after that, or had got further there without this phone knowing, that place
+counts instead. A chapter or bookmark you tapped stays.
+
+A book downloaded with an older Siansa needs one start of the new version with Audiobookshelf in reach first.
