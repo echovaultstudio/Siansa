@@ -63,7 +63,7 @@ class BookDownloads(
             }
             if (isDownloaded(old.id)) runCatching { note(KeptBook(book)) }
         }
-        _books.value = kept()
+        _books.update { kept() }
     }
 
     private fun note(about: KeptBook) = File(dir(about.book.id), ABOUT).writeText(AppJson.encodeToString(KeptBook.serializer(), about))
@@ -145,14 +145,17 @@ class BookDownloads(
     }
 
     private fun ended(bookId: String) {
-        _books.value = kept()
+        // update, so a book removed while the phone is read isn't put back.
+        _books.update { kept() }
         _state.update { BookDownloadState(onPhone(), it.fetching - bookId) }
     }
 
     fun remove(bookId: String) {
-        dir(bookId).deleteRecursively()
-        _books.value = kept()
-        _state.update { it.copy(done = onPhone()) }
+        val d = dir(bookId)
+        if (!d.deleteRecursively()) AppLog.w("BookDownloads", "Some files of $bookId couldn't be deleted")
+        // Taken out of the lists, not read again from the phone: this runs on the main thread, once per book for all.
+        _books.update { all -> all.filterNot { it.id == d.name } }
+        _state.update { it.copy(done = it.done - d.name) }
         AppLog.i("BookDownloads", "Removed the download of $bookId")
     }
 

@@ -548,10 +548,15 @@ fun DownloadedSongsScreen(nav: NavController) {
     }
 }
 
-/** "25 songs · 782 MB of 5.0 GB · 2 books · 1.3 GB": the limit is the music's, so it stands beside it. */
-internal fun downloadTotal(songs: Int, bytes: Long, limitMb: Int, books: Int, bookBytes: Long): String =
-    "$songs songs · ${formatSize(bytes)}" + (if (limitMb > 0) " of ${formatSize(limitMb * 1024L * 1024L)}" else "") +
-        if (books > 0) " · ${countWords(books, 0)} · ${formatSize(bookBytes)}" else ""
+/**
+ * "25 songs · 782 MB of 5.0 GB · 2 books · 1.3 GB": the limit is the music's, so it stands beside it. With only books
+ * on the phone, just those.
+ */
+internal fun downloadTotal(songs: Int, bytes: Long, limitMb: Int, books: Int, bookBytes: Long): String {
+    val music = "$songs songs · ${formatSize(bytes)}" + if (limitMb > 0) " of ${formatSize(limitMb * 1024L * 1024L)}" else ""
+    val listening = if (books > 0) "${countWords(books, 0)} · ${formatSize(bookBytes)}" else null
+    return listOfNotNull(music.takeIf { songs > 0 || listening == null }, listening).joinToString(" · ")
+}
 
 /** The way to [DownloadingNowScreen], with how much is coming and how fast. */
 @Composable

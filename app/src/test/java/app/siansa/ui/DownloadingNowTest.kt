@@ -37,6 +37,8 @@ class DownloadingNowTest {
     @Test fun theTotalNamesSongsAndBooks() {
         assertEquals("25 songs · 782 MB", downloadTotal(25, 782 * mb, 0, 0, 0))
         assertEquals("25 songs · 782 MB of 5.0 GB · 3 books · 1.9 GB", downloadTotal(25, 782 * mb, 5120, 3, 1927 * mb))
+        assertEquals("only audiobooks", "2 books · 1.9 GB", downloadTotal(0, 0, 5120, 2, 1927 * mb))
+        assertEquals("nothing yet", "0 songs · 0 KB", downloadTotal(0, 0, 0, 0, 0))
         assertEquals("1 book and 2 songs", countWords(1, 2))
         assertNull(countWords(0, 0))
     }
