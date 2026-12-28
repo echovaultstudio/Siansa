@@ -7,6 +7,7 @@ import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
@@ -64,19 +65,24 @@ object PlayerFactory {
          * for a player that only ever plays through the mixer (a fade's second player).
          */
         untouched: (() -> Boolean)? = null,
+        /** Whether the song under this cache key is to be loaded ahead, so this player leaves it to that ([PlayersSongCache]). */
+        loadsAhead: (String) -> Boolean = { false },
     ): Built {
         // Streams use their own HTTP queue and connections (graph.streamHttp), so covers and API calls never
         // hold them up, and report their size and arrival speed to StreamStats.
         val http = OkHttpDataSource.Factory(graph.streamHttp).setTransferListener(StreamStats.transferListener)
-        val cacheFactory = CacheDataSource.Factory()
-            .setCache(graph.songCache)
+        fun through(cache: Cache) = CacheDataSource.Factory()
+            .setCache(cache)
             .setUpstreamDataSourceFactory(http)
             .setCacheKeyFactory { spec -> songCacheKey(spec.uri) }
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             .setEventListener(PlaybackDiagnostics.cacheListener)
+        // Loading ahead may write every song; the player leaves the ones to be loaded ahead to it.
+        val cacheFactory = through(graph.songCache)
+        val playersCache = through(PlayersSongCache(graph.songCache, loadsAhead))
         // With the song cache off (Settings › Streaming & storage) and nothing loaded ahead, songs stream straight from the server.
         // With it off but songs loaded ahead, they pass through its store and are removed once played.
-        val switching = CachingSwitchDataSource.Factory(cacheFactory, http) {
+        val switching = CachingSwitchDataSource.Factory(playersCache, http) {
             Preload.usesCacheStore(graph.settings.current, Streaming.isUnmetered(context))
         }
         if (!songCacheOn(graph.settings.current)) AppLog.i("Cache", "Song cache is off: songs aren't kept after they play")

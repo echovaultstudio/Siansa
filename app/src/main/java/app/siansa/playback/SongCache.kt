@@ -7,7 +7,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import app.siansa.data.AppSettings
@@ -80,6 +82,19 @@ fun songCacheKeysToDrop(keys: Collection<String>, keepIds: Set<String>): List<St
 fun totalLength(headers: Map<String, List<String>>): Long? =
     headers.entries.firstOrNull { it.key.equals("Content-Range", ignoreCase = true) }
         ?.value?.firstOrNull()?.substringAfterLast('/', "")?.trim()?.toLongOrNull()?.takeIf { it > 0 }
+
+/**
+ * The song cache as the player has it: a song that's to be loaded ahead ([loadsAhead], by cache key) isn't written by
+ * the player. Only one can write a song at a time. The player opens the next song as soon as this one is in, but takes
+ * it no faster than it plays; when it got there first, loading ahead waited for it, and neither that song nor the ones
+ * after it were on the phone when the connection dropped. The player streams its start past the cache meanwhile, looks
+ * again every 100 KB, and goes on from the cache once the song is there.
+ */
+@OptIn(UnstableApi::class)
+class PlayersSongCache(private val cache: Cache, private val loadsAhead: (String) -> Boolean) : Cache by cache {
+    override fun startReadWriteNonBlocking(key: String, position: Long, length: Long): CacheSpan? =
+        if (!cache.isCached(key, position, 1) && loadsAhead(key)) null else cache.startReadWriteNonBlocking(key, position, length)
+}
 
 /**
  * Original files go through the song cache, unless it's switched off ([useCache], checked as each song opens, so
