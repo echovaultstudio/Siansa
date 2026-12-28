@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DownloadForOffline
-import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.FilledTonalButton
@@ -146,6 +145,7 @@ internal fun SourcesPanel(modifier: Modifier = Modifier) {
             },
             modifier = Modifier.toggleable(settings.downloadedOnly, role = Role.Switch) { on ->
                 AppLog.i("Sources", "Only downloaded music: $on")
+                HomeRowHeights.letGo()
                 graph.settings.setDownloadedOnly(on)
             },
         )
@@ -412,62 +412,36 @@ internal fun PanelLabel(text: String) {
 }
 
 /**
- * Under Home's greeting while something is filtered: what is, as small chips that open Sources. When the
- * phone is offline with downloads on it, an offer to show only those.
+ * Under Home's top row while the phone is offline with downloads on it: an offer to show only those. Once taken, the
+ * "Only downloaded" pill stands in the top row itself ([HomeTopBar]).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SourceChips(onOpen: () -> Unit) {
+internal fun OfflineOffer() {
     val graph = LocalGraph.current
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val connection by graph.connection.state.collectAsStateWithLifecycle()
     val shelf by graph.downloads.shelf.collectAsStateWithLifecycle()
-    val chips = sourceChipLabels(settings.downloadedOnly)
-    if (chips.isEmpty() && !(connection.offline && !shelf.isEmpty)) return
-    Column(Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Tight, bottom = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        if (chips.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                chips.forEach { label ->
-                    Surface(onClick = onOpen, shape = CircleShape, color = glassPillFill(MaterialTheme.colorScheme.onSurface), border = glassPillEdge(MaterialTheme.colorScheme.onSurface)) {
-                        Row(Modifier.padding(horizontal = Space.Medium, vertical = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                if (label == DOWNLOADED_CHIP) Icons.Rounded.DownloadForOffline else Icons.Rounded.Group,
-                                null,
-                                Modifier.size(IconSize.Small),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.width(Space.Small))
-                            Text(label, style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
-            }
-        }
-        if (connection.offline && !settings.downloadedOnly && !shelf.isEmpty) {
-            Surface(shape = glassCardShape, color = glassBoxFill, modifier = Modifier.glassBoxEdge(glassCardShape)) {
-                Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small, top = Space.Tight, bottom = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CloudOff, null, Modifier.size(IconSize.Normal), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(Space.Medium))
-                    Text("You're offline. Show only downloaded music?", style = TextStyles.Detail, modifier = Modifier.weight(1f))
-                    TextButton(onClick = {
-                        AppLog.i("Sources", "Only downloaded music: on (offered while offline)")
-                        graph.settings.setDownloadedOnly(true)
-                    }) { Text("Show") }
-                }
-            }
+    if (!offersDownloadedOnly(connection.offline, settings.downloadedOnly, hasDownloads = !shelf.isEmpty)) return
+    Surface(
+        shape = glassCardShape, color = glassBoxFill,
+        modifier = Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Tight, bottom = Space.Small).glassBoxEdge(glassCardShape),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small, top = Space.Tight, bottom = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CloudOff, null, Modifier.size(IconSize.Normal), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(Space.Medium))
+            Text("You're offline. Show only downloaded music?", style = TextStyles.Detail, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                AppLog.i("Sources", "Only downloaded music: on (offered while offline)")
+                HomeRowHeights.letGo()
+                graph.settings.setDownloadedOnly(true)
+            }) { Text("Show") }
         }
     }
 }
 
-private const val DOWNLOADED_CHIP = "Only downloaded"
-
-/**
- * The chips under Home's greeting: only "Only downloaded". Several users' music shown together has no chip
- * (beta report 5737de2e); the lit filter button says so instead.
- */
-internal fun sourceChipLabels(downloadedOnly: Boolean): List<String> = buildList {
-    if (downloadedOnly) add(DOWNLOADED_CHIP)
-}
+/** Whether Home offers to show only downloaded music: offline, with music on the phone, and not showing only that yet. */
+internal fun offersDownloadedOnly(offline: Boolean, downloadedOnly: Boolean, hasDownloads: Boolean): Boolean =
+    offline && !downloadedOnly && hasDownloads
 
 /**
  * Whether a user's eye in Sources can be tapped (issue #427): something always shows, so the user in use's own

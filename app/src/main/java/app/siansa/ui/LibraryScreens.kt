@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import app.siansa.net.soundReady
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.core.animateFloat
@@ -170,6 +171,7 @@ fun LikedScreen(nav: NavController) {
         },
         aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
+        wholeSongs = rememberWholeSongs(songs.valueOrNull().orEmpty()) { likedOnPhone(this).orEmpty() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
             FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id))
@@ -250,9 +252,12 @@ fun PlaylistScreen(nav: NavController, id: String) {
     var sort by remember { mutableStateOf(graph.listSort.get("playlist")) }
     val heard by loadState("heard-at-playlist") { lastHeard(graph) }
     // The playlist's positions in the order shown, so "Remove" still removes the right one when sorted.
-    val order = remember(d, sort, heard) {
+    val only = rememberOnlyShelf()
+    val order = remember(d, sort, heard, only) {
         d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }) }
+            ?.filter { only == null || d.songs[it].id in only.songs }
     }
+    val shownSongs = remember(d, order) { d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs } }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
         SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
@@ -285,7 +290,8 @@ fun PlaylistScreen(nav: NavController, id: String) {
         color = rememberCoverColor(playlist?.coverArt),
         // Its buttons in the cover's colour, with Dynamic colours on pages (issue #1028).
         coverId = playlist?.coverArt,
-        songs = d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs },
+        songs = shownSongs,
+        wholeSongs = d?.songs,
         error = (detail as? Load.Err)?.message,
         cover = { m -> PageCover(playlist?.coverArt, known = playlist != null || detail is Load.Err, m) },
         header = {
@@ -298,7 +304,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 null,
                 null,
                 when {
-                    d != null -> "Playlist · ${d.songs.size} songs · ${formatDuration(d.songs.sumOf { it.durationSec.toLong() })}"
+                    shownSongs != null -> "Playlist · ${shownSongs.size} songs · ${formatDuration(shownSongs.sumOf { it.durationSec.toLong() })}"
                     playlist != null -> "Playlist · ${playlist.songCount} songs · ${formatDuration(playlist.durationSec.toLong())}"
                     else -> ""
                 },
@@ -397,12 +403,13 @@ fun AlbumScreen(nav: NavController, id: String) {
     }
     // The album's + (issue #1331): its sheet, with Pin to Home, its download, the queue, playlists, your rating and its
     // images (style kit › Page buttons).
+    val wholeSongs = rememberWholeSongs(d?.songs.orEmpty()) { library.album(id)?.let { library.songsOf(it) }.orEmpty() }
     var albumSheet by remember { mutableStateOf(false) }
     val albumRoute = remember(nav.currentBackStackEntry) { nav.currentBackStackEntry?.let { routeOf(it.destination.route, it.arguments) } }
     if (albumSheet && d != null) {
-        AlbumActionsSheet(d.album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, d.album.name, d.album.coverArt) }) { albumSheet = false }
+        AlbumActionsSheet(d.album, d.songs, wholeSongs, clearImages, pin = albumRoute?.let { PagePin(it, d.album.name, d.album.coverArt) }) { albumSheet = false }
     }
-    val download = rememberAlbumDownload(d?.album, d?.songs)
+    val download = rememberAlbumDownload(d?.album, wholeSongs.takeIf { d != null })
     CollectionPage(
         // An album slides to its DJ mix only with AudioMuse, as similar albums (issue #965).
         nav = nav,
@@ -555,7 +562,10 @@ fun MixScreen(nav: NavController, id: String) {
     }
     // The mix as last shown while it loads again (issue #1622): the page has its colours in its first frame, coming back to it.
     // Only while it loads: a mix that's gone shows its error alone, with nothing to play or pin.
-    val m = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
+    val whole = mix.valueOrNull()?.also { ShownMixes.keep(it) } ?: if (mix is Load.Err) null else ShownMixes.of(id)
+    val only = rememberOnlyShelf()
+    // Its songs on the phone, while only those show; the mix itself is kept whole.
+    val m = remember(whole, only) { whole?.let { only.keep(it) ?: it.copy(songs = emptyList()) } }
     if (mix is Load.Err) SideEffect { ShownMixes.forget(id) }
     // Painted in its cover's colour when it shows the one Siansa Beats drew, as an album's page is (issue #1597). Known
     // from the page's id, not the loaded mix, so it's there from the first frame.
@@ -567,6 +577,7 @@ fun MixScreen(nav: NavController, id: String) {
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,
+        wholeSongs = whole?.songs,
         error = (mix as? Load.Err)?.message,
         cover = { mod -> if (m != null) MixPagePicture(m, mod) else Box(mod) },
         // Its name is on its cover, as every page with a drawn cover, where its card had it there. A mix that's gone has no

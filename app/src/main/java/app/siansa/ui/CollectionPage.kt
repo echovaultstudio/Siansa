@@ -131,6 +131,8 @@ fun CollectionPage(
     onSimilar: (() -> Unit)? = null,
     // Mixes, radios and cards: a button beside "Add all to queue" that saves the list as a playlist, named [title].
     saveAsPlaylist: Boolean = false,
+    // Every song of it, where [songs] are only the downloaded ones: what its download keeps, and Save as playlist saves.
+    wholeSongs: List<Song>? = null,
     // Extra items in a song's ⋮ menu, by its position in [songs].
     songMenu: (@Composable (index: Int, song: Song, close: () -> Unit) -> Unit)? = null,
     // The song heard last on an album you stopped part way (issue #367), by position, with its note.
@@ -274,6 +276,7 @@ fun CollectionPage(
                 sheetCover = coverId ?: firstCover,
                 // Not before the page has its name.
                 pin = (pinRoute ?: route)?.takeIf { it.isNotBlank() && title.isNotBlank() }?.let { PagePin(it, title, firstCover) },
+                wholeSongs = wholeSongs ?: songs.orEmpty(),
                 onPlayed = ::notePlayed, saveAs = title.takeIf { saveAsPlaylist && playAs == null },
                 playAs = playAs,
                 shuffleAs = shuffleAs,
@@ -472,6 +475,7 @@ private fun ActionRow(
     title: String,
     sheetCover: String?,
     pin: PagePin?,
+    wholeSongs: List<Song>,
     onPlayed: () -> Unit = {},
     saveAs: String? = null,
     resume: PlayResume? = null,
@@ -507,7 +511,7 @@ private fun ActionRow(
     var sheet by remember { mutableStateOf(false) }
     // ⏸ while this page's songs play; it pauses them rather than starting over (issue #644).
     val playback = rememberListPlayback(songs)
-    if (saving && saveAs != null) SaveAsPlaylistDialog(saveAs, songs) { saving = false }
+    if (saving && saveAs != null) SaveAsPlaylistDialog(saveAs, wholeSongs) { saving = false }
     if (sheet) PageActionsSheet(
         title = title,
         details = songsWord(songs.size),
@@ -515,6 +519,7 @@ private fun ActionRow(
         pin = pin,
         offline = offline,
         songs = songs,
+        wholeSongs = wholeSongs,
         onDismiss = { sheet = false },
         // Nothing to queue or add from an empty playlist; its own lines stay.
         wholeList = songs.isNotEmpty(),

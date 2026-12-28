@@ -214,14 +214,14 @@ class Insights(private val graph: AppGraph) {
     private var rediscoverCache: Pair<Long, List<Rediscovery>>? = null
 
     suspend fun rediscover(limit: Int = 20): List<Rediscovery> {
+        // Found and kept whole, then only the albums on the phone while only downloaded music shows.
         val cached = rediscoverCache?.takeIf { (at, _) -> System.currentTimeMillis() - at < 6 * 3_600_000L }?.second
-        val list = cached ?: findRediscoveries(limit).also { rediscoverCache = System.currentTimeMillis() to it }
-        // With "Only downloaded music" on, only albums on the phone.
-        val only = graph.library.onlyDownloaded() ?: return list
-        return list.filter { only.albums(listOf(it.album)).isNotEmpty() }
+        val list = cached ?: graph.library.whole { findRediscoveries() }.also { rediscoverCache = System.currentTimeMillis() to it }
+        val only = graph.library.onlyDownloaded() ?: return list.take(limit)
+        return list.filter { only.albums(listOf(it.album)).isNotEmpty() }.take(limit)
     }
 
-    private suspend fun findRediscoveries(limit: Int): List<Rediscovery> = coroutineScope {
+    private suspend fun findRediscoveries(): List<Rediscovery> = coroutineScope {
         val s = graph.settings.current
         val now = Instant.now()
         val cutoff = now.minus(150, ChronoUnit.DAYS)
@@ -285,7 +285,7 @@ class Insights(private val graph: AppGraph) {
             // The rest of an album whose few split-off songs were found (the whole one was played lately, or too little).
             runCatching { graph.library.albumsNamed(candidates.map { it.album.name }) }.getOrDefault(emptyList())
                 .filter { it.id !in candidateIds }.map { it to songsOf(it) },
-        ).filter { (_, songs) -> songs.none { it.id in recentlyPlayedIds } }.map { it.first }.take(limit)
+        ).filter { (_, songs) -> songs.none { it.id in recentlyPlayedIds } }.map { it.first }
         AppLog.i("Rediscover", "${result.size} albums (Navidrome ${navidrome.await().size} checked, $historyFrom ${koito.await()?.size ?: "off"})")
         result
     }
@@ -525,10 +525,11 @@ class Insights(private val graph: AppGraph) {
      * Your most played songs in [window], once, for Home's Time Machine card (issue #1341): from Siansa Beats' history
      * alone when that's set up, else Koito,
      * else Siansa's own history. [period] is the key its plays are kept under; [lasting] false keeps a finished
-     * period's plays for a quarter of an hour only (a single day: a new one every day would fill the phone).
+     * period's plays for a quarter of an hour only (a single day: a new one every day would fill the phone). Every song,
+     * also while only downloaded music shows: the card is kept, and narrowed where it's shown.
      */
     suspend fun topOnce(window: TimeWindow, period: String, limit: Int = 50, lasting: Boolean = true): TimeMachine =
-        topUpdates(window, period, limit, lasting, beatsAlone = true).last()
+        topUpdates(window, period, limit, lasting, beatsAlone = true, whole = true).last()
 
     /**
      * Your most played artists in [window], once, for Your listening's card (issue #1343): from Siansa Beats' history
@@ -555,7 +556,7 @@ class Insights(private val graph: AppGraph) {
         return plays.filter { it.artist.isNotBlank() }.take(limit).map { RankedArtist(it.artist, it.count, findArtist(it.artist)) }
     }
 
-    private fun topUpdates(window: TimeWindow, period: String, limit: Int, lasting: Boolean, beatsAlone: Boolean): Flow<TimeMachine> = channelFlow {
+    private fun topUpdates(window: TimeWindow, period: String, limit: Int, lasting: Boolean, beatsAlone: Boolean, whole: Boolean = false): Flow<TimeMachine> = channelFlow {
         val started = System.currentTimeMillis()
         val s = graph.settings.current
         val fromSec = window.from.atStartOfDay(zone).toEpochSecond()
@@ -568,7 +569,7 @@ class Insights(private val graph: AppGraph) {
         val finished = lasting && periodFinished(window, LocalDate.now())
         val times = java.util.concurrent.ConcurrentHashMap<String, String>()
         if (sources.isEmpty()) {
-            send(fromHistory(window, fromSec, toSec, limit, "Scrobble to Siansa Beats or Koito under Scrobbling & history for your full history", complete = true))
+            send(fromHistory(window, fromSec, toSec, limit, "Scrobble to Siansa Beats or Koito under Scrobbling & history for your full history", complete = true, whole = whole))
             return@channelFlow
         }
         val got = java.util.concurrent.ConcurrentHashMap<String, List<Played>>()
@@ -579,10 +580,10 @@ class Insights(private val graph: AppGraph) {
             val used = sources.filter { got.containsKey(it) }
             val waiting = if (final) emptyList() else sources.filter { !got.containsKey(it) && it !in failed }
             if (used.isEmpty()) {
-                if (final) send(fromHistory(window, fromSec, toSec, limit, "${sources.joinToString(" and ")} couldn't be reached", complete = false))
+                if (final) send(fromHistory(window, fromSec, toSec, limit, "${sources.joinToString(" and ")} couldn't be reached", complete = false, whole = whole))
                 return@withLock
             }
-            send(matched(window, mergePlays(*used.map { got.getValue(it) }.toTypedArray()), limit, timeMachineSource(used, waiting), complete = failed.isEmpty(), pending = waiting))
+            send(matched(window, mergePlays(*used.map { got.getValue(it) }.toTypedArray()), limit, timeMachineSource(used, waiting), complete = failed.isEmpty(), pending = waiting, whole = whole))
         }
         val missing = sources.filter { !got.containsKey(it) }
         if (missing.isNotEmpty()) {
@@ -618,11 +619,11 @@ class Insights(private val graph: AppGraph) {
     }
 
     /** [plays] matched against the library: the songs in it, and the ones not (issue #234). */
-    private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, source: String, complete: Boolean, pending: List<String> = emptyList()): TimeMachine {
+    private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, source: String, complete: Boolean, pending: List<String> = emptyList(), whole: Boolean = false): TimeMachine {
         val started = System.currentTimeMillis()
         // All of them against the songs they may be, then the matched songs in one read.
         val index = songIndex(plays)
-        val only = graph.library.onlyDownloaded()
+        val only = if (whole) null else graph.library.onlyDownloaded()
         val allowed = only?.shelf?.songs
         // With "downloaded only" on, songs in the library but not on the phone are left out, not marked missing.
         val shown = if (allowed == null) plays else plays.filter { p -> index.find(p.artist, p.title.orEmpty())?.let { it in allowed } ?: true }
@@ -643,8 +644,8 @@ class Insights(private val graph: AppGraph) {
      * From the phone's own history, when Siansa Beats and Koito aren't set up or couldn't be reached. It's as full as
      * Siansa Beats' when it's in step with it ([app.siansa.data.PlaysInStep]).
      */
-    private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean): TimeMachine =
-        matched(window, graph.history.mostHeard(fromSec * 1000, toSec * 1000, limit * 3), limit, "${phoneHistory()}. $why", complete)
+    private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean, whole: Boolean = false): TimeMachine =
+        matched(window, graph.history.mostHeard(fromSec * 1000, toSec * 1000, limit * 3), limit, "${phoneHistory()}. $why", complete, whole = whole)
 
     /** How the phone's own history is called on a page made from it. */
     private suspend fun phoneHistory(): String = if (graph.history.hasBeats()) "From your history on this phone" else "From Siansa's own history"

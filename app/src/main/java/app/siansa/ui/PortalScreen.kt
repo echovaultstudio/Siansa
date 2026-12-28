@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -346,14 +347,18 @@ private fun PhoneMixes(nav: NavController) {
     var busy by remember { mutableStateOf<String?>(null) }
     var made by remember { mutableStateOf(0) }
     val today = remember { java.time.LocalDate.now().toString() }
-    val mixes by produceState(emptyMap<String, Mix>(), kinds, made) {
+    val only = rememberOnlyShelf()
+    val kept by produceState(emptyMap<String, Mix>(), kinds, made) {
         value = withContext(Dispatchers.IO) { kinds.mapNotNull { kind -> graph.mixes.get("$today-${kind.id}")?.let { kind.id to it } }.toMap() }
     }
-    if (kinds.isEmpty()) return
+    val mixes = remember(kept, only) { kept.mapNotNull { (kind, mix) -> only.keep(mix)?.let { kind to it } }.toMap() }
+    // One not made yet, or with none of its songs on the phone, isn't offered while only downloaded music shows.
+    val shown = kinds.filter { only == null || it.id in mixes }
+    if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().testTag("portalPhoneMixes")) {
         PartTitle("Made on this phone", pin = null)
-        LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.keepTallest(kinds.size)) {
-            items(kinds, key = { it.id }) { kind ->
+        LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.keepTallest(shown.size)) {
+            items(shown, key = { it.id }) { kind ->
                 val mix = mixes[kind.id]
                 GradientTile(
                     title = kind.title, colors = tileColors(kind.id), coverArt = mix?.songs?.firstOrNull()?.coverArt,
@@ -427,12 +432,14 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
     val wanted = remember(portal, daily) { portal?.mixes.orEmpty() + daily }
     // Each mix's songs from the phone's copy of the library (the ids are the music server's own), and each side's most
     // played ones. Null until they're read: the page shows then, whole, instead of filling in part by part.
-    val read by produceState<PortalSongs?>(null, wanted, portal) {
-        value = withContext(Dispatchers.IO) { PortalSongs(wanted.associate { it.id to graph.library.songs(it.songIds) }, portal?.let { sideSongs(it, graph.library::songs) }.orEmpty()) }
+    val only = rememberOnlyShelf()
+    val read by produceState<PortalSongs?>(null, wanted, portal, only) {
+        value = withContext(Dispatchers.IO) { PortalSongs(wanted.associate { it.id to graph.library.songs(it.songIds) }, portal?.let { sideSongs(it) { ids -> only.keep(graph.library.songs(ids)) } }.orEmpty()) }
     }
     val songs = read?.mixes.orEmpty()
+    val sideSongs = read?.sides.orEmpty()
     fun record(mix: BeatsMixes.BeatsMix, line: String? = null): CrateRecord? =
-        homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
+        homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose, only)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
     fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section, own).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
     // On this day is the user in use's alone, as its row of Home is.
     val memories = if (own) portalMemories(nav) else emptyList()
@@ -474,7 +481,8 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
             }
             if (portal != null && !portal.empty && read != null) {
                 val sides = portal.sides.map { record(it.mix) }
-                portal.heading?.let { heading ->
+                // While only downloaded music shows, a part with nothing of it isn't there.
+                portal.heading?.takeIf { only == null || record(it.mix) != null }?.let { heading ->
                     item(key = "heading") {
                         val title = name(HomeSection.PORTAL_HEADING)
                         HeadingCard(title, heading, record(heading.mix), partPin(title, pinRow(HomeSection.PORTAL_HEADING, own)), own)
@@ -487,20 +495,21 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
                         SideCards(portal.sides, sides, own)
                     }
                 }
-                if (portal.mapped) item(key = "map") {
+                if (portal.mapped && (only == null || sides.any { it != null })) item(key = "map") {
                     val title = name(HomeSection.PORTAL_MAP)
-                    SoundMap(title, portal, partPin(title, pinRow(HomeSection.PORTAL_MAP, own)), sides, read?.sides.orEmpty(), own) { graph.player.play(it) }
+                    SoundMap(title, portal, partPin(title, pinRow(HomeSection.PORTAL_MAP, own)), sides, sideSongs, own) { graph.player.play(it) }
                 }
                 item(key = "thenNow") { PartRow(name(HomeSection.PORTAL_THEN), pinRow(HomeSection.PORTAL_THEN, own), part(HomeSection.PORTAL_THEN)) }
                 item(key = "more") { PartRow(name(HomeSection.PORTAL_TIMES), pinRow(HomeSection.PORTAL_TIMES, own), part(HomeSection.PORTAL_TIMES)) }
-                if (portal.charts.isNotEmpty()) {
+                val charts = portal.charts.filter { only == null || record(it.mix) != null }
+                if (charts.isNotEmpty()) {
                     item(key = "chartsTitle") {
                         val title = if (own) "Play from your charts" else name(HomeSection.PORTAL_CHARTS)
                         PartTitle(title, partPin(title, pinRow(HomeSection.PORTAL_CHARTS, own)))
                     }
-                    items(portal.charts.size, key = { "chart-" + portal.charts[it].mix.id }) { i ->
-                        val chart = portal.charts[i]
-                        ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(i) ?: Accent, record(chart.mix))
+                    items(charts.size, key = { "chart-" + charts[it].mix.id }) { i ->
+                        val chart = charts[i]
+                        ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(portal.charts.indexOf(chart)) ?: Accent, record(chart.mix))
                     }
                 }
             }
@@ -558,7 +567,8 @@ private fun portalRecords(nav: NavController, user: Int, source: BeatsPortal, mi
     val songs by produceState(emptyMap<String, List<Song>>(), mixes) {
         value = withContext(Dispatchers.IO) { mixes.associate { it.id to graph.library.songs(it.songIds) } }
     }
-    return mixes.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { mix.id to it } }.toMap()
+    val only = rememberOnlyShelf()
+    return mixes.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose, only)?.let { mix.id to it } }.toMap()
 }
 
 /**
@@ -583,13 +593,18 @@ fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, othe
 fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> = emptyList()) {
     PortalsOnHome(section, others) { user, source, portal ->
         val title = portalTitle(section.part, source.whose)
+        // While only downloaded music shows, a card with nothing of it isn't there.
+        val only = rememberOnlyShelf()
         if (section.part == HomeSection.PORTAL_HEADING) {
-            portal.heading?.let { heading -> HeadingCard(title, heading, portalRecords(nav, user, source, remember(heading) { listOf(heading.mix) })[heading.mix.id], pin = null, own = !section.shown) }
+            portal.heading?.let { heading ->
+                val record = portalRecords(nav, user, source, remember(heading) { listOf(heading.mix) })[heading.mix.id]
+                if (only == null || record != null) HeadingCard(title, heading, record, pin = null, own = !section.shown)
+            }
         } else if (portal.mapped) {
             val graph = LocalGraph.current
             val records = portalRecords(nav, user, source, remember(portal) { portal.sides.map { it.mix } })
-            val songs by produceState(emptyList<List<Song>>(), portal) { value = withContext(Dispatchers.IO) { sideSongs(portal, graph.library::songs) } }
-            SoundMap(title, portal, pin = null, portal.sides.map { records[it.mix.id] }, songs, own = !section.shown) { graph.player.play(it) }
+            val songs by produceState(emptyList<List<Song>>(), portal, only) { value = withContext(Dispatchers.IO) { sideSongs(portal) { ids -> only.keep(graph.library.songs(ids)) } } }
+            if (only == null || records.isNotEmpty()) SoundMap(title, portal, pin = null, portal.sides.map { records[it.mix.id] }, songs, own = !section.shown) { graph.player.play(it) }
         }
     }
 }

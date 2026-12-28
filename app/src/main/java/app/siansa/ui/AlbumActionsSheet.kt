@@ -181,7 +181,7 @@ internal fun ActionLineOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (() -> Unit)?, pin: PagePin? = null, onDismiss: () -> Unit) {
+internal fun AlbumActionsSheet(album: Album, songs: List<Song>, wholeSongs: List<Song>, onClearImages: (() -> Unit)?, pin: PagePin? = null, onDismiss: () -> Unit) {
     val graph = LocalGraph.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -189,7 +189,7 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
     val stars by graph.ratings.stars.collectAsStateWithLifecycle()
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     val item = remember(album) { album.offlineItem() }
-    val songIds = remember(songs) { songs.map { it.id } }
+    val songIds = remember(wholeSongs) { wholeSongs.map { it.id } }
     val download = AlbumDownload.of(item.key in ids.items, songIds, ids.done)
     val shortcut = rememberShortcutPin(pin)?.closing(onDismiss)
     val card = rememberCardPin(pin)?.closing(onDismiss)
@@ -234,7 +234,7 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
             onDownload = {
                 if (download.chosen) removing = true else {
                     AppLog.i("Album", "${album.id}: download chosen from its ⊕")
-                    graph.downloads.choose(item, songs)
+                    graph.downloads.choose(item, wholeSongs)
                     say("Downloading ${album.name}")
                 }
             },

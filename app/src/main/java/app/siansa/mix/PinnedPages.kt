@@ -105,6 +105,7 @@ suspend fun favouriteAlbums(graph: AppGraph): List<Album> {
     return fresh.filter { isFavouriteAlbum(it, ids) }.map { a -> graph.library.album(a.id) ?: a }
         .ifEmpty { ids.mapNotNull { graph.library.album(it) } }
         .distinctBy { it.id }
+        .let { list -> graph.library.onlyDownloaded()?.albums(list) ?: list }
         .sortedBy { normalizeKey(it.artist) + "|" + normalizeKey(it.name) }
 }
 
@@ -113,7 +114,7 @@ suspend fun favouriteArtists(graph: AppGraph): List<Artist> {
     val fresh = graph.favouriteArtists.refresh()
     val ids = graph.favouriteArtists.ids.value
     val local = ids.mapNotNull { graph.library.artist(it) }.associateBy { it.id }
-    return favouriteArtistList(fresh.ifEmpty { local.values.toList() }, ids, local)
+    return favouriteArtistList(fresh.ifEmpty { local.values.toList() }, ids, local).let { list -> graph.library.onlyDownloaded()?.artists(list) ?: list }
 }
 
 /** A card of albums plays this many of them, in turn. */

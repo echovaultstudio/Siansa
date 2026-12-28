@@ -57,6 +57,10 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
         graph.player.play(songs, startIndex = from, shuffle = shuffle)
     }
 
+    // Only downloaded music shows and the card has none (or can't be made without a server): the card goes too.
+    val nothing = (content as? Load.Ok)?.value?.isEmpty == true || content is Load.Err
+    if (nothing && rememberOnlyShelf() != null) return
+
     when (val load = content) {
         is Load.Loading -> Unit  // The card appears once its songs are in, like Home's other rows.
         is Load.Err -> {

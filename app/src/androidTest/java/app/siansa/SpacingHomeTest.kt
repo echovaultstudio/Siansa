@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -112,6 +113,34 @@ class SpacingHomeTest : SpacingCheck() {
             assertEven("Menu button: bottom in line with the chips ($fontScale)", button.bottom, first.bottom, 0.5.dp)
             assertEven("Menu button: a page margin from the right edge ($fontScale)", screen.right - button.right, Space.Page, 1.dp)
         }
+    }
+
+    /** Only downloaded music on or off: its pill takes the notices' place and size, and what is below doesn't move. */
+    @Test fun onlyDownloadedPillMovesNothing() {
+        var on by mutableStateOf(false)
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.HomeTopBar(listOf(app.siansa.mix.Notices.liked()), onOpen = {}, onDownloadedOnly = if (on) ({}) else null) {
+                        app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = on, onPick = {})
+                    }
+                    Box(Modifier.size(20.dp).testTag("below"))
+                }
+            }
+        }
+        val notice = compose.onNodeWithTag("notice-liked").getBoundsInRoot()
+        val before = compose.onNodeWithTag("below").getBoundsInRoot().top
+        on = true
+        compose.waitForIdle()
+        val pill = compose.onNodeWithTag("downloadedOnlyPill").getBoundsInRoot()
+        assertEquals("The notices give way", 0, compose.onAllNodesWithTag("notice-liked").fetchSemanticsNodes().size)
+        assertEven("Pill: where the notices start", pill.left, notice.left, 0.5.dp)
+        assertEven("Pill: a notice's top", pill.top, notice.top, 0.5.dp)
+        assertEven("Pill: a notice's height", pill.bottom - pill.top, notice.bottom - notice.top, 0.5.dp)
+        assertEven("Below, switched on", compose.onNodeWithTag("below").getBoundsInRoot().top, before, 0.5.dp)
+        on = false
+        compose.waitForIdle()
+        assertEven("Below, switched off again", compose.onNodeWithTag("below").getBoundsInRoot().top, before, 0.5.dp)
     }
 
     /** What's new after an update: the title and the headlines start a page margin in, the two buttons end the same room from the edges. */

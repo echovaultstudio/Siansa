@@ -1,5 +1,6 @@
 package app.siansa.mix
 
+import app.siansa.offline.keep
 import android.content.Context
 import app.siansa.AppGraph
 import app.siansa.data.Album
@@ -400,6 +401,12 @@ data class CardContent(
 ) {
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty() && artists.isEmpty()
 
+    /** What of it is on the phone, while only downloaded music shows. Podcast episodes are streamed: none of them is. */
+    fun onPhone(only: app.siansa.offline.OnlyDownloaded, hasBook: (String) -> Boolean): CardContent = copy(
+        songs = only.songs(songs), albums = only.albums(albums), books = books.filter { hasBook(it.id) }, episodes = emptyList(),
+        artists = only.artists(artists), mix = mix?.let { only.shelf.keep(it) },
+    )
+
     /**
      * How many things the card shows, as its page counts them (a notice of 2026's albums said 491 for
      * 103 albums, its albums and the songs of the first ten added together): its albums when it has any (the songs are
@@ -495,10 +502,26 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
 
     /** Today's songs for [card] and their albums; [round] above 0 makes a new set. */
     suspend fun content(card: PinnedCard, round: Int = 0): CardContent {
+        val only = graph.library.onlyDownloaded() ?: return contentOf(card, round, "")
+        // Kept apart from the whole card, and picked again as downloads come and go; a radio or a sound search, which a
+        // server answers from everything there is, once a day as ever. A genre's songs are looked for on the phone.
+        val radio = when {
+            card.source == CardSource.RADIO -> card.radio
+            card.pinnedPage == PinnedPage.RADIO -> card.page
+            else -> null
+        }
+        val asked = card.source == CardSource.SOUND || (radio != null && !radio.startsWith("radio/genre/"))
+        val shown = DOWNLOADED + if (asked) "" else only.shelf.songs.hashCode().toString()
+        // Only the latest pick is kept, not one for each song that was downloaded.
+        made.keys.removeAll { "-${card.id}-" in it && DOWNLOADED in it && !it.endsWith(shown) }
+        return contentOf(card, round, shown).onPhone(only, graph.bookDownloads::isDownloaded)
+    }
+
+    private suspend fun contentOf(card: PinnedCard, round: Int, shown: String): CardContent {
         // A Siansa Beats card shows its mixes, not songs of its own.
         if (card.source == CardSource.BEATS) return CardContent(emptyList(), emptyList())
         val day = LocalDate.now()
-        val key = "$day-${card.id}-${card.contentKey}-$round"
+        val key = "$day-${card.id}-${card.contentKey}-$round$shown"
         made[key]?.let { return it }
         val started = System.currentTimeMillis()
         if (card.source == CardSource.PAGE) {
@@ -647,6 +670,8 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         /** A podcast episodes card looks at this many podcasts, and their newest few episodes each. */
         const val EPISODE_PODCASTS = 12
         const val EPISODES_EACH = 4
+        /** In the key of a card kept while only downloaded music showed. */
+        const val DOWNLOADED = "-downloaded"
     }
 }
 

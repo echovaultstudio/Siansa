@@ -1,5 +1,8 @@
 package app.siansa.data
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.AbstractCoroutineContextElement
 import android.content.Context
 import androidx.room.withTransaction
 import app.siansa.data.db.AlbumEntity
@@ -167,8 +170,19 @@ class LibraryRepository(context: Context) {
     @Volatile var downloadedOnly: () -> OfflineShelf? = { null }
     @Volatile private var onlyCache: OnlyDownloaded? = null
 
-    /** The filter for "Only downloaded music", or null when it's off. */
+    /** Marks what [whole] runs. */
+    private object Whole : AbstractCoroutineContextElement(WholeKey)
+    private object WholeKey : CoroutineContext.Key<Whole>
+
+    /**
+     * Runs [block] with everything the library gives it whole, also while only downloaded music shows: for what is kept
+     * (a list for later) or chosen for download, which mustn't be cut to what's on the phone now.
+     */
+    suspend fun <T> whole(block: suspend () -> T): T = withContext(Whole) { block() }
+
+    /** The filter for "Only downloaded music", or null when it's off, and for [whole]. */
     suspend fun onlyDownloaded(): OnlyDownloaded? {
+        if (currentCoroutineContext()[WholeKey] != null) return null
         val shelf = downloadedOnly() ?: return null
         onlyCache?.let { if (it.shelf === shelf) return it }
         val albums = shelf.albums.toList().chunked(CHUNK).flatMap { dao.albumGroupIds(it) }.toSet() + shelf.albums

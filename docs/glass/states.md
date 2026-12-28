@@ -96,7 +96,7 @@ a row with an arrow, and a box of text behind an **i**.
 |---|---|---|
 | No music server yet | Settings' top card, Home empty | The empty page piece |
 | Offline | The offline prompt on Home | Kept |
-| Only downloaded music, or users or libraries hidden | The round button's ring, the source chips | Kept |
+| Only downloaded music, or users or libraries hidden | The round button's ring; an Only downloaded pill in the notices' place | Kept |
 | Syncing, sync done, sync failed | The round button, a line under a source | Kept |
 | No Siansa Beats | No On this day, no beats or key in About this song, no Siansa Beats tag, no DJ mixes | Every piece without them leaves no hole |
 | No AI | Mix names are plain | Kept |
