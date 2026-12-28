@@ -395,15 +395,16 @@ fun TvTextLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 /**
  * Pills side by side in one track, like a selector (issue #996): Home's Today's mix, Shuffle, Liked songs and notices, and
  * the Library's shelves. The pills inside are [TvButton]s with `quiet = true`, the chosen or main one `strong`.
+ * [edge]: the room at its sides, none for a bar inside a form.
  */
 @Composable
-fun TvPillBar(modifier: Modifier = Modifier, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
+fun TvPillBar(modifier: Modifier = Modifier, edge: Dp = TV_EDGE, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(LocalInPillBar provides true) {
         androidx.compose.foundation.lazy.LazyRow(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(Space.Tight),
             horizontalArrangement = Arrangement.spacedBy(Space.Tight),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier.padding(horizontal = TV_EDGE).background(MaterialTheme.colorScheme.surfaceVariant, Corner.Round).tvRow(),
+            modifier = modifier.padding(horizontal = edge).background(MaterialTheme.colorScheme.surfaceVariant, Corner.Round).tvRow(),
             content = content,
         )
     }

@@ -30,6 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import app.siansa.ui.TvTextBox
 import app.siansa.ui.TvTextKind
@@ -37,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import app.siansa.AppGraph
 import app.siansa.data.AppSettings
 import app.siansa.log.AppLog
+import app.siansa.net.SourceKind
 import app.siansa.pairing.Pairing
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.Space
@@ -45,6 +49,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import app.siansa.ui.Corner
 import app.siansa.ui.TextStyles
+import app.siansa.ui.medium
 
 /**
  * Signing in on the TV (issue #860): a QR code the phone's Siansa reads to send the server and login, so nothing has to
@@ -60,8 +65,8 @@ fun TvSignIn() {
     ) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
             Text("Welcome to Siansa", style = TextStyles.Display, fontWeight = FontWeight.Bold)
-            signInProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Heading) }
             if (!typing) {
+                SignInProblem()
                 Step(1, "Scan the code with your phone's camera.")
                 Step(2, "Tap \"Open in Siansa\", pick your servers, libraries and services, then \"Set up TV\".")
                 Step(3, "Your TV signs in with them. With Siansa Beats picked, its page opens on your phone to add the TV.")
@@ -143,31 +148,52 @@ private fun PairingCode() {
     }
 }
 
-/** The server address and login, typed with the remote's on-screen keyboard. */
+/**
+ * The kind of server, its address and the login, typed with the remote's on-screen keyboard. The kind is asked first, as
+ * in the phone's setup: each kind signs in its own way, so the login can't be tried without it.
+ */
 @Composable
-private fun TypedSignIn(onBack: () -> Unit) {
+internal fun TypedSignIn(onBack: () -> Unit) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
+    // After signing out, the kind this TV had.
+    var kind by rememberSaveable { mutableStateOf(graph.settings.current.sourceKind) }
     var address by rememberSaveable { mutableStateOf("") }
     var user by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
 
     Column(Modifier.width(FORM_WIDTH), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            Text("Music server", style = TextStyles.Detail.medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TvPillBar(edge = 0.dp) {
+                items(SourceKind.entries.size) { i ->
+                    val k = SourceKind.entries[i]
+                    TvButton(
+                        k.label, null, onClick = { kind = k }, strong = k == kind, quiet = k != kind,
+                        modifier = (if (i == 0) Modifier.initialFocus() else Modifier).semantics { selected = k == kind }.testTag("tvKind-${k.name}"),
+                    )
+                }
+            }
+            Text(kind.detail, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         // Android's own text boxes, so a phone's keyboard can type and paste into them.
-        TvTextBox(address, { address = it }, "Server address", Modifier.fillMaxWidth(), placeholder = "http://192.168.1.10:4533", kind = TvTextKind.ADDRESS)
+        TvTextBox(address, { address = it }, "Server address", Modifier.fillMaxWidth(), placeholder = addressExample(kind), kind = TvTextKind.ADDRESS)
         TvTextBox(user, { user = it }, "Username", Modifier.fillMaxWidth())
         TvTextBox(password, { password = it }, "Password", Modifier.fillMaxWidth(), kind = TvTextKind.SECRET)
+        // Above the buttons, where the remote is, so it's in sight however far the form is scrolled.
+        SignInProblem()
         Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             TvButton(if (busy) "Signing in…" else "Sign in", Icons.AutoMirrored.Rounded.Login, strong = true, onClick = {
                 if (busy) return@TvButton
-                if (address.isBlank() || user.isBlank() || password.isBlank()) {
+                val login = typedLogin(kind, address, user, password)
+                if (login == null) {
                     signInProblem = "Fill in the address, username and password."
                     return@TvButton
                 }
                 busy = true
                 scope.launch {
-                    signIn(graph, Pairing.Login(url = address.trim(), user = user.trim(), password = password))
+                    signIn(graph, login)
                     busy = false
                 }
             })
@@ -176,8 +202,21 @@ private fun TypedSignIn(onBack: () -> Unit) {
     }
 }
 
+/** The login typed on the TV for a server of [kind], or null while it lacks something that kind can't sign in without. */
+internal fun typedLogin(kind: SourceKind, address: String, user: String, password: String): Pairing.Login? =
+    Pairing.Login(source = kind.name, url = address.trim(), user = user.trim(), password = password)
+        .takeIf { it.into(AppSettings()).navidromeReady }
+
+/** An address as a server of [kind] has it, with its usual port. */
+internal fun addressExample(kind: SourceKind): String = "http://192.168.1.10:" + if (kind.embyLike) "8096" else "4533"
+
 /** Why the last sign-in didn't work, shown on the sign-in screen. */
 private var signInProblem by mutableStateOf<String?>(null)
+
+@Composable
+private fun SignInProblem() {
+    signInProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Heading) }
+}
 
 /**
  * A login being tried: its settings are saved before the server is asked, and the sign-in screen stays up until the

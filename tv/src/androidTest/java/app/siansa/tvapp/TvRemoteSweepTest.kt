@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -223,6 +224,23 @@ class TvRemoteSweepTest {
 
     @Test fun settingsHub() = check("Settings") { TvSettingsHub() }
     @Test fun passthrough() = check("Audio passthrough") { TvPassthrough() }
+    // Typing the login in: each kind of server, each box and both buttons.
+    @Test fun typedSignIn() = check("Type it in instead") { TypedSignIn(onBack = {}) }
+
+    @Test fun okPicksTheKindOfServerToSignInTo() {
+        page { TypedSignIn(onBack = {}) }
+        val kinds = app.siansa.net.SourceKind.entries
+        fun picked() = kinds.filter { k ->
+            compose.onNodeWithTag("tvKind-${k.name}").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true
+        }
+        assertTrue("The remote starts on the first kind", focused()?.let { kinds.first().label in wordsOf(it) } == true)
+        for (kind in kinds) {
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            assertTrue("OK picks ${kind.label} alone, was ${picked()}", picked() == listOf(kind))
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        }
+    }
+
     @Test fun sources() = check("Sources") { TvSources() }
     // Scrobbling has no row on the TV (issue #1686), but Services opens it for Last.fm and ListenBrainz.
     @Test fun scrobbling() = check(app.siansa.ui.SettingsTiles.SCROBBLING.title) { app.siansa.ui.ScrobblingScreen(LocalNav.current) }
