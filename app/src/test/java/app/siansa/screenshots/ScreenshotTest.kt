@@ -2,6 +2,7 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
@@ -456,6 +457,39 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     app.siansa.ui.DatabaseHolds(databaseScene())
                     app.siansa.ui.DatabaseHolds(databaseScene().copy(parts = emptyMap()))
+                }
+            },
+            // Settings › Storage › Downloads › Downloading now: a book and songs on their way, then what waits.
+            Scene("downloading_now") {
+                val picture = @Composable { Box(Modifier.size(52.dp).background(Color(0xFF1F6F78))) }
+                val mb = 1L shl 20
+                Column {
+                    app.siansa.ui.DownloadingTotal(11 * mb, books = 1, songs = 2, note = null, covers = false, waiting = 14) {
+                        app.siansa.ui.DownloadControl(Icons.Rounded.Pause, "Pause songs") {}
+                    }
+                    app.siansa.ui.ComingItem(app.siansa.ui.ComingRow("b", "Realizing the Tide: a Book With a Very Long Name", "Ada Quill", null, 120 * mb, 887 * mb, 0.14f, 5 * mb), onClick = {}, picture = picture)
+                    app.siansa.ui.ComingItem(app.siansa.ui.ComingRow("s1", "Salt", "The Lanterns", null, 20 * mb, 58 * mb, 0.34f, 4 * mb), onClick = null, picture = picture)
+                    app.siansa.ui.ComingItem(app.siansa.ui.ComingRow("s2", "Harbour", "The Lanterns", null, 2 * mb, 4 * mb, 0.5f, 640L * 1024), onClick = null, picture = picture)
+                    app.siansa.ui.SectionTitle("Waiting")
+                    app.siansa.ui.SavedRow("Low Water", "The Lanterns", null, picture = picture)
+                }
+            },
+            // Nothing on its way, and songs that wait for Wi-Fi.
+            Scene("downloading_nothing") {
+                Column {
+                    app.siansa.ui.DownloadingTotal(null, books = 0, songs = 0, note = null, covers = false, waiting = 0) {}
+                    app.siansa.ui.DownloadingTotal(null, books = 0, songs = 0, note = "Waiting for Wi-Fi without a VPN", covers = false, waiting = 14) {
+                        app.siansa.ui.DownloadControl(Icons.Rounded.PlayArrow, "Resume") {}
+                    }
+                }
+            },
+            // The Downloads page's audiobooks, one downloaded before its title was kept.
+            Scene("downloaded_books") {
+                val picture = @Composable { Box(Modifier.size(52.dp).background(Color(0xFF1F6F78))) }
+                Column {
+                    app.siansa.ui.SectionTitle("Audiobooks")
+                    app.siansa.ui.DownloadedBookRow(app.siansa.offline.DownloadedBook("b", app.siansa.data.Book("b", "Realizing the Tide: a Book With a Very Long Name", authors = listOf("Ada Quill")), emptyList(), 887L shl 20, 0), picture, {}) {}
+                    app.siansa.ui.DownloadedBookRow(app.siansa.offline.DownloadedBook("c", null, emptyList(), 415L shl 20, 0), picture, {}) {}
                 }
             },
             // Its three ways to clean up: after compacting it, with a long history beside Siansa Beats' own.

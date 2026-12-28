@@ -387,7 +387,7 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
             when {
                 fetching != null -> Box(contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        progress = { if (fetching.of > 0) fetching.fetched.toFloat() / fetching.of else 0f },
+                        progress = { fetching.part },
                         modifier = Modifier.size(26.dp),
                         color = Accent,
                         strokeWidth = 2.5.dp,

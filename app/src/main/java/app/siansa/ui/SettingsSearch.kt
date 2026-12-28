@@ -66,6 +66,7 @@ object SettingsIndex {
         SettingEntry("Load songs ahead", "Playback", "settings/sound", "streaming-quality", "preload buffer next storage"),
         SettingEntry("Song cache", "Storage", "settings/streaming", "song-cache", "size clear offline kept"),
         SettingEntry("Downloads", "Storage", "settings/streaming", "downloads", "wi-fi only quality storage limit remove all offline"),
+        SettingEntry("Downloading now", "Storage", DOWNLOADING_PAGE, words = "download speed progress audiobooks songs waiting pause"),
         SettingEntry("Covers on the phone", "Storage", "settings/streaming", "covers-on-the-phone", "image cache download all covers artist pictures clear"),
         SettingEntry("Database", "Storage", DATABASE_PAGE, "what-it-holds", "library on the phone space size biographies plays"),
         SettingEntry("Save lyrics with downloads", "Database", DATABASE_PAGE, "database-downloads", "offline words synced songs storage"),

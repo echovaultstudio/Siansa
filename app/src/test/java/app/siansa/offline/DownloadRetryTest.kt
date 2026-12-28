@@ -134,7 +134,7 @@ class DownloadRetryTest {
         downloads.chooseAlbum(songs("bad", "1", "2"))
         downloads.failedRound(1)
         assertEquals(listOf("bad", "1", "2"), asked.toList())
-        assertEquals(listOf("1", "2"), downloads.list.value.done.map { it.song.id })
+        assertEquals(setOf("1", "2"), downloads.list.value.done.map { it.song.id }.toSet())
         repeat(6) { runBlocking { downloads.runShared("test") } }
         assertEquals("Five tries, then no more", DownloadRetry.MAX_TRIES, asked.count { it == "bad" })
         assertEquals("No alarm after the last try", DownloadRetry.MAX_TRIES - 1, alarm.pauses.size)
@@ -144,6 +144,53 @@ class DownloadRetryTest {
         downloads.retry()
         until("the song came") { downloads.list.value.waiting.isEmpty() }
         assertTrue(downloads.list.value.tries.isEmpty())
+    }
+
+    /** Holds back every answer but the first until [ready], and counts the songs asked for side by side. */
+    private fun heldBack(ready: java.util.concurrent.CountDownLatch) {
+        answer = { id, request -> if (id != "1") ready.await(10, java.util.concurrent.TimeUnit.SECONDS); audio(request) }
+    }
+
+    @Test fun onceTheServerAnswersSongsComeAFewAtATime() {
+        val ready = java.util.concurrent.CountDownLatch(1)
+        heldBack(ready)
+        val downloads = downloads()
+        downloads.chooseAlbum(songs("1", "2", "3", "4", "5"))
+        until("three at once") { asked.size == 4 && downloads.progress.value.coming.size == 3 }
+        Thread.sleep(100)
+        assertEquals("not a fourth", 4, asked.size)
+        ready.countDown()
+        until("all are here") { downloads.list.value.done.size == 5 && !downloads.progress.value.running }
+        assertEquals("each once", 5, asked.size)
+    }
+
+    @Test fun whileMusicPlaysSongsComeOneAtATime() {
+        val ready = java.util.concurrent.CountDownLatch(1)
+        heldBack(ready)
+        val downloads = downloads()
+        downloads.playing = { true }
+        downloads.chooseAlbum(songs("1", "2", "3"))
+        until("the second is asked for") { asked.size == 2 }
+        Thread.sleep(100)
+        assertEquals(listOf("1", "2"), asked.toList())
+        ready.countDown()
+        until("all are here") { downloads.list.value.done.size == 3 }
+    }
+
+    @Test fun aSongTakenOffTheListOnItsWayDoesntStopTheOthers() {
+        val ready = java.util.concurrent.CountDownLatch(1)
+        heldBack(ready)
+        val downloads = downloads()
+        downloads.chooseAlbum(songs("1", "2", "3", "4"))
+        until("three at once") { asked.size == 4 }
+        downloads.removeSongs(setOf("2"))
+        until("taken off") { downloads.list.value.waiting.none { it.id == "2" } }
+        ready.countDown()
+        until("the others are here") { downloads.list.value.done.size == 3 && !downloads.progress.value.running }
+        assertEquals(setOf("1", "3", "4"), downloads.list.value.done.map { it.song.id }.toSet())
+        assertFalse(File(context.filesDir, "offline/2").exists())
+        assertEquals("each once", 4, asked.size)
+        assertTrue("no failure", alarm.pauses.isEmpty())
     }
 
     @Test fun severalSongsFailingInARowEndTheRound() {
@@ -263,6 +310,21 @@ class DownloadRetryTest {
         Thread.sleep(100)
         assertTrue("No alarm", alarm.pauses.isEmpty())
         assertEquals("Paused", downloads.progress.value.note)
+    }
+
+    @Test fun resumedRightAfterAPauseEverySongStillComesWhole() {
+        val ready = java.util.concurrent.CountDownLatch(1)
+        heldBack(ready)
+        val downloads = downloads()
+        downloads.chooseAlbum(songs("1", "2", "3"))
+        until("the others are on their way") { asked.size == 3 }
+        downloads.pause()
+        downloads.retry()
+        ready.countDown()
+        until("all are here") { downloads.list.value.done.size == 3 && !downloads.progress.value.running }
+        assertTrue("no failure", alarm.pauses.isEmpty())
+        assertNull(downloads.progress.value.note)
+        for (id in listOf("1", "2", "3")) assertEquals("sound", downloads.fileFor(id)?.readText())
     }
 
     @Test fun stoppingAllCallsOffTheNextTry() {
