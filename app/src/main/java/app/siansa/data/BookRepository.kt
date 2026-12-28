@@ -188,9 +188,14 @@ class BookRepository(
 
     private suspend fun refreshProgressLocked(force: Boolean, now: Long) {
         if (!force && isFresh(progressAt, now)) return
-        for (place in places.waiting()) if (!send(place)) return
+        for (key in places.waiting().map { BookPlaces.keyOf(it) }) {
+            fun notLoaded() = key != places.loaded // the player sends that one itself
+            val reached = places.sending.withLock { places.waitingFor(key)?.takeIf { notLoaded() }?.let { send(it, ::notLoaded) } ?: true }
+            if (!reached) return
+        }
+        val asked = System.currentTimeMillis()
         val all = attempt("Progress") { api.progressList() } ?: return
-        places.heard(all)
+        places.heard(all, asked)
         val waiting = places.waiting().associateBy { BookPlaces.keyOf(it) }
         _progress.value = AudiobookshelfApi.latestProgress(all.filter { BookPlaces.keyOf(it) !in waiting } + waiting.values)
         progressAt = now
@@ -204,15 +209,17 @@ class BookRepository(
 
     /**
      * Sends a place reached while the server couldn't be, before the server's own is read. When another device has
-     * listened on since, that place counts instead. False when the server still can't take it.
+     * listened on since, that place counts instead. Nothing changes any more once it isn't [wanted]. False when the
+     * server still can't be reached. Called with [BookPlaces.sending] held.
      */
-    suspend fun send(place: BookProgress): Boolean {
+    suspend fun send(place: BookProgress, wanted: () -> Boolean): Boolean {
         val key = BookPlaces.keyOf(place)
         try {
             val there = api.progress(key)
+            if (!wanted()) return true
             if (there != null && places.newerThere(key, there)) {
                 AppLog.i("Books", "$key went on elsewhere, at ${there.currentSec.toInt()} s: ${place.currentSec.toInt()} s isn't sent")
-                places.take(there.copy(bookId = place.bookId, episodeId = place.episodeId))
+                places.take(key, there)
             } else {
                 api.setProgress(key, place.currentSec, place.durationSec, place.finished)
                 places.saved(key, place.currentSec, place.finished)
@@ -222,8 +229,9 @@ class BookRepository(
             throw e
         } catch (e: Exception) {
             AppLog.w("Books", "Couldn't send the place in $key: ${e.message}")
-            if ((e as? ApiException)?.code != 404) return false
-            places.dropped(key)
+            if (e !is ApiException) return false
+            // Gone from the server, it seems for good: a proxy may say so while Audiobookshelf is only down.
+            if (e.code == 404 && System.currentTimeMillis() - place.updatedAt > GONE_MS) places.dropped(key)
         }
         return true
     }
@@ -260,6 +268,8 @@ class BookRepository(
         const val PAGE = 100
         /** How long Home's shelves and the progress count as fresh: scrolling past doesn't ask the server again (#569). */
         const val FRESH_MS = 60_000L
+        /** How long a place waits for a book the server doesn't have (30 days). */
+        const val GONE_MS = 30 * 24 * 3_600_000L
         /** How long the list of everything does ([shelves]). */
         const val ALL_FRESH_MS = 10 * 60_000L
 

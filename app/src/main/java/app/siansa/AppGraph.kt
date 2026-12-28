@@ -751,6 +751,8 @@ class AppGraph(val app: Application) {
                 books.refreshProgress()
                 bookDownloads.fillIn()
             }
+        }
+        scope.launch(CoroutineName("book-places-back")) {
             // Books listened to without a connection: where the listener got to is sent once there's one again.
             connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect {
                 if (!books.ready) return@collect

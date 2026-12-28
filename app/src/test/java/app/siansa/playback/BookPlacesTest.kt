@@ -89,7 +89,7 @@ class BookPlacesTest {
         places.startHere("b", null)
         places.reached("b", 5400.0, 7200.0)
         assertFalse("it stood still", places.newerThere("b", heard(100.0, at = Long.MAX_VALUE)))
-        assertFalse("moved before", places.newerThere("b", heard(900.0, at = 6)))
+        assertFalse("moved before, not as far", places.newerThere("b", heard(900.0, at = 6)))
         assertTrue("moved after", places.newerThere("b", heard(900.0, at = Long.MAX_VALUE)))
     }
 
@@ -127,7 +127,9 @@ class BookPlacesTest {
     @Test fun anotherLoginsPlacesAreLeftAlone() {
         kept(login = 1).run { startHere("b", null); reached("b", 5400.0, 7200.0) }
         assertTrue(kept(login = 2).waiting().isEmpty())
-        assertEquals(0.0, kept(login = 2).startHere("b", null), 0.0)
+        kept(login = 2).run { assertEquals(0.0, startHere("b", null), 0.0); reached("b", 60.0, 7200.0) }
+        assertEquals("still waits", 5400.0, kept(login = 1).waitingFor("b")?.currentSec)
+        assertEquals(60.0, kept(login = 2).waitingFor("b")?.currentSec)
     }
 
     @Test fun anEpisodesPlaceIsItsOwn() {
@@ -139,14 +141,44 @@ class BookPlacesTest {
         assertEquals("p/e", BookPlaces.keyOf(waiting))
     }
 
-    @Test fun aFewSecondsNeverReplaceAPlaceThisPhoneHadntHeardOf() {
+    @Test fun startedWithoutAskingAPlaceFurtherOnThereCounts() {
+        val places = kept()
+        places.heard(listOf(heard(100.0, at = 5)))
+        places.startHere("b", null)
+        places.reached("b", 160.0, 7200.0)
+        assertTrue(places.unasked("b"))
+        assertTrue("further on there", places.newerThere("b", heard(3600.0, at = 6)))
+        assertFalse("further on here", places.newerThere("b", heard(120.0, at = 6)))
+        places.chosen("b", 40.0, 7200.0)
+        assertFalse("the listener chose this one", places.newerThere("b", heard(3600.0, at = 6)))
+    }
+
+    @Test fun anAnswerAskedForBeforeAPlaceWasSavedIsOlder() {
         val places = kept()
         places.startHere("b", null)
-        places.reached("b", 40.0, 7200.0)
-        assertTrue("further on there", places.newerThere("b", heard(3600.0, at = 5)))
-        assertTrue(places.unheardOf("b", heard(3600.0, at = 5)))
-        assertFalse("further on here", places.newerThere("b", heard(10.0, at = Long.MAX_VALUE)))
-        places.saved("b", 40.0)
-        assertFalse("known from then on", places.unheardOf("b", heard(3600.0, at = 5)))
+        places.reached("b", 5400.0, 7200.0)
+        places.saved("b", 5400.0)
+        places.heard(listOf(heard(3600.0, at = 5)), asked = 1)
+        assertEquals(5400.0, places.startHere("b", null), 0.0)
+        places.heard(listOf(heard(3600.0, at = 5)), asked = Long.MAX_VALUE)
+        assertEquals(3600.0, places.startHere("b", null), 0.0)
+    }
+
+    @Test fun aChosenPlaceStaysChosenWhenTheBookIsOpenedAgainWithoutTheServer() {
+        val places = kept()
+        places.startHere("b", 500.0)
+        places.reached("b", 600.0, 7200.0)
+        assertEquals(600.0, places.startHere("b", null), 0.0)
+        assertFalse(places.newerThere("b", heard(3600.0, at = 6)))
+    }
+
+    @Test fun aWaitingPlaceIsntDroppedForOneItWasNeverComparedWith() {
+        val places = kept()
+        places.heard(listOf(heard(100.0, at = 5)))
+        places.startHere("b", null)
+        places.reached("b", 5400.0, 7200.0)
+        assertEquals(5400.0, places.start("b", 900.0, null), 0.0)
+        assertTrue("still to be compared", places.unasked("b"))
+        assertTrue(places.unsent("b"))
     }
 }

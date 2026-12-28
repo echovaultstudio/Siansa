@@ -150,6 +150,8 @@ class TestServer {
     val finished: MutableSet<String> = ConcurrentHashMap.newKeySet()
     /** When another device last listened, epoch ms. */
     @Volatile var listenedAt = 0L
+    /** How often a book's place was asked for. */
+    @Volatile var placesAsked = 0
     /** Books aren't started: the call stays without an answer, as when the phone is away from home. */
     @Volatile var silent = false
     /** Songs whose original can't be decoded; converted to Opus they can. */
@@ -229,6 +231,7 @@ class TestServer {
         val id = path.getOrNull(if (path[1] == "me") 3 else 2).orEmpty()
         Regex(""""currentTime":([0-9.]+)""").find(told)?.let { places[id] = it.groupValues[1].toDouble() }
         if ("\"isFinished\":true" in told) finished += id
+        if (path[1] == "me" && method == "GET" && id.isNotEmpty()) placesAsked++
         while (silent && path.last() == "play") Thread.sleep(20)
         return when {
             path.last() == "play" -> """{"id":"$id","startTime":${places[id] ?: 0.0},"duration":${3 * seconds},"audioTracks":[${

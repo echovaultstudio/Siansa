@@ -16,6 +16,8 @@ import app.siansa.data.BookProgress
 import app.siansa.net.Episode
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -201,6 +203,24 @@ class BookPlayerPlaceTest {
         server.progressFails = false
         pass(12)
         until("It goes there once it can ask") { audio.sec() > 10_000 }
+    }
+
+    /** Also once the server's progress is read again, which sends what still waits. */
+    @Test fun pausedFromTheHeadphonesThenListenedOnElsewhereTheNewerPlaceStays() {
+        server.at = 3600.0
+        play()
+        audio.seekTo(3_607_000)
+        audio.pause()
+        until("The pause is saved") { server.writes.isNotEmpty() }
+        near("saved", 3607.0, server.writes.last())
+        pass(120)
+        server.at = 10_800.0
+        server.writes.clear()
+        player.stop()
+        until("It asks first") { asked() }
+        Thread.sleep(200)
+        runBlocking(Dispatchers.IO) { graph.books.refreshProgress(force = true) }
+        assertEquals(emptyList<Double>(), server.writes)
     }
 
     @Test fun aSessionTheServerForgotStillSavesThePlace() {

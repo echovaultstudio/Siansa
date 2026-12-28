@@ -3,6 +3,7 @@ package app.siansa.playback
 import android.content.SharedPreferences
 import app.siansa.data.AppJson
 import app.siansa.data.BookProgress
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
@@ -12,20 +13,20 @@ import kotlin.math.abs
  * server; or the phone listened while the server was out of reach, and its place is only here.
  *
  * It looks at whether the server's place changed since this phone last knew it, not at the times of the two: the
- * phone's clock and the server's needn't agree. Only when both have moved do the times decide ([newerThere]).
+ * phone's clock and the server's needn't agree. Only when both have moved is it the later one ([newerThere]).
  *
  * Kept in [prefs], so a book listened to without a connection carries on from there after Siansa was closed, and its
- * place still reaches the server ([waiting]). [login] is whose places they are: another login's are left alone.
+ * place still reaches the server ([waiting]). [login] is whose places they are: each login has its own.
  */
 class BookPlaces(private val prefs: SharedPreferences? = null, private val login: () -> Int = { 0 }) {
     /**
-     * [here] is 0 once finished: a finished book starts over. [at] is when the phone got there, epoch ms. [onServer] is
-     * [NOT_HEARD] until the server has said something about it.
+     * [here] is 0 once finished: a finished book starts over. [at] is when the phone got there, epoch ms. Not [asked]:
+     * it was started from the phone's own place, without knowing whether the server had another.
      */
     @Serializable
     private data class Place(
-        val login: Int, val onServer: Double, val here: Double, val durationSec: Double = 0.0,
-        val finished: Boolean = false, val sent: Boolean = true, val at: Long = 0L,
+        val onServer: Double, val here: Double, val durationSec: Double = 0.0,
+        val finished: Boolean = false, val sent: Boolean = true, val at: Long = 0L, val asked: Boolean = true,
     )
 
     private val places: HashMap<String, Place> by lazy {
@@ -36,13 +37,26 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
         kept
     }
 
+    /** Held while a place is sent: one at a time, so an older one never arrives after a newer one. */
+    val sending = Mutex()
+
+    /** When each was last saved on the server, epoch ms, while the app runs. */
+    private val savedAt = HashMap<String, Long>()
+
     /** What the player has loaded: it sends that one's place itself. */
     @Volatile var loaded: String? = null
 
-    private fun of(key: String): Place? = places[key]?.takeIf { it.login == login() }
+    /** What [key] is kept under for this login. */
+    private fun ours(key: String) = "${login()}:$key"
+
+    /** The books this login has a place in. */
+    private fun keys(): List<String> = ours("").let { mine -> places.keys.filter { it.startsWith(mine) }.map { it.removePrefix(mine) } }
+
+    private fun of(key: String): Place? = places[ours(key)]
 
     private fun put(key: String, place: Place) {
-        if (places.put(key, place) != place) prefs?.edit()?.putString(key, AppJson.encodeToString(Place.serializer(), place))?.apply()
+        val own = ours(key)
+        if (places.put(own, place) != place) prefs?.edit()?.putString(own, AppJson.encodeToString(Place.serializer(), place))?.apply()
     }
 
     /**
@@ -52,16 +66,22 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
      */
     @Synchronized fun start(key: String, server: Double, chose: Double?): Double {
         val known = of(key)
+        if (chose == null && known?.sent == false && !same(server, known.onServer)) {
+            // Both moved, and the two couldn't be compared before this: it goes on from here until they are.
+            put(key, known.copy(asked = false))
+            return known.here
+        }
         val from = chose ?: known?.takeIf { same(server, it.onServer) }?.here ?: server
-        put(key, Place(login(), onServer = server, here = from, durationSec = known?.durationSec ?: 0.0, sent = same(from, server), at = System.currentTimeMillis()))
+        put(key, Place(onServer = server, here = from, durationSec = known?.durationSec ?: 0.0, sent = same(from, server), at = System.currentTimeMillis()))
         return from
     }
 
     /** Where to start when the server can't be asked: the place they [chose], or the last one this phone knows of. */
     @Synchronized fun startHere(key: String, chose: Double?): Double {
-        val known = of(key) ?: Place(login(), onServer = NOT_HEARD, here = 0.0)
+        val known = of(key) ?: Place(onServer = 0.0, here = 0.0)
         val from = chose ?: known.here
-        if (from != known.here) put(key, known.copy(here = from, finished = false, sent = false, at = System.currentTimeMillis())) else put(key, known)
+        if (from != known.here) put(key, known.copy(here = from, finished = false, sent = false, at = System.currentTimeMillis(), asked = true))
+        else put(key, known.copy(asked = chose != null || (!known.sent && known.asked)))
         return from
     }
 
@@ -74,9 +94,18 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
         put(key, p.copy(here = here, durationSec = durationSec, finished = finished, sent = false, at = System.currentTimeMillis()))
     }
 
+    /** The listener moved to [sec] themselves: it stays, whatever the server has had until now. */
+    @Synchronized fun chosen(key: String, sec: Double, durationSec: Double) {
+        reached(key, sec, durationSec)
+        of(key)?.let { put(key, it.copy(asked = true)) }
+    }
+
+    /** Whether it was started without knowing the server's place, which hasn't been looked at since. */
+    @Synchronized fun unasked(key: String): Boolean = of(key)?.asked == false
+
     /** [reached], for a book marked finished or not from its page, which this phone may never have played. */
     @Synchronized fun marked(key: String, sec: Double, durationSec: Double, finished: Boolean) {
-        if (of(key) == null) put(key, Place(login(), onServer = NOT_HEARD, here = 0.0))
+        if (of(key) == null) put(key, Place(onServer = 0.0, here = 0.0))
         reached(key, sec, durationSec, finished)
     }
 
@@ -87,7 +116,8 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     @Synchronized fun saved(key: String, sec: Double, finished: Boolean = false) {
         val p = of(key) ?: return
         // It may have gone on while this was on its way.
-        put(key, p.copy(onServer = sec, sent = p.sent || (p.finished == finished && (finished || same(sec, p.here)))))
+        savedAt[ours(key)] = System.currentTimeMillis()
+        put(key, p.copy(onServer = sec, asked = true, sent = p.sent || (p.finished == finished && (finished || same(sec, p.here)))))
     }
 
     /** The server won't ever take this one: the book is gone from it. */
@@ -104,43 +134,48 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
         return server != null && !server.finished && !same(server.currentSec, known.onServer)
     }
 
-    /** Whether the server has a place further on that this phone never knew of: it wasn't left behind on purpose. */
-    @Synchronized fun unheardOf(key: String, server: BookProgress): Boolean = of(key)?.onServer == NOT_HEARD && newerThere(key, server)
-
-    /** Whether another device moved on after this phone did: its place counts, not the one waiting here. */
-    @Synchronized fun newerThere(key: String, server: BookProgress): Boolean {
+    /**
+     * Whether another device's place counts, not the one waiting here: it moved on after this phone did, or it was
+     * further on all along when the book was started here without asking. This phone got there at [since], when given,
+     * rather than where it is by now.
+     */
+    @Synchronized fun newerThere(key: String, server: BookProgress, since: Long? = null): Boolean {
         val known = of(key) ?: return true
-        if (known.onServer == NOT_HEARD) return !known.finished && server.currentSec > known.here
-        return !same(server.currentSec, known.onServer) && server.updatedAt > known.at
+        if (same(server.currentSec, known.onServer)) return false
+        return server.updatedAt > (since ?: known.at) || (!known.asked && !known.finished && !server.finished && server.currentSec > known.here)
     }
 
-    /** What the server says about books that aren't loaded and have nothing waiting: kept for when it can't be asked. */
-    @Synchronized fun heard(all: List<BookProgress>) {
+    /**
+     * What the server says about books that aren't loaded and have nothing waiting: kept for when it can't be asked.
+     * It was [asked] then (epoch ms): a place saved since is newer than its answer.
+     */
+    @Synchronized fun heard(all: List<BookProgress>, asked: Long = System.currentTimeMillis()) {
         val edit = prefs?.edit()
         for (server in all) {
             val key = keyOf(server)
-            if (key == loaded || unsent(key)) continue
+            val own = ours(key)
+            if (key == loaded || unsent(key) || (savedAt[own] ?: 0L) >= asked) continue
             val place = placeOf(server)
-            if (places.put(key, place) != place) edit?.putString(key, AppJson.encodeToString(Place.serializer(), place))
+            if (places.put(own, place) != place) edit?.putString(own, AppJson.encodeToString(Place.serializer(), place))
         }
         edit?.apply()
     }
 
     /** The server's place is the one that counts now. */
-    @Synchronized fun take(server: BookProgress) = put(keyOf(server), placeOf(server))
+    @Synchronized fun take(key: String, server: BookProgress) = put(key, placeOf(server))
 
     private fun placeOf(server: BookProgress) = Place(
-        login(), server.currentSec, if (server.finished) 0.0 else server.currentSec, server.durationSec, server.finished, sent = true, at = server.updatedAt,
+        server.currentSec, if (server.finished) 0.0 else server.currentSec, server.durationSec, server.finished, sent = true, at = server.updatedAt,
     )
 
     /** The place in [key] that the server doesn't have yet, or null. */
     @Synchronized fun waitingFor(key: String): BookProgress? = if (unsent(key)) progressOf(key) else null
 
     /** Places the server doesn't have yet, but for the one the player has loaded. */
-    @Synchronized fun waiting(): List<BookProgress> = places.keys.filter { it != loaded }.mapNotNull(::waitingFor)
+    @Synchronized fun waiting(): List<BookProgress> = keys().filter { it != loaded }.mapNotNull(::waitingFor)
 
     /** Every place this phone knows of, for the pages while the server hasn't answered. */
-    @Synchronized fun all(): List<BookProgress> = places.keys.mapNotNull(::progressOf)
+    @Synchronized fun all(): List<BookProgress> = keys().mapNotNull(::progressOf)
 
     private fun progressOf(key: String): BookProgress? = of(key)?.let { p ->
         val sec = if (p.finished) p.durationSec else p.here
@@ -160,7 +195,6 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     companion object {
         /** Two places this close are the same one. */
         const val SAME_SEC = 2.0
-        private const val NOT_HEARD = -1.0
 
         /** A book, or a podcast's episode, as Audiobookshelf's progress addresses name it. */
         fun keyOf(bookId: String, episodeId: String?): String = if (episodeId == null) bookId else "$bookId/$episodeId"

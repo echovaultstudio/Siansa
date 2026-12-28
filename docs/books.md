@@ -86,6 +86,7 @@ phone knows of. Offline, **Your books** on Home and **Books** in Your Library sh
 server is slow to answer, a downloaded book starts by itself after about four seconds.
 
 Where you get to is kept on the phone, also when Siansa is closed, and sent to Audiobookshelf once it can be reached
-again. If you listened on another device after that, its place counts instead.
+again. If you listened on another device after that, or had got further there without this phone knowing, that place
+counts instead. A chapter or bookmark you tapped stays.
 
 A book downloaded with an older Siansa needs one start of the new version with Audiobookshelf in reach first.

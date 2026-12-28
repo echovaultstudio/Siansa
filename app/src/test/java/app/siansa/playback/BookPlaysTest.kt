@@ -200,6 +200,55 @@ class BookPlaysTest {
         near("starts", 51.0, sec)
     }
 
+    @Test fun leftPausedWithoutAConnectionANewerPlaceElsewhereStays() {
+        downloaded(place = 5.0)
+        phone.flightMode(true)
+        play()
+        books.togglePlay()
+        phone.waitFor("the pause") { !books.state.value.playing }
+        phone.pass(1.0)
+        server.places["b1"] = 50.0
+        server.listenedAt = Long.MAX_VALUE
+        val asked = server.placesAsked
+        phone.flightMode(false)
+        phone.waitFor("the server to be asked") { server.placesAsked > asked }
+        phone.pass(2.0)
+        assertEquals(50.0, server.places["b1"])
+    }
+
+    /** The server had moved, but before this phone went on: just after a start that isn't a reason to go back. */
+    @Test fun startedAgainWithoutAConnectionAnOlderPlaceElsewhereDoesntWin() {
+        downloaded(place = 5.0)
+        phone.flightMode(true)
+        play(30.0)
+        books.stop()
+        phone.pass(1.0)
+        server.places["b1"] = 15.0
+        server.listenedAt = 1
+        play()
+        val asked = server.placesAsked
+        server.silent = true
+        phone.flightMode(false)
+        books.togglePlay()
+        phone.waitFor("the server to be asked") { server.placesAsked > asked }
+        phone.waitFor("its own place to be sent") { (server.places["b1"] ?: 0.0) > 30 }
+        assertTrue("at $sec s", sec > 30)
+        server.silent = false
+    }
+
+    @Test fun anotherBookStartedWithoutAConnectionTheFirstOnesPlaceIsKept() {
+        downloaded()
+        val second = book.copy(id = "b2", title = "Salt and Lanterns")
+        runBlocking(Dispatchers.IO) { phone.graph.bookDownloads.download(second) }
+        phone.flightMode(true)
+        play(10.0)
+        phone.pass(4.0)
+        val at = sec
+        books.play(second, null)
+        heard()
+        near("kept", at, phone.graph.bookPlaces.waitingFor("b1")?.currentSec)
+    }
+
     @Test fun aServerThatDoesntAnswerDoesntHoldADownloadedBookUp() {
         downloaded()
         server.silent = true
