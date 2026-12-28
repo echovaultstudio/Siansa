@@ -45,6 +45,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -355,7 +356,8 @@ fun SiansaRoot(restored: Boolean = false) {
       Box(Modifier.fillMaxSize().onSizeChanged { val h = it.height.toFloat().coerceAtLeast(1f); sheet.heightPx = h; bookSheet.heightPx = h }) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(snack) },
+            // An open player covers the whole page: its messages show over it, below.
+            snackbarHost = { if (!sheet.isVisible && !bookSheet.isVisible) SnackbarHost(snack) },
             bottomBar = {
                 if (settingUp || isSetupPage(route)) {
                     // Nothing to go to yet: only the room of the phone's own bar, so the setup's pages end clear of it.
@@ -518,8 +520,18 @@ fun SiansaRoot(restored: Boolean = false) {
                 }
             }
         }
+        if (sheet.isVisible || bookSheet.isVisible) MessagesOverPlayer(snack)
       }
     }
+}
+
+/**
+ * The app's messages while a player is open, at the bottom as on every page: over the player, which covers the page's
+ * own. Clear of the phone's bar, they lie on the row under the controls, so Play and the seek bar stay in reach.
+ */
+@Composable
+internal fun BoxScope.MessagesOverPlayer(snack: SnackbarHostState) {
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).testTag("playerMessages"))
 }
 
 /**

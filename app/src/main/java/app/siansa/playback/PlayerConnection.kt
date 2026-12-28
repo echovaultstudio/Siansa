@@ -374,6 +374,7 @@ class PlayerConnection(
     fun stop() {
         queueGeneration++
         onNewQueue?.invoke()
+        AppLog.i("Player", "Stopped by hand; the queue is emptied")
         withController { c ->
             c.stop()
             c.clearMediaItems()
