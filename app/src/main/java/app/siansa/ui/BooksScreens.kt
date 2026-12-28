@@ -366,6 +366,7 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
     val graph = LocalGraph.current
     val playing by graph.bookPlayer.state.collectAsStateWithLifecycle()
     val downloads by graph.bookDownloads.state.collectAsStateWithLifecycle()
+    val fetching = downloads.fetching[b.id]
     val scope = rememberCoroutineScope()
     val launch = rememberPlayLauncher()
     var removing by remember { mutableStateOf(false) }
@@ -374,7 +375,7 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
         IconButton(
             onClick = {
                 when {
-                    downloads.fetching == b.id -> Unit
+                    fetching != null -> Unit
                     b.id in downloads.done -> removing = true
                     else -> scope.launch {
                         try { graph.bookDownloads.download(b) } catch (e: Exception) { launch.notify(e.message ?: "Couldn't download the book") }
@@ -384,9 +385,9 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
             modifier = Modifier.testTag(if (b.id in downloads.done) "bookRemoveDownload" else "bookDownload"),
         ) {
             when {
-                downloads.fetching == b.id -> Box(contentAlignment = Alignment.Center) {
+                fetching != null -> Box(contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        progress = { if (downloads.of > 0) downloads.fetched.toFloat() / downloads.of else 0f },
+                        progress = { if (fetching.of > 0) fetching.fetched.toFloat() / fetching.of else 0f },
                         modifier = Modifier.size(26.dp),
                         color = Accent,
                         strokeWidth = 2.5.dp,
