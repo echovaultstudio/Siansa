@@ -208,7 +208,7 @@ internal fun typedLogin(kind: SourceKind, address: String, user: String, passwor
         .takeIf { it.into(AppSettings()).navidromeReady }
 
 /** An address as a server of [kind] has it, with its usual port. */
-internal fun addressExample(kind: SourceKind): String = "http://192.168.1.10:" + if (kind.embyLike) "8096" else "4533"
+internal fun addressExample(kind: SourceKind): String = "192.168.1.10:" + if (kind.embyLike) "8096" else "4533"
 
 /** Why the last sign-in didn't work, shown on the sign-in screen. */
 private var signInProblem by mutableStateOf<String?>(null)

@@ -73,8 +73,8 @@ class TypedSignInTest {
     }
 
     @Test fun theExampleAddressHasTheKindsUsualPort() {
-        assertEquals("http://192.168.1.10:4533", addressExample(SourceKind.OPENSUBSONIC))
-        assertEquals("http://192.168.1.10:8096", addressExample(SourceKind.JELLYFIN))
-        assertEquals("http://192.168.1.10:8096", addressExample(SourceKind.EMBY))
+        assertEquals("192.168.1.10:4533", addressExample(SourceKind.OPENSUBSONIC))
+        assertEquals("192.168.1.10:8096", addressExample(SourceKind.JELLYFIN))
+        assertEquals("192.168.1.10:8096", addressExample(SourceKind.EMBY))
     }
 }
