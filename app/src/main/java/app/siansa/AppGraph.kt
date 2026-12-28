@@ -146,6 +146,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -570,7 +571,7 @@ class AppGraph(val app: Application) {
     }
 
     /** Albums, playlists and songs kept on the phone for listening without a connection. */
-    val downloads = Downloads(app, source, library, streamHttp, settings, scope).also { d ->
+    val downloads = Downloads(app, source, library, streamHttp, { settings.current }, scope).also { d ->
         // "Only downloaded music": every list in the app shows only what's on the phone.
         library.downloadedOnly = { if (settings.current.downloadedOnly) d.shelf.value else null }
         scope.launch(CoroutineName("downloaded-only")) {
@@ -726,6 +727,13 @@ class AppGraph(val app: Application) {
 
     /** Why a DJ mix can't run now (a few words for its button), or null when it can. */
     fun djProblem(): String? = DjReady.problem(settings.current, connection.current, djReady.beats.value)
+
+    init {
+        // Back home, or the server is up again: downloads that failed needn't wait out their pause.
+        scope.launch(CoroutineName("downloads-server-back")) {
+            connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect { downloads.serverBack() }
+        }
+    }
 
     init {
         // DJ mixes need Siansa Beats' beat grids (directly, or through its plugin on AudioMuse): checked at the start,

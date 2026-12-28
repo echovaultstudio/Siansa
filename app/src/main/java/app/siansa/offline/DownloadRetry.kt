@@ -1,0 +1,99 @@
+package app.siansa.offline
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import app.siansa.data.Song
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** What stood in the way of a download, which decides what happens next. */
+enum class DownloadTrouble {
+    /** The server didn't answer, or something in front of it said it's down: no other song would come either. */
+    SERVER,
+
+    /** The server answered, but this song didn't come (whole): the next one may. */
+    SONG,
+
+    /** The song came, but couldn't be saved, usually because the phone is full. */
+    PHONE,
+}
+
+/** A download that failed for a known reason. Any other [IOException] while asking for a song is [DownloadTrouble.SERVER]. */
+class DownloadFailure(val trouble: DownloadTrouble, message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/**
+ * When a download that failed is tried again. Never at once: having a network doesn't mean the server answers, so
+ * each round of tries in which nothing came is followed by a longer pause, up to an hour. A song the server
+ * can't send goes to the back, so the others still come, and is left alone after [MAX_TRIES] tries until you tap
+ * Resume or choose it again.
+ */
+object DownloadRetry {
+    const val MAX_TRIES = 5
+
+    /** This many songs failing one after another is the server's trouble, not the songs': the round ends. */
+    const val FAILED_IN_A_ROW = 3
+
+    private val pauses = listOf(1L, 5L, 15L, 30L, 60L)
+
+    /** Minutes to wait after [failedRounds] rounds in a row in which nothing was downloaded. */
+    fun pauseMinutes(failedRounds: Int): Long = pauses[(failedRounds - 1).coerceIn(pauses.indices)]
+
+    /** The next song to try: not one that failed already in this round ([failed]), nor one that was given up. */
+    fun next(list: DownloadList, failed: Set<String> = emptySet()): Song? =
+        list.waiting.firstOrNull { it.id !in failed && (list.tries[it.id] ?: 0) < MAX_TRIES }
+
+    /** [list] after [song] failed: it goes to the back, and the try only counts against it when the song was to blame. */
+    fun failed(list: DownloadList, song: Song, trouble: DownloadTrouble): DownloadList {
+        val waiting = list.waiting.firstOrNull { it.id == song.id } ?: return list
+        val tries = if (trouble == DownloadTrouble.SONG) list.tries + (song.id to (list.tries[song.id] ?: 0) + 1) else list.tries
+        return list.copy(waiting = list.waiting.filterNot { it.id == song.id } + waiting, tries = tries)
+    }
+
+    /** [list] with every waiting song as if it had never failed (Resume). */
+    fun afresh(list: DownloadList): DownloadList = list.copy(tries = emptyMap(), failedRounds = 0)
+
+    fun troubleOf(e: IOException): DownloadTrouble = (e as? DownloadFailure)?.trouble ?: DownloadTrouble.SERVER
+
+    /** What an HTTP error of the server's says: a gateway's (502 to 504, Cloudflare's 520 and up) means the server is away. */
+    fun troubleOf(status: Int): DownloadTrouble =
+        if (status in 502..504 || status in 520..530) DownloadTrouble.SERVER else DownloadTrouble.SONG
+
+    /** What the Downloads page says while it waits to try again. */
+    fun note(trouble: DownloadTrouble): String = when (trouble) {
+        DownloadTrouble.SERVER -> "Couldn't reach your server, will try again"
+        DownloadTrouble.SONG -> "Your server couldn't send them, will try again"
+        DownloadTrouble.PHONE -> "Couldn't save on your phone, its storage may be full. Will try again"
+    }
+
+    const val GIVEN_UP = "Your server couldn't send them. Tap Resume to try again"
+}
+
+/** Starts the downloads again later, also when the app was closed meanwhile. */
+interface DownloadAlarm {
+    /** Once the phone has the right [network], and not before [minutes] have passed. */
+    fun set(network: NetworkType, minutes: Long)
+
+    fun cancel()
+}
+
+class WorkAlarm(private val context: Context) : DownloadAlarm {
+    override fun set(network: NetworkType, minutes: Long) {
+        val request = OneTimeWorkRequestBuilder<DownloadWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(network).build())
+            .setInitialDelay(minutes, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+    }
+
+    override fun cancel() {
+        WorkManager.getInstance(context).cancelUniqueWork(WORK)
+    }
+
+    private companion object {
+        const val WORK = "song-downloads"
+    }
+}
