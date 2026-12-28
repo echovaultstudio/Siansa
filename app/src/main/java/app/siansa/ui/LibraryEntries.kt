@@ -281,7 +281,11 @@ private fun EntryCover(e: LibraryEntry, modifier: Modifier, big: Boolean) {
     // A tile has a piece's corner from the look, and its own colours under the glass edge.
     val shape = if (e.round) CircleShape else glassPieceShape
     val g = e.gradient
-    if (g != null) {
+    val mix = e.mix
+    if (mix != null && e.coverArt != null) {
+        // The name is beside it or under it, so never on it.
+        MixPicture(mix.id, e.title, mix.covers, mix.shown, modifier.clip(shape), shape, px = 300, named = false)
+    } else if (g != null) {
         Box(modifier.clip(shape).background(Brush.linearGradient(listOf(g.first, g.second))).glassEdge(shape), contentAlignment = Alignment.Center) {
             when {
                 e.heart -> Icon(Icons.Rounded.Favorite, null, tint = Color.White, modifier = Modifier.size(if (big) 44.dp else IconSize.Normal))  // icon: exact
@@ -396,6 +400,15 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
         gradient = tileColors(seed), icon = if (podcast) Icons.Rounded.Podcasts else Icons.Rounded.Radio,
     )
     RowEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { StationMenu(onEdit = if (podcast) null else { {} }, onRemove = {}) })
+}
+
+/** A mix in Your Library, as a row or a tile, for the screenshot tests: [own] the cover Siansa Beats drew, [covers] its albums'. */
+@Composable
+internal fun LibraryMixForTest(title: String, own: String?, covers: List<String>, grid: Boolean) {
+    val face = MixFace(title, covers, shownOnHome(app.siansa.mix.CardRow(), own))
+    val e = LibraryEntry(title, LibraryKind.MIX, title, "Mix · More of you · 30 songs", "", coverArt = own ?: covers.first(), gradient = tileColors(title), mix = face)
+    if (grid) GridEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {})
+    else RowEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {})
 }
 
 @OptIn(ExperimentalFoundationApi::class)

@@ -108,6 +108,8 @@ internal data class LibraryEntry(
     val feed: app.siansa.data.PodcastFeed? = null,
     /** An icon on a generated cover. */
     val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    /** A mix: its picture here is its page's. */
+    val mix: MixFace? = null,
 )
 
 internal class LibraryData(val entries: List<LibraryEntry>, val subFilters: Map<LibraryKind, List<String>>) {
@@ -330,7 +332,10 @@ fun YourLibraryScreen(nav: NavController) {
                         }
                         // A radio station plays live (issue #353).
                         e.station != null -> scope.launch { playStation(graph, e.station) }
-                        else -> nav.navigate(e.route)
+                        else -> {
+                            e.mix?.noteForPage()
+                            nav.navigate(e.route)
+                        }
                     }
                 }
                 val sortBar: @Composable () -> Unit = {

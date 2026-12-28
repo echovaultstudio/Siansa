@@ -2,6 +2,7 @@ package app.siansa.ui
 
 import app.siansa.net.soundReady
 import app.siansa.data.cover
+import app.siansa.data.homeRow
 import app.siansa.data.toPlaylist
 import app.siansa.data.db.SongRow
 import androidx.compose.foundation.background
@@ -297,13 +298,14 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     val s = graph.settings.current
     val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
     val beats = if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null
-    val beatsCovers = beats?.shelves.orEmpty().flatMap { it.mixes }.distinctBy { it.id }
-        .associate { mix ->
-            val here = firstCover(runCatching { graph.library.songs(mix.songIds.take(COVER_LOOK)) }.getOrNull().orEmpty().map { it.cover })
+    val beatsFaces = beats?.shelves.orEmpty().flatMap { shelf -> shelf.mixes.map { shelf.key to it } }.distinctBy { it.second.id }
+        .associate { (shelf, mix) ->
+            val here = app.siansa.data.albumCovers(runCatching { graph.library.songs(mix.songIds) }.getOrNull().orEmpty(), FACE_COVERS)
             // None of its songs in the phone's copy yet: its first song asked of the server, once while the app runs.
-            mix.id to (here ?: mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } })
+            val covers = here.ifEmpty { listOfNotNull(mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } }) }
+            mix.id to MixFace(beatsMixId(mix, now.toString()), covers, shownOnHome(s.homeRow(rowOfShelf(shelf), beats = true), mix.cover))
         }
-    val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
+    val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsFaces)
     AppLog.i("Library", "Mixes: ${listed.size} listed, " + if (!beatsOn) "the phone's own" else if (beats == null) "Siansa Beats' kept here (it can't be reached)" else "Siansa Beats' ${listed.count { it.route.startsWith(app.siansa.data.LATEST_MIX) }} and today's mix")
     listed.forEach { m ->
         entries += LibraryEntry(
@@ -312,8 +314,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
             title = m.title,
             subtitle = m.subtitle,
             route = m.route,
-            coverArt = m.cover,
+            coverArt = mixPageCover(m.face?.shown) ?: m.cover,
             gradient = tileColors(m.colours),
+            mix = m.face,
             recentAt = m.at,
             addedAt = m.at,
             creator = "Siansa",

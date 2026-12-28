@@ -2490,6 +2490,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.LibraryStationRowForTest("Rocket Hour", "Podcast · Ada Lovelace · 479 episodes", "pod-3", podcast = true)
                 }
             },
+            // Siansa Beats' mixes in Your Library, as a list and as a grid: the covers of their own pages.
+            Scene("library_mixes") { LibraryMixesScene() },
             // A podcast's page (issue #353): its header and episodes, one playing, a long title on two lines.
             Scene("podcast_page") {
                 Column {
@@ -2964,6 +2966,27 @@ private fun MixPageCoversScene() {
                 app.siansa.ui.MixPictures.note("page-$i", app.siansa.data.PictureStyle.BEATS, own[i], named = page.on)
                 app.siansa.ui.MixPagePicture(app.siansa.data.Mix("page-$i", "beats-now", "2026-12-23", page.name, "", "", emptyList(), 0L, false),
                     Modifier.size(158.dp).clip(app.siansa.ui.glassCardShape))
+            }
+        }
+    }
+}
+
+/** Mixes in Your Library: a group of artists, one with a long name, and one its pictures fill. */
+@androidx.compose.runtime.Composable
+private fun LibraryMixesScene() {
+    class Listed(val name: String, val cover: String, val colour: Color)
+    val mixes = listOf(Listed("Rediscover", "rediscover", Color(0xFF4C5AA8)), Listed("Neo-Classical Downtempo Undertow Orchestra", "flow-1", Color(0xFF8C5040)),
+        Listed("Ballads From The Icehouse", "daily-1", Color(0xFF1F6F78)))
+    val own = mixes.map { app.siansa.net.BeatsCovers.idOf("api/mixes/cover/${it.cover}?user=max&v=1", named = true)!! }
+    coversRead(own.zip(mixes.map { it.colour }).toMap())
+    val draw: app.siansa.ui.CoverDraw = { id, px, modifier, shape, filter ->
+        if ("daily" in id.orEmpty()) PRETEND_COVERS("sea", px, modifier, shape, filter) else BeatsDiscsCover(mixes[own.indexOf(id).coerceAtLeast(0)].colour, modifier.clip(shape))
+    }
+    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+        Column {
+            mixes.forEachIndexed { i, mix -> app.siansa.ui.LibraryMixForTest(mix.name, own[i], listOf("c$i"), grid = false) }
+            Row(Modifier.padding(horizontal = Space.Small)) {
+                mixes.forEachIndexed { i, mix -> Box(Modifier.weight(1f)) { app.siansa.ui.LibraryMixForTest(mix.name, own[i], listOf("c$i"), grid = true) } }
             }
         }
     }
