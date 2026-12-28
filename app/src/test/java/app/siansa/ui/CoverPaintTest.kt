@@ -50,6 +50,20 @@ class CoverPaintTest {
         near(0xFF947D72, CoverPaint.read(picture(2000 to 0xFF151413, 2000 to 0xFF292421, 2000 to 0xFFAD998D, 1900 to 0xFF947D72, 1800 to 0xFF6D5851, 300 to 0xFFD23A2A)).main, by = 20.0)
     }
 
+    /** Dark teal and black, with bright yellow: not a black and white cover. The teal is seen most, and the yellow is kept beside it. */
+    @Test fun aDullColourBesideALivelyOneIsNotGrey() {
+        val read = CoverPaint.read(picture(4200 to 0xFF2D434E, 3800 to 0xFF0A0A0A, 800 to 0xFFF2F2EE, 1200 to 0xFFE5DC23))
+        near(0xFF2D434E, read.main)
+        assertTrue("${read.others}", read.others.any { CoverPaint.hueApart(CoverPaint.hueOf(it), CoverPaint.hueOf(Color(0xFFE5DC23))) < 14 })
+        // A logo's worth of it doesn't: that picture is grey, as it was.
+        assertTrue(CoverPaint.isGrey(CoverPaint.read(picture(4200 to 0xFF2D434E, 4600 to 0xFF0A0A0A, 800 to 0xFFF2F2EE, 400 to 0xFFE5DC23)).main))
+    }
+
+    /** Cool greys hardly anyone sees as blue, with a good part of red: the red is the colour. */
+    @Test fun aFaintTintLeavesTheColourToTheLivelyOne() {
+        near(0xFFB2162E, CoverPaint.read(picture(5000 to 0xFFD9DFEA, 3800 to 0xFF101010, 1200 to 0xFFB2162E)).main)
+    }
+
     @Test fun theOtherColoursAreUnlikeTheMainOne() {
         val read = CoverPaint.read(picture(5000 to 0xFF2F8C96, 3000 to 0xFFC8506A, 1900 to 0xFFE0A560, 100 to 0xFF00FF00))
         assertTrue(read.others.isNotEmpty() && read.others.size <= CoverTones.OTHERS)

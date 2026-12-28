@@ -76,7 +76,7 @@ data class CoverTones(val seed: Color?, val average: Color, val others: List<Col
  */
 object CoverToneStore {
     /** Raised whenever [CoverPaint.read] or [CoverTones.main] change: the colours kept before are read again. */
-    const val VERSION = 5
+    const val VERSION = 6
 
     private val tones = ConcurrentHashMap<String, CoverTones>()
     private val reading = ConcurrentHashMap.newKeySet<String>()
