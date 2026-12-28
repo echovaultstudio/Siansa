@@ -178,6 +178,26 @@ fun LikedScreen(nav: NavController) {
     )
 }
 
+/** What a playlist's page shows: the playlist [id], with its songs as the library has them. */
+private suspend fun readPlaylist(graph: AppGraph, id: String, fromServer: Boolean): PlaylistDetail {
+    val remote = if (LocalPlaylists.isLocal(id)) {
+        val local = graph.localPlaylists.get(id) ?: throw IllegalStateException("This playlist isn't on this phone any more")
+        PlaylistDetail(local.toPlaylist(), local.songs)
+    } else try {
+        // First the copy kept on the phone (issue #251), or the server when there's none. After the check
+        // found a change, the copy it just kept; after a change made here ([fromServer]), the server again.
+        val kept = if (fromServer) null else graph.playlistCache.kept(id)
+        kept ?: graph.playlistCache.get(id, force = true)
+    } catch (e: Exception) {
+        // Without a connection, a downloaded playlist still opens with its songs on the phone.
+        val key = OfflineItem.key(OfflineKind.PLAYLIST, id)
+        val item = graph.downloads.list.value.items.firstOrNull { it.key == key } ?: throw e
+        PlaylistDetail(Playlist(id, item.name, coverArt = item.cover, owner = item.subtitle), graph.downloads.songsOf(key).orEmpty())
+    }
+    val local = graph.library.songs(remote.songs.map { it.id }).associateBy { it.id }
+    return remote.copy(songs = remote.songs.map { local[it.id] ?: it })
+}
+
 /** A Navidrome playlist, with songs matched to the synced library; yours can be renamed, changed and deleted. */
 @Composable
 fun PlaylistScreen(nav: NavController, id: String) {
@@ -186,33 +206,28 @@ fun PlaylistScreen(nav: NavController, id: String) {
     val scope = rememberCoroutineScope()
     // Bumped after each change, to load the playlist again.
     var version by remember { mutableIntStateOf(0) }
+    // The [version] the page has read: until it's the last one, the page still shows the playlist as it was before.
+    var readVersion by remember { mutableIntStateOf(-1) }
     var removing by remember { mutableStateOf(false) }
     val onPhone = LocalPlaylists.isLocal(id)
     // A server playlist opens at once from the copy on the phone, while the server is asked whether it changed
     // (beta #18: playlists the server rewrites every hour). [checking] turns the cog in the title bar.
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
+    // From the server, also when the check found a change before: the copy it kept is older than this.
+    fun readAgain() {
+        checked = false
+        version++
+    }
     // While it loads again after a change, the page keeps showing the playlist as it was.
     val route = "playlist/$id"
     val detail by pageState(route, "songs", version) {
-        val remote = if (onPhone) {
-            val local = graph.localPlaylists.get(id) ?: throw IllegalStateException("This playlist isn't on this phone any more")
-            PlaylistDetail(local.toPlaylist(), local.songs)
-        } else try {
-            // First the copy kept on the phone (issue #251), or the server when there's none. After the check
-            // found a change, the copy it just kept; after a change made here ([version]), the server again.
-            when {
-                version == 0 || checked -> graph.playlistCache.kept(id) ?: graph.playlistCache.get(id, force = true)
-                else -> graph.playlistCache.get(id, force = true)
-            }
-        } catch (e: Exception) {
-            // Without a connection, a downloaded playlist still opens with its songs on the phone.
-            val key = OfflineItem.key(OfflineKind.PLAYLIST, id)
-            val item = graph.downloads.list.value.items.firstOrNull { it.key == key } ?: throw e
-            PlaylistDetail(Playlist(id, item.name, coverArt = item.cover, owner = item.subtitle), graph.downloads.songsOf(key).orEmpty())
+        val asked = version
+        try {
+            readPlaylist(graph, id, fromServer = asked > 0 && !checked)
+        } finally {
+            readVersion = asked
         }
-        val local = graph.library.songs(remote.songs.map { it.id }).associateBy { it.id }
-        remote.copy(songs = remote.songs.map { local[it.id] ?: it })
     }
     LaunchedEffect(id) {
         if (onPhone) return@LaunchedEffect
@@ -241,15 +256,19 @@ fun PlaylistScreen(nav: NavController, id: String) {
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
         SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
-            // Positions are only right for the playlist as Navidrome has it now, not while it loads again.
+            // One at a time, until the page shows the playlist without the last one: a second tap on a song that's
+            // already gone would take out its other copy.
             val loaded = detail.valueOrNull()?.playlist
-            if (loaded == null || removing) launcher.notify("One moment, the playlist is still loading")
+            if (loaded == null || removing || readVersion != version) launcher.notify("One moment, the playlist is still loading")
             else {
                 removing = true
                 scope.launch {
-                    graph.playlists.remove(loaded.id, order?.getOrNull(index) ?: index)
-                        .onSuccess { launcher.notify("Removed ${song.title}"); version++ }
-                        .onFailure { launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it") }
+                    graph.playlists.remove(loaded.id, song, order?.getOrNull(index) ?: index)
+                        .onSuccess { launcher.notify("Removed ${song.title}"); readAgain() }
+                        .onFailure {
+                            launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
+                            if (it is PlaylistEditor.NotInPlaylist) readAgain()
+                        }
                     removing = false
                 }
             }
@@ -287,7 +306,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         actions = {
             if (checking) CheckingCog()
             if (d != null) {
-                PlaylistMenuButton(d.playlist, editable, notify = launcher::notify, onChanged = { version++ }, onDeleted = { nav.popBackStack() }, onMoved = { made ->
+                PlaylistMenuButton(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.popBackStack() }, onMoved = { made ->
                     nav.popBackStack()
                     made?.let { nav.navigate("playlist/${it.id}") }
                 })

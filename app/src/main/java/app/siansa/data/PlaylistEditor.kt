@@ -6,6 +6,7 @@ import app.siansa.net.MusicSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 /**
  * Making and changing your playlists. Most live on Navidrome: every change goes straight to the server,
@@ -51,11 +52,19 @@ class PlaylistEditor(
             source.renamePlaylist(playlistId, name.trim())
         }.also { if (it.isSuccess) AppLog.i("Playlist", "Renamed playlist $playlistId") }
 
-    /** Removes the song at [index] (from 0, in the playlist's order). */
-    suspend fun remove(playlistId: String, index: Int): Result<Unit> =
-        edit(playlistId, "Removing from a playlist", { local.remove(playlistId, index) }) {
-            source.removeFromPlaylist(playlistId, listOf(index))
-        }.also { if (it.isSuccess) AppLog.i("Playlist", "Removed song $index from playlist $playlistId") }
+    /**
+     * Removes [song], shown at [shownAt] (from 0, in the playlist's order). Servers remove by place, and the page may
+     * show an older list than the server has, so the playlist is read first and the song looked up in it ([placeOf]).
+     * Fails with [NotInPlaylist], removing nothing, when the song isn't there any more.
+     */
+    suspend fun remove(playlistId: String, song: Song, shownAt: Int): Result<Unit> =
+        edit(playlistId, "Removing from a playlist", {
+            local.remove(playlistId, placeOf(local.get(playlistId)?.songs.orEmpty(), song.id, shownAt) ?: throw NotInPlaylist())
+        }) {
+            val place = placeOf(source.playlist(playlistId).songs, song.id, shownAt) ?: throw NotInPlaylist()
+            if (place != shownAt) AppLog.i("Playlist", "Song ${song.id} is at $place in playlist $playlistId, shown at $shownAt")
+            source.removeFromPlaylist(playlistId, listOf(place))
+        }.also { if (it.isSuccess) AppLog.i("Playlist", "Removed song ${song.id} from playlist $playlistId") }
 
     /**
      * Takes a playlist out of Siansa. A Navidrome playlist stays on the server, and [restore] brings it
@@ -149,7 +158,14 @@ class PlaylistEditor(
         Result.failure(e)
     }
 
+    /** The song to remove isn't in the playlist any more: what the page shows is out of date. */
+    class NotInPlaylist : IllegalStateException("That song isn't in this playlist any more")
+
     companion object {
+        /** Where [songId] is in [songs]; the one nearest to [shownAt] when it's there more than once, null when it isn't. */
+        fun placeOf(songs: List<Song>, songId: String, shownAt: Int): Int? =
+            songs.indices.filter { songs[it].id == songId }.minByOrNull { abs(it - shownAt) }
+
         const val OFFLINE = "You're offline. This playlist is on your server, so try again when you're connected."
 
         /** Longest name the app sends; Navidrome takes more, but it wouldn't fit anywhere. */
