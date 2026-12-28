@@ -430,8 +430,12 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
 
     /** Adds [card] after the others; one that's there already is replaced where it is, never there twice. */
     suspend fun add(card: PinnedCard) {
-        json.update { list -> if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card.trimmed() else it } else list + card.trimmed() }
-        AppLog.i("Cards", "Added custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.source.name.lowercase()}: ${card.detail})")
+        var there = false
+        json.update { list ->
+            there = list.any { it.id == card.id }
+            if (there) list.map { if (it.id == card.id) card.trimmed() else it } else list + card.trimmed()
+        }
+        AppLog.i("Cards", "${if (there) "Changed" else "Added"} custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.source.name.lowercase()}: ${card.detail})")
     }
 
     /** Adds [card] and puts its row first on Home, after the notices. */
