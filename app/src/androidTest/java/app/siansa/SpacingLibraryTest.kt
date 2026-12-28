@@ -319,6 +319,23 @@ class SpacingLibraryTest : SpacingCheck() {
         assertTrue("Stop all is right of the line", stop.left >= bar.right - 0.5.dp)
     }
 
+    /** Downloading now: a download's line keeps the page's margins, and the next download follows evenly. */
+    @Test fun aDownloadsLineKeepsThePageMargins() {
+        fun row(key: String) = app.siansa.ui.ComingRow(key, "Song $key", "Artist", null, 5_000_000, 10_000_000, 0.5f, 1_000_000)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column(Modifier.testTag("page")) {
+                    for (key in listOf("a", "b", "c")) app.siansa.ui.ComingItem(row(key), onClick = null, picture = {})
+                }
+            }
+        }
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        val lines = compose.onAllNodesWithTag("comingLine")
+        val first = lines[0].getBoundsInRoot()
+        assertEven("Left and right of a download's line", first.left - page.left, page.right - first.right, 1.dp)
+        assertEven("From one line to the next", lines[1].getBoundsInRoot().top - first.top, lines[2].getBoundsInRoot().top - lines[1].getBoundsInRoot().top, 1.dp)
+    }
+
     /**
      * Liked songs and playlists (issue #257; the arrows and menu of Your Library, not chips): the
      * sort's arrows start at the page margin, in line with the text above, and its menu lists every order.

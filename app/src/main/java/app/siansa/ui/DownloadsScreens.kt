@@ -72,6 +72,7 @@ import app.siansa.covers.CoverDownload
 import app.siansa.data.LocalPlaylists
 import app.siansa.data.Song
 import app.siansa.data.cover
+import app.siansa.offline.DownloadedBook
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.likedOfflineItem
@@ -122,7 +123,11 @@ fun DownloadsScreen(nav: NavController) {
     var removing by remember { mutableStateOf<OfflineItem?>(null) }
     var removeAll by remember { mutableStateOf(false) }
     var stopAll by remember { mutableStateOf(false) }
+    val books by graph.bookDownloads.books.collectAsStateWithLifecycle()
+    val booksComing by graph.bookDownloads.state.collectAsStateWithLifecycle()
+    var removingBook by remember { mutableStateOf<DownloadedBook?>(null) }
     LaunchedEffect(Unit) { graph.downloads.refresh() }
+    LaunchedEffect(books.any { it.book == null }) { graph.bookDownloads.nameOld(graph.books::book) }
 
     val used = list.done.sumOf { it.bytes }
     val bytesOf = remember(list.done) { list.done.associate { it.song.id to it.bytes } }
@@ -141,7 +146,7 @@ fun DownloadsScreen(nav: NavController) {
                         // Pause or resume sits next to the totals, right above the progress line it controls.
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "${list.done.size} songs · ${formatSize(used)}" + if (settings.downloadLimitMb > 0) " of ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "",
+                                downloadTotal(list.done.size, used, settings.downloadLimitMb, books.size, books.sumOf { it.bytes }),
                                 style = TextStyles.Body,
                                 modifier = Modifier.weight(1f),
                             )
@@ -152,11 +157,10 @@ fun DownloadsScreen(nav: NavController) {
                             }
                         }
                         if (progress.running) {
-                            val song = progress.current
                             // ✕ stops every download still waiting, after asking (issue #235).
-                            ProgressWithStop(if (progress.total > 0) progress.bytes.toFloat() / progress.total else 0f) { stopAll = true }
+                            ProgressWithStop(progress.part) { stopAll = true }
                             Text(
-                                "Downloading${song?.let { " ${it.title}" } ?: ""} · ${list.waiting.size} to go",
+                                "Downloading ${progress.coming.joinToString { it.song.title }} · ${list.waiting.size} to go",
                                 style = TextStyles.Detail,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -171,6 +175,7 @@ fun DownloadsScreen(nav: NavController) {
                                 StopAllButton { stopAll = true }
                             }
                         }
+                        if (progress.running || list.waiting.isNotEmpty() || booksComing.fetching.isNotEmpty()) DownloadingNowLink(nav)
                         Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                             FilledTonalButton(onClick = { nav.navigate("downloads/add") }) { Text("Add music") }
                             if (list.done.isNotEmpty()) {
@@ -205,7 +210,20 @@ fun DownloadsScreen(nav: NavController) {
                         }
                     }
                 }
-                if (list.items.isEmpty()) {
+                if (books.isNotEmpty() || booksComing.fetching.isNotEmpty()) {
+                    item(key = "books-title") { SectionTitle("Audiobooks", top = Space.Medium) }
+                    items(booksComing.fetching.entries.toList(), key = { "coming-book:${it.key}" }) { (id, fetch) ->
+                        SavedRow(
+                            fetch.book?.title ?: "Audiobook",
+                            listOfNotNull(fetch.book?.author?.takeIf { it.isNotBlank() }, "Downloading, ${(fetch.part * 100).toInt()}%").joinToString(" · "),
+                            fetch.book?.cover,
+                            Modifier.clickable { nav.navigate("book/$id") },
+                        )
+                    }
+                    items(books, key = { "book:${it.id}" }) { b -> DownloadedBookRow(b, onOpen = { nav.navigate("book/${b.id}") }) { removingBook = b } }
+                    if (list.items.isNotEmpty()) item(key = "music-title") { SectionTitle("Music", top = Space.Medium) }
+                }
+                if (list.items.isEmpty() && books.isEmpty() && booksComing.fetching.isEmpty()) {
                     item {
                         Text(
                             "Nothing downloaded yet. Tap Add music, or the download button on an album or playlist.",
@@ -243,7 +261,7 @@ fun DownloadsScreen(nav: NavController) {
                                 (if (settings.downloadLimitMb > 0) "up to ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else "no limit") + " · covers",
                             "downloadSettings",
                         ) { nav.navigate("settings/streaming") }
-                        if (list.items.isNotEmpty()) {
+                        if (list.items.isNotEmpty() || books.isNotEmpty()) {
                             OutlinedButton(onClick = { removeAll = true }) { Text("Remove all downloads") }
                         }
                     }
@@ -252,6 +270,7 @@ fun DownloadsScreen(nav: NavController) {
         }
     }
     removing?.let { item -> RemoveDialog(item.name, onDismiss = { removing = null }) { graph.downloads.drop(item.key) } }
+    removingBook?.let { b -> RemoveDialog(b.book?.title ?: "Audiobook", onDismiss = { removingBook = null }) { graph.bookDownloads.remove(b.id) } }
     if (stopAll) {
         AlertDialog(
             onDismissRequest = { stopAll = false },
@@ -270,6 +289,7 @@ fun DownloadsScreen(nav: NavController) {
                 TextButton(onClick = {
                     removeAll = false
                     graph.downloads.removeAll()
+                    graph.bookDownloads.removeAll()
                 }) { Text("Remove all") }
             },
             dismissButton = { TextButton(onClick = { removeAll = false }) { Text("Keep") } },
@@ -528,9 +548,44 @@ fun DownloadedSongsScreen(nav: NavController) {
     }
 }
 
+/**
+ * "25 songs · 782 MB of 5.0 GB · 2 books · 1.3 GB": the limit is the music's, so it stands beside it. With only books
+ * on the phone, just those.
+ */
+internal fun downloadTotal(songs: Int, bytes: Long, limitMb: Int, books: Int, bookBytes: Long): String {
+    val music = "$songs songs · ${formatSize(bytes)}" + if (limitMb > 0) " of ${formatSize(limitMb * 1024L * 1024L)}" else ""
+    val listening = if (books > 0) "${countWords(books, 0)} · ${formatSize(bookBytes)}" else null
+    return listOfNotNull(music.takeIf { songs > 0 || listening == null }, listening).joinToString(" · ")
+}
+
+/** The way to [DownloadingNowScreen], with how much is coming and how fast. */
+@Composable
+private fun DownloadingNowLink(nav: NavController) {
+    val graph = LocalGraph.current
+    val progress by graph.downloads.progress.collectAsStateWithLifecycle()
+    val books by graph.bookDownloads.state.collectAsStateWithLifecycle()
+    val what = countWords(books.fetching.size, progress.coming.size)
+    val speed = everySecond(what != null) { graph.transfers.speed() }
+    PageLink("Downloading now", what ?: "What's on its way, and how fast", "downloadingNow", value = if (what == null) "Nothing" else speed?.let(::formatSpeed)) {
+        nav.navigate(DOWNLOADING_PAGE)
+    }
+}
+
+/** A downloaded audiobook: its author and size; a tap opens its page, ✕ removes it from the phone. */
+@Composable
+internal fun DownloadedBookRow(b: DownloadedBook, picture: @Composable () -> Unit = { SavedCover(b.book?.cover) }, onOpen: () -> Unit, onRemove: () -> Unit) {
+    SavedRow(
+        b.book?.title ?: "Audiobook",
+        listOfNotNull(b.book?.author?.takeIf { it.isNotBlank() }, formatSize(b.bytes)).joinToString(" · "),
+        b.book?.cover,
+        Modifier.clickable(onClick = onOpen).testTag("downloadedBook-${b.id}"),
+        picture,
+    ) { IconButton(onClick = onRemove) { Icon(Icons.Rounded.Close, "Remove") } }
+}
+
 /** Pause or Resume next to the download totals: a small pill with an icon, the height of the text beside it. */
 @Composable
-private fun DownloadControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+internal fun DownloadControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(Corner.Card))
@@ -578,9 +633,11 @@ internal fun DownloadsGroup(nav: NavController) {
     var removeAll by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { graph.downloads.refresh() }
     val used = list.done.sumOf { it.bytes }
-    val total = "${list.done.size} songs · ${formatSize(used)}" + if (settings.downloadLimitMb > 0) " of ${formatSize(settings.downloadLimitMb * 1024L * 1024L)}" else ""
+    val books by graph.bookDownloads.books.collectAsStateWithLifecycle()
+    val total = downloadTotal(list.done.size, used, settings.downloadLimitMb, books.size, books.sumOf { it.bytes })
     SettingsGroup("Downloads") {
-        PageLink("Your downloads", "Add or remove music", "dataDownloads", value = total) { nav.navigate("downloads") }
+        PageLink("Your downloads", "See, add or remove music and audiobooks", "dataDownloads", value = total) { nav.navigate("downloads") }
+        DownloadingNowLink(nav)
         SwitchRow(
             "Download on Wi-Fi only",
             if (settings.downloadWifiOnly) "A VPN counts as mobile data, so nothing downloads while one is on."
@@ -596,12 +653,12 @@ internal fun DownloadsGroup(nav: NavController) {
         ) { graph.settings.setDownloads(kbps = it) }
         PickOne(
             "Storage limit", settings.downloadLimitMb, downloadLimits, "download-limit", { if (it == 0) "No limit" else formatSize(it * 1024L * 1024L) },
-            hint = "Downloads stop when the limit is reached. Remove something to make room.", optionTag = { "$it" },
+            hint = "Music stops downloading when the limit is reached. Remove some to make room. Audiobooks don't count.", optionTag = { "$it" },
         ) {
             graph.settings.setDownloads(limitMb = it)
             graph.downloads.retry()
         }
-        if (list.items.isNotEmpty()) {
+        if (list.items.isNotEmpty() || books.isNotEmpty()) {
             ActionRow("Remove all downloads", "Remove", "removeAllDownloads", hint = total, kind = ActionKind.REMOVES) { removeAll = true }
         }
     }
@@ -614,6 +671,7 @@ internal fun DownloadsGroup(nav: NavController) {
                 TextButton(onClick = {
                     removeAll = false
                     graph.downloads.removeAll()
+                    graph.bookDownloads.removeAll()
                 }) { Text("Remove all") }
             },
             dismissButton = { TextButton(onClick = { removeAll = false }) { Text("Keep") } },

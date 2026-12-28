@@ -95,6 +95,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/home/notices") { HomeSettingsScreen(nav) }
     page("downloads") { DownloadsScreen(nav) }
     page("downloads/add") { DownloadPickerScreen(nav) }
+    page(DOWNLOADING_PAGE) { DownloadingNowScreen(nav) }
     page("downloads/songs") { DownloadedSongsScreen(nav) }
     page("settings/help") { HelpScreen(nav) }
     page("settings/audiobookshelf") { ConnectionsHub(nav, open = "books", only = "books") }

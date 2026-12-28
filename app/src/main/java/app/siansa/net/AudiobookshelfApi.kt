@@ -206,7 +206,7 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         val root = call("/api/items/$bookId/play" + (episodeId?.let { "/$it" } ?: ""), body).jsonObject
         val id = root.str("id") ?: throw ApiException("Audiobookshelf opened no playback session")
         val tracks = root.arr("audioTracks").mapIndexedNotNull { i, t ->
-            PlayTrack(i, t.dbl("startOffset") ?: 0.0, t.dbl("duration") ?: 0.0, t.str("contentUrl") ?: return@mapIndexedNotNull null, t.str("mimeType"))
+            PlayTrack(i, t.dbl("startOffset") ?: 0.0, t.dbl("duration") ?: 0.0, t.str("contentUrl") ?: return@mapIndexedNotNull null, t.str("mimeType"), t.obj("metadata")?.long("size") ?: 0L)
         }
         if (tracks.isEmpty()) throw ApiException("This book has no audio files Audiobookshelf can send")
         return PlaySession(id, root.dbl("startTime") ?: 0.0, root.dbl("duration") ?: 0.0, tracks)
@@ -384,5 +384,5 @@ data class Episode(
     val number: String?,
 )
 
-/** One of a book's files: where it starts in the whole book and how long it is, in seconds. */
-data class PlayTrack(val index: Int, val startOffsetSec: Double, val durationSec: Double, val contentUrl: String, val mimeType: String?)
+/** One of a book's files: where it starts in the whole book and how long it is, in seconds, and its [bytes] (0 when the server doesn't say). */
+data class PlayTrack(val index: Int, val startOffsetSec: Double, val durationSec: Double, val contentUrl: String, val mimeType: String?, val bytes: Long = 0)

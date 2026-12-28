@@ -117,6 +117,7 @@ import app.siansa.net.SourceKind
 import app.siansa.net.SubsonicApi
 import app.siansa.net.WebStationPictures
 import app.siansa.offline.BookDownloads
+import app.siansa.offline.Transfers
 import app.siansa.offline.DownloadExtras
 import app.siansa.offline.Downloads
 import app.siansa.offline.OfflineItem
@@ -379,8 +380,10 @@ class AppGraph(val app: Application) {
     val audiobookshelf = AudiobookshelfApi(http) { settings.current }
     val books = BookRepository(audiobookshelf) { settings.current }
     val bookSpeeds = BookSpeeds(app)
+    /** How fast downloads come, songs and books alike. */
+    val transfers = Transfers()
     /** Whole-book downloads (issue #521). */
-    val bookDownloads: BookDownloads by lazy { BookDownloads(app, streamHttp, audiobookshelf) }
+    val bookDownloads: BookDownloads by lazy { BookDownloads(app, streamHttp, audiobookshelf, transfers) }
     /** Plays books and podcasts, apart from the music player (issue #521). */
     val bookPlayer: BookPlayer by lazy { BookPlayer(this) }
     /** Which mini player shows: the player started last (beta #45). */
@@ -565,7 +568,7 @@ class AppGraph(val app: Application) {
     }
 
     /** Albums, playlists and songs kept on the phone for listening without a connection. */
-    val downloads = Downloads(app, source, library, streamHttp, { settings.current }, scope).also { d ->
+    val downloads = Downloads(app, source, library, streamHttp, { settings.current }, scope, transfers = transfers).also { d ->
         // "Only downloaded music": every list in the app shows only what's on the phone.
         library.downloadedOnly = { if (settings.current.downloadedOnly) d.shelf.value else null }
         scope.launch(CoroutineName("downloaded-only")) {
@@ -724,6 +727,7 @@ class AppGraph(val app: Application) {
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)
     val player = PlayerConnection(app, source).apply {
+        downloads.playing = { state.value.isPlaying }
         isOffline = { connection.current.offline }
         onlyDownloads = { settings.current.downloadedOnly }
         isDownloaded = { downloads.isDownloaded(it) }

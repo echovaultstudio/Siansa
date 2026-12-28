@@ -22,19 +22,27 @@ import app.siansa.log.AppLog
 import app.siansa.net.MusicSource
 import app.siansa.playback.Streaming
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
 
 /** A song saved on the phone: its details (so it can be listed and played offline) and its size. */
@@ -260,7 +268,7 @@ object OfflinePlan {
  * here is removed until you remove it. Each song is the original file from Navidrome, kept in the app's
  * own storage (one folder per user); the player plays the file instead of streaming whenever it's there.
  *
- * Downloads run one at a time in the app's scope. When they have to wait (for Wi-Fi, or a connection
+ * Downloads run in the app's scope, a few songs at once ([run]). When they have to wait (for Wi-Fi, or a connection
  * that dropped), WorkManager starts them again once the network is back; after a failure not at once, but
  * after a pause that grows ([DownloadRetry]).
  */
@@ -272,17 +280,23 @@ class Downloads(
     private val settings: () -> AppSettings,
     private val scope: CoroutineScope,
     private val alarm: DownloadAlarm = WorkAlarm(context),
+    private val transfers: Transfers = Transfers(),
 ) {
     /** Song ids downloaded and waiting, and the keys of the chosen items, for the screens. */
     data class Ids(val done: Set<String> = emptySet(), val waiting: Set<String> = emptySet(), val items: Set<String> = emptySet())
 
     data class Progress(
         val running: Boolean = false,
-        val current: Song? = null,
-        val bytes: Long = 0,
-        val total: Long = 0,
+        /** The songs on their way, in the order they were asked for. */
+        val coming: List<ComingSong> = emptyList(),
         val note: String? = null,
-    )
+    ) {
+        /** How much of the songs on their way is here, 0 to 1. */
+        val part: Float get() = coming.filter { it.total > 0 }.let { known -> if (known.isEmpty()) 0f else known.sumOf { it.bytes }.toFloat() / known.sumOf { it.total } }
+    }
+
+    /** A song on its way: what's here of it, and how big it is (0 while that isn't known, as with Opus conversions). */
+    data class ComingSong(val song: Song, val bytes: Long = 0, val total: Long = 0)
 
     private val dir = File(context.filesDir, Users.scoped("offline")).apply { mkdirs() }
     private val json = JsonFile(File(context.filesDir, Users.scoped("downloads.json")), DownloadList.serializer()) { DownloadList() }
@@ -298,6 +312,8 @@ class Downloads(
     val progress: StateFlow<Progress> = _progress.asStateFlow()
 
     @Volatile private var job: Job? = null
+    /** Each song on its way, by its id, so one can be called off alone. */
+    private val coming = ConcurrentHashMap<String, Job>()
 
     /** When the last round failed (since the phone started), while the next one is waited for; else null. */
     @Volatile private var failedAt: Long? = null
@@ -452,6 +468,9 @@ class Downloads(
         }
     }
 
+    /** Whether music plays now, which needs the line too; set by AppGraph. */
+    @Volatile var playing: () -> Boolean = { false }
+
     /** What's kept beside the songs: lyrics and measures; set by AppGraph. */
     @Volatile var extras: DownloadExtras? = null
 
@@ -507,12 +526,11 @@ class Downloads(
         val after = _ids.value
         val gone = (before.done + before.waiting) - (after.done + after.waiting)
         if (gone.isEmpty()) return
-        val stopCurrent = _progress.value.current?.id in gone
-        if (stopCurrent) job?.cancelAndJoin()
+        // Those on their way are called off first; the others carry on.
+        gone.mapNotNull { coming[it] }.forEach { it.cancelAndJoin() }
         gone.forEach { id -> File(dir, OfflinePlan.fileName(id)).delete() }
         extras?.forget(gone)
         AppLog.i("Downloads", "Deleted ${gone.size} songs no longer chosen")
-        if (stopCurrent && after.waiting.isNotEmpty()) start("carrying on")
     }
 
     /** Stops every download still waiting (the ✕ beside the progress, issue #235); what's downloaded stays. */
@@ -521,7 +539,6 @@ class Downloads(
             val waiting = _list.value.waiting.size
             alarm.cancel()
             job?.cancelAndJoin()
-            _progress.value.current?.let { File(dir, OfflinePlan.fileName(it.id) + PART).delete() }
             change { OfflinePlan.stopAll(it) }
             _progress.value = Progress(note = "Stopped")
             AppLog.i("Downloads", "Stopped all downloads: $waiting songs won't download")
@@ -540,12 +557,15 @@ class Downloads(
     /** Starts the downloads if they aren't running, and waits for them. */
     suspend fun runShared(why: String) {
         val current = synchronized(this) {
-            job?.takeIf { it.isActive } ?: scope.launch {
+            val before = job
+            before?.takeIf { it.isActive } ?: scope.launch {
+                // One just paused may still be letting go of its songs.
+                before?.join()
                 AppLog.i("Downloads", "Downloads starting ($why), ${_list.value.waiting.size} waiting")
                 try {
                     run()
                 } finally {
-                    _progress.update { it.copy(running = false, current = null) }
+                    _progress.update { it.copy(running = false, coming = emptyList()) }
                 }
             }.also { job = it }
         }
@@ -574,39 +594,103 @@ class Downloads(
         scope.launch { runShared(why) }
     }
 
-    private suspend fun run() {
+    /** What the songs on their way say to [run]. */
+    private sealed interface Word {
+        /** The server sends a song: it's there, so others may be asked for beside it. */
+        data object Answered : Word
+        /** [song] is done with: here ([bytes]), refused ([bytes] null), failed ([error]), or taken off the list on its way ([dropped]). */
+        class Over(val song: Song, val kbps: Int, val bytes: Long? = null, val error: IOException? = null, val dropped: Boolean = false) : Word
+    }
+
+    /**
+     * Downloads what's waiting, [AT_ONCE] songs side by side: one song at a time leaves a fast line idle between songs
+     * and over a long way (a VPN, a server elsewhere). The first goes alone until the server sends something, so a
+     * server that's away is asked once a round, and while music plays they come one at a time, so it keeps its share.
+     */
+    private suspend fun run() = coroutineScope {
         failedAt = null
+        val words = Channel<Word>(Channel.UNLIMITED)
+        val going = HashSet<String>()
         val failed = HashSet<String>()
         var inARow = 0
+        var answered = false
         var came = false
+        /** Why this round ends: no more songs are asked for, and those on their way are waited for. */
+        var trouble: DownloadTrouble? = null
         while (true) {
-            coroutineContext.ensureActive()
-            val song = DownloadRetry.next(_list.value, failed) ?: break
-            val s = settings()
-            if (mustWait(s)) return
-            _progress.value = Progress(running = true, current = song)
-            val bytes = try {
-                download(song, s.downloadKbps)
-            } catch (e: IOException) {
-                // Paused or stopped meanwhile: not a failure, and nothing to try again by itself.
-                coroutineContext.ensureActive()
-                val trouble = failed(song, e)
-                failed += song.id
-                inARow++
-                if (trouble == DownloadTrouble.SONG && inARow < DownloadRetry.FAILED_IN_A_ROW) continue
-                return tryLater(DownloadRetry.note(trouble))
+            ensureActive()
+            while (trouble == null && going.size < (if (answered && !playing()) AT_ONCE else 1)) {
+                val song = DownloadRetry.next(_list.value, failed + going) ?: break
+                val s = settings()
+                if (going.isEmpty()) {
+                    if (mustWait(s)) return@coroutineScope
+                } else if (!mayBegin(s)) break
+                going += song.id
+                _progress.update { Progress(running = true, coming = it.coming + ComingSong(song)) }
+                coming[song.id] = launch { words.trySend(fetch(song, s.downloadKbps) { words.trySend(Word.Answered) }) }
             }
-            inARow = 0
-            if (bytes == null) {
-                // Navidrome doesn't have it (any more): no point trying again.
-                _progress.update { it.copy(current = null) }
-                change { OfflinePlan.remove(it, setOf(song.id)) }
-                continue
+            if (going.isEmpty()) break
+            val word = when (val w = words.receive()) {
+                is Word.Answered -> { answered = true; continue }
+                is Word.Over -> w
             }
-            note { OfflinePlan.finished(it, song, bytes, System.currentTimeMillis(), s.downloadKbps) }
-            came = true
+            val song = word.song
+            going -= song.id
+            coming.remove(song.id)
+            _progress.update { p -> p.copy(coming = p.coming.filterNot { it.song.id == song.id }) }
+            when {
+                word.dropped -> Unit
+                word.error != null -> {
+                    val whose = failed(song, word.error)
+                    failed += song.id
+                    inARow++
+                    if (whose != DownloadTrouble.SONG || inARow >= DownloadRetry.FAILED_IN_A_ROW) trouble = trouble ?: whose
+                }
+                word.bytes == null -> {
+                    inARow = 0
+                    // Navidrome doesn't have it (any more): no point trying again.
+                    change { OfflinePlan.remove(it, setOf(song.id)) }
+                }
+                else -> {
+                    inARow = 0
+                    // Taken off the list just as it was done, it stays off, and its file goes too.
+                    note { l -> if (l.waiting.none { it.id == song.id }) l else OfflinePlan.finished(l, song, word.bytes, System.currentTimeMillis(), word.kbps) }
+                    if (song.id !in _ids.value.done) File(dir, OfflinePlan.fileName(song.id)).delete()
+                    came = true
+                }
+            }
         }
-        ended(came)
+        trouble?.let { tryLater(DownloadRetry.note(it)) } ?: ended(came)
+    }
+
+    /** Fetches [song]; [answered] is called once the server sends it. Cancelled alone, when it was taken off the list, it's dropped. */
+    private suspend fun fetch(song: Song, kbps: Int, answered: () -> Unit): Word = try {
+        coroutineScope {
+            val call = ask(song, kbps)
+            // Called off, it stops at once, also while the server has gone quiet.
+            val watcher = launch(start = CoroutineStart.ATOMIC) { try { awaitCancellation() } finally { call.cancel() } }
+            try {
+                Word.Over(song, kbps, bytes = download(song, kbps, call, answered))
+            } finally {
+                watcher.cancel()
+            }
+        }
+    } catch (e: IOException) {
+        // Paused or stopped meanwhile: not a failure, and nothing to try again by itself.
+        if (coroutineContext.isActive) Word.Over(song, kbps, error = e) else Word.Over(song, kbps, dropped = true)
+    } catch (e: CancellationException) {
+        Word.Over(song, kbps, dropped = true)
+    }
+
+    /**
+     * Whether another song may begin beside those on their way. Under a storage limit what they bring counts as here
+     * already, so none begins until their size is known.
+     */
+    private fun mayBegin(s: AppSettings): Boolean {
+        if (!s.navidromeReady || !mayFetch()) return false
+        if (s.downloadLimitMb <= 0) return true
+        val sizes = _progress.value.coming.map { maxOf(it.total, it.bytes) }
+        return sizes.all { it > 0 } && !OfflinePlan.full(usedBytes() + sizes.sum(), s.downloadLimitMb)
     }
 
     /** Whether nothing may be downloaded now; the page then says why. */
@@ -687,15 +771,20 @@ class Downloads(
     /** Whether downloads may use the network that's there now ([AppSettings.downloadWifiOnly]). */
     fun mayFetch(): Boolean = !settings().downloadWifiOnly || (Streaming.isUnmetered(context) && !Streaming.vpnOn(context))
 
-    /** Saves one song: the original file, or Opus when kbps > 0. Returns its size, or null when Navidrome refused it. */
-    private suspend fun download(song: Song, kbps: Int): Long? {
-        val target = File(dir, OfflinePlan.fileName(song.id))
-        val part = File(dir, OfflinePlan.fileName(song.id) + PART)
+    private fun ask(song: Song, kbps: Int): Call {
         // The original file, or an Opus conversion by the server when that's the chosen download quality (a file
         // that is Opus already is kept as it is, issue #1204).
         val url = if (kbps > 0 && !Streaming.keepsOriginal(subsonic.kind, song.suffix)) Streaming.rewrite(android.net.Uri.parse(subsonic.streamUrl(song.id)), kbps).toString() else subsonic.streamUrl(song.id)
-        val call = http.newCall(Request.Builder().url(url).build())
-        val cancel = coroutineContext[Job]?.invokeOnCompletion { call.cancel() }
+        return http.newCall(Request.Builder().url(url).build())
+    }
+
+    /** Saves one song: the original file, or Opus when kbps > 0. Returns its size, or null when Navidrome refused it. */
+    private suspend fun download(song: Song, kbps: Int, call: Call, answered: () -> Unit): Long? {
+        val target = File(dir, OfflinePlan.fileName(song.id))
+        val part = File(dir, OfflinePlan.fileName(song.id) + PART)
+        val began = SystemClock.elapsedRealtime()
+        val key = Transfers.song(song.id)
+        transfers.begin(key)
         try {
             call.execute().use { response ->
                 if (!response.isSuccessful) {
@@ -713,9 +802,10 @@ class Downloads(
                 val total = body.contentLength()
                 // Known not to fit: nothing is fetched only to be thrown away, try after try.
                 if (dir.usableSpace in 1 until total) throw DownloadFailure(DownloadTrouble.PHONE, "$total bytes don't fit on the phone")
-                _progress.update { it.copy(total = total.coerceAtLeast(0)) }
+                show(song.id, 0L, total.coerceAtLeast(0))
+                answered()
                 var written = 0L
-                var lastShown = 0L
+                var lastShown = -SHOW_EVERY_MS
                 saving { part.outputStream() }.use { out ->
                     body.byteStream().use { input ->
                         val buffer = ByteArray(64 * 1024)
@@ -725,9 +815,11 @@ class Downloads(
                             if (n < 0) break
                             saving { out.write(buffer, 0, n) }
                             written += n
-                            if (written - lastShown > 256 * 1024) {
-                                lastShown = written
-                                _progress.update { it.copy(bytes = written) }
+                            transfers.got(key, n)
+                            val at = SystemClock.elapsedRealtime()
+                            if (at - lastShown >= SHOW_EVERY_MS) {
+                                lastShown = at
+                                show(song.id, written, total.coerceAtLeast(0))
                             }
                         }
                     }
@@ -735,13 +827,17 @@ class Downloads(
                 if (!OfflinePlan.complete(written, total, converted = kbps > 0)) throw DownloadFailure(DownloadTrouble.SONG, "Got $written of $total bytes")
                 coroutineContext.ensureActive()
                 if (!part.renameTo(target)) throw DownloadFailure(DownloadTrouble.PHONE, "Couldn't save the file")
-                AppLog.d("Downloads", "Song ${song.id}: ${written / 1024} KB" + if (kbps > 0) " (Opus $kbps)" else "")
+                AppLog.d("Downloads", "Song ${song.id}: ${Transfers.described(written, SystemClock.elapsedRealtime() - began)}" + if (kbps > 0) " (Opus $kbps)" else "")
                 return written
             }
         } finally {
-            cancel?.dispose()
+            transfers.ended(key)
             part.delete()
         }
+    }
+
+    private fun show(id: String, bytes: Long, total: Long) = _progress.update { p ->
+        p.copy(coming = p.coming.map { if (it.song.id == id) it.copy(bytes = bytes, total = total) else it })
     }
 
     private fun stopped(note: String) {
@@ -769,6 +865,9 @@ class Downloads(
 
     private companion object {
         const val PART = ".part"
+        /** Songs downloaded side by side. */
+        const val AT_ONCE = 3
+        const val SHOW_EVERY_MS = 250L
         const val SERVER_BACK_REST_MS = 60_000L
     }
 }

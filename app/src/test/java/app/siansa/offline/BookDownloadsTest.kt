@@ -58,6 +58,9 @@ class BookDownloadsTest {
         val (code, type, body) = when {
             path == "/api/items/li_1/play" -> session("s1", 1..3)
             path == "/api/items/li_2/play" -> session("s2", 4..5)
+            path == "/api/items/li_big/play" -> Triple(200, "application/json",
+                """{"id":"s9","startTime":0,"duration":30,"audioTracks":[{"startOffset":0,"duration":30,"contentUrl":"/big","metadata":{"size":$BIG}}]}""")
+            path == "/big" -> Triple(200, "audio/mp4", "x".repeat(BIG))
             path in broken -> Triple(500, "text/plain", "")
             path.startsWith("/file/") -> Triple(200, "audio/mp4", "sound of $path")
             else -> Triple(200, "application/json", "{}")
@@ -125,7 +128,7 @@ class BookDownloadsTest {
         val first = launch(Dispatchers.Default) { books.download(book) }
         assertTrue(held.await(10, TimeUnit.SECONDS))
         books.download(Book(id = "li_2", title = "Salt and Lanterns"))
-        val onItsWay = mapOf("li_1" to BookFetch(1, 3))
+        val onItsWay = mapOf("li_1" to BookFetch(1, 3, bytes = "sound of /file/1".length.toLong(), book = book))
         assertEquals(BookDownloadState(setOf("li_2"), onItsWay), books.state.value)
         books.download(book)
         books.remove("li_2")
@@ -136,6 +139,49 @@ class BookDownloadsTest {
         assertEquals("each file once", listOf(1, 4, 5, 2, 3).map { "/file/$it" }.sorted(), fetched().sorted())
     }
 
+    /** A book that is one big file: its ring can't wait for whole files. */
+    @Test fun aBookOfOneFileShowsHowMuchOfItIsHere() = runBlocking {
+        val books = books()
+        val seen = Collections.synchronizedList(mutableListOf<BookFetch>())
+        val watching = launch(Dispatchers.Unconfined) { books.state.collect { s -> s.fetching["li_big"]?.let { seen += it } } }
+        books.download(Book(id = "li_big", title = "One File"))
+        watching.cancel()
+        assertTrue("$seen", seen.any { it.fetched == 0 && it.total == BIG.toLong() && it.part > 0f && it.part < 1f })
+        assertEquals(1f, seen.last().part)
+        assertEquals("by files when no size is known", 0.5f, BookFetch(1, 2).part)
+        assertEquals(0f, BookFetch().part)
+    }
+
+    @Test fun aDownloadedBookIsListedWithWhatItIsAndItsSizeAlsoAfterARestart() = runBlocking {
+        books().download(book.copy(authors = listOf("Ada Quill")))
+        val kept = books().books.value.single()
+        assertEquals("The Tide Keeper" to "Ada Quill", kept.book?.title to kept.book?.author)
+        assertEquals(3L * "sound of /file/1".length, kept.bytes)
+        assertEquals(listOf(0.0, 10.0, 20.0), kept.files.map { it.startSec })
+    }
+
+    @Test fun aBookDownloadedBeforeItsTitleWasKeptGetsItFromTheServer() = runBlocking {
+        books().download(book)
+        assertTrue(File(context.filesDir, "books/li_1/book.json").delete())
+        val books = books()
+        assertNull(books.books.value.single().book)
+        books.nameOld { throw java.io.IOException("no connection") }
+        assertNull("still listed", books.books.value.single().book)
+        books.nameOld { id -> book.copy(id = id) }
+        assertEquals("The Tide Keeper", books.books.value.single().book?.title)
+        assertEquals("kept", "The Tide Keeper", books().books.value.single().book?.title)
+    }
+
+    @Test fun removingAllLeavesNoBook() = runBlocking {
+        val books = books()
+        books.download(book)
+        books.download(Book(id = "li_2", title = "Salt and Lanterns"))
+        assertEquals(2, books.books.value.size)
+        books.removeAll()
+        assertEquals(emptyList<DownloadedBook>(), books.books.value)
+        assertEquals(BookDownloadState(), books.state.value)
+    }
+
     @Test fun aRemovedBookLeavesNothing() = runBlocking {
         val books = books()
         books.download(book)
@@ -144,5 +190,9 @@ class BookDownloadsTest {
         assertNull(books.fileFor(book.id, 0))
         assertEquals(emptySet<String>(), books.state.value.done)
         assertEquals(0, File(context.filesDir, "books").list().orEmpty().size)
+    }
+
+    private companion object {
+        const val BIG = 1_000_000
     }
 }

@@ -67,9 +67,15 @@ saved with it, and so is what Siansa Beats (or the Siansa plugin) knows of its s
 blends work offline too. Songs downloaded before get theirs in the background. To leave the lyrics out, switch off
 **Save lyrics with downloads** under **Settings › Storage › [Database](settings.md#database)**.
 
-- **Download on Wi-Fi only** (on by default).
+- **Your downloads** lists everything on the phone: your audiobooks first, each with its author and size, then your music.
+  **✕** beside one removes it from the phone. **Remove all downloads** removes music and audiobooks.
+- **Downloading now**, under it, shows every song and audiobook on its way with how much is here and how fast it comes,
+  the speed of all of them together, and the songs still waiting. **Pause songs** pauses the songs; an audiobook that has
+  begun goes on to its end.
+- Three songs download at once, or one while music plays, so the music keeps its share of the connection.
+- **Download on Wi-Fi only** (on by default) is for music.
 - **Download quality**: the original file, or Opus to save space.
-- **Storage limit**: downloads stop when it's reached.
+- **Storage limit**: music stops downloading when it's reached. Audiobooks don't count.
 - **When a download fails**, because your server can't be reached or your phone is full, Siansa tries again by itself:
   after a minute, then less and less often, up to once an hour, and soon after your server answers again while Siansa is
   running. A song your server can't send doesn't hold up the others; after five tries it's left alone until you tap
