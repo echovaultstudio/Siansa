@@ -159,7 +159,7 @@ internal fun rememberCoverRowActions(nav: NavController, card: PinnedCard, conte
                 row,
                 playing = books.playing && books.book?.id == book.id,
                 open = { nav.navigate("book/${book.id}") },
-                play = { graph.bookPlayer.playOrToggle(book, progress[book.id]?.takeIf { !it.finished }?.currentSec ?: 0.0) },
+                play = { graph.bookPlayer.playOrToggle(book) },
                 menu = listOf(
                     "Open" to { nav.navigate("book/${book.id}") },
                     "Play from the start" to { graph.bookPlayer.play(book, 0.0) },
