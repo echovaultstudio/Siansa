@@ -3,6 +3,7 @@ package app.siansa.offline
 import android.app.Application
 import app.siansa.data.AppSettings
 import app.siansa.data.Book
+import app.siansa.data.Chapter
 import app.siansa.net.AudiobookshelfApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,8 @@ class BookDownloadsTest {
         val (code, type, body) = when {
             path == "/api/items/li_1/play" -> session("s1", 1..3)
             path == "/api/items/li_2/play" -> session("s2", 4..5)
+            path == "/api/items/li_3" && path !in broken -> Triple(200, "application/json", """{"id":"li_3","mediaType":"book","media":{"metadata":{"title":"Salt and Lanterns"},
+                "tracks":[{"startOffset":0,"duration":10,"contentUrl":"/a"},{"startOffset":10,"duration":20,"contentUrl":"/b"}]}}""")
             path == "/api/items/li_big/play" -> Triple(200, "application/json",
                 """{"id":"s9","startTime":0,"duration":30,"audioTracks":[{"startOffset":0,"duration":30,"contentUrl":"/big","metadata":{"size":$BIG}}]}""")
             path == "/big" -> Triple(200, "audio/mp4", "x".repeat(BIG))
@@ -160,18 +163,6 @@ class BookDownloadsTest {
         assertEquals(listOf(0.0, 10.0, 20.0), kept.files.map { it.startSec })
     }
 
-    @Test fun aBookDownloadedBeforeItsTitleWasKeptGetsItFromTheServer() = runBlocking {
-        books().download(book)
-        assertTrue(File(context.filesDir, "books/li_1/book.json").delete())
-        val books = books()
-        assertNull(books.books.value.single().book)
-        books.nameOld { throw java.io.IOException("no connection") }
-        assertNull("still listed", books.books.value.single().book)
-        books.nameOld { id -> book.copy(id = id) }
-        assertEquals("The Tide Keeper", books.books.value.single().book?.title)
-        assertEquals("kept", "The Tide Keeper", books().books.value.single().book?.title)
-    }
-
     @Test fun removingAllLeavesNoBook() = runBlocking {
         val books = books()
         books.download(book)
@@ -190,6 +181,36 @@ class BookDownloadsTest {
         assertNull(books.fileFor(book.id, 0))
         assertEquals(emptySet<String>(), books.state.value.done)
         assertEquals(0, File(context.filesDir, "books").list().orEmpty().size)
+    }
+
+    @Test fun theBookAndItsFilesPlacesAreKeptForWhenTheServerIsAway() = runBlocking {
+        val chapters = listOf(Chapter(0, "One", 0.0, 30.0))
+        books().download(book.copy(chapters = chapters))
+        val again = books()
+        assertEquals(book.copy(chapters = chapters), again.book(book.id))
+        assertEquals(listOf(book.title), again.books.value.map { it.book?.title })
+        assertEquals(listOf(0.0, 10.0, 20.0), again.files(book.id)?.map { it.startSec })
+        again.remove(book.id)
+        assertNull(again.files(book.id))
+        assertNull(again.book(book.id))
+    }
+
+    @Test fun aBookDownloadedBeforeThatIsAskedAboutOnce() = runBlocking {
+        val d = File(context.filesDir, "books/li_3").apply { mkdirs() }
+        for (n in 0..1) File(d, "$n.audio").writeText("sound")
+        File(d, "done").writeText("li_3")
+        val books = books()
+        assertNull(books.files("li_3"))
+        broken += "/api/items/li_3"
+        books.fillIn()
+        assertEquals("still listed", listOf(null), books.books.value.map { it.book })
+        broken.clear()
+        asked.clear()
+        books.fillIn()
+        assertEquals("Salt and Lanterns", books.book("li_3")?.title)
+        assertEquals(listOf(10.0, 20.0), books.files("li_3")?.map { it.durationSec })
+        books.fillIn()
+        assertEquals(1, asked.count { it == "/api/items/li_3" })
     }
 
     private companion object {

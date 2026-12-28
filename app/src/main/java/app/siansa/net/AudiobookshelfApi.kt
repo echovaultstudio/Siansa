@@ -156,6 +156,13 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
     suspend fun book(id: String): Book = parseBook(call("/api/items/$id?expanded=1").jsonObject)
         ?: throw ApiException("Book not found on Audiobookshelf")
 
+    /** [book], with its audio files, for the ones kept on the phone; no files on a podcast. */
+    suspend fun bookWithTracks(id: String): Pair<Book, List<PlayTrack>> {
+        val root = call("/api/items/$id?expanded=1").jsonObject
+        val book = parseBook(root) ?: throw ApiException("Book not found on Audiobookshelf")
+        return book to parseTracks(root.obj("media")?.arr("tracks").orEmpty())
+    }
+
     /** Books and podcasts the user is part-way through, newest first. */
     suspend fun inProgress(): List<Book> = call("/api/me/items-in-progress").jsonObject.arr("libraryItems").mapNotNull { parseBook(it) }
 
@@ -177,8 +184,10 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
     suspend fun setProgress(bookId: String, currentSec: Double, durationSec: Double, finished: Boolean? = null) {
         val body = buildJsonObject {
             put("currentTime", currentSec)
-            put("duration", durationSec)
-            if (durationSec > 0) put("progress", (currentSec / durationSec).coerceIn(0.0, 1.0))
+            if (durationSec > 0) {
+                put("duration", durationSec)
+                put("progress", (currentSec / durationSec).coerceIn(0.0, 1.0))
+            }
             finished?.let { put("isFinished", it) }
         }
         call("/api/me/progress/$bookId", body, method = "PATCH")
@@ -205,9 +214,7 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         }
         val root = call("/api/items/$bookId/play" + (episodeId?.let { "/$it" } ?: ""), body).jsonObject
         val id = root.str("id") ?: throw ApiException("Audiobookshelf opened no playback session")
-        val tracks = root.arr("audioTracks").mapIndexedNotNull { i, t ->
-            PlayTrack(i, t.dbl("startOffset") ?: 0.0, t.dbl("duration") ?: 0.0, t.str("contentUrl") ?: return@mapIndexedNotNull null, t.str("mimeType"), t.obj("metadata")?.long("size") ?: 0L)
-        }
+        val tracks = parseTracks(root.arr("audioTracks"))
         if (tracks.isEmpty()) throw ApiException("This book has no audio files Audiobookshelf can send")
         return PlaySession(id, root.dbl("startTime") ?: 0.0, root.dbl("duration") ?: 0.0, tracks)
     }
@@ -333,6 +340,10 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
                 podcast = podcast,
                 addedAt = o.long("addedAt") ?: 0L,
             )
+        }
+
+        private fun parseTracks(files: List<JsonObject>): List<PlayTrack> = files.mapIndexedNotNull { i, t ->
+            PlayTrack(i, t.dbl("startOffset") ?: 0.0, t.dbl("duration") ?: 0.0, t.str("contentUrl") ?: return@mapIndexedNotNull null, t.str("mimeType"), t.obj("metadata")?.long("size") ?: 0L)
         }
 
         fun parseProgress(p: JsonObject, bookId: String): BookProgress = BookProgress(

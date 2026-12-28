@@ -90,7 +90,7 @@ class TestPhone(private val app: Application, change: (AppSettings) -> AppSettin
         // The mixer and the player work on threads of their own: they get to finish this moment's work.
         Thread.sleep(1)
         var tries = 0
-        while (!TestSoundCard.caughtUp() && tries++ < 20) Thread.sleep(1)
+        while (!TestSoundCard.caughtUp() && tries++ < 50) Thread.sleep(1)
     }
 
     /** Lets [seconds] go by. */
@@ -148,6 +148,12 @@ class TestServer {
     /** Where the listener is in each book, in seconds, and the books they finished. */
     val places = ConcurrentHashMap<String, Double>()
     val finished: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** When another device last listened, epoch ms. */
+    @Volatile var listenedAt = 0L
+    /** How often a book's place was asked for. */
+    @Volatile var placesAsked = 0
+    /** Books aren't started: the call stays without an answer, as when the phone is away from home. */
+    @Volatile var silent = false
     /** Songs whose original can't be decoded; converted to Opus they can. */
     val undecodable: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile var seconds = 20
@@ -225,10 +231,12 @@ class TestServer {
         val id = path.getOrNull(if (path[1] == "me") 3 else 2).orEmpty()
         Regex(""""currentTime":([0-9.]+)""").find(told)?.let { places[id] = it.groupValues[1].toDouble() }
         if ("\"isFinished\":true" in told) finished += id
+        if (path[1] == "me" && method == "GET" && id.isNotEmpty()) placesAsked++
+        while (silent && path.last() == "play") Thread.sleep(20)
         return when {
             path.last() == "play" -> """{"id":"$id","startTime":${places[id] ?: 0.0},"duration":${3 * seconds},"audioTracks":[${
                 (1..3).joinToString { """{"startOffset":${(it - 1) * seconds},"duration":$seconds,"contentUrl":"/file/$id/$it"}""" }}]}"""
-            path[1] == "me" && method == "GET" -> """{"libraryItemId":"$id","currentTime":${places[id] ?: 0.0},"duration":${3 * seconds}}"""
+            path[1] == "me" && method == "GET" -> """{"libraryItemId":"$id","currentTime":${places[id] ?: 0.0},"duration":${3 * seconds},"lastUpdate":$listenedAt}"""
             else -> "{}"
         }
     }
@@ -270,8 +278,13 @@ class TestSoundCard : ShadowAudioTrack() {
         val frameBytes = 2 * track.channelCount
         val taken = minOf(size / frameBytes, (rate / 2 - (frames - heard())).toInt().coerceAtLeast(0))
         frames += taken
+        if (taken > 0) bookWrite = now()
+        book = this
         return taken * frameBytes
     }
+
+    /** A book that plays has less than a fifth of a second left, though it was still being written just now. */
+    private fun runsDry() = pausedAt == null && frames - heard() < rate / 5 && now() - bookWrite <= 500
 
     @Implementation
     protected fun pause() {
@@ -325,11 +338,14 @@ class TestSoundCard : ShadowAudioTrack() {
         @Volatile private var waiting = false
         @Volatile private var lastWrite = 0L
 
-        /** Whether the mixer has written all that this moment takes, or has nothing to write. */
-        fun caughtUp() = waiting || SystemClock.uptimeMillis() - lastWrite > 500
+        @Volatile private var bookWrite = 0L
+        @Volatile private var book: TestSoundCard? = null
+
+        /** Whether the mixer has written all that this moment takes, or has nothing to write; the book's player too. */
+        fun caughtUp() = (waiting || SystemClock.uptimeMillis() - lastWrite > 500) && book?.runsDry() != true
 
         /** Lets go of a mixer still waiting to write, so it can end. */
         fun off() { off = true }
-        fun on() { off = false; waiting = false; lastWrite = 0L }
+        fun on() { off = false; waiting = false; lastWrite = 0L; bookWrite = 0L; book = null }
     }
 }

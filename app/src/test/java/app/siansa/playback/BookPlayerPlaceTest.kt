@@ -16,6 +16,8 @@ import app.siansa.data.BookProgress
 import app.siansa.net.Episode
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -203,6 +205,61 @@ class BookPlayerPlaceTest {
         until("It goes there once it can ask") { audio.sec() > 10_000 }
     }
 
+    /** Also once the server's progress is read again, which sends what still waits. */
+    @Test fun pausedFromTheHeadphonesThenListenedOnElsewhereTheNewerPlaceStays() {
+        server.at = 3600.0
+        play()
+        audio.seekTo(3_607_000)
+        audio.pause()
+        until("The pause is saved") { server.writes.isNotEmpty() }
+        near("saved", 3607.0, server.writes.last())
+        pass(120)
+        server.at = 10_800.0
+        server.writes.clear()
+        player.stop()
+        until("It asks first") { asked() }
+        Thread.sleep(200)
+        runBlocking(Dispatchers.IO) { graph.books.refreshProgress(force = true) }
+        assertEquals(emptyList<Double>(), server.writes)
+    }
+
+    /** The server couldn't be asked as it went on, and it was paused again right away: the pause's own look counts. */
+    @Test fun listenedOnElsewhereAndPausedAgainSoonTheNewerPlaceStays() {
+        leftPausedWhileListenedOnElsewhere()
+        server.progressFails = true
+        player.togglePlay()
+        until("It asks") { asked() }
+        pass(5)
+        server.asked.clear()
+        server.progressFails = false
+        // An answer takes a moment: a jump in the very millisecond of the pause isn't seen by Media3's controller.
+        server.slowMs = 200
+        player.togglePlay()
+        pass(1)
+        until("It goes there while paused") { audio.sec() > 10_000 && !player.state.value.playing }
+        pass(120)
+        player.togglePlay()
+        until("It plays") { player.state.value.playing }
+        pass(20)
+        until("It syncs") { server.writes.isNotEmpty() }
+        near("the first place sent", 10_800.0, server.writes.first())
+    }
+
+    /** Its own place couldn't be compared as it opened: it is once the server answers, and the place further on counts. */
+    @Test fun aPlaceThatWaitedIsComparedOnceTheServerAnswers() {
+        graph.bookPlaces.startHere("b1", null)
+        graph.bookPlaces.reached("b1", 100.0, LENGTH.toDouble())
+        server.at = 10_800.0
+        server.progressFails = true
+        play()
+        near("starts from its own", 100.0, audio.sec())
+        pass(40)
+        assertEquals("nothing sent unasked", emptyList<Double>(), server.writes)
+        server.progressFails = false
+        pass(16)
+        until("It goes to the place further on") { audio.sec() > 10_000 }
+    }
+
     @Test fun aSessionTheServerForgotStillSavesThePlace() {
         server.at = 3600.0
         play()
@@ -266,7 +323,7 @@ class BookPlayerPlaceTest {
             }
             "/api/session/" in request -> if (sessionsGone) 404 to "{}" else { if (body != "{}") write(body); 200 to "{}" }
             request.startsWith("PATCH") -> { write(body); 200 to "{}" }
-            "/api/me/progress/" in request -> if (progressFails) 500 to "{}" else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}"""
+            "/api/me/progress/" in request -> { Thread.sleep(slowMs); if (progressFails) 500 to "{}" else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}""" }
             else -> 404 to "{}"
         }
 
