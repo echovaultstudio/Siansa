@@ -208,6 +208,25 @@ val QUICK_TILE_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Com
 /** A shortcut's square where it has no cover: a lighter step of the card itself. */
 internal val NO_COVER = Color.White.copy(alpha = 0.12f)
 
+/**
+ * The square of a shortcut without a cover (a radio, a mood, Liked songs), its [icon] in the middle. Its own [colors] are
+ * its cover: on a card without a colour ([paint]) the square is still painted in them, as a cover there keeps its own, at
+ * full strength whatever Home's Intensity. On a card with a colour it's a lighter step of that, and so it is where the
+ * row's pictures are black and white. [modifier] can make it taller, as wide as ever.
+ */
+@Composable
+internal fun NoCoverSquare(colors: Pair<Color, Color>, paint: CardPaint, icon: ImageVector?, modifier: Modifier = Modifier) {
+    val own = if (paint.plain && !LocalBlackWhite.current) coverCardPaint(colors.first) else null
+    Box(
+        modifier.width(QUICK_TILE_HEIGHT).heightIn(min = QUICK_TILE_HEIGHT)
+            .then(if (own != null) Modifier.cardColour(own, androidx.compose.ui.graphics.RectangleShape) else Modifier.background(NO_COVER))
+            .testTag("noCoverSquare"),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) Icon(icon, null, tint = (own ?: paint).text, modifier = Modifier.size(IconSize.Normal))
+    }
+}
+
 /** A compact "quick access" tile: small cover on the left, name on the right. */
 @Composable
 fun QuickTile(
@@ -248,12 +267,7 @@ fun QuickTile(
         } else if (coverArt != null) {
             LocalCoverDraw.current(coverArt, 150, Modifier.size(QUICK_TILE_HEIGHT), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), null)
         } else {
-            Box(
-                Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon != null) Icon(icon, null, tint = paint.text, modifier = Modifier.size(IconSize.Normal))
-            }
+            NoCoverSquare(colors ?: tileColors(title), paint, icon)
         }
         Text(
             title,
