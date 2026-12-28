@@ -225,7 +225,16 @@ class TvRemoteSweepTest {
     @Test fun settingsHub() = check("Settings") { TvSettingsHub() }
     @Test fun passthrough() = check("Audio passthrough") { TvPassthrough() }
     // Typing the login in: each kind of server, each box and both buttons.
-    @Test fun typedSignIn() = check("Type it in instead") { TypedSignIn(onBack = {}) }
+    // The remote starts in the row of kinds, which the way down leaves at once, so the kinds are gone along first.
+    @Test fun typedSignIn() {
+        page { TypedSignIn(onBack = {}) }
+        val kinds = app.siansa.net.SourceKind.entries.flatMap { _ ->
+            focused()?.let(::wordsOf).orEmpty().also { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        }
+        val path = mutableListOf<String>()
+        val missed = missed(kinds.toSet() + sweep(path))
+        assertTrue("Type it in instead: the remote never reaches ${missed.joinToString("; ")}, on its way ${path.joinToString(" → ")}", missed.isEmpty())
+    }
 
     @Test fun okPicksTheKindOfServerToSignInTo() {
         page { TypedSignIn(onBack = {}) }
