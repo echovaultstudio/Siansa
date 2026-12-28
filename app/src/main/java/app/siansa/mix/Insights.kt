@@ -223,8 +223,9 @@ class Insights(private val graph: AppGraph) {
             val album = albums.find(played) ?: return@forEach
             found[k] = Rediscovery(album, null, played.count)
         }
-        // Not if you've played any of it lately in Siansa.
-        val result = found.values.filter { r ->
+        // Each album once: the history can name one album under several artists ("A" for songs on an album by "A & B"). Not if
+        // you've played any of it lately in Siansa.
+        val result = found.values.distinctBy { it.album.id }.filter { r ->
             runCatching { graph.library.songsOf(r.album) }.getOrDefault(emptyList()).none { it.id in recentlyPlayedIds }
         }.take(limit)
         AppLog.i("Rediscover", "${result.size} albums (Navidrome ${navidrome.await().size} checked, $historyFrom ${koito.await()?.size ?: "off"})")
