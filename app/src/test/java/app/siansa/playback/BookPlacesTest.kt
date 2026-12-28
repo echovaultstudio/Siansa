@@ -192,4 +192,26 @@ class BookPlacesTest {
         assertFalse(places.newerThere("b", heard(5400.0, at = Long.MAX_VALUE)))
         assertEquals(5430.0, places.start("b", 5400.0, null), 0.0)
     }
+
+    /** The listener went back here after the other device had listened: opening it on a bad connection changes nothing. */
+    @Test fun aLaterPlaceHereStaysTheNewestWhenItCouldNotBeComparedAtTheStart() {
+        val places = kept()
+        places.start("b", 3600.0, null)
+        val there = heard(10_800.0, at = System.currentTimeMillis() - 60_000)
+        places.chosen("b", 400.0, 14_400.0)
+        assertEquals(400.0, places.start("b", 10_800.0, null), 0.0)
+        assertTrue("still to be compared", places.unasked("b"))
+        assertFalse(places.newerThere("b", there))
+        assertTrue("one after it counts", places.newerThere("b", heard(10_800.0, at = System.currentTimeMillis() + 60_000)))
+    }
+
+    @Test fun aPlaceSentBeforeIsNoLongerThisPhonesOnceTheServerAnswered() {
+        val places = kept()
+        places.start("b", 0.0, null)
+        places.reached("b", 5400.0, 14_400.0)
+        places.trying("b", 5400.0)
+        places.saved("b", 5400.0)
+        places.heard(listOf(heard(10_800.0, at = 1)), asked = Long.MAX_VALUE)
+        assertEquals("another device went back there", 5400.0, places.start("b", 5400.0, null), 0.0)
+    }
 }

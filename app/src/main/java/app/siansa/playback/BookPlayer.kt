@@ -463,7 +463,7 @@ class BookPlayer(
     /**
      * Tells Audiobookshelf where the listener is: the open session, else the progress record. After a pause, or when
      * it's stopped or replaced while paused, it first looks whether another device has moved on. If so this place
-     * isn't sent, and a book that plays goes there instead ([follow]). When that can't be read nothing is sent, and
+     * isn't sent, and a book that plays or just did goes there instead ([follow]). When that can't be read nothing is sent, and
      * the next sync looks again.
      */
     private fun sync(reason: String, close: Boolean = false) {
@@ -499,7 +499,7 @@ class BookPlayer(
                         if (there != null && newer) {
                             AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere, at ${there.currentSec.toInt()} s: ${sec.toInt()} s isn't sent ($reason)")
                             // One left paused goes there when it plays again ([resumed]).
-                            if (close) places.take(key, there) else if (s.playing && !leftPaused) follow(book, there, key, away)
+                            if (close) places.take(key, there) else if ((s.playing || away != null) && !leftPaused) follow(book, there, key, away)
                             return@withLock
                         }
                     }

@@ -223,6 +223,28 @@ class BookPlayerPlaceTest {
         assertEquals(emptyList<Double>(), server.writes)
     }
 
+    /** The server couldn't be asked as it went on, and it was paused again right away: the pause's own look counts. */
+    @Test fun listenedOnElsewhereAndPausedAgainSoonTheNewerPlaceStays() {
+        leftPausedWhileListenedOnElsewhere()
+        server.progressFails = true
+        player.togglePlay()
+        until("It asks") { asked() }
+        pass(5)
+        server.asked.clear()
+        server.progressFails = false
+        // An answer takes a moment: a jump in the very millisecond of the pause isn't seen by Media3's controller.
+        server.slowMs = 200
+        player.togglePlay()
+        pass(1)
+        until("It goes there while paused") { audio.sec() > 10_000 && !player.state.value.playing }
+        pass(120)
+        player.togglePlay()
+        until("It plays") { player.state.value.playing }
+        pass(20)
+        until("It syncs") { server.writes.isNotEmpty() }
+        near("the first place sent", 10_800.0, server.writes.first())
+    }
+
     /** Its own place couldn't be compared as it opened: it is once the server answers, and the place further on counts. */
     @Test fun aPlaceThatWaitedIsComparedOnceTheServerAnswers() {
         graph.bookPlaces.startHere("b1", null)
@@ -301,7 +323,7 @@ class BookPlayerPlaceTest {
             }
             "/api/session/" in request -> if (sessionsGone) 404 to "{}" else { if (body != "{}") write(body); 200 to "{}" }
             request.startsWith("PATCH") -> { write(body); 200 to "{}" }
-            "/api/me/progress/" in request -> if (progressFails) 500 to "{}" else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}"""
+            "/api/me/progress/" in request -> { Thread.sleep(slowMs); if (progressFails) 500 to "{}" else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}""" }
             else -> 404 to "{}"
         }
 

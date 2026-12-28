@@ -21,12 +21,14 @@ import kotlin.math.abs
 class BookPlaces(private val prefs: SharedPreferences? = null, private val login: () -> Int = { 0 }) {
     /**
      * [here] is 0 once finished: a finished book starts over. [at] is when the phone got there, epoch ms. Not [asked]:
-     * it was started from the phone's own place, without knowing whether the server had another.
+     * it was started from the phone's own place, without knowing whether the server had another. [before] is when the
+     * phone had got to that place, when it was one the server didn't have.
      */
     @Serializable
     private data class Place(
         val onServer: Double, val here: Double, val durationSec: Double = 0.0,
         val finished: Boolean = false, val sent: Boolean = true, val at: Long = 0L, val asked: Boolean = true,
+        val before: Long? = null,
     )
 
     private val places: HashMap<String, Place> by lazy {
@@ -43,7 +45,7 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     /** When each was last saved on the server, epoch ms, while the app runs. */
     private val savedAt = HashMap<String, Long>()
 
-    /** The place last sent for each: the server may have it although its answer never came. */
+    /** The place last sent for each, until the server answers: it may have it although its answer never came. */
     private val tried = HashMap<String, Double>()
 
     /** What the player has loaded: it sends that one's place itself. */
@@ -71,10 +73,11 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
         val known = of(key)
         if (chose == null && known?.sent == false && !leftAsIs(key, known, server)) {
             // Both moved, and the two couldn't be compared before this: it goes on from here until they are.
-            put(key, known.copy(asked = false))
+            put(key, known.copy(asked = false, before = if (known.asked) known.at else known.before))
             return known.here
         }
         val from = chose ?: known?.takeIf { leftAsIs(key, it, server) }?.here ?: server
+        tried -= ours(key)
         put(key, Place(onServer = server, here = from, durationSec = known?.durationSec ?: 0.0, sent = same(from, server), at = System.currentTimeMillis()))
         return from
     }
@@ -127,12 +130,13 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
         val p = of(key) ?: return
         // It may have gone on while this was on its way.
         savedAt[ours(key)] = System.currentTimeMillis()
-        put(key, p.copy(onServer = sec, asked = true, sent = p.sent || (p.finished == finished && (finished || same(sec, p.here)))))
+        tried -= ours(key)
+        put(key, p.copy(onServer = sec, asked = true, before = null, sent = p.sent || (p.finished == finished && (finished || same(sec, p.here)))))
     }
 
     /** The server won't ever take this one: the book is gone from it. */
     @Synchronized fun dropped(key: String) {
-        of(key)?.let { put(key, it.copy(sent = true)) }
+        of(key)?.let { put(key, it.copy(sent = true, before = null)) }
     }
 
     /**
@@ -146,13 +150,16 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
 
     /**
      * Whether another device's place counts, not the one waiting here: it moved on after this phone did, or it was
-     * further on all along when the book was started here without asking. This phone got there at [since], when given,
+     * further on all along when the book was started here without asking (unless this phone's was the later one even
+     * then). This phone got there at [since], when given,
      * rather than where it is by now.
      */
     @Synchronized fun newerThere(key: String, server: BookProgress, since: Long? = null): Boolean {
         val known = of(key) ?: return true
         if (leftAsIs(key, known, server.currentSec)) return false
-        return server.updatedAt > (since ?: known.at) || (!known.asked && !known.finished && !server.finished && server.currentSec > known.here)
+        val furtherOn = !known.finished && !server.finished && server.currentSec > known.here
+        val notOlder = known.before == null || server.updatedAt > known.before
+        return server.updatedAt > (since ?: known.at) || (!known.asked && furtherOn && notOlder)
     }
 
     /**
@@ -166,13 +173,17 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
             val own = ours(key)
             if (key == loaded || unsent(key) || (savedAt[own] ?: 0L) >= asked) continue
             val place = placeOf(server)
+            tried -= own
             if (places.put(own, place) != place) edit?.putString(own, AppJson.encodeToString(Place.serializer(), place))
         }
         edit?.apply()
     }
 
     /** The server's place is the one that counts now. */
-    @Synchronized fun take(key: String, server: BookProgress) = put(key, placeOf(server))
+    @Synchronized fun take(key: String, server: BookProgress) {
+        tried -= ours(key)
+        put(key, placeOf(server))
+    }
 
     private fun placeOf(server: BookProgress) = Place(
         server.currentSec, if (server.finished) 0.0 else server.currentSec, server.durationSec, server.finished, sent = true, at = server.updatedAt,
