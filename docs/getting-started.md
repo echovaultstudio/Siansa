@@ -40,7 +40,8 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
    - **Smart**: mixes by how your music sounds, song radios, Wind down and the rest. Needs Siansa Beats next to your
      music server.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
-   password. **Test** checks them, and so does **Save**: a wrong address or password is said on the page.
+   password. An Emby or Jellyfin account without a password: leave it empty. **Test** checks them, and so does
+   **Save**: a wrong address or password, or something you left out, is said on the page.
 4. **Siansa Beats** (after Smart). Enter its address, then tap **Add** to add this phone on its page, or type its key
    if it asks for one. **Not now** leaves it for Settings › Services, and **I use AudioMuse-AI** opens that service's
    page instead; saved, the setup goes on from there.

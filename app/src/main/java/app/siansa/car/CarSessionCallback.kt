@@ -1,7 +1,6 @@
 package app.siansa.car
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.annotation.OptIn
@@ -21,6 +20,7 @@ import app.siansa.AppGraph
 import app.siansa.data.OutsideMedia
 import app.siansa.log.AppLog
 import app.siansa.playback.SongRegistry
+import app.siansa.playback.playAddress
 import app.siansa.playback.toMediaItem
 import app.siansa.playback.toSong
 import com.google.common.collect.ImmutableList
@@ -210,17 +210,18 @@ class CarSessionCallback(private val graph: AppGraph, private val tree: CarTree)
         return future
     }
 
-    // Items arrive from the app's controller without their URI, so it's restored here. A song added from the car
-    // (its id names the list it's in) becomes that song.
+    // A song added from the car (its id names the list it's in) becomes that song. Anything else keeps the address
+    // the app gave it, or gets the server's for its id when another app sent it.
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         mediaItems: MutableList<MediaItem>,
     ): ListenableFuture<MutableList<MediaItem>> {
-        if (mediaItems.none { CarId.parse(it.mediaId) is CarId.Song }) return Futures.immediateFuture(mediaItems.map(::withUri).toMutableList())
+        val own = controller.uid == android.os.Process.myUid()
+        if (mediaItems.none { CarId.parse(it.mediaId) is CarId.Song }) return Futures.immediateFuture(mediaItems.map { withUri(it, own) }.toMutableList())
         return async("Add from the car") {
             mediaItems.flatMap { item ->
-                if (CarId.parse(item.mediaId) !is CarId.Song) return@flatMap listOf(withUri(item))
+                if (CarId.parse(item.mediaId) !is CarId.Song) return@flatMap listOf(withUri(item, own))
                 val queue = tree.queue(item.mediaId) ?: return@flatMap emptyList()
                 val song = queue.songs[queue.start]
                 SongRegistry.register(listOf(song))
@@ -229,10 +230,9 @@ class CarSessionCallback(private val graph: AppGraph, private val tree: CarTree)
         }
     }
 
-    private fun withUri(item: MediaItem): MediaItem {
-        val uri = item.requestMetadata.mediaUri ?: Uri.parse(graph.source.streamUrl(item.mediaId))
-        return item.buildUpon().setUri(uri).build()
-    }
+    /** [item] with the address it plays from ([playAddress]): the app's own as it came, another app's by its id. */
+    private fun withUri(item: MediaItem, own: Boolean): MediaItem =
+        item.buildUpon().setUri(playAddress(item, own) { graph.source.streamUrl(it) }).build()
 
     /**
      * [block] run in the background, its answer handed to Media3. A failure is logged and answered with [onError]'s

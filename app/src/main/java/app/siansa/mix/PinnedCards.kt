@@ -415,7 +415,11 @@ data class CardContent(
 
 /** Custom cards kept per user, and the songs of each (made once a day, kept while the app runs). */
 class PinnedCards(private val graph: AppGraph, context: Context) {
-    private val json = JsonFile(File(context.filesDir, Users.scoped("pinned_cards.json")), ListSerializer(PinnedCard.serializer())) { emptyList() }
+    // Each card once: Home's rows are told apart by their card's id, and two with one id stop it as it opens.
+    private val json = JsonFile(
+        File(context.filesDir, Users.scoped("pinned_cards.json")), ListSerializer(PinnedCard.serializer()),
+        tidy = { cards -> cards.distinctBy { it.id } },
+    ) { emptyList() }
     private val made = ConcurrentHashMap<String, CardContent>()
 
     val state: StateFlow<List<PinnedCard>?> = json.state
@@ -424,9 +428,14 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
 
     suspend fun get(id: String): PinnedCard? = all().firstOrNull { it.id == id }
 
+    /** Adds [card] after the others; one that's there already is replaced where it is, never there twice. */
     suspend fun add(card: PinnedCard) {
-        json.update { it + card.trimmed() }
-        AppLog.i("Cards", "Added custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.source.name.lowercase()}: ${card.detail})")
+        var there = false
+        json.update { list ->
+            there = list.any { it.id == card.id }
+            if (there) list.map { if (it.id == card.id) card.trimmed() else it } else list + card.trimmed()
+        }
+        AppLog.i("Cards", "${if (there) "Changed" else "Added"} custom card \"${card.title}\" (${card.look.name.lowercase()}, ${card.source.name.lowercase()}: ${card.detail})")
     }
 
     /** Adds [card] and puts its row first on Home, after the notices. */

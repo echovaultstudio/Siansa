@@ -228,7 +228,7 @@ class PlaybackService : MediaLibraryService() {
         val car = CarTree(app.siansa.car.CarLibraryOrStandIn(GraphCarLibrary(graph))) { cover -> CarCoverProvider.uriFor(this, cover) }
         session = MediaLibrarySession.Builder(this, player, CarSessionCallback(graph, car))
             .setSessionActivity(openApp)
-            .setBitmapLoader(CoverBitmapLoader(this, graph.scope))
+            .setBitmapLoader(CoverBitmapLoader(this, graph.scope) { graph.source.coverUrl(it, app.siansa.ui.SMALL_COVER) })
             .setMediaButtonPreferences(shownButtons)
             .build()
         // Like, Shuffle and Repeat in the car follow the song and what's set (issue #1042); a like made in the app too.

@@ -24,6 +24,8 @@ add a server, and on the first page of setup.
 - **Server behind a login page?** If a reverse proxy asks for its own login before your server, tap **Add a proxy
   login** and enter that user name and password too. With Jellyfin this works up to Jellyfin 10.11: Jellyfin 12
   only takes its login in the same place the proxy's goes.
+- **No password** (Emby and Jellyfin): if your account has none, leave the password empty. **Save** keeps the login once
+  the server signs it in without one.
 - **API key** (OpenSubsonic servers): if your server gives you an API key, enter it instead of the user name and
   password. Siansa uses it once the server says it takes API keys (the OpenSubsonic `apiKeyAuthentication`
   extension); every request then sends the key and no user name or password. **Test** and **Save** check the key:
@@ -51,8 +53,9 @@ library, play history and settings. A user can be on the same server or a differ
   Nothing is added until you tap **Save**, and the music keeps playing; **Cancel** or going back leaves nothing
   behind. Saved, it shows as another login: **Switch to it** there when you want to use it (Siansa restarts).
 - **Name shown in Siansa**, in the card of the server in use, shows a name like "Home" instead of its address.
-- **⋮** beside each server: **Remove…** takes that login off the phone with its library, history and settings
-  (Siansa asks first). Nothing changes on the server. Removing the server in use restarts Siansa with the next one;
+- **⋮** beside each server: **Remove…** takes that login off the phone with everything kept for it there: its library,
+  downloads, phone-only playlists, likes, history and settings (Siansa asks first). Nothing changes on the server, and a
+  login you add later starts empty. Removing the server in use restarts Siansa with the next one;
   removing the only one restarts it in setup, to connect a server again. On another server's **⋮**, **Switch to it**
   does the same as the button in its card.
 - **Name a server** with the pencil next to a user, for example "Home" or "Kids". That user then shows the name

@@ -13,10 +13,11 @@ import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
 import java.time.LocalDate
 
-/** A small JSON file kept in memory once read, written atomically on every change. */
+/** A small JSON file kept in memory once read, written atomically on every change; [tidy] is what it's put through as it's read. */
 class JsonFile<T : Any>(
     private val file: File,
     private val serializer: KSerializer<T>,
+    private val tidy: (T) -> T = { it },
     private val default: () -> T,
 ) {
     private val mutex = Mutex()
@@ -37,7 +38,7 @@ class JsonFile<T : Any>(
     }
 
     private fun load(): T = try {
-        if (file.exists()) AppJson.decodeFromString(serializer, file.readText()) else default()
+        if (file.exists()) tidy(AppJson.decodeFromString(serializer, file.readText())) else default()
     } catch (e: Exception) {
         default()
     }
