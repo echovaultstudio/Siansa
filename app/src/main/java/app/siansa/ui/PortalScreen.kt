@@ -257,7 +257,7 @@ internal fun portalTitle(part: HomeSection, who: String?, several: Boolean = fal
         HomeSection.PORTAL_SIDES -> "$whose sides"
         HomeSection.PORTAL_MAP -> "$whose sound map"
         HomeSection.PORTAL_THEN -> "$whose then and now"
-        HomeSection.PORTAL_TIMES -> "$whose forgotten favourites and times"
+        HomeSection.PORTAL_TIMES -> "$whose forgotten favourites"
         HomeSection.PORTAL_CHARTS -> "From $whose charts"
         else -> part.label
     }
@@ -266,7 +266,7 @@ internal fun portalTitle(part: HomeSection, who: String?, several: Boolean = fal
 /** What a part's pin shows and does: whether the part is on Home, and a tap that puts it there or takes it off. */
 internal class PartPin(val pinned: Boolean, val tag: String, val onPin: () -> Unit)
 
-/** The pin of the row of Home a part is ([row]): a tap shows or hides that row, as its eye under Arrange Home does, and says so. */
+/** The pin of the row of Home a part is ([row]): a tap puts that row on Home or takes it off, as its × under Arrange Home does, and says so. */
 @Composable
 private fun partPin(title: String, row: HomeSection): PartPin {
     val graph = LocalGraph.current
@@ -274,8 +274,7 @@ private fun partPin(title: String, row: HomeSection): PartPin {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val pinned = row !in settings.homeHidden
     return PartPin(pinned, row.id) {
-        val now = graph.settings.current.homeHidden
-        graph.settings.setHomeHidden(if (pinned) now + row else now - row)
+        if (pinned) graph.settings.takeOffHome(row) else graph.settings.setHomeHidden(graph.settings.current.homeHidden - row)
         AppLog.i("Portal", "${row.id}: ${if (pinned) "taken off Home" else "pinned to Home"}")
         launch.notify(if (pinned) "Taken off Home: $title" else "Pinned to Home: $title")
     }

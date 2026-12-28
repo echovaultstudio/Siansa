@@ -195,8 +195,8 @@ the last **90 days**, the last **Year** or **All time**.
   together. Tap a circle to see the songs you play most in it, under the map, and ▶ to play its mix. A song tapped
   plays, and the side's mix goes on after it. The side you play most is picked to begin with.
 - **Then and now**: this month beside the same month a year ago.
-- **Forgotten favourites and your times**: songs you played a lot and then left alone, and the parts of the week you
-  listen in most.
+- **Forgotten favourites**: songs you played a lot and then left alone, with a mix for each part of the week you
+  listen in most beside them.
 - **Play from your charts**: your most played genres, each as a mix of it nearest your own sound.
 
 Every mix here has the cover Siansa Beats drew for it, with its name on it (an older Siansa Beats' mixes have their albums'
@@ -204,9 +204,9 @@ covers). Each one opens as a mix page, with the same buttons as every mix: **+**
 and Add to playlist. They're new each day and aren't saved to your music server.
 
 **The pin beside a part's title** puts that whole part on Home as a row of its own, and takes it off again: Daily
-mixes, On this day, Where you're heading, Your sides, Your sound map, Then and now, Forgotten favourites and your times, and From
-your charts. A filled pin means it's on Home. It's the same as the row's eye under **Arrange Home**, where the row can
-be moved, and a row of mixes given any look (Where you're heading and the sound map show as they do here). These
+mixes, On this day, Where you're heading, Your sides, Your sound map, Then and now, Forgotten favourites, and From
+your charts. A filled pin means it's on Home. It's the same as the row's **×** under **Arrange Home**, where the row can
+be moved, hidden with its eye, and a row of mixes given any look (Where you're heading and the sound map show as they do here). These
 are made from the stretch picked here; the daily mixes and On this day are the day's, whatever the stretch.
 
 Siansa Beats' daily mixes are on the Portal and not on Home until you pin them: the **Made for you** row

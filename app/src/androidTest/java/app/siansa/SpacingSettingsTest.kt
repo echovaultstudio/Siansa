@@ -545,7 +545,7 @@ class SpacingSettingsTest : SpacingCheck() {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK)),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
-                    cardTitles = mapOf("c1" to "Gym"), pinnedPages = setOf("c1"),
+                    cardTitles = mapOf("c1" to "Gym"), pinned = setOf(app.siansa.data.HomeRow.card("c1")),
                 )
             }
         }

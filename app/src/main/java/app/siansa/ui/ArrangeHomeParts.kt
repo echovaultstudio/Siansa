@@ -91,13 +91,25 @@ internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
-/** Asks before the card of a pinned page, called [name], goes off Home. */
+/** What a row taken off Home is, and what's said about it before it goes ([words], with its name). */
+internal enum class TakeOff(val words: (String) -> String) {
+    /** The card of a pinned page. */
+    PAGE({ "Only the card of \"$it\" goes, with its look. It stays in your library, and you can pin it again." }),
+
+    /** A card made here: by rules, by a sound, of Siansa Beats' mixes. */
+    CARD({ "\"$it\" is your own card: it's deleted, with its rules and its look. Your music stays as it is." }),
+
+    /** A part of the Portal, pinned there. */
+    PORTAL({ "\"$it\" stays on the Portal. Tap its pin there to put it back." }),
+}
+
+/** Asks before the row called [name] goes off Home. */
 @Composable
-internal fun TakeOffHomeDialog(name: String, onDismiss: () -> Unit, onTakeOff: () -> Unit) {
+internal fun TakeOffHomeDialog(name: String, what: TakeOff, onDismiss: () -> Unit, onTakeOff: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Take it off Home?") },
-        text = { Text("Only the card of \"$name\" goes, with its look. It stays in your library, and you can pin it again.") },
+        text = { Text(what.words(name)) },
         confirmButton = { TextButton(onClick = { onDismiss(); onTakeOff() }, modifier = Modifier.testTag("takeOffHome")) { Text("Take off") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
     )

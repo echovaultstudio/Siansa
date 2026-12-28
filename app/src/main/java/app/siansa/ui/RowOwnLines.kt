@@ -103,7 +103,7 @@ class RowOwn(
 
 /**
  * One of your cards' own lines: its name, kept when its line is closed ([onNamed], as the sheet does when it is), and its
- * contents, which open the card's page; and taking it off Home, for a pinned page's ([onRemove]).
+ * contents, which open the card's page; and taking it off Home ([onRemove]).
  */
 @Composable
 internal fun CardLines(name: String, onName: (String) -> Unit, title: String, contents: String, open: Boolean, onToggle: () -> Unit, onNamed: () -> Unit, onContents: () -> Unit, onRemove: (() -> Unit)? = null) {

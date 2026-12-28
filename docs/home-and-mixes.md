@@ -97,7 +97,7 @@ There's nothing to pick there.
 what's pinned to Shortcuts stay.
 
 **Your cards** are each a line of their own, by their names, tagged **Your card**: moved, shown and hidden like any row,
-with the same cog. One you pinned has an **×** as well, to take it off Home. **Contents** there opens the card's page (what it shows, where from, its rules).
+with the same cog. Each has an **×** as well, to take it off Home. So has every row with a pin on the [Portal](discovery.md#your-sound): it leaves the list, and its pin there puts it back. **Contents** there opens the card's page (what it shows, where from, its rules).
 
 ### Card types
 
@@ -234,7 +234,7 @@ Home's cards, albums, playlists, mixes, artists, books, now playing, the lyrics 
 | **On this day** | Like a photo app's memories: tall cards for **A year ago today** (what you played on this date last year), **this month last year** ("November, last year"), **Last month** (your month just gone, with its month under it) and **your last year** ("Your 2025"), each with its picture fading into the card, in that picture's colour. **Siansa Beats** 1.5 or newer makes them: it counts your plays, keeps the same four lists on its own Portal page, and draws each a cover of the artist you played most then. Its row has the **Siansa Beats** tag in Arrange Home. With an older one, or with Koito, the phone counts them itself and shows each one's most played cover. The row is on the [Portal](discovery.md#your-sound) too. The day's card is new each morning and has an amber ring and **NEW**, until you open or play it once. Tap a card to open its songs, as on Your listening's Look back, with Play and **Create memory**; hold it to play it straight away (the other way round with [Play on tap](#play-on-tap) on). It comes from the same lists as Your listening's Look back, so a card with too few plays is left out, and the row is hidden until there's something to look back on. It **needs Siansa Beats** (Scrobble to Siansa Beats, under Scrobbling & history) or Koito for your play history: with Last.fm or the phone's own history alone the row stays hidden, and its cog says so. Its cog is every row's, with **Which cards** under **This row**: each of the four on or off, here and on the Portal (one always stays on: hide the row itself with its eye). It comes as **Stories** and can be any [card type](#card-types); **Spotlight** also says who's on each card, and **Wide** has its date on a chip. **Pictures** are Siansa Beats' covers where it makes them, its albums' covers, **Artists** (the artist you played most then) or **Colour alone**. |
 | **Made for you** | The kinds of music you play most: the mix for this hour's vibe and Your sound, then cards of your own. |
 | **More of you** | On repeat, Discover for you and Smooth run. |
-| **Where you're heading**, **Your sides**, **Your sound map**, **Then and now**, **Forgotten favourites and your times**, **From your charts** | Parts of [Portal › Your Sound](discovery.md#your-sound), each a row once its pin is tapped there. Hidden until then. Where you're heading and Your sound map come as the cards the Portal has, a layout of their **Hero**; as any other card type they show their mixes, as the others do. **Daily mixes** there pins the Made for you row above, which leaves Home once Siansa Beats 1.3 is connected. Shown users have rows of the same parts, named as theirs. Needs Siansa Beats 1.3. |
+| **Where you're heading**, **Your sides**, **Your sound map**, **Then and now**, **Forgotten favourites**, **From your charts** | Parts of [Portal › Your Sound](discovery.md#your-sound), each a row once its pin is tapped there. Hidden until then. Where you're heading and Your sound map come as the cards the Portal has, a layout of their **Hero**; as any other card type they show their mixes, as the others do. **Daily mixes** there pins the Made for you row above, which leaves Home once Siansa Beats 1.3 is connected. Shown users have rows of the same parts, named as theirs. Needs Siansa Beats 1.3. |
 | **Rediscover** | Albums you used to play a lot and haven't in a while. |
 | **Radios** | Mood radios: Chill, Energy, Focus, Feel good, Party, Melancholy, Workout, Late night, Acoustic, Romance. |
 | **Your playlists** | Playlists on your server and ones kept only on the phone. |
@@ -255,7 +255,7 @@ The **+** of a page has two ways to put it on Home, and you can use either or bo
 
 On a book's page, and on the pages of your **Favourite albums** and **Favourite artists**, both are under the pin at the top.
 Tap a line again to take it off. A shortcut can also be removed in Shortcuts' cog, and a card in **Arrange Home**: tap the
-**×** on its row (or **Take off Home** under its cog). Only the card goes, what it shows stays in your library.
+**×** on its row (or **Take off Home** under its cog). Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
 
 A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any other of Siansa Beats' or this
 phone's mixes, and its shortcut or card always has the newest one.

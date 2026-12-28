@@ -151,6 +151,7 @@ internal class SettingsFiles(private val prefs: SharedPreferences, private val s
         djBarOrder = app.siansa.ui.DjBarSpot.parse(prefs.getString("dj_bar_order", null)),
         topBar = TopBarStyle.parse(prefs.getString("top_bar", null)),
         homeHidden = HomeSection.parseHidden(prefs.getString("home_hidden", null)),
+        homeTakenOff = HomeSection.parseHidden(prefs.getString("home_taken_off", null)),
         homeLooks = HomeLook.parse(prefs.getString("home_looks", null)),
         homeColour = PictureColours.of(prefs.getString("home_colour", null)),
         homeIntensity = prefs.getInt("home_intensity", AppSettings.HOME_INTENSITY_MAX).coerceIn(0, AppSettings.HOME_INTENSITY_MAX),
