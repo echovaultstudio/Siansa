@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.siansa.log.AppLog
+import app.siansa.net.EmbyLogins
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -138,6 +139,9 @@ class Backups(
         return at
     }
 
+    /** Whether the restored backup file had another address for a login of this phone's, which then has to sign in again; once. */
+    fun takeSignInAgain(): Boolean = prefs.getBoolean(KEY_SIGN_IN_AGAIN, false).also { prefs.edit().remove(KEY_SIGN_IN_AGAIN).commit() }
+
     /** Restores a backup locked with a backup password ([locked], as Siansa Beats handed it back), opened with [password]. */
     suspend fun restoreLocked(locked: ByteArray, password: String): RestoreResult = withContext(Dispatchers.IO) {
         restore(BackupLock.unlock(locked, password), withSecrets = true)
@@ -182,7 +186,8 @@ class Backups(
 
     /**
      * Replaces settings and on-phone data with the backup's. Passwords, tokens and keys already on the phone
-     * are kept. The app must restart afterwards, since much of this is kept in memory.
+     * are kept where the backup has the same address for them ([BackupLogins]). The app must restart afterwards, since
+     * much of this is kept in memory.
      */
     suspend fun restoreFrom(uri: Uri): RestoreResult = withContext(Dispatchers.IO) {
         val text = app.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
@@ -192,8 +197,10 @@ class Backups(
 
     /**
      * Replaces settings and on-phone data with those of the backup [text]. Its passwords, tokens and keys, when it
-     * has them (a backup that was locked), are sealed again for this phone; the ones it hasn't stay as they are. This
-     * phone's own link to Siansa Beats stays whatever the backup says ([BackupRules.OWN_LINK]).
+     * has them (a backup that was locked), are sealed again for this phone. A file has none: this phone's own stay, but for
+     * a login whose address the file changes ([BackupLogins]), or a made-up file would have them sent to its server. This
+     * phone's own link to Siansa Beats stays whatever the backup says ([BackupRules.OWN_LINK]), and with a file the one
+     * to AudioMuse-AI too ([BackupRules.OWN_AUDIOMUSE]).
      */
     internal fun restore(text: String, withSecrets: Boolean = false): RestoreResult {
         // Only a backup that was locked brings passwords and keys ([withSecrets]): a file never has them, and one made
@@ -205,16 +212,19 @@ class Backups(
         for (user in data.prefs.keys.filter { UserFiles.base(it) == "settings" }.map(UserFiles::userOf)) {
             if (!sameLogin(data, user)) PlayHistory.empty(app, user) else kotlinx.coroutines.runBlocking { PlayHistory.settle(app, user) }
         }
-        val connections = app.getSharedPreferences(BackupRules.CONNECTIONS, Context.MODE_PRIVATE)
-        // This phone's own link to Siansa Beats, set or not: put back as it is after the backup's settings are in.
-        val ownLink = BackupRules.OWN_LINK.associateWith { connections.getString(it, null) }
+        // First of all, so a password is never kept beside an address from the file, not even when this is cut short.
+        val signInAgain = !withSecrets && dropMovedLogins(data)
+        // This phone's own links, set or not: left as they are.
+        val ownLinks = if (withSecrets) BackupRules.OWN_LINK else BackupRules.OWN_LINK + BackupRules.OWN_AUDIOMUSE + SEEDED
+        // Which of AudioMuse-AI's servers is a user's goes with its address, though it's in each user's own settings.
+        fun isOwn(store: String, key: String) = key in ownLinks && (store == BackupRules.CONNECTIONS || key == "am_server")
         data.prefs.forEach { (name, values) ->
             val store = app.getSharedPreferences(name, Context.MODE_PRIVATE)
             val edit = store.edit()
             // A backup with its secrets says all of them: one it hasn't (no token for a service, since it had none)
             // goes too, or the phone's old token would be sent to the address the backup brings. A file's leaves them.
-            store.all.keys.filterNot { !withSecrets && BackupRules.isSecret(name, it) }.forEach { edit.remove(it) }
-            values.forEach { (key, saved) ->
+            store.all.keys.filterNot { isOwn(name, it) || !withSecrets && BackupRules.isSecret(name, it) }.forEach { edit.remove(it) }
+            values.filterKeys { !isOwn(name, it) }.forEach { (key, saved) ->
                 when (val value = BackupRules.decodeValue(saved)) {
                     is String -> edit.putString(key, value)
                     is Boolean -> edit.putBoolean(key, value)
@@ -229,12 +239,9 @@ class Backups(
         }
         data.secrets.forEach { (name, values) ->
             val edit = app.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
-            values.forEach { (key, plain) -> edit.putString(key, if (BackupRules.isUnsealed(name, key)) plain else seal(plain)) }
+            values.filterKeys { !isOwn(name, it) }.forEach { (key, plain) -> edit.putString(key, if (BackupRules.isUnsealed(name, key)) plain else seal(plain)) }
             edit.commit()
         }
-        connections.edit().also { edit ->
-            ownLink.forEach { (key, value) -> if (value == null) edit.remove(key) else edit.putString(key, value) }
-        }.commit()
         data.files.forEach { (name, json) ->
             val file = File(app.filesDir, name)
             val tmp = File(app.filesDir, "$name.tmp")
@@ -245,10 +252,32 @@ class Backups(
             }
         }
         // Said when Siansa is back; this store is in no backup, so the restore doesn't wipe it.
-        prefs.edit().putLong(KEY_RESTORED, data.createdAt.coerceAtLeast(1)).commit()
+        prefs.edit().putLong(KEY_RESTORED, data.createdAt.coerceAtLeast(1)).putBoolean(KEY_SIGN_IN_AGAIN, signInAgain).commit()
         AppLog.i("Backup", "Restored a backup from ${Date(data.createdAt)}: ${data.prefs.size} settings stores, ${data.files.size} files" +
             if (data.secrets.isNotEmpty()) ", ${data.secrets.values.sumOf { it.size }} passwords and keys" else "")
         return RestoreResult(data.prefs.size, data.files.size, data.createdAt)
+    }
+
+    /**
+     * Forgets this phone's passwords, tokens and keys for each login that has another address in the backup file [data]
+     * ([BackupLogins]). Whether there were any to sign in with again.
+     */
+    private fun dropMovedLogins(data: BackupData): Boolean {
+        // The address AudioMuse-AI and others had in a user's own settings before they were shared is taken over from there
+        // while this isn't set ([sharedStore]): a file's would come in that way.
+        app.getSharedPreferences(BackupRules.CONNECTIONS, Context.MODE_PRIVATE).edit().putBoolean(SEEDED, true).commit()
+        val moved = BackupLogins.moved(data.prefs) { app.getSharedPreferences(it, Context.MODE_PRIVATE).all }
+        var dropped = false
+        moved.forEach { (name, secrets) ->
+            val store = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val had = secrets.filter { !store.getString(it, "").isNullOrEmpty() }
+            if (had.isEmpty()) return@forEach
+            store.edit().also { edit -> had.forEach { edit.remove(it) } }.commit()
+            AppLog.i("Backup", "The backup has another address for a login in $name: ${had.size} passwords and keys forgotten")
+            // Siansa gets a new Emby token by itself, with the password.
+            if (UserFiles.base(name) != EmbyLogins.STORE) dropped = true
+        }
+        return dropped
     }
 
     /** Of a backup file's [secrets], the ones the settings keep unsealed and this phone has none of. */
@@ -294,6 +323,7 @@ class Backups(
         const val KEY_TIME = "beats_time"
         const val KEY_CHARGING = "beats_charging"
         const val KEY_RESTORED = "restored_from"
+        const val KEY_SIGN_IN_AGAIN = "sign_in_again"
         const val RW = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }

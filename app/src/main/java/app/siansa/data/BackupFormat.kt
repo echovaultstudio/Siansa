@@ -47,7 +47,7 @@ object BackupRules {
     /** Settings stores that only hold caches or details of this phone. */
     private val SKIPPED_PREFS = setOf("animated_covers", "artist_suggestions", "cover_aliases", "diagnostics", "backup", app.siansa.log.MyReports.PREFS, app.siansa.log.Crashes.PREFS)
 
-    /** Passwords, tokens and keys, which no backup file has; restoring one keeps the phone's own. Sealed with a key that never leaves this phone, but for [UNSEALED]. */
+    /** Passwords, tokens and keys, which no backup file has; restoring one keeps the phone's own ([BackupLogins]). Sealed with a key that never leaves this phone, but for [UNSEALED]. */
     private val SECRET_KEYS = mapOf(
         "settings" to setOf("nd_pass", "nd_api_key", "jf_token", "proxy_pass", "am_token", "am_pass", "or_key", "lfm_key", "lfm_secret", "lfm_session", "lb_token", "tm_key"),
         // abs_token and abs_pass (issue #1735): sealed like the others, they were saved as they were, unreadable anywhere else.
@@ -172,4 +172,11 @@ object BackupRules {
      */
     const val CONNECTIONS = "connections"
     val OWN_LINK = setOf("beats_url", "beats_key")
+
+    /**
+     * AudioMuse-AI's address and login, which a backup file leaves as this phone has them too. AudioMuse-AI is sent the
+     * music server's password ([app.siansa.net.AudioMuseApi.sonicFingerprint]), so an address from a file would get it
+     * even where the music server stays the same.
+     */
+    val OWN_AUDIOMUSE = setOf("am_url", "am_user", "am_token", "am_pass", "am_server")
 }

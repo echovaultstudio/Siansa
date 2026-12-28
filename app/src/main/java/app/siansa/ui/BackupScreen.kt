@@ -228,7 +228,9 @@ fun BackupScreen(nav: NavController) {
 /** The Backup file group's notes, behind its "i". */
 internal const val BACKUP_FILE_INFO =
     "A backup holds your settings, vibes, mixes, play history and layout. Passwords, tokens and API keys are never in a file: " +
-        "enter them again under Settings › Your server and Settings › Services after restoring."
+        "enter them again under Settings › Your server and Settings › Services after restoring.\n\n" +
+        "The ones on this phone stay where the backup has the same address. Where it has another, sign in again, so a password never goes to a " +
+        "server you didn't choose. AudioMuse-AI stays as it's set up on this phone."
 
 /** The Siansa Beats group's notes, behind its "i". */
 internal const val BEATS_BACKUP_INFO =

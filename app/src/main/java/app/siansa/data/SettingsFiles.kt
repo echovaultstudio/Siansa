@@ -12,7 +12,7 @@ import app.siansa.situation.SituationOptions
 
 /** The store for AudioMuse, the AI service and Audiobookshelf, shared by every user and server (issue #416). */
 private const val CONNECTIONS = "connections"
-private const val SEEDED = "seeded"
+internal const val SEEDED = "seeded"
 private val CONNECTION_STRINGS = listOf("am_url", "am_token", "am_user", "am_pass", "am_server", "or_key", "or_model", "abs_url", "abs_token", "abs_user", "abs_pass")
 // Siansa Beats' address and key (beats_url, beats_key) are only ever in the shared store: they came after #416.
 

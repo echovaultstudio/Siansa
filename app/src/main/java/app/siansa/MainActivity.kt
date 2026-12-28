@@ -52,7 +52,9 @@ class MainActivity : ComponentActivity() {
         val restored = if (savedInstanceState == null) app.siansa.data.Backups(this).takeRestored() else null
         if (restored != null) {
             val day = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(restored))
-            android.widget.Toast.makeText(this, "Backup from $day restored", android.widget.Toast.LENGTH_LONG).show()
+            // A login whose address the backup changed: its password wasn't kept for the new one.
+            val signIn = if (app.siansa.data.Backups(this).takeSignInAgain()) ". An address changed: sign in there again" else ""
+            android.widget.Toast.makeText(this, "Backup from $day restored$signIn", android.widget.Toast.LENGTH_LONG).show()
         }
         setContent {
             val settings by graph.settings.state.collectAsStateWithLifecycle()
