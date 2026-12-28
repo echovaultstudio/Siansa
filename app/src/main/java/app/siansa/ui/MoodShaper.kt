@@ -37,10 +37,8 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -444,7 +442,7 @@ internal fun MoodPickerSheet(tuning: VibeTuning, look: MoodLook, inMix: List<Mix
     val (moods, from) = moodsOffered()
     // A sound word that's also a mood (acoustic, electronic, aggressive, chill) is offered once: as the mood.
     val shown = sounds?.let { if (moods.isNotEmpty()) soundsNotGenres(it, moods.map { t -> t.label }) else it }
-    ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    SiansaSheet(onDismiss = onDone) {
         MoodPicker(tuning, look, shown, genres, heard, inMix, onChange, onDone, Modifier.fillMaxHeight(0.92f).padding(horizontal = Space.Page),
             traits = moods.isNotEmpty(), moods = moods, from = from)
     }

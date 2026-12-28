@@ -49,11 +49,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -354,7 +352,7 @@ private fun <T> PickFromList(
         Icon(Icons.Rounded.UnfoldMore, null, tint = settingValueColor(), modifier = Modifier.size(PICK_ICON))
     }
     if (open) {
-        ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        SiansaSheet(onDismiss = { open = false }) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.Page).padding(bottom = Space.Page).testTag("$tag-list")) {
                 HubGroupLabel(name, Modifier.padding(horizontal = Space.Small).padding(bottom = Space.Small))
                 Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup(), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {

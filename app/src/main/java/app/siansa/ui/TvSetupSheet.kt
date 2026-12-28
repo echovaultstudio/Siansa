@@ -16,10 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,7 +79,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
     var partsOff by remember { mutableStateOf(emptySet<Pairing.Part>()) }
     var sending by remember { mutableStateOf<TvSending>(TvSending.Not) }
 
-    ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    SiansaSheet(onDismiss = onDone) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = Space.Page).testTag("tvSetup")) {
             Column(Modifier.padding(horizontal = Space.Page)) {
                 Text("Set up your TV", style = TextStyles.Title, fontWeight = FontWeight.Bold)

@@ -84,7 +84,7 @@ internal val SOURCE_CARD_GAP = Space.Small
 /** The Sources sheet, from Home's menu and Settings › Home (issue #780): [SourcesPanel] in a sheet of its own. */
 @Composable
 fun SourcesSheet(onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    SiansaSheet(onDismiss = onDismiss) {
         SourcesPanel(Modifier.navigationBarsPadding().padding(bottom = Space.Small))
     }
 }
