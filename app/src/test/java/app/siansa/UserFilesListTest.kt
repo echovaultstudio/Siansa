@@ -19,6 +19,7 @@ class UserFilesListTest {
     /** The names the code gives as a constant instead of in place. */
     private val constants = mapOf(
         "STORE" to EmbyLogins.STORE,
+        "EmbyLogins.STORE" to EmbyLogins.STORE,
         "FILE" to LocalPlaylists.FILE,
         "OLD_FILE" to PlayHistory.OLD_FILE,  // PlaylistCache's own is private: "playlist-songs.json"
         "PlayHistory.OLD_FILE" to PlayHistory.OLD_FILE,

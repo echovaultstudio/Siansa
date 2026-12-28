@@ -75,7 +75,8 @@ library to the phone. The list is of whoever listens most on that Siansa Beats: 
 on your music server under it.
 
 A backup file brings everything but your passwords and keys, so set your server up first, then restore it under
-**Settings › Backup**.
+**Settings › Backup**. Your sign-in stays when the backup has the same server address; with another one you sign in
+again. AudioMuse-AI's address isn't brought back either: set it up under **Settings › Services**.
 
 ## Updating
 

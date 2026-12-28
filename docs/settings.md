@@ -337,7 +337,9 @@ in your library now (the same switch is on the Time Machine page).
 A backup file holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
 tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts). The
 plays in it are added to the ones on your phone, so an older backup takes none away; those that came from Siansa Beats
-aren't in it, as they come back from there.
+aren't in it, as they come back from there. The passwords and keys on your phone stay where the backup has the same
+address for them. Where it has another address, Siansa forgets that login and you sign in again, so a backup someone else
+made can't send your passwords to their server. AudioMuse-AI's address and login stay as they are on the phone.
 
 Each group's notes are behind the **i** beside its title.
 
