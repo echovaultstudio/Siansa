@@ -243,12 +243,12 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
 
     // The Time Machine is a part of the Portal (the bottom bar), not an entry here.
 
-    // Your sonic fingerprint (issue #255, was on Home): what you play most sounds like, with its numbers.
+    // Your sound (issue #255, was on Home): what you play most sounds like, with its numbers.
     if (graph.settings.current.soundReady) {
         entries += LibraryEntry(
             key = "sonic-fingerprint",
             kind = LibraryKind.LISTENING,
-            title = "Your sonic fingerprint",
+            title = "Your sound",
             subtitle = "Your listening · How your music sounds",
             route = "fingerprint",
             gradient = Brand.VioletDeep to Brand.Plum,

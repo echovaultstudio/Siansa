@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.siansa.net.ApiException
 import androidx.compose.foundation.layout.Column
+import app.siansa.mix.GenreRadio
 import app.siansa.mix.moodRadios
 
 fun NavController.openMoodRadio(id: String) = navigate("radio/mood/${Uri.encode(id)}")
@@ -77,9 +78,9 @@ fun generatedCoverColors(route: String): Pair<Color, Color>? {
 
 /**
  * A genre's page: every song of it on the phone (the ones Siansa Beats hears in it, or the songs' genre tags), to look
- * through. Its radio button starts the genre's radio: [GenreRadio.PICKS] songs at random, and more of the genre as the
- * queue comes to its end. A song plays the list in the page's order from that song ([GenreRadio.IN_ORDER] at most, as
- * some genres have thousands); then Playback › When the queue ends decides what follows.
+ * through. Play plays the list in the page's order, a song from that song on; the + has Shuffle, which plays it at
+ * random. Either way [GenreRadio.PICKS] songs are queued, and more as the queue comes to its end, as some genres have
+ * thousands.
  */
 @Composable
 fun GenreScreen(nav: NavController, name: String) {
@@ -144,7 +145,7 @@ private fun GenreScreenContent(nav: NavController, name: String) {
         error = (songs as? Load.Err)?.message ?: if (list != null && list.isEmpty()) "No songs of $name on the phone" else null,
         shortcutCover = false,
         cover = { m -> GeneratedCover(name, colors, m) },
-        radioColour = colors.first,
+        playColour = colors.first,
         // Its name is on its cover: under it only what the genre is, with a little history (Siansa Beats, from
         // Wikipedia), or how many songs it has when there's no description.
         showTitle = false,
@@ -160,18 +161,10 @@ private fun GenreScreenContent(nav: NavController, name: String) {
         },
         // The heart beside Play on the dock, as on every page.
         rowExtras = { RadioHeart(nav, name, colors) },
-        playAs = { first ->
-            val all = list.orEmpty()
-            if (all.isNotEmpty() && first != null) {
-                // A song: the page's list in order from it, not the radio.
-                val run = app.siansa.mix.GenreRadio.inOrderFrom(all, first)
-                graph.genreRadio.stop()
-                graph.player.play(run)
-                app.siansa.log.AppLog.i("Genre", "$name: ${run.size} songs in the page's order, from \"${first.title}\"")
-            } else if (all.isNotEmpty()) {
-                graph.genreRadio.start(name, all)
-                scope.launch { snack.showSnackbar("$name radio: ${minOf(all.size, app.siansa.mix.GenreRadio.PICKS)} songs, more as they play") }
-            }
+        playAs = { first -> graph.genreRadio.startInOrder(name, list.orEmpty(), first) },
+        shuffleAs = {
+            val queued = graph.genreRadio.start(name, list.orEmpty())
+            if (queued > 0) scope.launch { snack.showSnackbar("$name shuffled: $queued songs, more as they play") }
         },
     )
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -31,11 +32,8 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.HideImage
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -404,25 +402,26 @@ private fun WhereOption(label: String, detail: String, selected: Boolean, enable
 }
 
 /**
- * The ⋮ button on a playlist's page: rename and change or remove the picture (when it's [editable]),
- * send a phone playlist to Navidrome, and remove it from Siansa, which keeps a Navidrome playlist on the
- * server. [onChanged] runs after a change (to load the page again), [onDeleted] after it's gone from
- * Siansa, and [onMoved] with the Navidrome playlist a phone playlist became.
+ * A playlist's own lines for the + sheet of its page ([PlaylistActionLines]), doing what each says: rename and change or
+ * remove the picture (when it's [editable]), send a phone playlist to Navidrome, more like it, and remove it from
+ * Siansa, which keeps a Navidrome playlist on the server. Their questions and the picture picker belong to the page, as
+ * the sheet is closed by then. [onChanged] runs after a change (to load the page again), [onDeleted] after it's gone
+ * from Siansa, and [onMoved] with the Navidrome playlist a phone playlist became.
  */
 @Composable
-fun PlaylistMenuButton(
+fun playlistActions(
     playlist: Playlist,
     editable: Boolean,
     notify: (String) -> Unit,
     onChanged: () -> Unit,
     onDeleted: () -> Unit,
     onMoved: (Playlist?) -> Unit,
-) {
+): @Composable ColumnScope.(close: () -> Unit) -> Unit {
     val onPhone = LocalPlaylists.isLocal(playlist.id)
     val graph = LocalGraph.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var menu by remember { mutableStateOf(false) }
+    val nav = LocalNav.current
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
 
@@ -450,63 +449,6 @@ fun PlaylistMenuButton(
                 return@launch
             }
             report(graph.playlists.setPicture(playlist.id, picture.second, picture.first), "Picture changed", "Couldn't change the picture")
-        }
-    }
-
-    Box {
-        MoreButton("Playlist options", { menu = true }, tint = Color.White)
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            if (editable) {
-                DropdownMenuItem(
-                    text = { Text("Rename") },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, null) },
-                    onClick = { menu = false; renaming = true },
-                )
-                DropdownMenuItem(
-                    text = { Text("Change picture") },
-                    leadingIcon = { Icon(Icons.Rounded.Image, null) },
-                    onClick = {
-                        menu = false
-                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Remove picture") },
-                    leadingIcon = { Icon(Icons.Rounded.HideImage, null) },
-                    onClick = {
-                        menu = false
-                        scope.launch { report(graph.playlists.removePicture(playlist.id), "Picture removed", "Couldn't remove the picture") }
-                    },
-                )
-            }
-            if (onPhone) {
-                DropdownMenuItem(
-                    text = { Text("Send to your server") },
-                    leadingIcon = { Icon(Icons.Rounded.CloudUpload, null) },
-                    onClick = {
-                        menu = false
-                        scope.launch {
-                            graph.playlists.moveToServer(playlist.id)
-                                .onSuccess { notify("Sent to your server"); onMoved(it) }
-                                .onFailure { notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't send it") }
-                        }
-                    },
-                )
-            }
-            // Song Alchemy (issue #208): new songs that sound like the whole playlist blended together.
-            if (graph.settings.current.soundReady) {
-                val nav = LocalNav.current
-                DropdownMenuItem(
-                    text = { Text("More like this playlist") },
-                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
-                    onClick = { menu = false; nav.navigate("blend/${Uri.encode(playlist.id)}") },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(if (onPhone) "Delete playlist" else "Remove from Siansa") },
-                leadingIcon = { Icon(Icons.Rounded.Delete, null) },
-                onClick = { menu = false; deleting = true },
-            )
         }
     }
 
@@ -540,6 +482,50 @@ fun PlaylistMenuButton(
             dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } },
         )
     }
+
+    return { close ->
+        PlaylistActionLines(
+            onPhone = onPhone,
+            onRename = if (editable) ({ close(); renaming = true }) else null,
+            onPicture = if (editable) ({ close(); picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) else null,
+            onNoPicture = if (editable) ({
+                close()
+                scope.launch { report(graph.playlists.removePicture(playlist.id), "Picture removed", "Couldn't remove the picture") }
+            }) else null,
+            onSend = if (onPhone) ({
+                close()
+                scope.launch {
+                    graph.playlists.moveToServer(playlist.id)
+                        .onSuccess { notify("Sent to your server"); onMoved(it) }
+                        .onFailure { notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't send it") }
+                }
+            }) else null,
+            // Song Alchemy (issue #208): new songs that sound like the whole playlist blended together.
+            onMoreLike = if (graph.settings.current.soundReady) ({ close(); nav.navigate("blend/${Uri.encode(playlist.id)}") }) else null,
+            onDelete = { close(); deleting = true },
+        )
+    }
+}
+
+/** A playlist's own lines in its page's + sheet; one that's null is left out. */
+@Composable
+internal fun ColumnScope.PlaylistActionLines(
+    onPhone: Boolean,
+    onRename: (() -> Unit)?,
+    onPicture: (() -> Unit)?,
+    onNoPicture: (() -> Unit)?,
+    onSend: (() -> Unit)?,
+    onMoreLike: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
+    if (onMoreLike != null) ActionLine(Icons.Rounded.AutoAwesome, "More like this playlist", tag = "playlistMoreLike", more = true, onClick = onMoreLike)
+    if (onRename != null) ActionLine(Icons.Rounded.Edit, "Rename", tag = "playlistRename", onClick = onRename)
+    if (onPicture != null) ActionLine(Icons.Rounded.Image, "Change picture", tag = "playlistPicture", onClick = onPicture)
+    if (onNoPicture != null) ActionLine(Icons.Rounded.HideImage, "Remove picture", tag = "playlistNoPicture", onClick = onNoPicture)
+    if (onSend != null) ActionLine(Icons.Rounded.CloudUpload, "Send to your server", tag = "playlistSend", onClick = onSend)
+    // Set apart at the foot, as an album's Clear all images.
+    HorizontalDivider(Modifier.padding(horizontal = Space.Section, vertical = Space.Tight))
+    ActionLine(Icons.Rounded.Delete, if (onPhone) "Delete playlist" else "Remove from Siansa", tag = "playlistDelete", onClick = onDelete)
 }
 
 /**

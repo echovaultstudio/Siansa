@@ -274,6 +274,11 @@ fun PlaylistScreen(nav: NavController, id: String) {
             }
         }
     }
+    // Its own lines in the page's +, once it's loaded.
+    val ownLines = if (d == null) null else playlistActions(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.popBackStack() }, onMoved = { made ->
+        nav.popBackStack()
+        made?.let { nav.navigate("playlist/${it.id}") }
+    })
     CollectionPage(
         nav = nav,
         title = pageTitle(playlist?.name, detail, "Playlist"),
@@ -303,15 +308,8 @@ fun PlaylistScreen(nav: NavController, id: String) {
         aboveList = { SongSortPicker(sort, defaultLabel = "Playlist order") { sort = it; graph.listSort.set("playlist", it) } },
         // A phone playlist's songs download one by one (from their ⋮ menu); Downloads keeps Navidrome's playlists.
         offline = if (onPhone) null else d?.playlist?.offlineItem(),
-        actions = {
-            if (checking) CheckingCog()
-            if (d != null) {
-                PlaylistMenuButton(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.popBackStack() }, onMoved = { made ->
-                    nav.popBackStack()
-                    made?.let { nav.navigate("playlist/${it.id}") }
-                })
-            }
-        },
+        actions = { if (checking) CheckingCog() },
+        sheetExtras = ownLines,
         songMenu = if (editable) removeFromPlaylist else null,
         scrollLabel = { _, song -> FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id)) },
     )

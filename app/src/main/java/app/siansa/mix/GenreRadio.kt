@@ -11,10 +11,11 @@ import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
 /**
- * A genre's radio: never the whole genre in the queue (some have thousands of songs), but
- * [PICKS] songs picked at random from it, and [PICKS] more of the same genre added as the queue comes to its end,
- * for as long as the queue is still the radio's: once you play something else, or add your own songs after it, it
- * stops adding. A song chosen on the genre's page plays first.
+ * A genre playing: never the whole genre in the queue (some have thousands of songs), but [PICKS] songs of it, and
+ * [PICKS] more as the queue comes to its end, for as long as the queue is still the genre's: once you play something
+ * else, or add your own songs after it, it stops adding. Its songs come in one of two ways: in the page's order from a
+ * song on, until the list ends ([startInOrder], the page's Play and a tap on a song), or at random, for as long as you
+ * listen ([start], the page's Shuffle and the TV's genres).
  *
  * The genre's songs are the ones Siansa Beats hears in it when it's there, the songs' genre tags otherwise ([songsOf]).
  * The picks prefer the songs the sound is sure of (a country album had crept into Electro House
@@ -22,7 +23,15 @@ import kotlin.random.Random
  * as often as a faint one, and by the tags (no scores) every song is as likely.
  */
 class GenreRadio(private val graph: AppGraph) {
-    private class Session(val name: String, val ids: List<String>, val weights: Map<String, Float>, val used: MutableSet<String>, var lastId: String) {
+    private class Session(
+        val name: String,
+        val ids: List<String>,
+        val weights: Map<String, Float>,
+        val used: MutableSet<String>,
+        var lastId: String,
+        /** Playing the list in its order: where in [ids] the songs not queued yet begin; null for random picks. */
+        var nextAt: Int? = null,
+    ) {
         /** The player has the radio's songs (until then, the queue before it is still showing). */
         var seen = false
 
@@ -70,18 +79,43 @@ class GenreRadio(private val graph: AppGraph) {
 
     /**
      * Starts genre [name]'s radio from its [songs] (the page's list): [first] first when given, then random picks to
-     * make [PICKS]. Must be called on the main thread (the player).
+     * make [PICKS]. Must be called on the main thread (the player). Says how many songs it queued: 0 when none can play.
      */
-    fun start(name: String, songs: List<Song>, first: Song? = null) {
-        if (songs.isEmpty()) return
+    fun start(name: String, songs: List<Song>, first: Song? = null): Int {
+        if (songs.isEmpty()) return 0
+        // Without a connection only downloaded songs play, so they are what's picked from.
+        val can = graph.player.playable(songs, say = true)
+        if (can.isEmpty()) return 0
         val used = LinkedHashSet<String>()
         val weights = graph.beatsGenres.weightsOf(name)
-        val picks = firstPicks(songs, first, PICKS, Random.Default, weights)
+        val picks = firstPicks(can, first?.takeIf { f -> can.any { it.id == f.id } }, PICKS, Random.Default, weights)
         picks.forEach { used += it.id }
         graph.songRadio.stop()
-        session = Session(name, songs.map { it.id }, weights, used, picks.last().id)
+        session = Session(name, can.map { it.id }, weights, used, picks.last().id)
         graph.player.play(picks)
-        AppLog.i("Radio", "Genre radio $name: ${picks.size} of ${songs.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: "") + scoresLine(picks.map { it.id }, weights))
+        AppLog.i("Radio", "Genre radio $name: ${picks.size} of ${can.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: "") + scoresLine(picks.map { it.id }, weights))
+        return picks.size
+    }
+
+    /**
+     * Plays genre [name]'s [songs] (the page's list) in their order, from [first] when given: [PICKS] of them, and the
+     * next ones as the queue comes to its end. After the list's last song, Playback › When the queue ends decides. Must
+     * be called on the main thread (the player).
+     */
+    fun startInOrder(name: String, songs: List<Song>, first: Song? = null) {
+        val from = first?.let { f -> songs.indexOfFirst { it.id == f.id } } ?: 0
+        // Not in the list (it changed meanwhile): the song alone.
+        val list = if (from < 0) listOfNotNull(first) else songs.subList(from, songs.size)
+        if (list.isEmpty()) return
+        // Without a connection only downloaded songs play, so the batches are made of those.
+        val run = graph.player.playable(list, say = true).distinctBy { it.id }
+        if (run.isEmpty()) return
+        graph.songRadio.stop()
+        val batch = run.take(PICKS)
+        // The whole rest of the list fits: nothing to add later.
+        session = if (run.size <= PICKS) null else Session(name, run.map { it.id }, emptyMap(), LinkedHashSet(), batch.last().id, nextAt = PICKS)
+        graph.player.play(batch)
+        AppLog.i("Radio", "Genre $name in order: ${batch.size} of ${run.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: ""))
     }
 
     /** Stops adding songs (something else was chosen to play). */
@@ -91,20 +125,38 @@ class GenreRadio(private val graph: AppGraph) {
 
     @Volatile private var adding = false
 
+    /** The library's songs with these [ids], in their order. */
+    private suspend fun songsById(ids: List<String>): List<Song> {
+        val songs = withContext(Dispatchers.IO) { graph.library.songs(ids) }.associateBy { it.id }
+        return ids.mapNotNull { songs[it] }
+    }
+
     private fun topUp(s: Session) {
         if (adding) return
         adding = true
         graph.scope.launch {
             try {
-                val ids = nextPicks(s.ids, s.used, PICKS, Random.Default, s.weights)
-                if (ids.isEmpty()) return@launch
-                val songs = withContext(Dispatchers.IO) { graph.library.songs(ids) }.associateBy { it.id }
-                val next = ids.mapNotNull { songs[it] }
-                if (next.isEmpty()) return@launch
+                var at = s.nextAt
+                var next = emptyList<Song>()
+                if (at != null) {
+                    // The list's next songs; past any that left the library meanwhile.
+                    while (next.isEmpty() && at < s.ids.size) {
+                        val ids = s.ids.subList(at, minOf(s.ids.size, at + PICKS))
+                        next = songsById(ids)
+                        at += ids.size
+                    }
+                } else {
+                    next = songsById(nextPicks(s.ids, s.used, PICKS, Random.Default, s.weights))
+                    if (next.isEmpty()) return@launch
+                }
+                val listEnds = at != null && at >= s.ids.size
                 // The player only answers on the main thread; called from here, it refused and the radio ended.
                 val added = withContext(Dispatchers.Main) {
                     if (session !== s) return@withContext false
-                    next.forEach { s.used += it.id }
+                    // The list's end is queued: what follows it is Playback › When the queue ends' to say.
+                    if (listEnds) session = null
+                    if (next.isEmpty()) return@withContext false
+                    if (at != null) s.nextAt = at else next.forEach { s.used += it.id }
                     s.lastBefore = s.lastId
                     s.lastId = next.last().id
                     graph.player.addAll(next)
@@ -119,20 +171,8 @@ class GenreRadio(private val graph: AppGraph) {
     }
 
     companion object {
-        /** Songs a genre radio queues at a time. */
+        /** Songs of a genre queued at a time. */
         const val PICKS = 30
-        /**
-         * Songs a tap on one of a genre page's songs queues: that song and the ones after it, in the page's order. A genre
-         * can have thousands, so not all of them; Playback › When the queue ends carries on after.
-         */
-        const val IN_ORDER = 200
-
-        /** [first] and the songs after it in [songs] (a genre page's list), in that order, [count] at most. */
-        fun inOrderFrom(songs: List<Song>, first: Song, count: Int = IN_ORDER): List<Song> {
-            val at = songs.indexOfFirst { it.id == first.id }
-            if (at < 0) return listOf(first)
-            return songs.subList(at, minOf(songs.size, at + count))
-        }
         /** Songs left after the one playing when more are added. */
         const val WHEN_LEFT = 2
         /** The most songs of a genre read for its page and its radio: all of them, in any library there is. */

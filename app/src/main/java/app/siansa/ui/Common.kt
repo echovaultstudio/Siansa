@@ -377,7 +377,7 @@ internal fun <T> SortPicker(label: String, options: List<Pair<T, String>>, selec
 
 /**
  * The round Play button in the accent colour, a pause sign while [playing]: the one way it's built (Home's hero and
- * carousel, a book's cover and the sonic fingerprint each wrote their own). [size] is the button's, [icon] the sign's.
+ * carousel, a book's cover and Your sound each wrote their own). [size] is the button's, [icon] the sign's.
  */
 @Composable
 fun RoundPlayButton(

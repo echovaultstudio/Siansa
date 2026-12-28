@@ -42,9 +42,9 @@ what you played on your TV or another phone, and the years you brought in there 
 and Your listening also work without a connection, from the history on this phone. Listens you remove in Siansa Beats
 leave the phone too. Without Siansa Beats, the phone's own history works alone.
 
-## Sonic fingerprint
+## Your sound
 
-What the music you play most sounds like: average moods and genres, typical tempo and the most common scale,
+The page in Your Library, under **Your listening**, of what the music you play most sounds like: average moods and genres, typical tempo and the most common scale,
 from Siansa Beats' (or AudioMuse-AI's) analysis of the songs closest to the sound of your most played ones.
 The top of the page is a soft blend of the covers of the first few songs.
 

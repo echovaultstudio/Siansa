@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -94,7 +96,7 @@ internal fun rememberCardPin(pin: PagePin?): PinToggle? {
 /**
  * The sheet behind a page's + (style kit › Page buttons): the same lines in the same order on every page — Add to
  * Shortcuts, Pin as a card, Download, Add to queue, Add to playlist — then what only this page has ([extras]: an album's Play next, rating
- * and images; a mix's Save as playlist). [shortcut] and [card] null leave out theirs, [download] null leaves out Download.
+ * and images; a mix's Save as playlist; a playlist's Rename and picture; a genre's Shuffle). [shortcut] and [card] null leave out theirs, [download] null leaves out Download.
  */
 @Composable
 internal fun PageActions(
@@ -108,7 +110,7 @@ internal fun PageActions(
     onDownload: () -> Unit,
     onQueue: () -> Unit,
     onPlaylist: () -> Unit,
-    // False for a list too long to take whole (a genre): no Download, Add to queue or Add to playlist.
+    // False for a list too long to take whole (a genre), or with no songs: no Add to queue or Add to playlist.
     wholeList: Boolean = true,
     extras: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -134,7 +136,7 @@ internal fun PageActions(
             if (card.on) ActionLine(Icons.Rounded.ViewDay, "On Home as a card", "Tap to take it off", tag = "pageCard", accent = true, onClick = card.toggle)
             else ActionLine(Icons.Outlined.ViewDay, "Pin as a card", "A row of its own on Home", tag = "pageCard", onClick = card.toggle)
         }
-        if (wholeList && download != null) when {
+        if (download != null) when {
             !download.chosen -> ActionLine(Icons.Outlined.ArrowCircleDown, "Download", "For listening without a connection", tag = "pageDownload", onClick = onDownload)
             download.all -> ActionLine(Icons.Rounded.DownloadForOffline, "Downloaded", "${songsWord(download.total)} on this phone. Tap to remove.", tag = "pageDownload", accent = true, onClick = onDownload)
             else -> ActionLine(null, "Downloading", "${download.done} of ${download.total}. Tap to remove.", tag = "pageDownload", progress = download.done.toFloat() / download.total.coerceAtLeast(1), onClick = onDownload)
@@ -183,7 +185,7 @@ internal fun PageActionsSheet(
     onDismiss: () -> Unit,
     roundCover: Boolean = false,
     logTag: String = "Page",
-    // False for a genre: only the pins (see [PageActions]).
+    // False for a genre or an empty list: no Add to queue or Add to playlist (see [PageActions]).
     wholeList: Boolean = true,
     extras: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
 ) {
@@ -215,29 +217,32 @@ internal fun PageActionsSheet(
         return
     }
     SiansaSheet(onDismiss = onDismiss) {
-        PageActions(
-            title, details, cover, roundCover,
-            shortcut = shortcut,
-            card = card,
-            download = if (songs.isNotEmpty() || download.chosen) download else null,
-            onDownload = {
-                if (download.chosen) removing = true else {
-                    AppLog.i(logTag, "$title: download chosen from its +")
-                    if (offline != null) graph.downloads.choose(offline, songs)
-                    else songs.forEach { graph.downloads.choose(it.offlineItem(), listOf(it)) }
+        // A page with many lines of its own (a playlist) scrolls on a small screen.
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            PageActions(
+                title, details, cover, roundCover,
+                shortcut = shortcut,
+                card = card,
+                download = if (songs.isNotEmpty() || download.chosen) download else null,
+                onDownload = {
+                    if (download.chosen) removing = true else {
+                        AppLog.i(logTag, "$title: download chosen from its +")
+                        if (offline != null) graph.downloads.choose(offline, songs)
+                        else songs.forEach { graph.downloads.choose(it.offlineItem(), listOf(it)) }
+                        onDismiss()
+                        say("Downloading $title")
+                    }
+                },
+                onQueue = {
+                    val n = graph.player.addToQueue(songs)
+                    AppLog.i(logTag, "$title: $n songs added to the queue")
                     onDismiss()
-                    say("Downloading $title")
-                }
-            },
-            onQueue = {
-                val n = graph.player.addToQueue(songs)
-                AppLog.i(logTag, "$title: $n songs added to the queue")
-                onDismiss()
-                say(queuedWords(n))
-            },
-            onPlaylist = { picking = true },
-            extras = { extras(onDismiss) },
-            wholeList = wholeList,
-        )
+                    say(queuedWords(n))
+                },
+                onPlaylist = { picking = true },
+                extras = { extras(onDismiss) },
+                wholeList = wholeList,
+            )
+        }
     }
 }

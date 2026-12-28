@@ -19,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The one look of the listening pages (Your listening, the time machine, your sonic fingerprint):
+ * The one look of the listening pages (Your listening, the time machine, Your sound):
  * only the header changes with the music, as a soft picture behind it. Everything under it is the same on every page
  * and every month: the tiles with the big numbers are a faint, see-through white with a thin edge, so they read on
  * the dark page whatever the picture's colour. Washed in the artist's colour they vanished when it was dark (Karnivool,

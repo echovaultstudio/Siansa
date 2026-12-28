@@ -71,6 +71,38 @@ class RediscoverOnceTest {
         assertEquals(listOf("both" to 9L, "own" to 4L), runBlocking { graph.insights.rediscover() }.map { it.album.id to it.plays })
     }
 
+    private fun album(id: String, name: String, artist: String, credits: List<String>, firstTrack: Int = 1) =
+        Album(id, name, artist = artist) to credits.mapIndexed { i, by -> Song(id = "$id$i", title = "$id$i", artist = by, track = firstTrack + i) }
+
+    private fun Pair<Album, List<Song>>.played(times: Long) = Rediscovery(first, null, times) to second
+
+    private val northlane = album("full", "Alien", "Northlane", List(10) { "Northlane" })
+    /** Songs tagged with a guest beside the album's artist: the server keeps them as an album of their own. */
+    private val withBen = album("part", "Alien", "Northlane feat. Ben", listOf("Northlane feat. Ben", "Northlane feat. Ben"), firstTrack = 11)
+
+    @Test fun anAlbumSplitByItsAlbumArtistIsThereOnceAsItsFullCopy() {
+        val once = eachAlbumOnce(listOf(withBen.played(9), album("other", "Alone", "Ana", listOf("Ana")).played(5), northlane.played(7)))
+        assertEquals(listOf("full" to 9L, "other" to 5L), once.map { it.first.album.id to it.first.plays })
+        assertEquals("The songs of both, to see whether any was played lately", 12, once.first().second.size)
+    }
+
+    @Test fun aSplitOffPartFoundAloneShowsTheFullAlbum() {
+        val once = eachAlbumOnce(listOf(withBen.played(9)), others = listOf(northlane, album("else", "Alien", "Tankian", listOf("Tankian"))))
+        assertEquals(listOf("full" to 9L), once.map { it.first.album.id to it.first.plays })
+        assertEquals(12, once.single().second.size)
+    }
+
+    @Test fun anAlbumSplitUnderAGuestsNameIsThereOnce() {
+        val part = album("part", "Alien", "Ben", listOf("Northlane & Ben", "Ben"), firstTrack = 11)
+        assertEquals(listOf("full"), eachAlbumOnce(listOf(northlane.played(7), part.played(4))).map { it.first.album.id })
+    }
+
+    @Test fun twoArtistsAlbumsOfOneNameBothStay() {
+        val queen = album("q", "Greatest Hits", "Queen", listOf("Queen", "Queen & David Bowie"))
+        val found = listOf(queen, album("l", "Greatest Hits", "Queen Latifah", listOf("Queen Latifah")), album("b", "Greatest Hits", "David Bowie", listOf("David Bowie")))
+        assertEquals("Also when they share a duet", listOf("q", "l", "b"), eachAlbumOnce(found.map { it.played(5) }).map { it.first.album.id })
+    }
+
     private companion object {
         fun row(artist: String, album: String, plays: Int) = """{"item":{"title":"$album","listen_count":$plays,"artists":[{"name":"$artist"}]}}"""
         val OLD = """{"items":[${row("Ana", "Together", 9)},${row("Ben", "Together", 7)},${row("Ana", "Alone", 4)}]}"""

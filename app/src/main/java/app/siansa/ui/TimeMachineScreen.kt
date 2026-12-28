@@ -240,7 +240,7 @@ internal fun <T> rememberSettled(load: Load<T>): Load<T> {
 internal fun <T> settledLoad(load: Load<T>, last: Load<T>?): Load<T> = if (load is Load.Loading && last != null) last else load
 
 /**
- * A listening page's header (the time machine, your sonic fingerprint): [pictures] side by side, soft and dark,
+ * A listening page's header (the time machine, Your sound): [pictures] side by side, soft and dark,
  * fading into the page, with [content] on it under a way back. One picture fills it; several (a few covers) blur into a mix
  * of their colours. Without any (nothing played, still loading) the header is the plain dark page, so no other
  * colours show before the pictures do. Before Android 12, which can't blur, a wash of [tint].

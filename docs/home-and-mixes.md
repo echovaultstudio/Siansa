@@ -566,14 +566,13 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   and podcasts), the title bar comes in as the page's title scrolls under it, in one step: a flat bar in the cover's
   colour with a thin line under it, the title small in the middle. The songs are cut clean at that line: none shows
   through the bar. The page's own title fades out as the bar's fades in. Play and the heart stay
-  on the page; the bar has only the back arrow, the title and, on a few pages, their own button (a playlist's menu).
+  on the page; the bar has only the back arrow, the title and, while a playlist is brought up to date, a small turning cog.
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
-  its Wikipedia article, linked under it. Under that, how many songs it has, then the bar: **+** (only **Add to Shortcuts** and **Pin as a card**,
+  its Wikipedia article, linked under it. Under that, how many songs it has, then the bar: **+** (**Add to Shortcuts**, **Pin as a card** and **Shuffle**,
   as the genre is too long to queue or download whole) on the left, **Play** in the middle, round in the genre's
-  colour, and the heart on the right. Play starts the genre's radio: 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more of the genre each time the queue comes to its end, for as long as you don't play
-  something else or add your own songs after it. A song there plays the list in the page's order from that song, up
-  to 200 songs; then **Playback › When the queue ends** decides what follows. The whole genre never goes into the
+  colour, and the heart on the right. Play plays the list in the page's order: its first 30 songs, and the next 30 each time the queue comes to its end; a song there does the same from that song on. After the last one, **Playback › When the queue ends** decides what follows. **Shuffle**, in the **+**, plays 30 of its songs at random, the songs Siansa Beats is sure sound like the genre far more often than the faint ones (with Siansa Beats 0.36; by the tags every song is as likely), and 30 more at random each time. Both go on for as long as you don't play
+  something else or add your own songs after them. The whole genre never goes into the
   queue, as some have thousands of songs. A genre's tile and page are coloured by its feel: red for hard and fast, blue or green for calm.
 - **Artist radios** start with a few of the artist's songs. With Siansa Beats or AudioMuse-AI set up, the rest are songs that
   sound like the artist (a dozen of their songs are blended), with one of their own every fourth song. Without
@@ -625,7 +624,17 @@ The **+** opens one sheet with the same lines on every page, in the same order: 
 (two ways to [pin it to Home](#pinning-to-home); tap again to take it off), **Download** (or **Downloaded**, tap to remove), **Add to queue** and
 **Add to playlist** (one of yours, or a new one). The pins show only where the page can be pinned, and
 **Download** only when it has songs. A mix's songs are downloaded one by one. After those come what only
-that page has: **Save as playlist** on a mix, radio or card, or an album's lines below.
+that page has: **Save as playlist** on a mix, radio or card, **Shuffle** on a genre, or a playlist's or an album's lines below.
+
+## A playlist's page
+
+The playlist's **+** has its own lines after the ones every page has:
+
+- **More like this playlist**: new songs that sound like the whole playlist, with Siansa Beats or AudioMuse-AI.
+- **Rename**, **Change picture** and **Remove picture**, on a playlist you may change.
+- **Send to your server**, on a playlist kept only on this phone.
+- **Remove from Siansa**: the playlist stays on your server. On a playlist kept only on this phone it's **Delete
+  playlist**, and it's gone for good; the songs stay in your library.
 
 ## An album's page
 

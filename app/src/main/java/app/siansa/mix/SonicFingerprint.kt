@@ -11,7 +11,7 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * Your sonic fingerprint (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
+ * Your sound (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
  * the songs its sonic fingerprint picks (the songs closest to the sound of your most-played ones).
  */
 @Serializable
@@ -62,7 +62,7 @@ class SonicFingerprint(private val graph: AppGraph) {
         val s = graph.settings.current
         if (!s.soundReady) throw MixException(graph.noSound())
         val hits = graph.audioMuse.sonicFingerprint(FINGERPRINT_SONGS, s.fingerprintUser, s.fingerprintPassword)
-        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it found no fingerprint yet. Play some more and try again later." })
+        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make your sound yet. Play some more and try again later." })
         val ids = hits.map { it.id }
         val features = runCatching { graph.audioMuse.features(ids) }
             .onFailure { AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${it.message}") }

@@ -141,6 +141,20 @@ class PlayerConnection(
         if (c.playWhenReady) c.pause()
     }
 
+    /**
+     * The ones of [songs] that can play now: all of them, or only the downloaded ones without a connection. With [say],
+     * it tells you when that leaves some out, in [play]'s words.
+     */
+    fun playable(songs: List<Song>, say: Boolean = false): List<Song> {
+        val why = limited() ?: return songs
+        val can = songs.filter { isDownloaded(it.id) }
+        if (say && can.size < songs.size) notice(if (can.isEmpty()) noneDownloaded(why, songs.size) else "$why: playing only the downloaded songs")
+        return can
+    }
+
+    private fun noneDownloaded(why: String, songs: Int) =
+        if (songs == 1) "$why and this song isn't downloaded" else "$why and none of these songs are downloaded"
+
     /** Plays [songs] from [startIndex]; [startMs] starts that song part-way (a mix carried on, issue #269). */
     /** [picked]: songs among them AudioMuse picked (an artist radio's sound-alikes), marked in the queue (issue #337). */
     fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false, startMs: Long = 0L, picked: Set<String> = emptySet()) {
@@ -150,7 +164,7 @@ class PlayerConnection(
             // Offline: only downloaded songs can play. Say so instead of a play button that does nothing.
             val pick = offlinePick(songs, startIndex.coerceIn(0, songs.size - 1), isDownloaded)
             if (pick.songs.isEmpty()) {
-                notice(if (songs.size == 1) "$why and this song isn't downloaded" else "$why and none of these songs are downloaded")
+                notice(noneDownloaded(why, songs.size))
                 return
             }
             if (pick.skipped && !shuffle) notice("$why: playing only the downloaded songs")

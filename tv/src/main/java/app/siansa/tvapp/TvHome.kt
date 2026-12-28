@@ -833,8 +833,8 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
         scope.launch {
             val songs = runCatching { graph.genreRadio.songsOf(name) }.getOrDefault(emptyList())
             if (songs.isEmpty()) notify("No songs of $name on this TV") else {
-                graph.genreRadio.start(name, songs)
-                notify("$name radio: ${minOf(songs.size, app.siansa.mix.GenreRadio.PICKS)} songs, more as they play")
+                val queued = graph.genreRadio.start(name, songs)
+                if (queued > 0) notify("$name radio: $queued songs, more as they play")
             }
         }
     }
