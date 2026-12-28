@@ -28,6 +28,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -228,14 +229,13 @@ class BookPlayerPlaceTest {
         leftPausedWhileListenedOnElsewhere()
         server.progressFails = true
         player.togglePlay()
-        until("It asks") { asked() }
+        until("It asks and gets no place") { server.refused > 0 }
         pass(5)
-        server.asked.clear()
         server.progressFails = false
-        // An answer takes a moment: a jump in the very millisecond of the pause isn't seen by Media3's controller.
-        server.slowMs = 200
         player.togglePlay()
-        pass(1)
+        // An answer takes a moment: a jump in the very millisecond of the pause isn't seen by Media3's controller. Only
+        // the clock moves here, so the answer can't be handled before it has.
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
         until("It goes there while paused") { audio.sec() > 10_000 && !player.state.value.playing }
         pass(120)
         player.togglePlay()
@@ -287,6 +287,8 @@ class BookPlayerPlaceTest {
         val url = "http://127.0.0.1:${socket.localPort}"
         @Volatile var at = 0.0
         @Volatile var progressFails = false
+        /** How often it was asked for the place and didn't give it. */
+        @Volatile var refused = 0
         @Volatile var sessionsGone = false
         @Volatile var slowMs = 0L
         val writes = CopyOnWriteArrayList<Double>()
@@ -323,7 +325,7 @@ class BookPlayerPlaceTest {
             }
             "/api/session/" in request -> if (sessionsGone) 404 to "{}" else { if (body != "{}") write(body); 200 to "{}" }
             request.startsWith("PATCH") -> { write(body); 200 to "{}" }
-            "/api/me/progress/" in request -> { Thread.sleep(slowMs); if (progressFails) 500 to "{}" else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}""" }
+            "/api/me/progress/" in request -> if (progressFails) { refused++; 500 to "{}" } else 200 to """{"currentTime":$at,"duration":$LENGTH,"isFinished":false,"lastUpdate":1}"""
             else -> 404 to "{}"
         }
 
