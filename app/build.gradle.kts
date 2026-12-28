@@ -90,6 +90,8 @@ android {
         unitTests.isReturnDefaultValues = true
         // The screenshot tests (issue #710) draw with the app's real resources on Robolectric.
         unitTests.isIncludeAndroidResources = true
+        // The usual 512 MB was all but full with every test in one run.
+        unitTests.all { it.maxHeapSize = "1g" }
         // Robolectric fetches Android itself while the tests run: from Google's copy of Maven Central too (issue #749).
         unitTests.all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2") }
         managedDevices {
@@ -252,4 +254,19 @@ kotlin {
 // Screenshot tests (issue #710): the approved images live next to the tests, so a pull request shows them changing.
 roborazzi {
     outputDir.set(file("src/test/screenshots"))
+}
+
+// With -Pcoverage: count what the tests on Robolectric reach too. It loads the app's classes itself, without the place
+// JaCoCo tells an app's class by, so all of them were left out and the share came out at half of what it is. Set once
+// the plan is ready: the test task has JaCoCo's settings only by then.
+if (providers.gradleProperty("coverage").isPresent) {
+    gradle.taskGraph.whenReady {
+        allTasks.filterIsInstance<Test>().forEach { test ->
+            test.maxHeapSize = "2g"  // it keeps count of far more classes this way
+            test.extensions.findByType<JacocoTaskExtension>()?.apply {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")  // Java's own, which JaCoCo can't read this way
+            }
+        }
+    }
 }
