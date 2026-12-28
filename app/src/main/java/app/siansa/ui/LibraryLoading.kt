@@ -174,14 +174,20 @@ private suspend fun stationEntries(graph: app.siansa.AppGraph): List<LibraryEntr
 private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): LibraryData {
     val entries = ArrayList<LibraryEntry>()
     val now = LocalDate.now()
-    // Audiobookshelf's books and podcasts (issue #521), live from the server: a server that can't be reached
-    // leaves the rest of the library as it is.
-    if (graph.settings.current.booksReady && !graph.connection.current.offline) {
-        runCatching { graph.books.refreshProgress() }
+    // Audiobookshelf's books and podcasts (issue #521), live from the server: when it can't be reached, the
+    // downloaded ones.
+    if (graph.settings.current.booksReady) {
+        val offline = graph.connection.current.offline
+        if (!offline) runCatching { graph.books.refreshProgress() }
         for (podcasts in listOf(false, true)) {
+            val here = graph.bookDownloads.books.value.mapNotNull { it.book }.filter { it.podcast == podcasts }
+            if (offline) {
+                here.forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
+                continue
+            }
             runCatching { graph.books.all(podcasts, app.siansa.data.BookSort.TITLE) }
                 .onFailure { AppLog.w("Library", "${if (podcasts) "Podcasts" else "Books"} not loaded: ${it.message}") }
-                .getOrDefault(emptyList())
+                .getOrDefault(here)
                 .forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
         }
     }

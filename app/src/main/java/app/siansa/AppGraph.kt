@@ -128,6 +128,7 @@ import app.siansa.playback.GridReports
 import app.siansa.playback.MeetPoints
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
+import app.siansa.playback.BookPlaces
 import app.siansa.playback.BookPlayer
 import app.siansa.playback.MiniFor
 import app.siansa.playback.PlayerConnection
@@ -378,7 +379,11 @@ class AppGraph(val app: Application) {
     ) { settings.current }
     /** Audiobooks and podcasts (issue #521): one login for the whole app, like AudioMuse. */
     val audiobookshelf = AudiobookshelfApi(http) { settings.current }
-    val books = BookRepository(audiobookshelf) { settings.current }
+    /** Where the listener is in each book, as far as this phone knows; each login's own. */
+    val bookPlaces = BookPlaces(app.getSharedPreferences("book_places", android.content.Context.MODE_PRIVATE)) {
+        settings.current.let { listOf(it.audiobookshelfUser, it.audiobookshelfToken) }.hashCode()
+    }
+    val books = BookRepository(audiobookshelf, bookPlaces, onPhone = { bookDownloads.books.value.mapNotNull { it.book } }) { settings.current }
     val bookSpeeds = BookSpeeds(app)
     /** How fast downloads come, songs and books alike. */
     val transfers = Transfers()
@@ -740,6 +745,20 @@ class AppGraph(val app: Application) {
     fun djProblem(): String? = DjReady.problem(settings.current, connection.current, djReady.beats.value)
 
     init {
+        scope.launch(CoroutineName("book-places")) {
+            books.showKeptProgress()
+            if (books.ready) {
+                books.refreshProgress()
+                bookDownloads.fillIn()
+            }
+            // Books listened to without a connection: where the listener got to is sent once there's one again.
+            connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect {
+                if (!books.ready) return@collect
+                bookPlayer.backOnline()
+                books.refreshProgress(force = true)
+                bookDownloads.fillIn()
+            }
+        }
         // Back home, or the server is up again: downloads that failed needn't wait out their pause.
         scope.launch(CoroutineName("downloads-server-back")) {
             connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect {

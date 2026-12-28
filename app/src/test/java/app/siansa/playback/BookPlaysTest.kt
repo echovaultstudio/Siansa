@@ -5,6 +5,7 @@ import app.siansa.data.Book
 import app.siansa.data.Chapter
 import app.siansa.playback.TestPhone.Companion.songs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -131,5 +132,91 @@ class BookPlaysTest {
         play()
         phone.waitFor("the second file") { sec > 22 }
         assertEquals(emptyList<String>(), server.asked.filter { it.startsWith("file") })
+    }
+
+    private fun downloaded(place: Double = 0.0) {
+        server.places["b1"] = place
+        runBlocking(Dispatchers.IO) { phone.graph.bookDownloads.download(book) }
+    }
+
+    @Test fun aDownloadedBookPlaysWithoutAConnectionFromWhereTheListenerWas() {
+        downloaded()
+        play(30.0)
+        books.stop()
+        phone.waitFor("the stop to be saved") { (server.places["b1"] ?: 0.0) > 30 }
+        phone.flightMode(true)
+        play()
+        near("starts", 32.0, sec)
+        phone.waitFor("the next file") { sec > 42 }
+        assertTrue(books.state.value.playing)
+    }
+
+    @Test fun whereItGotToWithoutAConnectionIsSentOnceThereIsOne() {
+        downloaded(place = 5.0)
+        phone.flightMode(true)
+        play(30.0)
+        books.stop()
+        phone.pass(1.0)
+        assertEquals(5.0, server.places["b1"])
+        phone.flightMode(false)
+        phone.waitFor("the place to be sent") { (server.places["b1"] ?: 0.0) > 30 }
+    }
+
+    @Test fun pausedWithoutAConnectionItsPlaceIsSentTooOnceThereIsOne() {
+        downloaded(place = 5.0)
+        phone.flightMode(true)
+        play(30.0)
+        books.togglePlay()
+        phone.waitFor("the pause") { !books.state.value.playing }
+        phone.pass(1.0)
+        phone.flightMode(false)
+        phone.waitFor("the place to be sent") { (server.places["b1"] ?: 0.0) > 30 }
+    }
+
+    @Test fun finishedWithoutAConnectionItIsMarkedFinishedOnceThereIsOne() {
+        downloaded()
+        phone.flightMode(true)
+        play(55.0)
+        phone.waitFor("the end") { !books.state.value.playing }
+        books.stop()
+        phone.pass(1.0)
+        phone.flightMode(false)
+        phone.waitFor("it to be finished") { "b1" in server.finished }
+    }
+
+    @Test fun listenedOnElsewhereAfterwardsThatPlaceStays() {
+        downloaded(place = 5.0)
+        phone.flightMode(true)
+        play(20.0)
+        books.stop()
+        phone.pass(1.0)
+        server.places["b1"] = 50.0
+        server.listenedAt = Long.MAX_VALUE
+        phone.flightMode(false)
+        phone.waitFor("the server to be reached") { !phone.graph.connection.current.offline }
+        phone.waitFor("its place to be read") { phone.graph.bookPlaces.waitingFor("b1") == null }
+        assertEquals(50.0, server.places["b1"])
+        play()
+        near("starts", 51.0, sec)
+    }
+
+    @Test fun aServerThatDoesntAnswerDoesntHoldADownloadedBookUp() {
+        downloaded()
+        server.silent = true
+        books.play(book, 10.0)
+        val until = System.nanoTime() + 15_000_000_000
+        while (sec < 12 && System.nanoTime() < until) phone.pass(0.1)
+        server.silent = false
+        assertTrue("at $sec s", sec >= 12)
+    }
+
+    @Test fun aBookThatIsntOnThePhoneSaysTheServerCantBeReached() {
+        phone.flightMode(true)
+        val said = mutableListOf<String>()
+        val listening = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined).launch { phone.music.notices.collect { said += "$it" } }
+        books.play(book, null)
+        phone.waitFor("the book to give up") { books.state.value.book == null }
+        phone.waitFor("it to be said") { said.any { "Can't reach Audiobookshelf" in it } }
+        listening.cancel()
     }
 }

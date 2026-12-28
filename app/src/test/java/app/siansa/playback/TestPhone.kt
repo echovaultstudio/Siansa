@@ -148,6 +148,10 @@ class TestServer {
     /** Where the listener is in each book, in seconds, and the books they finished. */
     val places = ConcurrentHashMap<String, Double>()
     val finished: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** When another device last listened, epoch ms. */
+    @Volatile var listenedAt = 0L
+    /** Books aren't started: the call stays without an answer, as when the phone is away from home. */
+    @Volatile var silent = false
     /** Songs whose original can't be decoded; converted to Opus they can. */
     val undecodable: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile var seconds = 20
@@ -225,10 +229,11 @@ class TestServer {
         val id = path.getOrNull(if (path[1] == "me") 3 else 2).orEmpty()
         Regex(""""currentTime":([0-9.]+)""").find(told)?.let { places[id] = it.groupValues[1].toDouble() }
         if ("\"isFinished\":true" in told) finished += id
+        while (silent && path.last() == "play") Thread.sleep(20)
         return when {
             path.last() == "play" -> """{"id":"$id","startTime":${places[id] ?: 0.0},"duration":${3 * seconds},"audioTracks":[${
                 (1..3).joinToString { """{"startOffset":${(it - 1) * seconds},"duration":$seconds,"contentUrl":"/file/$id/$it"}""" }}]}"""
-            path[1] == "me" && method == "GET" -> """{"libraryItemId":"$id","currentTime":${places[id] ?: 0.0},"duration":${3 * seconds}}"""
+            path[1] == "me" && method == "GET" -> """{"libraryItemId":"$id","currentTime":${places[id] ?: 0.0},"duration":${3 * seconds},"lastUpdate":$listenedAt}"""
             else -> "{}"
         }
     }
