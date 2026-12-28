@@ -180,7 +180,7 @@ none. A card's covers are each a different album: two songs from one album show 
 **Black and white** takes the colour out of a row's covers and artist photos, on any card type and with any **Pictures**,
 the covers Siansa Beats drew too. The cards keep their own colour, taken from the cover as before, with **Glow** too: set the row's
 **Colour** to **None** as well for a row with no cover's colour at all. Only the row on Home changes, not the pages it opens. A row
-without pictures (radios, genres, On this day's **Colour alone**) has nothing to switch. It's a setting of the phone's Home, not of
+without pictures (radios, genres, On this day's **Colour alone**) has nothing to switch: radios and genres shown as shortcuts always have their squares in colour. It's a setting of the phone's Home, not of
 Siansa TV's.
 
 **Names**, for Tiles, Carousel and Grid: **Auto** (as each look does by itself), **Under the
@@ -207,7 +207,7 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
   see-through, so a colour at the top of the page (the Design Lab's **Page tops**) shows in them. Nothing in a picture
   is painted in the cover's colour either: a cover fills its picture where it would have stood on its own light, and
   something without a cover is a box, except on a shortcut: the square of a radio, a mood or Liked songs keeps its own
-  colours, as a cover does (plain with **Black and white** on). Your listening
+  colours, as a cover does (plain with **Black and white** on, in the Shortcuts row). Your listening
   keeps its cover's colour: it's drawn for white words.
 
 To have pictures that fade out at the bottom with their names on them, as a grid of covers: set a row's **Names** to
