@@ -273,9 +273,13 @@ fun TvPlaylist(id: String) {
     val scope = rememberCoroutineScope()
     // Read again from the server after a change made here, as the phone's page does.
     var version by remember { mutableStateOf(0) }
+    // The [version] the page has read: until it's the last one, the page still shows the playlist as it was before.
+    var readVersion by remember { mutableStateOf(-1) }
     val detail by produceState<app.siansa.data.PlaylistDetail?>(null, id, version) {
+        val asked = version
         value = runCatching { graph.playlistCache.get(id, force = version > 0) }.onFailure { AppLog.w("Tv", "Couldn't open playlist $id: ${it.message}") }.getOrNull()
             ?: value
+        readVersion = asked
     }
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -290,12 +294,15 @@ fun TvPlaylist(id: String) {
     val total = d.songs.sumOf { it.durationSec } / 60
     val removeSong: ((Int, Song) -> Pair<String, () -> Unit>?)? = if (!editable) null else { index, song ->
         "Remove from this playlist" to {
-            if (busy) say("One moment, the playlist is still changing") else {
+            if (busy || readVersion != version) say("One moment, the playlist is still changing") else {
                 busy = true
                 scope.launch {
-                    graph.playlists.remove(d.playlist.id, index)
+                    graph.playlists.remove(d.playlist.id, song, index)
                         .onSuccess { say("Removed ${song.title}"); version++ }
-                        .onFailure { say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it") }
+                        .onFailure {
+                            say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
+                            if (it is app.siansa.data.PlaylistEditor.NotInPlaylist) version++
+                        }
                     busy = false
                 }
             }
