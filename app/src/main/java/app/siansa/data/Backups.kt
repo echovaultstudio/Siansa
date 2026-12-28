@@ -216,7 +216,8 @@ class Backups(
         val signInAgain = !withSecrets && dropMovedLogins(data)
         // This phone's own links, set or not: left as they are.
         val ownLinks = if (withSecrets) BackupRules.OWN_LINK else BackupRules.OWN_LINK + BackupRules.OWN_AUDIOMUSE + SEEDED
-        fun isOwn(store: String, key: String) = store == BackupRules.CONNECTIONS && key in ownLinks
+        // Which of AudioMuse-AI's servers is a user's goes with its address, though it's in each user's own settings.
+        fun isOwn(store: String, key: String) = key in ownLinks && (store == BackupRules.CONNECTIONS || key == "am_server")
         data.prefs.forEach { (name, values) ->
             val store = app.getSharedPreferences(name, Context.MODE_PRIVATE)
             val edit = store.edit()

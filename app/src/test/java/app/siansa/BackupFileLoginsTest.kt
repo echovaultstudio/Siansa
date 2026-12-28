@@ -129,6 +129,14 @@ class BackupFileLoginsTest {
         assertFalse("Nor on a phone without one", store("connections").contains("am_url"))
     }
 
+    /** Which of its servers is this user's is in each user's own settings, and means nothing in another AudioMuse-AI. */
+    @Test fun audioMusesServerStaysWithItsAddress() {
+        set("settings", "am_server" to "mine")
+        backups.restore(file("settings" to mapOf("nd_url" to HOME, "am_server" to "theirs"), "settings__u2" to mapOf("am_server" to "theirs")))
+        assertEquals("mine", store("settings").getString("am_server", null))
+        assertFalse(store("settings__u2").contains("am_server"))
+    }
+
     /** Before #416 a user's own settings had the address: they're only read while the shared store isn't marked as filled. */
     @Test fun anAddressInTheOldPlaceIsntTakenOver() {
         backups.restore(file("settings" to mapOf("nd_url" to HOME, "am_url" to ELSEWHERE, "abs_url" to ELSEWHERE), "connections" to mapOf("abs_url" to "http://books:13378")))
