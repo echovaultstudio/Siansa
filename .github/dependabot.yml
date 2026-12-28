@@ -20,6 +20,8 @@ updates:
       roborazzi:
         patterns: ["io.github.takahirom.roborazzi*"]
     ignore:
+      # The Gradle wrapper is the same version as in the workflows (scripts/test_gradle_version.py): moved together, by hand.
+      - dependency-name: "gradle-wrapper"
       # A new major version of the Android build plugin needs build-script changes; done by hand.
       - dependency-name: "com.android.application"
         update-types: ["version-update:semver-major"]
