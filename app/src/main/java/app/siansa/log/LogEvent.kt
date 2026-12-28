@@ -109,6 +109,8 @@ object Redactor {
 
     private val patterns = listOf(
         Regex("([?&](?:t|s|p|u|sk|token|apiKey|api_key|api_sig|key|secret|password)=)[^&\\s\"]+", RegexOption.IGNORE_CASE),
+        // Where the phone is, in the weather service's address: the location is never kept, so not in the log either.
+        Regex("(\\b(?:latitude|longitude)=)[^&\\s\"]+", RegexOption.IGNORE_CASE),
         Regex("(Authorization:?\\s*(?:Bearer|Basic)\\s+)\\S+", RegexOption.IGNORE_CASE),
         // Emby's and Jellyfin's login header: Emby Client="Siansa", …, Token="…"
         Regex("(\\bToken=\")[^\"]*", RegexOption.IGNORE_CASE),

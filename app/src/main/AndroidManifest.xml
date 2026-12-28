@@ -100,11 +100,12 @@
         </service>
 
         <!-- "Play" from headphones, a car or Android's resume card starts the last queue again after Android closed
-             Siansa (issue #1752); the queue comes from CarSessionCallback.onPlaybackResumption. -->
+             Siansa (issue #1752); the queue comes from CarSessionCallback.onPlaybackResumption. With no queue to start,
+             the press is let go (HeadsetReceiver). -->
         <!-- Exported, as Android sends it the press, but behind Siansa's own signature permission: Android's media
              service sends it as the system, or through Siansa's own pending intent, and both pass; another app can't. -->
         <receiver
-            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:name="app.siansa.playback.HeadsetReceiver"
             android:exported="true"
             android:permission="${applicationId}.permission.MEDIA_BUTTON">
             <intent-filter>

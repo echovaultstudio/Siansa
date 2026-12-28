@@ -1,5 +1,6 @@
 package app.siansa.log
 
+import app.siansa.situation.OpenMeteo
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -74,6 +75,15 @@ class NetLogTest {
         val text = AppLog.redact("https://ws.audioscrobbler.com/2.0/?method=track.scrobble&sk=SESSION&api_sig=SIG&api_key=KEY")
         assertFalse(text, text.contains("SESSION") || text.contains("SIG") || text.contains("KEY"))
         assertTrue(text, text.contains("method=track.scrobble"))
+    }
+
+    @Test fun hidesWhereThePhoneIs() {
+        val address = OpenMeteo.url(52.52, -13.41)
+        val redacted = AppLog.redact("GET $address failed: SocketTimeoutException: timeout")
+        assertFalse(redacted, redacted.contains("52.5") || redacted.contains("13.4"))
+        assertTrue(redacted, redacted.startsWith("GET https://api.open-meteo.com/v1/forecast?latitude=•••&longitude=•••&current="))
+        val full = NetLog.sent(Request.Builder().url(address).build(), "10.0.0.5:443", "h2")
+        assertFalse(full, full.contains("52.5") || full.contains("13.4"))
     }
 
     @Test fun hidesOpenSubsonicApiKeys() {

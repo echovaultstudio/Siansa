@@ -560,7 +560,9 @@ sends that song again as MP3 320, and that device gets MP3 until you restart the
 
 Play and pause on headphones, a car or a watch work like the buttons in the app. Pressing play starts Siansa again
 even when Android has closed it in the background: it picks up the last song where you left it. Headphones that
-start the music by themselves when you put them back on do the same.
+start the music by themselves when you put them back on do the same. When your server can't be reached, Siansa keeps
+trying for a while. If there's no last song (you only played radio or podcasts), pressing play with Siansa closed does
+nothing.
 
 Siansa also shows up in Android's own media card (in the quick settings) after the phone restarts, with the last
 song, so you can carry on from there.

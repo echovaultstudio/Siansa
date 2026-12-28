@@ -1,6 +1,5 @@
 package app.siansa.playback
 
-import android.app.ActivityManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.SystemClock
@@ -510,9 +509,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
-     * Media3 builds the notification off the main thread and its foreground start is only guarded on one of two paths,
-     * so a refusal while the song is only buffering in the background crashed the app (issue #602). The service is
-     * already in the foreground then; the notification catches up when the sound is playing again.
+     * The notification always asks for the foreground when Media3 says it should, also while the song is still loading:
+     * "play" from a headset with Siansa closed starts the service on the promise that it goes there within seconds, and
+     * Android kills the app when it doesn't. Waiting for the sound broke that promise when the server didn't answer.
+     * Android's refusal from the background (issue #602) is caught in [showNotification] and [SafeNotificationProvider].
      */
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
         // One notification for two sessions: it's always the one's that is playing (or played last), whichever
@@ -538,16 +538,11 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun showNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        val info = ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }
-        if (!mayStartForeground(startInForegroundRequired, session.player.isPlaying, info.importance)) {
-            AppLog.d("Player", "Notification left as it is while waiting for data in the background")
-            return
-        }
         try {
             super.onUpdateNotification(session, startInForegroundRequired)
         } catch (e: IllegalStateException) {
-            // Asking from the background while playing (a resume from the notification or headphones after a long
-            // pause) is usually allowed; when Android refuses, the music plays on rather than the app crashing.
+            // Asking from the background (a resume from the notification or headphones after a long pause, a song
+            // still loading) is usually allowed; when Android refuses, the music plays on rather than the app crashing.
             if (!refusedForeground(e)) throw e
             AppLog.w("Player", "Android would not put playback back in the foreground; it plays on, but Android may cut its network while the screen is off (turning off battery optimisation for Siansa helps)",
                 event = "playback.foreground_refused", fields = mapOf("action" to "play_on"))
