@@ -59,14 +59,21 @@ class CarCoverProvider : ContentProvider() {
         private const val KEEP = 400
 
         /** The address the car loads [coverId]'s picture from. */
-        fun uriFor(context: Context, coverId: String): Uri =
-            Uri.Builder().scheme("content").authority(context.packageName + ".covers").appendPath("cover").appendPath(coverId).build()
+        fun uriFor(context: Context, coverId: String): Uri = uriFor(context.packageName, coverId)
+
+        /** The same for the app named [appId]: where there's no context at hand. */
+        fun uriFor(appId: String, coverId: String): Uri =
+            Uri.Builder().scheme("content").authority("$appId.covers").appendPath("cover").appendPath(coverId).build()
 
         /** The cover id in a cover address, or null when it isn't one. */
         fun coverIdOf(uri: Uri): String? {
             val path = uri.pathSegments
             return if (path.size == 2 && path[0] == "cover" && path[1].isNotBlank()) path[1] else null
         }
+
+        /** The cover id when [uri] is one of this app's own cover addresses ([uriFor]), else null. */
+        fun ownCoverIdOf(appId: String, uri: Uri): String? =
+            if (uri.scheme == "content" && uri.authority == "$appId.covers") coverIdOf(uri) else null
 
         private fun fileFor(context: Context, id: String): File {
             val dir = File(context.cacheDir, "car_covers").apply { mkdirs() }

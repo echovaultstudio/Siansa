@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import app.siansa.BuildConfig
+import app.siansa.car.CarCoverProvider
 import app.siansa.ui.SMALL_COVER
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -23,7 +25,12 @@ import kotlinx.coroutines.launch
  * song change and decoded it at full size. Uses the same cache entry as the lists.
  */
 @UnstableApi
-class CoverBitmapLoader(private val context: Context, private val scope: CoroutineScope) : BitmapLoader {
+class CoverBitmapLoader(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    /** The server's address of a cover id, login and all: used here only, to load the picture. */
+    private val serverCover: (String) -> String,
+) : BitmapLoader {
     override fun supportsMimeType(mimeType: String): Boolean = mimeType.startsWith("image/")
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
@@ -43,7 +50,9 @@ class CoverBitmapLoader(private val context: Context, private val scope: Corouti
         val future = SettableFuture.create<Bitmap>()
         scope.launch {
             try {
-                future.set(loadCoverBitmap(context, uri))
+                // A queued song's cover is named by Siansa's own address ([coverForOthers]); the picture comes from the server.
+                val cover = CarCoverProvider.ownCoverIdOf(BuildConfig.APPLICATION_ID, uri)
+                future.set(loadCoverBitmap(context, cover?.let { Uri.parse(serverCover(it)) } ?: uri))
             } catch (e: Exception) {
                 future.setException(e)
             }
