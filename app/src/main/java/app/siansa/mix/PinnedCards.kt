@@ -504,8 +504,13 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
     suspend fun content(card: PinnedCard, round: Int = 0): CardContent {
         val only = graph.library.onlyDownloaded() ?: return contentOf(card, round, "")
         // Kept apart from the whole card, and picked again as downloads come and go; a radio or a sound search, which a
-        // server answers, once a day as ever.
-        val asked = card.source == CardSource.RADIO || card.source == CardSource.SOUND || card.pinnedPage == PinnedPage.RADIO
+        // server answers from everything there is, once a day as ever. A genre's songs are looked for on the phone.
+        val radio = when {
+            card.source == CardSource.RADIO -> card.radio
+            card.pinnedPage == PinnedPage.RADIO -> card.page
+            else -> null
+        }
+        val asked = card.source == CardSource.SOUND || (radio != null && !radio.startsWith("radio/genre/"))
         val shown = DOWNLOADED + if (asked) "" else only.shelf.songs.hashCode().toString()
         // Only the latest pick is kept, not one for each song that was downloaded.
         made.keys.removeAll { "-${card.id}-" in it && DOWNLOADED in it && !it.endsWith(shown) }

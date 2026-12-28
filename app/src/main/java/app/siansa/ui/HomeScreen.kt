@@ -331,6 +331,7 @@ private fun HomeContent(nav: NavController) {
     }
     // The shortcuts that have something to play while only downloaded music shows: as last seen until they're looked for.
     val shortcutRoutes by produceState<Set<String>?>(graph.homeStore.seen("shortcuts-on-phone"), only, version, recentPlays, pinnedList, allMixes, beatsAnswer) {
+        if (only != null && value == null) value = graph.homeStore.seen("shortcuts-on-phone")
         value = if (only == null) null else withContext(Dispatchers.IO) { graph.routesOnPhone((recentPlays.orEmpty() + pinnedList.orEmpty()).map { it.route }.distinct()) }.also { graph.homeStore.see("shortcuts-on-phone", it) }
     }
     // The genres Siansa Beats hears, as last saved, or the songs' tags (the same list as Search).

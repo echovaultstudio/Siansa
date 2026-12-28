@@ -402,12 +402,13 @@ fun AlbumScreen(nav: NavController, id: String) {
     }
     // The album's + (issue #1331): its sheet, with Pin to Home, its download, the queue, playlists, your rating and its
     // images (style kit › Page buttons).
+    val wholeSongs = rememberWholeSongs(d?.songs.orEmpty()) { library.album(id)?.let { library.songsOf(it) }.orEmpty() }
     var albumSheet by remember { mutableStateOf(false) }
     val albumRoute = remember(nav.currentBackStackEntry) { nav.currentBackStackEntry?.let { routeOf(it.destination.route, it.arguments) } }
     if (albumSheet && d != null) {
-        AlbumActionsSheet(d.album, d.songs, clearImages, pin = albumRoute?.let { PagePin(it, d.album.name, d.album.coverArt) }) { albumSheet = false }
+        AlbumActionsSheet(d.album, d.songs, wholeSongs, clearImages, pin = albumRoute?.let { PagePin(it, d.album.name, d.album.coverArt) }) { albumSheet = false }
     }
-    val download = rememberAlbumDownload(d?.album, d?.songs)
+    val download = rememberAlbumDownload(d?.album, wholeSongs.takeIf { d != null })
     CollectionPage(
         // An album slides to its DJ mix only with AudioMuse, as similar albums (issue #965).
         nav = nav,

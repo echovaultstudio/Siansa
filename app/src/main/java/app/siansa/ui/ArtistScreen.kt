@@ -403,6 +403,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                         val playback = rememberListPlayback(playable)
                         var sheet by remember { mutableStateOf(false) }
                         if (sheet) PageActionsSheet(
+                            wholeSongs = rememberWholeSongs(playable) { library.artist(p.artist.id)?.let { library.allSongsOf(it) }.orEmpty() },
                             title = p.artist.name,
                             details = about,
                             cover = artistCover ?: "ar-${p.artist.id}",

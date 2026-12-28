@@ -211,21 +211,17 @@ class Insights(private val graph: AppGraph) {
      * Albums you played a lot but not for at least five months: Navidrome's most-played albums with an
      * old "last played" date, plus Koito's favourites from 6–24 months ago that you haven't played since.
      */
-    private var rediscoverCache: KeptRediscoveries? = null
-
-    /** What was found [at] a time; [whole] unless only downloaded music showed then. */
-    private class KeptRediscoveries(val at: Long, val whole: Boolean, val list: List<Rediscovery>)
+    private var rediscoverCache: Pair<Long, List<Rediscovery>>? = null
 
     suspend fun rediscover(limit: Int = 20): List<Rediscovery> {
-        // With "Only downloaded music" on, only albums on the phone. What was found then isn't all there is once it's off.
-        val only = graph.library.onlyDownloaded()
-        val cached = rediscoverCache?.takeIf { System.currentTimeMillis() - it.at < 6 * 3_600_000L && (it.whole || only != null) }?.list
-        val list = cached ?: findRediscoveries(limit).also { rediscoverCache = KeptRediscoveries(System.currentTimeMillis(), only == null, it) }
-        if (only == null) return list
-        return list.filter { only.albums(listOf(it.album)).isNotEmpty() }
+        // Found and kept whole, then only the albums on the phone while only downloaded music shows.
+        val cached = rediscoverCache?.takeIf { (at, _) -> System.currentTimeMillis() - at < 6 * 3_600_000L }?.second
+        val list = cached ?: graph.library.whole { findRediscoveries() }.also { rediscoverCache = System.currentTimeMillis() to it }
+        val only = graph.library.onlyDownloaded() ?: return list.take(limit)
+        return list.filter { only.albums(listOf(it.album)).isNotEmpty() }.take(limit)
     }
 
-    private suspend fun findRediscoveries(limit: Int): List<Rediscovery> = coroutineScope {
+    private suspend fun findRediscoveries(): List<Rediscovery> = coroutineScope {
         val s = graph.settings.current
         val now = Instant.now()
         val cutoff = now.minus(150, ChronoUnit.DAYS)
@@ -289,7 +285,7 @@ class Insights(private val graph: AppGraph) {
             // The rest of an album whose few split-off songs were found (the whole one was played lately, or too little).
             runCatching { graph.library.albumsNamed(candidates.map { it.album.name }) }.getOrDefault(emptyList())
                 .filter { it.id !in candidateIds }.map { it to songsOf(it) },
-        ).filter { (_, songs) -> songs.none { it.id in recentlyPlayedIds } }.map { it.first }.take(limit)
+        ).filter { (_, songs) -> songs.none { it.id in recentlyPlayedIds } }.map { it.first }
         AppLog.i("Rediscover", "${result.size} albums (Navidrome ${navidrome.await().size} checked, $historyFrom ${koito.await()?.size ?: "off"})")
         result
     }

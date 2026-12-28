@@ -479,6 +479,7 @@ fun VibeScreen(nav: NavController, id: String) {
         title = vibe?.shownTitle ?: if (vibes == null) "" else "Vibe not found",
         color = CoverPaint.page(colors.first),
         songs = if (vibes == null) null else shownSongs,
+        wholeSongs = vibe?.songs,
         error = if (vibes != null && vibe == null) "This vibe is no longer kept" else null,
         cover = { m -> GeneratedCover(vibe?.shownTitle ?: "", colors, m) },
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
