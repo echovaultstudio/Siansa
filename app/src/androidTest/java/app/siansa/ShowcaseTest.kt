@@ -583,6 +583,12 @@ class ShowcaseTest {
                     .get(PhonePairing) as MutableStateFlow<Any?>
                 pending.value = Pairing.Link("192.168.1.42:8123", ByteArray(32))
                 waitText("Set up your TV")
+                // Everything starts off: shown with the first server and its services switched on.
+                compose.onAllNodesWithTag("tvSetupServer").onFirst().performClick()
+                idle(500)
+                val services = compose.onAllNodesWithTag("tvSetupService")
+                repeat(services.fetchSemanticsNodes().size) { services[it].performScrollTo().performClick() }
+                compose.onAllNodesWithTag("tvSetupWarning").onFirst().performScrollTo()
                 idle(2500)
                 shot("tv-setup", popups = true)
                 PhonePairing.done()

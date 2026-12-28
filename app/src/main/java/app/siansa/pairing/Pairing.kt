@@ -329,7 +329,7 @@ object Pairing {
         if (port !in 1..65535) return null
         val ip = LanAddress.ipv4(tv.substringBeforeLast(':')) ?: return null
         if (!LanAddress.usableAddress(ip) || !LanAddress.private(ip)) return null
-        return Link(tv, key)
+        return Link("${LanAddress.text(ip)}:$port", key)
     }
 
     /** [login] sealed with [key]: nonce then ciphertext, as base64. */

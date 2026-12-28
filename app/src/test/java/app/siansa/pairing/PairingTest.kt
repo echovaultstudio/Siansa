@@ -64,6 +64,24 @@ class PairingTest {
         assertNotNull(Pairing.parse("siansa://pair?tv=172.20.1.2:8123&k=$key"))
     }
 
+    /** Some readers take a leading 0 as octal (010 is 8), so the address asked is the one that was checked. */
+    @Test
+    fun theAddressIsKeptAsItWasChecked() {
+        val key = Pairing.encodeKey(Pairing.newKey())
+        assertEquals("10.8.8.8:8123", Pairing.parse("siansa://pair?tv=010.8.8.8:8123&k=$key")!!.tv)
+    }
+
+    /** An answer adds the TV to Siansa Beats only when that was switched on, and opens nothing but a web page. */
+    @Test
+    fun theAnswerIsUsedOnlyForWhatWasSwitchedOn() {
+        val setup = Pairing.Setup(listOf(Pairing.Server(login)))
+        val reply = Pairing.Reply("http://beats/add-tv", "482 913", "code", "pk", "TV")
+        assertEquals(Pairing.Reply(), PhonePairing.answerFor(setup, reply))
+        assertEquals(reply, PhonePairing.answerFor(setup.copy(beats = true), reply))
+        assertTrue(PhonePairing.isWebPage(reply.beatsPage))
+        assertFalse(PhonePairing.isWebPage("intent://x"))
+    }
+
     @Test
     fun aShortOrMissingKeyIsRefused() {
         assertNull(Pairing.parse("siansa://pair?tv=192.168.1.20:8123"))

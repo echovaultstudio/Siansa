@@ -33,11 +33,11 @@ The first time you open it, the TV shows a QR code. One scan sets up everything 
 </p>
 
 1. Scan the code with your phone's camera.
-2. Tap **Open in Siansa**. **Set up your TV** opens on the phone, with everything switched on:
-   - **Servers**: every server and user on your phone. Switch off any the TV shouldn't have, and tick the libraries
+2. Tap **Open in Siansa**. **Set up your TV** opens on the phone, with everything switched off:
+   - **Servers**: every server and user on your phone. Switch on those the TV should have, and tick the libraries
      it should show under each one.
-   - **Services**: each one your phone has (AudioMuse-AI, the AI service, Audiobookshelf, Last.fm, ListenBrainz /
-     Koito and Siansa Beats). Switch off any the TV shouldn't have.
+   - **Services**: once a server is on, each one it has on your phone (AudioMuse-AI, the AI service, Audiobookshelf, Last.fm, ListenBrainz /
+     Koito and Siansa Beats). Switch on those the TV should have.
 3. Tap **Set up TV**. The TV signs in with your phone's server in use (or the first one picked), adds the others as
    its other users, with their logins and libraries, and syncs. Users shown together on your phone are shown
    together on the TV.
@@ -49,13 +49,16 @@ The first time you open it, the TV shows a QR code. One scan sets up everything 
    connected (**Hide** or Back closes them; they're under Settings › Siansa Beats too). Siansa Beats' own
    key never leaves the phone.
 
-Only what's switched on leaves the phone. The phone and the TV must be on the same home network: the phone only sends
+**Only go on if you just scanned the code on your own TV.** A web page or a message can open **Set up your TV** too. If
+you didn't scan a code, tap **Cancel**: nothing is sent until you switch something on and tap **Set up TV**.
+
+Only what's switched on leaves the phone, with its passwords and keys. The phone and the TV must be on the same home network: the phone only sends
 to a TV at a home-network address, and the TV only takes it from one. It's sealed with a key that's only in the QR
 code (AES-256-GCM), so nothing else on the network can read or change it. The TV answers sealed with the same key, so
 the phone knows it's that TV. The code takes one setup; after ten tries that weren't sealed with its key it closes
 and a new code shows. Services the TV already has and the phone doesn't send stay as they are.
 
-To add a server later, use **Settings › Add a server or user** on the TV: scan the new code and leave on what you
+To add a server later, use **Settings › Add a server or user** on the TV: scan the new code and switch on what you
 want. A server the TV already has is brought up to date instead of added twice.
 
 No Siansa on your phone, or the TV isn't on Wi-Fi or Ethernet? Pick **Type it in instead**, choose
@@ -174,7 +177,7 @@ the phone:
 The TV sends what you play to your server, and to Siansa Beats, Last.fm or ListenBrainz / Koito once they're set up
 under **Settings › Scrobbling** (each server or user on the TV has its own).
 
-- **Siansa Beats, from the sign-in code**: leave Siansa Beats on in **Set up your TV** on the phone (see
+- **Siansa Beats, from the sign-in code**: switch on Siansa Beats in **Set up your TV** on the phone (see
   [Signing in](#signing-in)), and the phone adds the TV (or, with an older Siansa Beats, opens its Add this TV page). While the TV waits for its key, **Settings ›
   Siansa Beats** says so, with the six digits to check.
 - **Siansa Beats, from its own QR code** (to add it again, or to a TV that was typed in): **Settings › Siansa Beats**
@@ -197,7 +200,7 @@ The TV keeps its settings few, so they're quick to get around with the remote. E
 the same name:
 
 - **Servers and users**: every server and user on the TV; pick one to switch (Siansa starts again as them). **Add a
-  server or user** shows the code again: scan it with your phone and leave on the servers to add. Each keeps its own
+  server or user** shows the code again: scan it with your phone and switch on the servers to add. Each keeps its own
   library and settings.
   **Sources**: whose music shows on the TV and which of their libraries, and syncing them, as Home's Sources pill
   and the phone's Sources. **Your
