@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
 import app.siansa.data.LookVariant
 import app.siansa.data.PictureColours
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -68,6 +71,22 @@ class ShortcutSquareTest {
     @Test fun itIsGreyWhereTheRowIsBlackAndWhite() {
         val found = strengths(PictureColours.NONE, grey = true)
         assertTrue("$found", found.all { it < GREY })
+    }
+
+    /** Large text makes a slim card taller: the square goes from its top to its foot, with no strip of the card over or under it. */
+    @Test fun itFillsASlimCardMadeTallerByLargeText() {
+        compose.setContent {
+            SiansaTheme {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalPictureColours provides PictureColours.NONE, LocalDensity provides Density(density.density, 1.6f)) {
+                    ShortcutTiles(listOf(radio.copy(subtitle = "Radio")), LookVariant.WIDE)
+                }
+            }
+        }
+        val card = compose.onNodeWithTag("slimCard", useUnmergedTree = true).fetchSemanticsNode().size
+        val square = compose.onNodeWithTag("noCoverSquare", useUnmergedTree = true).fetchSemanticsNode().size
+        assertTrue("$card, $square", card.height > square.width)
+        assertEquals(card.height, square.height)
     }
 
     private companion object {

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -554,9 +555,11 @@ internal fun SlimCard(
             .holdClickable(onClickLabel = "Open $opens", onLongClick = item.hold, onClick = item.open).testTag("slimCard"),
     ) {
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides paint.text) {
-            Row(Modifier.heightIn(min = QUICK_TILE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+            // Large text makes the card taller than its square: without a cover the square's colour goes all the way down.
+            val tall = if (cover == null) Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min) else Modifier
+            Row(tall.heightIn(min = QUICK_TILE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 if (cover != null) ItemArt(item, Modifier.size(QUICK_TILE_HEIGHT), onCard = true)
-                else NoCoverSquare(item.colors, paint, icon)
+                else NoCoverSquare(item.colors, paint, icon, Modifier.fillMaxHeight())
                 Column(Modifier.weight(1f).padding(horizontal = Space.Medium, vertical = Space.Small)) {
                     Text(item.title, style = TextStyles.Detail.copy(fontWeight = FontWeight.SemiBold), color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (item.subtitle.isNotBlank()) Text(item.subtitle, style = TextStyles.Small, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
