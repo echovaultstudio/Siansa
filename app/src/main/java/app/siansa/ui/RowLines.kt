@@ -226,9 +226,22 @@ fun glowShows(of: RowOf, row: CardRow): Boolean {
     return !(covers && filled)
 }
 
-/** The colours [of]'s cog offers while it's set as [row]: without Glow where it shows nothing of its own, unless it's the one chosen, so that it can be seen and changed. */
-internal fun rowColours(of: RowOf, row: CardRow): List<RowColour> =
-    RowColour.entries.filter { it != RowColour.GLOW || glowShows(of, row) || row.ownColour == PictureColours.GLOW }
+/**
+ * The colours [of]'s cog offers while it's set as [row]: without Glow where it shows nothing of its own, unless it's the
+ * one chosen, so that it can be seen and changed; and without None for colour alone, whose cards would be left with
+ * nothing at all ([CardRow.colourDrawn]).
+ */
+internal fun rowColours(of: RowOf, row: CardRow): List<RowColour> = RowColour.entries.filter {
+    when (it) {
+        RowColour.GLOW -> glowShows(of, row) || row.ownColour == PictureColours.GLOW
+        RowColour.NONE -> row.picture != PictureStyle.PLAIN
+        else -> true
+    }
+}
+
+/** The colour of its own [row]'s cog says it has: the one chosen, or the one it's drawn in where that one can't be ([CardRow.colourDrawn]). Null is As Home. */
+internal fun rowColourShown(row: CardRow): PictureColours? =
+    if (row.ownColour == PictureColours.NONE && row.picture == PictureStyle.PLAIN) PictureColours.COVERS else row.ownColour
 
 /** A row's card type and pictures in a few words, under its name: "Hero · Siansa Beats". */
 internal fun rowSummary(look: HomeLook, picture: PictureStyle): String = if (picture == PictureStyle.AUTO) look.label else "${look.label} · ${picture.label}"

@@ -206,7 +206,12 @@ class RowChoicesDrawnTest {
                     if (look == HomeLook.GRID) offered("one row", lines.amount, base.copy(gridSize = 2))
                 }
                 offered("black and white", lines.blackWhite, base.copy(blackWhite = true))
-                offered("colour None", lines.colour, base.withColour(PictureColours.NONE))
+                // Colour alone has no None to choose: its cards would be left with nothing, so one saved that way is drawn in its colour.
+                val bare = style == PictureStyle.PLAIN
+                if (bare) {
+                    if (RowColour.NONE in rowColours(of, base)) idle += "$at: None offered, which leaves nothing on the cards"
+                    if (differ(Case(kind, base.withColour(PictureColours.NONE)), Case(kind, base.withColour(PictureColours.COVERS)))) idle += "$at: colour None leaves the cards without their colour"
+                } else offered("colour None", lines.colour, base.withColour(PictureColours.NONE))
                 // Glow where the cog offers it, and only there the same as From the cover: none that works is left out.
                 if (lines.colour == null) for (names in CardNames.forPicture(style.shown(of.beats))) {
                     val named = base.copy(names = names)
@@ -216,13 +221,13 @@ class RowChoicesDrawnTest {
                     if (glows != glowShows(of, named) && (glows || kind != Kind.SHORTCUTS)) idle += "$at, names $names: Glow ${if (glows) "left out, though it shows" else "offered, though it's as From the cover"}"
                 }
                 // Black and white where the cards have no colour, too.
-                base.withColour(PictureColours.NONE).let { none -> offered("black and white with colour None", lines.blackWhite, none.copy(blackWhite = true), none) }
+                if (!bare) base.withColour(PictureColours.NONE).let { none -> offered("black and white with colour None", lines.blackWhite, none.copy(blackWhite = true), none) }
                 if (lines.names == null) {
                     val places = CardNames.forPicture(style.shown(of.beats))
                     // Auto is one of the other two, so two different rows is all there can be.
                     if (places.drop(1).none { differ(Case(kind, base.copy(names = places.first())), Case(kind, base.copy(names = it))) }) idle += "$at: names $places"
                     val on = base.copy(names = CardNames.ON)
-                    if (rowLines(of, on).colour == null && !differ(Case(kind, on.withColour(PictureColours.NONE)), Case(kind, on))) idle += "$at, names on the picture: colour None"
+                    if (!bare && rowLines(of, on).colour == null && !differ(Case(kind, on.withColour(PictureColours.NONE)), Case(kind, on))) idle += "$at, names on the picture: colour None"
                 }
             }
         }

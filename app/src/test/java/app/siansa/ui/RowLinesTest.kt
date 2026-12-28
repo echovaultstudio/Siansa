@@ -170,6 +170,25 @@ class RowLinesTest {
         for (section in listOf(mixes, albums, HomeSection.ON_THIS_DAY, HomeSection.QUICK)) assertNull("$section", lines(section, HomeLook.WIDE).layout)
     }
 
+    /** Colour alone always has a colour: None isn't offered for it, and a row saved with both, or following a Home without colour, is drawn in its cover's. */
+    @Test fun colourAloneIsNeverWithoutAColour() {
+        val day = RowOf(HomeSection.ON_THIS_DAY)
+        val alone = CardRow(HomeLook.STORIES, picture = PictureStyle.PLAIN)
+        assertFalse(RowColour.NONE in rowColours(day, alone))
+        assertTrue(RowColour.NONE in rowColours(day, CardRow(HomeLook.STORIES, picture = PictureStyle.COVER)))
+        val both = alone.withColour(PictureColours.NONE)
+        assertEquals(PictureColours.COVERS, both.colourDrawn(PictureColours.GLOW))
+        assertEquals(PictureColours.COVERS, rowColourShown(both))
+        // As Home, where Home has none.
+        assertEquals(PictureColours.COVERS, alone.colourDrawn(PictureColours.NONE))
+        assertEquals(null, rowColourShown(alone))
+        assertEquals(PictureColours.GLOW, alone.colourDrawn(PictureColours.GLOW))
+        assertEquals(PictureColours.GLOW, alone.withColour(PictureColours.GLOW).colourDrawn(PictureColours.NONE))
+        // With pictures, None stays None.
+        assertEquals(PictureColours.NONE, CardRow(HomeLook.STORIES).withColour(PictureColours.NONE).colourDrawn(PictureColours.COVERS))
+        assertEquals(PictureColours.NONE, CardRow(HomeLook.STORIES).colourDrawn(PictureColours.NONE))
+    }
+
     /** Glow is left out of a row's Colour where a cover fills its card with the name on it, and kept while it's the one chosen. */
     @Test fun glowOnlyWhereThereIsRoomForIt() {
         fun offered(section: HomeSection, row: CardRow) = RowColour.GLOW in rowColours(RowOf(section), row)

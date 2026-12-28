@@ -68,6 +68,14 @@ data class CardRow(
     val ownColour: app.siansa.data.PictureColours?
         get() = pictureColours.now.takeIf { it != app.siansa.data.PictureColours.COVERS || colour == app.siansa.data.PictureColours.COVERS.id }
 
+    /**
+     * The colour its cards are drawn in where Home's is [home]: its own, else Home's. A row of colour alone is never
+     * without one: with None its cards would have neither a picture nor a colour, so they take their cover's.
+     */
+    fun colourDrawn(home: app.siansa.data.PictureColours): app.siansa.data.PictureColours = (ownColour ?: home).now.let {
+        if (it == app.siansa.data.PictureColours.NONE && picture == app.siansa.data.PictureStyle.PLAIN) app.siansa.data.PictureColours.COVERS else it
+    }
+
     /** This row in [own] colour, or in Home's (null). */
     fun withColour(own: app.siansa.data.PictureColours?): CardRow =
         copy(pictureColours = own ?: app.siansa.data.PictureColours.COVERS, colour = own?.id.orEmpty())

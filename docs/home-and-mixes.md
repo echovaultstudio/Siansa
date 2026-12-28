@@ -157,7 +157,7 @@ items listed (Shortcuts, For now, Siansa Beats' rows).
 or a genre its colour. **Auto** (as it comes) shows a mix's four covers two by
 two only when they sit well together, and otherwise one cover. Or pick one for the row:
 **Mosaic** (four covers) or **One cover** (its top album). On this day has two more: **Artists** (the artist you played most
-then) and **Colour alone** (no picture); they take the place of the covers Siansa Beats drew, too. A row Siansa Beats fills (For now, Made for you, More of you,
+then) and **Colour alone** (no picture); they take the place of the covers Siansa Beats drew, too. Colour alone always has a colour: its Colour has no **None**, and where Home has none its cards take their cover's. A row Siansa Beats fills (For now, Made for you, More of you,
 the Portal's rows, a card of its mixes, and On this day with 1.5 or newer) has no Auto: it comes with **Siansa Beats**, the cover Siansa Beats drew for each
 mix (0.85 or newer), until you pick another. With Siansa
 Beats 1.4 or newer it has one look for each group of mixes, made from the mix's own pictures: **For now** three of its

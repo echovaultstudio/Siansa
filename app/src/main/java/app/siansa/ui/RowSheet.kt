@@ -116,8 +116,8 @@ internal fun RowSheet(
             if ("names" in open && lines.names == null) SegmentBar(CardNames.forPicture(picture), now.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { set(now.copy(names = it)) }
             SheetRule()
             // As Home, or one of its own.
-            ValueLine("Colour", RowColour.of(now.ownColour).label, "colour" in open, "rowColour", swatch = { ColourDot(now.ownColour ?: homeColour) }, fixed = lines.colour) { toggle("colour") }
-            if ("colour" in open && lines.colour == null) RowColourPicker(now.ownColour, homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, now)) { set(now.withColour(it)) }
+            ValueLine("Colour", RowColour.of(rowColourShown(now)).label, "colour" in open, "rowColour", swatch = { ColourDot(now.colourDrawn(homeColour)) }, fixed = lines.colour) { toggle("colour") }
+            if ("colour" in open && lines.colour == null) RowColourPicker(rowColourShown(now), homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, now)) { set(now.withColour(it)) }
 
             if (own != null) {
                 SheetPart("This row")
@@ -140,7 +140,7 @@ internal fun RowSheet(
 @Composable
 private fun RowSheetHead(of: RowOf, row: CardRow, homeColour: PictureColours, onDismiss: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.padding(bottom = Space.Small)) {
-        RowColourSample(row.ownColour ?: homeColour, Modifier.size(SHEET_SAMPLE))
+        RowColourSample(row.colourDrawn(homeColour), Modifier.size(SHEET_SAMPLE))
         Column(Modifier.weight(1f)) {
             // On one line, a little smaller where it's long, so the lines under it are where every cog has them.
             WholeWordsText(of.label, TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, minScale = NAME_SMALLEST)

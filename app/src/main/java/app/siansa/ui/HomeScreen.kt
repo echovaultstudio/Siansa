@@ -837,7 +837,7 @@ internal fun RowChoices(row: app.siansa.mix.CardRow, homeColour: app.siansa.data
         LocalSectionTitleShown provides row.title, LocalCardLines provides row.lines, LocalLookVariant provides row.variant,
         LocalGridSize provides row.gridSize, LocalCoverGridSize provides row.coverGrid, LocalCrateSize provides row.size, LocalRowMost provides row.most,
         LocalCardNames provides names, LocalCrateNamesOnCover provides (names == app.siansa.data.CardNames.ON),
-        LocalPictureStyle provides row.picture.drawn, LocalPictureColours provides (row.ownColour ?: homeColour).now,
+        LocalPictureStyle provides row.picture.drawn, LocalPictureColours provides row.colourDrawn(homeColour),
         LocalBlackWhite provides row.blackWhite,
         content = content,
     )

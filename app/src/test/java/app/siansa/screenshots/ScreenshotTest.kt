@@ -1929,6 +1929,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_colours_all") {
                 CogScene(app.siansa.data.HomeSection.RADIOS, app.siansa.mix.CardRow(HomeLook.CAROUSEL), opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
             },
+            // Colour alone has no None: a row saved with both says the colour it's drawn in, and the list is the other three.
+            Scene("row_settings_colour_alone") {
+                CogScene(app.siansa.data.HomeSection.ON_THIS_DAY,
+                    app.siansa.mix.CardRow(HomeLook.STORIES, picture = app.siansa.data.PictureStyle.PLAIN).withColour(app.siansa.data.PictureColours.NONE), opened = setOf("colour"))
+            },
             // Covers that fill their cards (Browse) leave no room for Glow's lights: the list is the other three.
             Scene("row_settings_colours_filled") {
                 CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.BROWSE), opened = setOf("colour"))
