@@ -959,7 +959,7 @@ private fun ServicePage(graph: AppGraph, service: Service, draft: AppSettings, o
 
 /** What removing a server says first: what goes, and for the one in use, what Siansa does next. */
 internal fun removeWords(inUse: Boolean, next: String?): String {
-    val goes = "Its library, history and settings are removed from this phone. Nothing changes on the server."
+    val goes = "Its downloads, phone-only playlists, likes, history and settings are removed from this phone. Nothing changes on the server."
     return when {
         !inUse -> goes
         next != null -> "$goes Siansa restarts with $next."

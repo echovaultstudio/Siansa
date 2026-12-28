@@ -3,6 +3,7 @@ package app.siansa.mix
 import app.siansa.net.soundReady
 import app.siansa.AppGraph
 import app.siansa.data.AppJson
+import app.siansa.data.Users
 import app.siansa.log.AppLog
 import app.siansa.net.TrackFeatures
 import kotlinx.serialization.Serializable
@@ -51,7 +52,7 @@ data class FingerprintProfile(
 
 /** Today's fingerprint, made once a day and kept on the phone. */
 class SonicFingerprint(private val graph: AppGraph) {
-    private val file get() = File(graph.app.filesDir, "fingerprint.json")
+    private val file get() = File(graph.app.filesDir, Users.scoped("fingerprint.json"))
 
     fun saved(): FingerprintProfile? = runCatching { AppJson.decodeFromString(FingerprintProfile.serializer(), file.readText()) }.getOrNull()
 
