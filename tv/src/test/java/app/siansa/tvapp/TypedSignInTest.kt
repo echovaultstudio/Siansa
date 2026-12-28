@@ -13,6 +13,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -69,7 +70,18 @@ class TypedSignInTest {
             assertNull(typedLogin(kind, "http://192.168.1.10", " ", "sesame"))
             assertNotNull(typedLogin(kind, "http://192.168.1.10", "max", "sesame"))
         }
+    }
+
+    @Test fun anEmptyPasswordIsAnAccountWithoutOneOnEmbyAndJellyfinOnly() {
+        for (kind in SourceKind.entries.filter { it.embyLike }) {
+            val s = typedLogin(kind, "http://192.168.1.10", "max", " ")!!.into(AppSettings())
+            assertEquals("", s.navidromePassword)
+            assertTrue("$kind signs in without a password", s.navidromeReady)
+            assertTrue("$kind asks for a password only if there is one", "if your account has one" in typedLoginMissing(kind))
+            assertFalse(typedLogin(kind, "http://192.168.1.10", "max", "sesame")!!.noPassword)
+        }
         assertNull(typedLogin(SourceKind.OPENSUBSONIC, "http://192.168.1.10", "max", ""))
+        assertEquals("Fill in the address, username and password.", typedLoginMissing(SourceKind.OPENSUBSONIC))
     }
 
     @Test fun theExampleAddressHasTheKindsUsualPort() {

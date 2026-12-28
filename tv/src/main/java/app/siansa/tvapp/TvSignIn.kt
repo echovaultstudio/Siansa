@@ -188,7 +188,7 @@ internal fun TypedSignIn(onBack: () -> Unit) {
                 if (busy) return@TvButton
                 val login = typedLogin(kind, address, user, password)
                 if (login == null) {
-                    signInProblem = "Fill in the address, username and password."
+                    signInProblem = typedLoginMissing(kind)
                     return@TvButton
                 }
                 busy = true
@@ -204,8 +204,16 @@ internal fun TypedSignIn(onBack: () -> Unit) {
 
 /** The login typed on the TV for a server of [kind], or null while it lacks something that kind can't sign in without. */
 internal fun typedLogin(kind: SourceKind, address: String, user: String, password: String): Pairing.Login? =
-    Pairing.Login(source = kind.name, url = address.trim(), user = user.trim(), password = password)
+    Pairing.Login(
+        source = kind.name, url = address.trim(), user = user.trim(), password = password.ifBlank { "" },
+        // An Emby or Jellyfin account may have none: the server says whether it lets it in ([tryLogin]).
+        noPassword = kind.embyLike && password.isBlank(),
+    )
         .takeIf { it.into(AppSettings()).navidromeReady }
+
+/** What to fill in, when [typedLogin] has too little to try. */
+internal fun typedLoginMissing(kind: SourceKind): String =
+    if (kind.embyLike) "Fill in the address and username, and the password if your account has one." else "Fill in the address, username and password."
 
 /** An address as a server of [kind] has it, with its usual port. */
 internal fun addressExample(kind: SourceKind): String = "192.168.1.10:" + if (kind.embyLike) "8096" else "4533"
