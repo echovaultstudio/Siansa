@@ -198,7 +198,7 @@ another. The picture on a card fades into that colour, the same way on each. Thi
 radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
-  one, and a black and white cover gives a grey card (a list takes the next cover with a colour instead, and a mix with a group of artists on it the colour of the artist beside the middle one). A page you open from it has the same colour, always at its strongest.
+  one, and a black and white cover gives a grey card; a dull cover with a bright second colour isn't one of those, and keeps its own (a list takes the next cover with a colour instead, and a mix with a group of artists on it the colour of the artist beside the middle one). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
 - **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box as
   every other box in the app is: glass or solid, as **Settings › Design Lab › Shapes and surfaces** says. A card whose
