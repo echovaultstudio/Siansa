@@ -105,6 +105,48 @@ class PlaybackServiceTest {
         assertFalse(counted("a"))
     }
 
+    private val gone = "Can't reach your music server. The music goes on when it's back."
+
+    /** A song of ten minutes playing, in flight mode from its third second: the first minute or so is loaded. */
+    private fun longSongInFlightMode() {
+        server.seconds = 600
+        phone.music.play(songs("a", seconds = 600))
+        waitForSong("a")
+        phone.pass(3.0)
+        phone.flightMode(true)
+    }
+
+    @Test fun withNoConnectionItSaysSoWithinSecondsOfRunningDry() {
+        longSongInFlightMode()
+        phone.pass(5.0)
+        assertEquals("What's loaded plays on", "a", phone.playing)
+        assertEquals(emptyList<String>(), said)
+        phone.music.seekTo(550_000)
+        phone.waitFor("it to be said", seconds = 5) { said.isNotEmpty() }
+        phone.pass(30.0)
+        assertEquals("Said once", listOf(gone), said)
+        assertNull("The loaded start of the song isn't played as if it were that spot", phone.playing)
+        phone.flightMode(false)
+        phone.waitFor("a to carry on") { phone.playing == "a" }
+        assertTrue("From where it was left, not ${phone.music.positionMs()}", phone.music.positionMs() in 549_000..552_000)
+    }
+
+    @Test fun draggingTheBarDoesNotPutTheMessageOff() {
+        longSongInFlightMode()
+        // As fast as someone looking for a spot that plays: the player never gets to give up between two of them.
+        for (spot in listOf(540_000L, 570_000L, 340_000L, 520_000L, 560_000L)) {
+            phone.music.seekTo(spot)
+            phone.pass(2.0)
+        }
+        assertEquals(listOf(gone), said)
+        // The connection is back while the player still tries by itself, before it gave up.
+        phone.flightMode(false)
+        phone.waitFor("a to carry on") { phone.playing == "a" }
+        val size = 44 + 600 * 16_000
+        val from = server.from.last { it > 0 }
+        assertTrue("The sound of the last spot, not from byte $from of $size", from in (558 * 16_000)..(562 * 16_000))
+    }
+
     @Test fun theSleepTimerStopsAtTheSongsEnd() {
         phone.music.play(songs("a", "b"))
         waitForSong("a")

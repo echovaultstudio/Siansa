@@ -100,7 +100,8 @@ too. Your play history and downloads stay.
 
 ## The music stops, or skips a song by itself
 
-- **No connection:** when your server can't be reached, the song waits and carries on from the same spot once the
+- **No connection:** what's already loaded plays on. When that runs out and your server can't be reached, Siansa says so
+  within a few seconds, and the song waits and carries on from the same spot once the
   connection is back, for up to ten minutes. After that, or when another app has started playing meanwhile, press play.
 - **A song that can't be played** (deleted on the server, or a broken file) is passed over, and Siansa says which one.
   After three in a row the music stops: then look at your server first.
