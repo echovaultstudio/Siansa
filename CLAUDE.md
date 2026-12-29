@@ -33,6 +33,11 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
      the review of the new commit, as under "Pull requests" below.
   4. Tell the owner when no finding is open and the checks have passed, and stop there. Merge only when the owner says
      so after that; the request that started the release is not that go-ahead.
+- **A pull request into `main` needs CodeRabbit's finished review of its latest commit**, every check green and every
+  review comment closed: the required check **Release gate** (`scripts/release_gate.py`) looks at all three, and CI looks
+  again after the merge, with the emulator tests, before it publishes anything. CodeRabbit's own check also passes when
+  it was skipped, rate limited or had too many files, so read the gate, not that. Label the release pull request `ui`
+  and `tv`. After answering the last comment, re-run the gate.
 - Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
   itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
   release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled

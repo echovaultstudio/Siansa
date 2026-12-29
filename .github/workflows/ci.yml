@@ -1,9 +1,10 @@
 name: CI
 
 # Every push and pull request must compile, pass Android Lint, the unit tests and the secret scan; a
-# release is published from main when those pass. The emulator tests against a real Navidrome run after
-# each merge to main and nightly. They report problems (with screenshots) but don't hold back releases:
-# their slow, throttled emulator makes timing results unreliable.
+# release is published from main only when all of it is green: those, the emulator tests against a real Navidrome
+# (after each merge to main that can change what they see) and the release gate, which looks at the merged pull request
+# once more (scripts/release_gate.py). When one fails by chance, "Re-run failed jobs" runs it again and then releases.
+# The emulator tests also run nightly.
 on:
   push:
     branches: [main]
@@ -25,7 +26,8 @@ concurrency:
   # The nightly run has a group of its own: GitHub often starts it hours late, and in the shared group it
   # cancelled the run of a merge to main that was about to publish the release.
   group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
-  cancel-in-progress: true
+  # Never on main: a second merge would stop a release half way, with one store having it and the other not. It waits.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -291,10 +293,37 @@ jobs:
           Find the cause and fix it, or the test when the test is wrong, before the next release. Each later failed night is a comment here."
           fi
 
+  # The pull request's rules once more, before anything is published: they can be passed by (an admin's merge, a direct
+  # push), and a check can fail after the merge.
+  gate:
+    name: Green and reviewed
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Every pull request since the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_gate.py main "$GITHUB_SHA" --wait 30
+
   release:
     name: Publish release
-    needs: [checks, quick]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [checks, quick, device-tests, gate]
+    # The emulator tests may be skipped only where the change can't reach what they see.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.checks.result == 'success' && needs.quick.result == 'success' && needs.gate.result == 'success' &&
+      (needs.device-tests.result == 'success' ||
+       (needs.device-tests.result == 'skipped' && needs.quick.outputs.emulator != 'true'))
     # Your own runner when the RUNS_ON variable names it (e.g. ["self-hosted", "siansa"]), else GitHub's.
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     steps:
@@ -323,6 +352,12 @@ jobs:
             echo "::notice::Releases are on hold (.release-hold on main); v$VERSION will be published once it's removed."
           elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
+            # This run made it (the tag is on the release's commit, right after this one), and a store didn't take it:
+            # re-running the job sends it to the stores again. Both leave alone what they have.
+            git fetch -q origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            if [ "$(git rev-parse "v$VERSION^{commit}")" = "$GITHUB_SHA" ] || [ "$(git rev-parse "v$VERSION^")" = "$GITHUB_SHA" ]; then
+              echo "again=true" >> "$GITHUB_OUTPUT"
+            fi
             echo "::notice::v$VERSION is already released; nothing new to publish (no notes in changelog.d/)."
           elif [ ! -s "notes/$VERSION.md" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -340,7 +375,10 @@ jobs:
           # Only the notes' files count (the downloaded APK and notes/ aren't part of the repository).
           if ! git diff --cached --quiet; then
             git commit -q -m "Release ${{ steps.version.outputs.version }} [skip ci]"
-            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+            pushed=""
+            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && pushed=yes && break; sleep 5; done
+            # Without this commit the version stays, and every later release would count as already published.
+            [ -n "$pushed" ] || { echo "::error::The release's commit couldn't be pushed to main; nothing was published."; exit 1; }
           fi
 
       # One release per version with its notes. No files on it (#584): the app is had from the F-Droid repo and
@@ -359,11 +397,12 @@ jobs:
       # can only release to testing tracks. Skipped until PLAY_SERVICE_ACCOUNT_JSON is set, and while a file .play-hold is
       # on main (v1.0 went to F-Droid first).
       - uses: actions/setup-python@v7
-        if: steps.version.outputs.exists != 'true'
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true')
         with:
           python-version: "3.12"
       - name: Upload to Google Play
-        if: steps.version.outputs.exists != 'true' && hashFiles('.play-hold') == ''
+        id: play
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true') && hashFiles('.play-hold') == ''
         # Play out of reach or refusing mustn't stop the release notes and history below; the error shows on the run.
         continue-on-error: true
         env:
@@ -387,7 +426,8 @@ jobs:
       # The TV app on a dedicated Android TV track of its own (issue #988): only when PLAY_TV_TRACK names one. Siansa's
       # Android TV shares the phone's tracks, so the TV bundle goes in the phone's release above instead.
       - name: Upload the TV app to Google Play
-        if: steps.version.outputs.exists != 'true' && vars.PLAY_TV == 'true' && vars.PLAY_TV_TRACK != '' && hashFiles('.play-hold') == ''
+        id: play_tv
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true') && vars.PLAY_TV == 'true' && vars.PLAY_TV_TRACK != '' && hashFiles('.play-hold') == ''
         continue-on-error: true
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -404,7 +444,8 @@ jobs:
       # The TV app goes too, under the same name as the phone's (app.siansa, issue #988): it needs Android TV
       # (android.software.leanback), so F-Droid on a phone passes it by and offers the phone's, and a TV gets the TV's.
       - name: Publish to the F-Droid beta repo
-        if: steps.version.outputs.exists != 'true'
+        id: fdroid
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true')
         # A server that can't be reached mustn't stop the release notes and history below.
         continue-on-error: true
         env:
@@ -439,7 +480,7 @@ jobs:
           echo "::notice::F-Droid repo: Siansa $v"
           if [ -f "siansa-tv-$v.apk" ]; then
             ssh -i ~/.ssh/fdroid -o BatchMode=yes -o StrictHostKeyChecking=yes "siansa-deploy@$FDROID_HOST" < "siansa-tv-$v.apk" \
-              && echo "::notice::F-Droid repo: Siansa TV $v" || echo "::warning::F-Droid repo: Siansa TV $v wasn't taken"
+              && echo "::notice::F-Droid repo: Siansa TV $v" || { echo "::error::F-Droid repo: Siansa TV $v wasn't taken"; exit 1; }
           fi
           rm -f ~/.ssh/fdroid
 
@@ -478,3 +519,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/notify_fixed.py "v${{ steps.version.outputs.version }}"
+
+      # Last, so the notes and the history are written either way: a store that didn't take the release turns the run
+      # red instead of only leaving a line in its log.
+      - name: Both stores have it
+        if: always() && (steps.play.outcome == 'failure' || steps.play_tv.outcome == 'failure' || steps.fdroid.outcome == 'failure')
+        run: |
+          echo "::error::Not every store took the release (Google Play: ${{ steps.play.outcome }}, F-Droid: ${{ steps.fdroid.outcome }}). The reason is above; once it's fixed, Re-run failed jobs sends it again."
+          exit 1
