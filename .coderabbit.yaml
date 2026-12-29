@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests into main, the ones that make a release (its default: the default branch only).
+# A pull request there can't merge, and nothing is published, without its finished review of the latest commit
+# (scripts/release_gate.py).
+reviews:
+  profile: chill
+  # A review that stops on an error fails its check instead of passing it.
+  fail_commit_status: true
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    # By default it pauses after five pushes, and a paused review is no review.
+    auto_pause_after_reviewed_commits: 0
+  # It turns away a pull request of more than 300 files, counted after these are left out, and a release easily has
+  # more. Left out: pictures, docs, notes and the tests, which were reviewed on their way into dev. The code that ships,
+  # the workflows and the scripts are all read.
+  path_filters:
+    - "!**/*.png"
+    - "!**/*.md"
+    - "!docs/**"
+    - "!changelog.d/**"
+    - "!play-notes/**"
+    - "!app/src/test/**"
+    - "!app/src/androidTest/**"
+    - "!tv/src/test/**"
+    - "!tv/src/androidTest/**"

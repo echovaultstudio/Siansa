@@ -10,8 +10,9 @@ on:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
+# Adding another label runs nothing, so it gets a group of its own: it would cancel the sweep already running.
 concurrency:
-  group: tv-tests-${{ github.event.pull_request.number || github.ref }}
+  group: tv-tests-${{ github.event.pull_request.number || github.ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'tv' && '-other-label' || '' }}
   cancel-in-progress: true
 
 permissions:
