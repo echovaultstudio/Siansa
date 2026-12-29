@@ -26,13 +26,14 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.situation.SituationOptions
 import kotlinx.coroutines.CancellationException
@@ -289,9 +290,9 @@ fun SetupBeatsScreen(nav: NavController) {
     // AudioMuse-AI in Siansa Beats' place is set up on its own page in Settings, over this one. Back here with it set
     // up, the setup goes on to the moment's page as it does after Siansa Beats; left unset, this page is here again.
     var toAudioMuse by rememberSaveable { mutableStateOf(false) }
-    val saved by graph.settings.state.collectAsStateWithLifecycle()
-    LaunchedEffect(toAudioMuse, saved.audioMuseReady) {
-        if (goesOnAfterAudioMuse(toAudioMuse, saved.audioMuseReady)) {
+    // Asked when this page is back in front, not as its button is tapped: set up before, its page would close at once.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (goesOnAfterAudioMuse(toAudioMuse, graph.settings.current.audioMuseReady)) {
             toAudioMuse = false
             AppLog.i("Setup", "AudioMuse-AI set up")
             nav.setupMoment()

@@ -134,6 +134,7 @@ class GenreRadio(private val graph: AppGraph) {
     private fun topUp(s: Session) {
         if (adding) return
         adding = true
+        val queue = graph.player.queueGeneration
         graph.scope.launch {
             try {
                 var at = s.nextAt
@@ -152,7 +153,8 @@ class GenreRadio(private val graph: AppGraph) {
                 val listEnds = at != null && at >= s.ids.size
                 // The player only answers on the main thread; called from here, it refused and the radio ended.
                 val added = withContext(Dispatchers.Main) {
-                    if (session !== s) return@withContext false
+                    // Another list was started meanwhile: the songs aren't its own, also while the radio hasn't noticed yet.
+                    if (session !== s || graph.player.queueGeneration != queue) return@withContext false
                     // The list's end is queued: what follows it is Playback › When the queue ends' to say.
                     if (listEnds) session = null
                     if (next.isEmpty()) return@withContext false

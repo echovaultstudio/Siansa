@@ -320,7 +320,7 @@ class BookPlayer(
                 }
                 val (index, inFile) = BookSession.locate(tracks.map { it.startOffsetSec to it.durationSec }, from)
                 handler.post {
-                    if (start != starts) return@post
+                    if (start != starts) return@post discard(session)
                     sessionId = session?.id
                     // Not asked yet where the listener was: another device's newer place is still taken once it can be.
                     if (fromSec == null && (session == null || places.unasked(key))) {
@@ -328,7 +328,7 @@ class BookPlayer(
                         resumedAt = SystemClock.elapsedRealtime()
                     }
                     withController { c ->
-                        if (start != starts) return@withController
+                        if (start != starts) return@withController discard(session)
                         c.setMediaItems(items, index, (inFile * 1000).toLong())
                         c.setPlaybackSpeed(_state.value.speed)
                         c.prepare()
@@ -356,6 +356,13 @@ class BookPlayer(
                 graph.player.notice(problem(e, "Couldn't play the book"))
             }
         }
+    }
+
+    /** Closes the [session] of a start that was overtaken once it was open: nothing plays in it. */
+    private fun discard(session: PlaySession?) {
+        if (session == null) return
+        if (sessionId == session.id) sessionId = null
+        graph.scope.launch { runCatching { graph.audiobookshelf.closeSession(session.id) } }
     }
 
     private suspend fun open(key: String, bookId: String, episodeId: String?, wanted: () -> Boolean = { true }): PlaySession {

@@ -12,10 +12,16 @@ What must be true of the pull request's latest commit:
   review" (nothing but pictures, docs and tests changed);
 - no review comment is still open.
 
+A release too large for one review is reviewed in parts: another pull request into main, never merged, brings the same
+code in several commits, each reviewed on its own, and the release's description says "Reviewed in parts: #<number>".
+That counts when CodeRabbit finished its review of every commit there, no comment there is open, and each file it would
+have read in the release is the same there, so a later change needs a commit and a review of its own.
+
 Uses the gh command with the workflow's own token (GH_TOKEN; actions, checks, statuses and pull requests: read,
 and statuses: write for --post).
 """
 import argparse
+import fnmatch
 import json
 import os
 import re
@@ -34,6 +40,8 @@ PASSED = ("success", "neutral", "skipped")
 SHOWS_UP = 15
 # What the release itself commits to main, without a pull request.
 RELEASE_FILES = re.compile(r"^(CHANGELOG\.md|RELEASES\.md|version\.txt|changelog\.d/.*)$")
+PARTS = re.compile(r"^Reviewed in parts: #(\d+)\s*$", re.M)
+LEFT_OUT = re.compile(r"^\s*-\s*[\"']!(.+?)[\"']\s*$", re.M)
 ASK = "comment \"@coderabbitai full review\" on the pull request, wait for the review, then re-run this check"
 
 
@@ -60,12 +68,46 @@ def reviewed(run):
     return f"CodeRabbit has not reviewed the latest commit ({title or run.get('conclusion')}): {ASK}"
 
 
-def judge(runs, statuses, open_comments):
+def rabbits(runs):
+    """CodeRabbit's newest check, in a list. It counts only from its own app: any workflow could name a job like it."""
+    return newest([r for r in runs if r["name"] == CODERABBIT and (r.get("app") or {}).get("slug") == CODERABBIT_APP])
+
+
+def left_out(path, filters):
+    """Whether CodeRabbit's path filters leave [path] out: "**/*.png" anywhere, "docs/**" everything below."""
+    return any(fnmatch.fnmatchcase(path, f.replace("**", "*")) or f.startswith("**/") and fnmatch.fnmatchcase(path, f[3:])
+               for f in filters)
+
+
+def unread(before, release, parts, filters):
+    """The files the release changes that the parts don't hold in the same state, of those CodeRabbit reads. Each
+    argument but [filters] is a commit's files: path to content id."""
+    changed = [p for p in sorted(before.keys() | release.keys()) if before.get(p) != release.get(p)]
+    return [p for p in changed if not left_out(p, filters) and parts.get(p) != release.get(p)]
+
+
+def judge_parts(number, commits, open_comments, unread_files):
+    """What's wrong with a review in parts. [commits]: each commit of pull request [number] with its check runs."""
+    problems = []
+    for sha, runs in commits:
+        rabbit = rabbits(runs)
+        if not rabbit or rabbit[0].get("status") != "completed" or rabbit[0].get("conclusion") != "success":
+            problems.append(f"CodeRabbit has not finished reviewing {sha[:8]} of #{number}")
+    if not commits:
+        problems.append(f"#{number} has no commits to review")
+    if open_comments:
+        problems.append(f"{open_comments} review comment(s) still open on #{number}")
+    if unread_files:
+        problems.append(f"{len(unread_files)} file(s) differ from what was reviewed in #{number}, such as {unread_files[0]}")
+    return problems
+
+
+def judge(runs, statuses, open_comments, parts=None):
     """(problems, pending, missing) for one commit: its check runs, its commit statuses (newest first) and how many
-    review comments are open. [missing] are the checks that must be there and aren't yet."""
+    review comments are open. [missing] are the checks that must be there and aren't yet. [parts] is what's wrong with
+    its review in parts, which then stands for CodeRabbit's own check here; None when it has none."""
     problems, pending, missing = [], [], []
-    # CodeRabbit's check counts only from its own app: any workflow could name a job like it.
-    rabbit = newest([r for r in runs if r["name"] == CODERABBIT and (r.get("app") or {}).get("slug") == CODERABBIT_APP])
+    rabbit = rabbits(runs)
     others = newest([r for r in runs if r["name"] not in (JOB, CODERABBIT)])
     for run in others:
         name = run["name"]
@@ -76,7 +118,9 @@ def judge(runs, statuses, open_comments):
         elif name in REQUIRED and run.get("conclusion") != "success":
             problems.append(f"{name} must run and pass, but was {run.get('conclusion')}")
     missing += [name for name in REQUIRED if name not in [r["name"] for r in others]]
-    if not rabbit:
+    if parts is not None:
+        problems += parts
+    elif not rabbit:
         missing.append(CODERABBIT)
     elif rabbit[0].get("status") != "completed":
         pending.append(CODERABBIT)
@@ -148,13 +192,43 @@ def post(commit, state, words):
        "-f", f"description={words[:140]}", *link)
 
 
+def files(commit):
+    tree = gh(f"repos/{REPO}/git/trees/{commit}?recursive=1")
+    if tree.get("truncated"):
+        raise SystemExit(f"::error::GitHub didn't list every file of {commit}")
+    return {f["path"]: f["sha"] for f in tree["tree"] if f["type"] == "blob"}
+
+
+def in_parts(number, commit):
+    """What's wrong with the review in parts of pull request [number], or None when its description names none."""
+    pull = gh(f"repos/{REPO}/pulls/{number}")
+    named = PARTS.search((pull.get("body") or "").replace("\r", ""))
+    if not named:
+        return None
+    other = int(named.group(1))
+    helper = gh(f"repos/{REPO}/pulls/{other}")
+    if other == number or helper["base"]["ref"] != "main" or (helper["head"]["repo"] or {}).get("id") != pull["base"]["repo"]["id"]:
+        return [f"#{other} is no pull request of this repository into main, so it can't stand for the review"]
+    commits = [(c["sha"], check_runs(c["sha"])) for c in pages(f"repos/{REPO}/pulls/{other}/commits")]
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".coderabbit.yaml")) as settings:
+        filters = LEFT_OUT.findall(settings.read())
+    return judge_parts(other, commits, open_comments(other),
+                       unread(files(pull["base"]["sha"]), files(commit), files(helper["head"]["sha"]), filters))
+
+
 def look(number, commit):
-    return judge(check_runs(commit),
-                 pages(f"repos/{REPO}/commits/{commit}/statuses"), open_comments(number))
+    runs = check_runs(commit)
+    # A finished review of the commit itself is always enough.
+    rabbit = rabbits(runs)
+    whole = rabbit and rabbit[0].get("status") == "completed" and not reviewed(rabbit[0])
+    return judge(runs, pages(f"repos/{REPO}/commits/{commit}/statuses"), open_comments(number),
+                 None if whole else in_parts(number, commit))
 
 
-def check(number, commit, wait, look=look, sleep=time.sleep, clock=time.monotonic):
-    """What stands in the way of the pull request, after waiting up to [wait] minutes for the checks still running."""
+def check(number, commit, wait, look=look, sleep=time.sleep, clock=time.monotonic, found=None):
+    """What stands in the way of the pull request, after waiting up to [wait] minutes for the checks still running. With
+    [found] it is told of a problem as soon as nothing runs any more, and the wait goes on: closing the last comment or
+    a check's second run, which start no workflow, then clear it by themselves."""
     start, clean = clock(), 0
     while True:
         problems, pending, missing = look(number, commit)
@@ -163,6 +237,11 @@ def check(number, commit, wait, look=look, sleep=time.sleep, clock=time.monotoni
         if not waiting:
             problems += [f"{name} is missing" + (f": {ASK}" if name == CODERABBIT else "") for name in missing]
             clean += 1
+            if problems and found and minutes < wait:
+                found(problems)
+                clean = 0
+                sleep(300)
+                continue
             # Twice in a row: a job that follows another one shows up a moment after the first has finished.
             if problems or clean == 2 or not wait:
                 return problems
@@ -211,10 +290,14 @@ def main(argv):
         commit = gh(f"repos/{REPO}/pulls/{args.which}")["head"]["sha"]
         if args.post:
             post(commit, "pending", "Waiting for the checks and CodeRabbit's review")
-        problems = check(int(args.which), commit, args.wait)
+        def found(now):
+            print("Not yet: " + "; ".join(now), flush=True)
+            post(commit, "failure", now[0])
+
+        problems = check(int(args.which), commit, args.wait, found=found if args.post else None)
         if args.post:
             post(commit, "failure" if problems else "success",
-                 problems[0] if problems else "Every check is green and CodeRabbit reviewed this commit")
+                 problems[0] if problems else "Every check is green and CodeRabbit reviewed this code")
     else:
         done = set()
         for sha in merged_since_release(args.which):
@@ -227,7 +310,7 @@ def main(argv):
     for problem in problems:
         print(f"::error::{problem}")
     if not problems:
-        print("::notice::Every check is green and CodeRabbit reviewed the latest commit.")
+        print("::notice::Every check is green and CodeRabbit reviewed the code.")
     return 1 if problems else 0
 
 

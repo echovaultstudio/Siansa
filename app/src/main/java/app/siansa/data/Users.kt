@@ -424,12 +424,14 @@ object Users {
      * was cut short, and those removed by a Siansa that left most of it behind.
      */
     internal fun clearRemoved(context: Context) = synchronized(clearing) {
+        // Asked before looking: a first user removed while this deletes is left to the next clearing, which that removal starts.
+        val firstGone = UserFiles.FIRST !in ids(context)
         val left = leftBehind(context)
         val failed = left.filterNot { it.delete() }
         if (left.isNotEmpty()) {
             AppLog.i("Users", "Cleared ${left.size - failed.size} of ${left.size} files and folders of removed users")
         }
-        if (UserFiles.FIRST !in ids(context) && failed.none { it.owner == UserFiles.FIRST }) {
+        if (firstGone && failed.none { it.owner == UserFiles.FIRST }) {
             prefs(context).edit().putBoolean(KEY_FIRST_CLEARED, true).commit()
         }
     }
@@ -451,8 +453,7 @@ object Users {
             context.deleteSharedPreferences(it.name.substringBefore(".xml"))
         }
         val files = of(context.filesDir, UserFiles.FILES) {
-            if (UserFiles.base(it.name) == LocalPlaylists.FILE) LocalPlaylists.deletePictures(context, it)
-            it.deleteRecursively()
+            if (UserFiles.base(it.name) == LocalPlaylists.FILE && !LocalPlaylists.deletePictures(context, it)) false else it.deleteRecursively()
         }
         val cached = of(context.cacheDir, UserFiles.CACHE_FILES, File::deleteRecursively)
         val databases = of(context.getDatabasePath(UserFiles.DATABASE).parentFile, listOf(UserFiles.DATABASE, UserFiles.PLAYS)) {

@@ -129,7 +129,8 @@ internal suspend fun latestMixSongIds(graph: AppGraph, selector: String): List<S
     if (selector.startsWith("beats-") && selector != app.siansa.mix.BeatsToday.KIND) mixUser(graph, selector)?.let { user ->
         val kind = selector.removePrefix("beats-").substringBefore("~for:")
         val mix = graph.beatsMixesOf(user).state.value?.shelves?.flatMap { it.mixes }?.firstOrNull { it.id == kind } ?: graph.beatsPortalOf(user).mix(kind)
-        if (mix != null) return mix.songIds
+        // As [latestMix]: with none of its songs in the library, the last one kept is what opens.
+        if (mix != null && graph.library.songs(mix.songIds).isNotEmpty()) return mix.songIds
     }
     return graph.mixes.all().filter { it.selectorId == selector }.maxByOrNull { it.createdAt }?.songs.orEmpty().map { it.id }
 }

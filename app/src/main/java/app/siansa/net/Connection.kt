@@ -57,12 +57,15 @@ data class ConnectionState(
      * be set up or answering; without Siansa Beats, as [aiProblem].
      */
     fun soundProblem(settings: AppSettings): String? = when {
-        settings.beatsReady && BeatsSound.available -> when {
-            !network -> "You're offline."
-            settings.downloadedOnly -> "Only downloaded music is on."
-            else -> null
-        }
+        settings.beatsReady && BeatsSound.available -> beatsProblem(settings)
         else -> aiProblem(settings)
+    }
+
+    /** Why Siansa Beats can't be asked for a mix of its own, or null when it can: AudioMuse has no part in those. */
+    fun beatsProblem(settings: AppSettings): String? = when {
+        !network -> "You're offline."
+        settings.downloadedOnly -> "Only downloaded music is on."
+        else -> null
     }
 }
 

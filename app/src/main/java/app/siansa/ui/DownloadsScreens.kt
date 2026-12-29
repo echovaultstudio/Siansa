@@ -90,6 +90,29 @@ fun DownloadedMark(songId: String) {
     }
 }
 
+/** Asks before every download goes. A book still on its way isn't one yet, and comes all the same: said when there is one. */
+@Composable
+private fun RemoveAllDialog(onDismiss: () -> Unit) {
+    val graph = LocalGraph.current
+    val books by graph.bookDownloads.state.collectAsStateWithLifecycle()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Remove all downloads?") },
+        text = {
+            Text("Everything will need a connection to play again. Playlists kept on this phone download again." +
+                if (books.fetching.isEmpty()) "" else " Audiobooks still downloading aren't removed.")
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                graph.downloads.removeAll()
+                graph.bookDownloads.removeAll()
+            }) { Text("Remove all") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
+    )
+}
+
 @Composable
 internal fun RemoveDialog(name: String, onDismiss: () -> Unit, onRemove: () -> Unit) {
     AlertDialog(
@@ -280,21 +303,7 @@ fun DownloadsScreen(nav: NavController) {
             dismissButton = { TextButton(onClick = { stopAll = false }) { Text("Keep going") } },
         )
     }
-    if (removeAll) {
-        AlertDialog(
-            onDismissRequest = { removeAll = false },
-            title = { Text("Remove all downloads?") },
-            text = { Text("Everything will need a connection to play again. Playlists kept on this phone download again.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    removeAll = false
-                    graph.downloads.removeAll()
-                    graph.bookDownloads.removeAll()
-                }) { Text("Remove all") }
-            },
-            dismissButton = { TextButton(onClick = { removeAll = false }) { Text("Keep") } },
-        )
-    }
+    if (removeAll) RemoveAllDialog { removeAll = false }
 }
 
 private enum class PickTab(val label: String) { ALBUMS("Albums"), PLAYLISTS("Playlists"), ARTISTS("Artists") }
@@ -662,21 +671,7 @@ internal fun DownloadsGroup(nav: NavController) {
             ActionRow("Remove all downloads", "Remove", "removeAllDownloads", hint = total, kind = ActionKind.REMOVES) { removeAll = true }
         }
     }
-    if (removeAll) {
-        AlertDialog(
-            onDismissRequest = { removeAll = false },
-            title = { Text("Remove all downloads?") },
-            text = { Text("Everything will need a connection to play again. Playlists kept on this phone download again.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    removeAll = false
-                    graph.downloads.removeAll()
-                    graph.bookDownloads.removeAll()
-                }) { Text("Remove all") }
-            },
-            dismissButton = { TextButton(onClick = { removeAll = false }) { Text("Keep") } },
-        )
-    }
+    if (removeAll) RemoveAllDialog { removeAll = false }
 }
 
 /**

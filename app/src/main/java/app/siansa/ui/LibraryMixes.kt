@@ -70,8 +70,10 @@ internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: 
     val newest = kept.filter { BeatsMixes.madeFor(it.selectorId) == null }.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
     if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
     // Today's mix: Siansa Beats' own when it made one today, else the day's vibe's, the phone's.
+    // With neither, Siansa Beats' last one, which Home still shows (its Auto update off, or it can't be reached).
     val todays = (newest.filter { it.selectorId == BeatsToday.KIND && it.date == today }
-        .ifEmpty { newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today } }).map { own(it, "Today") }
+        .ifEmpty { newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today } }
+        .ifEmpty { newest.filter { it.selectorId == BeatsToday.KIND } }).map { own(it, "Today") }
     if (beats == null) return todays + newest.filter { ofBeats(it) && it.selectorId != BeatsToday.KIND }.map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
     // As Siansa Beats lists them, the first the newest; Forgotten artists is its artists on Home, not a mix there.
     val theirs = beats.shelves.flatMap { shelf -> shelf.mixes.map { shelf to it } }.filter { it.second.people.isEmpty() }.distinctBy { it.second.id }

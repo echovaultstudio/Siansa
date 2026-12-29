@@ -277,8 +277,10 @@ fun TvPlaylist(id: String) {
     var readVersion by remember { mutableStateOf(-1) }
     val detail by produceState<app.siansa.data.PlaylistDetail?>(null, id, version) {
         val asked = version
-        value = runCatching { graph.playlistCache.get(id, force = version > 0) }.onFailure { AppLog.w("Tv", "Couldn't open playlist $id: ${it.message}") }.getOrNull()
-            ?: value
+        val read = runCatching { graph.playlistCache.get(id, force = asked > 0) }
+        // One that a newer change has overtaken says nothing any more: neither its songs nor that the page is up to date.
+        if (asked != version) return@produceState
+        value = read.onFailure { AppLog.w("Tv", "Couldn't open playlist $id: ${it.message}") }.getOrNull() ?: value
         readVersion = asked
     }
     var renaming by remember { mutableStateOf(false) }

@@ -86,7 +86,7 @@ jobs:
     # ["self-hosted", "siansa"]), else GitHub's. Clear RUNS_ON to put everything on GitHub's while your runner is down.
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # It takes 20 to 30 minutes on GitHub's runners: at a limit of 30 a slow one was stopped with every test passed.
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -355,10 +355,11 @@ jobs:
             echo "::notice::Releases are on hold (.release-hold on main); v$VERSION will be published once it's removed."
           elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            # This run made it (the tag is on the release's commit, right after this one), and a store didn't take it:
-            # re-running the job sends it to the stores again. Both leave alone what they have.
+            # This run made it (the tag is on the release's commit, right after this one, or on this one when the release
+            # was recorded before), and a store didn't take it: re-running the job sends it to the stores again. Both
+            # leave alone what they have.
             git fetch -q origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
-            if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ] && [ "$(git rev-parse "v$VERSION^")" = "$GITHUB_SHA" ]; then
+            if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ] && { [ "$(git rev-parse "v$VERSION^")" = "$GITHUB_SHA" ] || [ "$(git rev-parse "v$VERSION^{commit}")" = "$GITHUB_SHA" ]; }; then
               echo "again=true" >> "$GITHUB_OUTPUT"
             fi
             echo "::notice::v$VERSION is already released; nothing new to publish (no notes in changelog.d/)."

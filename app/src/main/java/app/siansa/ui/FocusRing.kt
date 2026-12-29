@@ -121,17 +121,26 @@ fun Modifier.tvSliderKeys(
     step: Float,
     onStep: (Float) -> Unit,
     onDone: () -> Unit,
+    tv: Boolean = app.siansa.BuildConfig.TV_APP,
 ): Modifier {
-    if (!app.siansa.BuildConfig.TV_APP) return this
+    if (!tv) return this
     val now by androidx.compose.runtime.rememberUpdatedState(value)
     val stepTo by androidx.compose.runtime.rememberUpdatedState(onStep)
     val done by androidx.compose.runtime.rememberUpdatedState(onDone)
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // Moved by a key that is still down: left before it goes up, the release comes to another control.
+    val held = androidx.compose.runtime.remember { booleanArrayOf(false) }
     return onPreviewKeyEvent { e ->
         val leaves = sliderExit(e.key)
         if (leaves != null) {
             // The release is taken too: Material's slider would act on it.
-            if (e.type == KeyEventType.KeyDown) focus.moveFocus(leaves)
+            if (e.type == KeyEventType.KeyDown) {
+                if (held[0]) {
+                    held[0] = false
+                    done()
+                }
+                focus.moveFocus(leaves)
+            }
             return@onPreviewKeyEvent true
         }
         val right = when (e.key) {
@@ -140,8 +149,14 @@ fun Modifier.tvSliderKeys(
             else -> return@onPreviewKeyEvent false
         }
         when (e.type) {
-            KeyEventType.KeyDown -> stepTo(sliderKeyed(now, range, step, right))
-            KeyEventType.KeyUp -> done()
+            KeyEventType.KeyDown -> {
+                held[0] = true
+                stepTo(sliderKeyed(now, range, step, right))
+            }
+            KeyEventType.KeyUp -> {
+                held[0] = false
+                done()
+            }
         }
         true
     }
