@@ -108,8 +108,10 @@ fun CardEditorScreen(nav: NavController, id: String) {
         saving = true
         scope.launch {
             // A new card is a row of its own, first on Home.
-            if (!isNew) graph.pinnedCards.update(done) else if (done.notice) graph.pinnedCards.add(done) else graph.pinnedCards.addFirst(done)
-            nav.back()
+            val saved = cardSaved({ problem = it }) {
+                if (!isNew) graph.pinnedCards.update(done) else if (done.notice) graph.pinnedCards.add(done) else graph.pinnedCards.addFirst(done)
+            }
+            if (saved) nav.back() else saving = false
         }
     }
 

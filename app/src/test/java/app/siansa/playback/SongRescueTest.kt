@@ -275,10 +275,11 @@ class SongRescueTest {
         queue("a", "b")
         player.wrong["a"] = answered(502)
         play()
-        pass(60)
+        // Also past the two minutes after which a song is given up while the server itself is there.
+        pass(300)
         assertEquals("a", player.currentMediaItem?.mediaId)
         player.wrong.clear()
-        pass(3)
+        pass(21)
         assertEquals("a", playing)
     }
 

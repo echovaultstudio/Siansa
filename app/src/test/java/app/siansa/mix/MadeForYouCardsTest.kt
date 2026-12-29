@@ -62,12 +62,18 @@ class MadeForYouCardsTest {
         val cards = StarterCards.of(years, thisYear = 2026)
         assertEquals(listOf("Rediscover", "Recently added", "Your 90s", "Your 20s"), cards.map { it.title })
         assertEquals(listOf(CardKind.FORGOTTEN, CardKind.NEWEST, CardKind.YEARS, CardKind.YEARS), cards.map { it.kind })
-        // A decade still running ends this year, so the card is one that can be saved.
-        assertEquals(listOf(1990 to 1999, 2020 to 2026), cards.filter { it.kind == CardKind.YEARS }.map { it.fromYear to it.toYear })
+        // A decade still running has the years to come too, so the card needs no change on New Year's Day.
+        assertEquals(listOf(1990 to 1999, 2020 to 2029), cards.filter { it.kind == CardKind.YEARS }.map { it.fromYear to it.toYear })
         cards.forEach { assertNull(it.title, cardProblem(it, thisYear = 2026)) }
         // The 2000s read "Your 00s"; a library without years has no decade card.
         assertEquals("Your 00s", StarterCards.of(mapOf(2004 to 90), thisYear = 2026).last().title)
         assertEquals(2, StarterCards.of(emptyMap(), thisYear = 2026).size)
+    }
+
+    @Test fun aCardOfYearsMayGoToTheEndOfThisDecade() {
+        assertNull(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2020, toYear = 2029), 2026))
+        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2020, toYear = 2030), 2026)!!.startsWith("Years run"))
+        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2027, toYear = 2029), 2026)!!.startsWith("Years run"))
     }
 
     @Test fun starterCardsAreAddedOnceEach() {

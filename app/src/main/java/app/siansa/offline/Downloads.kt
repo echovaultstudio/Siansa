@@ -616,7 +616,8 @@ class Downloads(
                 } else if (!mayBegin(s)) break
                 going += song.id
                 _progress.update { Progress(running = true, coming = it.coming + ComingSong(song)) }
-                coming[song.id] = launch { words.trySend(fetch(song, s.downloadKbps) { words.trySend(Word.Answered) }) }
+                // Taken off the list before it began, it still says that it's over: [run] waits for its word.
+                coming[song.id] = launch(start = CoroutineStart.ATOMIC) { words.trySend(fetch(song, s.downloadKbps) { words.trySend(Word.Answered) }) }
             }
             if (going.isEmpty()) break
             val word = when (val w = words.receive()) {
@@ -728,13 +729,7 @@ class Downloads(
 
     /** Applies [edit] to the list, only for as long as the app runs when a full phone can't save it. */
     private suspend fun note(edit: (DownloadList) -> DownloadList) {
-        val list = try {
-            json.update(edit)
-        } catch (e: IOException) {
-            AppLog.w("Downloads", "Couldn't save the list of downloads: ${e.message}")
-            edit(_list.value)
-        }
-        publish(list)
+        publish(json.hold({ AppLog.w("Downloads", "Couldn't save the list of downloads: ${it.message}") }, edit))
     }
 
     /**

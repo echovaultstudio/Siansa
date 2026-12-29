@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 
 /** A small JSON file kept in memory once read, written atomically on every change; [tidy] is what it's put through as it's read. */
@@ -32,6 +33,20 @@ class JsonFile<T : Any>(
         mutex.withLock {
             val next = change(_state.value ?: load())
             write(next)
+            _state.value = next
+            next
+        }
+    }
+
+    /** As [update], but a change that can't be written ([unsaved] is told) holds until the app closes, or a later one is. */
+    suspend fun hold(unsaved: (IOException) -> Unit, change: (T) -> T): T = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val next = change(_state.value ?: load())
+            try {
+                write(next)
+            } catch (e: IOException) {
+                unsaved(e)
+            }
             _state.value = next
             next
         }

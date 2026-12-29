@@ -50,6 +50,7 @@ import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** A page as Home takes it: [route] ([app.siansa.data.shortcutRoute]: a mix by its kind), and what its shortcut or card shows. */
 internal data class PagePin(val route: String, val title: String, val cover: String?)
@@ -87,10 +88,22 @@ internal fun rememberCardPin(pin: PagePin?): PinToggle? {
     val on = cards.orEmpty().any { it.holdsPage(pin.route) }
     return PinToggle(on) {
         graph.scope.launch {
-            if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
+            val done = cardSaved(launcher::notify) {
+                if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
+            }
+            if (done) launcher.notify(if (on) "Card taken off Home" else "Pinned to Home as a card")
         }
-        launcher.notify(if (on) "Card taken off Home" else "Pinned to Home as a card")
     }
+}
+
+/** Whether [save], a change to Home's cards, was kept; [say] tells when the phone couldn't write it. */
+internal suspend fun cardSaved(say: (String) -> Unit, save: suspend () -> Unit): Boolean = try {
+    save()
+    true
+} catch (e: IOException) {
+    AppLog.w("Cards", "Couldn't save the cards: ${e.message}")
+    say("Couldn't save the card. The phone's storage may be full.")
+    false
 }
 
 /**

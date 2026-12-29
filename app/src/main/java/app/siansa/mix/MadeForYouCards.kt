@@ -78,7 +78,7 @@ object StarterCards {
             CustomCard.new(CardKind.FORGOTTEN).copy(title = "Rediscover"),
             CustomCard.new(CardKind.NEWEST),
         ) + decades(songsByYear, thisYear).map { from ->
-            CustomCard.new(CardKind.YEARS, fromYear = from, toYear = minOf(from + 9, thisYear)).copy(title = "Your %02ds".format(from % 100))
+            CustomCard.new(CardKind.YEARS, fromYear = from, toYear = from + 9).copy(title = "Your %02ds".format(from % 100))
         }
 
     /** The first years of the decades with the most songs, the fullest first; years no calendar has are left out. */
@@ -94,12 +94,15 @@ object StarterCards {
         starters.filter { s -> have.none { it.kind == s.kind && (s.kind != CardKind.YEARS || it.fromYear == s.fromYear) } }
 }
 
+/** The last year of [year]'s decade: a card of a decade still running ends there, so it has the next years' songs too. */
+private fun decadeEnd(year: Int) = year / 10 * 10 + 9
+
 /** What a card needs before it can be added, or null when it's fine. */
 fun cardProblem(card: CustomCard, thisYear: Int = LocalDate.now().year): String? = when {
     card.title.isBlank() -> "Give the card a name."
     card.kind == CardKind.GENRE && card.genre.isNullOrBlank() -> "Pick a genre."
     card.kind == CardKind.YEARS && (card.fromYear == null || card.toYear == null) -> "Fill in both years."
-    card.kind == CardKind.YEARS && (card.fromYear!! !in 1900..thisYear || card.toYear!! !in 1900..thisYear) -> "Years run from 1900 to $thisYear."
+    card.kind == CardKind.YEARS && (card.fromYear!! !in 1900..thisYear || card.toYear!! !in 1900..decadeEnd(thisYear)) -> "Years run from 1900 to $thisYear."
     card.kind == CardKind.YEARS && card.fromYear!! > card.toYear!! -> "The first year comes before the second."
     else -> null
 }

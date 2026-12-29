@@ -121,6 +121,18 @@ class GenreRadioTopUpTest {
         assertFalse(graph.genreRadio.active)
     }
 
+    /** The new list ends with the radio's last song, so the radio itself can't tell that it isn't its own. */
+    @Test fun songsFoundForAReplacedQueueAreDropped() {
+        startRadio()
+        val radio = GenreRadio::class.java.getDeclaredField("session").apply { isAccessible = true }.get(graph.genreRadio)
+        GenreRadio::class.java.getDeclaredMethod("topUp", radio.javaClass).apply { isAccessible = true }.invoke(graph.genreRadio, radio)
+        val chosen = songs.filter { it.id != queue().last() }.take(9) + songs.first { it.id == queue().last() }
+        graph.player.play(chosen)
+        waitFor("the new list") { queue().size == chosen.size }
+        settle()
+        assertEquals(chosen.map { it.id }, queue())
+    }
+
     private fun ids(range: IntRange) = range.map { "s$it" }
 
     @Test fun playGoesThroughTheListInItsOrder() {

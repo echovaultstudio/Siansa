@@ -106,6 +106,29 @@ class PinToHomeTest {
         compose.onNodeWithText("By rules").assertExists()
     }
 
+    @Test fun aRowThatsBackReturnsToTheOpenList() {
+        val all = listOf(HomeRow.card("c1"), HomeRow.card("c2"), HomeRow.card("c3"))
+        var order by mutableStateOf(all - all[1])
+        compose.setContent {
+            SiansaTheme {
+                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, cardTitles = mapOf("c1" to "Gym", "c2" to "Sunday", "c3" to "Rain"))
+            }
+        }
+        compose.onNodeWithText("Sunday").assertDoesNotExist()
+        order = all
+        compose.waitForIdle()
+        val tops = listOf("Gym", "Sunday", "Rain").map { compose.onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals("In its place", tops.sorted(), tops)
+    }
+
+    @Test fun aCardAFullPhoneCantKeepIsSaid() = kotlinx.coroutines.runBlocking {
+        val said = mutableListOf<String>()
+        assertEquals(false, cardSaved({ said += it }) { throw java.io.IOException("No space left on device") })
+        assertEquals(1, said.size)
+        assertEquals(true, cardSaved({ said += it }) {})
+        assertEquals(1, said.size)
+    }
+
     @Test fun aPartPinnedOnThePortalIsTakenOffToo() {
         val part = HomeRow.of(HomeSection.PORTAL_TIMES)
         var order by mutableStateOf(listOf(part, HomeRow.of(HomeSection.QUICK)))
