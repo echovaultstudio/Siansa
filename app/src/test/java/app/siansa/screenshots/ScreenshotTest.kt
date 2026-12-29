@@ -2,6 +2,11 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
@@ -3139,11 +3144,14 @@ private fun SongTicksScene() {
                 Box(Modifier.background(Color(0xFF444444)).padding(Space.Small)) { app.siansa.ui.TickMark(on, overCover = true) }
             }
         }
-        val icons = listOf(Icons.Rounded.Favorite, Icons.Rounded.Delete)
-        for (labels in listOf(listOf("Like", "Queue", "Playlist", "More"), listOf("Remove", "Play next", "Unlike", "More"))) {
+        val next = Icons.AutoMirrored.Rounded.PlaylistPlay
+        val page = listOf("Like" to Icons.Rounded.FavoriteBorder, "Queue" to Icons.AutoMirrored.Rounded.QueueMusic,
+            "Playlist" to Icons.AutoMirrored.Rounded.PlaylistAdd, "More" to Icons.Rounded.MoreHoriz)
+        val queue = listOf("Remove" to Icons.Rounded.RemoveCircleOutline, "Play next" to next, "Unlike" to Icons.Rounded.Favorite, "More" to Icons.Rounded.MoreHoriz)
+        for (buttons in listOf(page, queue)) {
             Box(Modifier.padding(horizontal = Space.Medium)) {
                 app.siansa.ui.TickButtons(
-                    labels.mapIndexed { i, l -> app.siansa.ui.TickButton(icons[i % 2], l, l) {} },
+                    buttons.map { (label, icon) -> app.siansa.ui.TickButton(icon, label, label, tint = if (label == "Unlike") app.siansa.ui.HeartRed else null) {} },
                     Modifier.floatingBarSurface(0f, null),
                 )
             }
