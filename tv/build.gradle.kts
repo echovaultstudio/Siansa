@@ -145,7 +145,7 @@ dependencies {
     // Guava comes in with Media3, at a version with a known fault (GHSA-xxph-c9ww-hj94, issue #1994). This asks for
     // the first release without it, until a Media3 that brings it by itself.
     constraints {
-        implementation("com.google.guava:guava:33.7.2-android") {
+        implementation("com.google.guava:guava:33.8.0-android") {
             because("GHSA-xxph-c9ww-hj94 is fixed in 33.7.2")
         }
     }
