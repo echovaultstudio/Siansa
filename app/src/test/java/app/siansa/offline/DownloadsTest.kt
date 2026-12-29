@@ -11,6 +11,7 @@ import app.siansa.data.Song
 import app.siansa.playback.streamSongId
 import app.siansa.servers.EveryServer
 import app.siansa.servers.TestServer
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +42,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
 import java.io.File
 import java.util.Collections
+import kotlin.coroutines.CoroutineContext
 
 /** Downloaded songs: when they may come (Wi-Fi only, the storage limit), and whose files go when something is removed. */
 @RunWith(RobolectricTestRunner::class)
@@ -261,5 +263,29 @@ class DownloadsTest {
         assertEquals(listOf("1", "2"), again.here())
         assertEquals(listOf("1", "2"), files())
         assertEquals(listOf("1", "2", "1"), askedIds())
+    }
+
+    /** Songs left from last time come while the rest is still being set up, on a phone busy with starting Siansa. */
+    @Test fun songsMayComeBeforeEverythingIsSetUp() {
+        val first = downloads()
+        first.fetch(album("a"), "1", "2")
+        val gone = first.fileFor("1")!!
+        assertTrue(gone.delete())
+        settle()
+        scope.cancel()
+        scope = CoroutineScope(SupervisorJob() + HoldsUp(Thread.currentThread()) { gone.isFile })
+        val again = downloads()
+        assertEquals(listOf("1", "2"), again.here())
+        assertEquals(setOf("1", "2"), again.songs?.keys)
+    }
+
+    /** Runs what [maker] launches elsewhere at once, and lets [maker] go on only when it's [done], or after two seconds. */
+    private class HoldsUp(private val maker: Thread, private val done: () -> Boolean) : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            Dispatchers.IO.dispatch(context, block)
+            if (Thread.currentThread() != maker) return
+            val until = System.nanoTime() + 2_000_000_000
+            while (!done() && System.nanoTime() < until) Thread.sleep(5)
+        }
     }
 }

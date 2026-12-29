@@ -321,20 +321,6 @@ class Downloads(
     // Each phone-only playlist's songs at the last sync, to tell songs added to it.
     private var lastPhone: Map<String, Set<String>>? = null
 
-    /** The list as it was kept is read. */
-    private val loaded = scope.launch {
-        publish(json.read())
-        // Songs whose file is gone (a restored backup, or storage cleared) are downloaded again.
-        val missing = _list.value.done.filter { fileFor(it.song.id) == null }
-        if (missing.isNotEmpty()) {
-            AppLog.i("Downloads", "${missing.size} downloaded songs aren't on the phone any more; downloading them again")
-            val ids = missing.mapTo(HashSet()) { it.song.id }
-            publish(json.update { l -> l.copy(done = l.done.filterNot { it.song.id in ids }, waiting = l.waiting + missing.map { it.song }) })
-        }
-        if (_list.value.waiting.isNotEmpty()) start("left from last time")
-        if (settings().navidromeReady && _list.value.items.isNotEmpty()) refresh()
-    }
-
     /** The song's file when it's downloaded. Called by the player for every song it opens, so it only looks at the disk. */
     fun fileFor(id: String): File? = File(dir, OfflinePlan.fileName(id)).takeIf { it.isFile }
 
@@ -867,6 +853,23 @@ class Downloads(
         songs = list.done.associate { it.song.id to it.song }
         _ids.value = Ids(list.done.mapTo(HashSet()) { it.song.id }, list.waiting.mapTo(HashSet()) { it.id }, list.items.mapTo(HashSet()) { it.key })
         _shelf.value = OfflinePlan.shelf(list)
+    }
+
+    /**
+     * The list as it was kept is read. Last of what's set here: it runs beside the constructor, and songs left from last
+     * time may already be coming before the constructor is done, which needs everything above it.
+     */
+    private val loaded = scope.launch {
+        publish(json.read())
+        // Songs whose file is gone (a restored backup, or storage cleared) are downloaded again.
+        val missing = _list.value.done.filter { fileFor(it.song.id) == null }
+        if (missing.isNotEmpty()) {
+            AppLog.i("Downloads", "${missing.size} downloaded songs aren't on the phone any more; downloading them again")
+            val ids = missing.mapTo(HashSet()) { it.song.id }
+            publish(json.update { l -> l.copy(done = l.done.filterNot { it.song.id in ids }, waiting = l.waiting + missing.map { it.song }) })
+        }
+        if (_list.value.waiting.isNotEmpty()) start("left from last time")
+        if (settings().navidromeReady && _list.value.items.isNotEmpty()) refresh()
     }
 
     private companion object {
