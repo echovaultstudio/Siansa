@@ -56,9 +56,12 @@ private class DownBrush(val from: Float, val to: Float, val much: (Float) -> Flo
 /**
  * Behind a name at a card's foot, its words [wordsAt] under this one's top: the picture going out into the card's own
  * colour as a hero's does, the words where a hero's are on its fade. The fade is as long as the card is high: [high], or its width on a square.
+ * [clear]: where a card has no colour, nothing is painted: as much of the picture as the colour would have covered is cut
+ * out, so what's behind the card shows there, a page's top colour too. It is cut out of the layer it's drawn in, so the
+ * card or the picture has to be in one of its own ([meltLayer]).
  */
 @Composable
-internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: Dp? = null): Modifier {
+internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: Dp? = null, clear: Boolean = false): Modifier {
     if (!LocalCardFade.current) return this
     val (a, b) = CoverPaint.card(first, second, LocalCardStrength.current)
     return drawWithCache {
@@ -66,6 +69,10 @@ internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: D
         val start = wordsAt.toPx() - WORDS_ON_FADE * long
         val card = Rect(0f, size.height - long, size.width, size.height)
         fun paint(brush: Brush, mode: BlendMode = BlendMode.SrcOver) = Paint().apply { brush.applyTo(card.size, this, 1f); blendMode = mode }
+        if (clear) {
+            val cut = paint(DownBrush(start, start + long) { 1f - left(it) }, BlendMode.DstOut)
+            return@drawWithCache onDrawBehind { drawIntoCanvas { canvas -> canvas.drawRect(card, cut) } }
+        }
         val dark = paint(DownBrush(start, start + long, ::shade))
         val ground = paint(Brush.linearGradient(listOf(a, b), start = card.topLeft, end = card.bottomRight))
         val out = paint(DownBrush(start, start + long) { 1f - left(it) }, BlendMode.DstIn)
@@ -82,9 +89,21 @@ internal fun Modifier.cardFoot(first: Color, second: Color, wordsAt: Dp, high: D
     }
 }
 
-/** Behind a name at a card's foot, in the colour of its picture ([cardFoot]). */
+/**
+ * Behind a name at a card's foot, in the colour of its picture ([cardFoot]); with no colour
+ * ([app.siansa.data.PictureColours.NONE]) the picture goes out into what's behind it.
+ */
 @Composable
-internal fun Modifier.nameFoot(paint: PicturePaint, wordsAt: Dp): Modifier = cardFoot(paint.first, paint.first, wordsAt)
+internal fun Modifier.nameFoot(paint: PicturePaint, wordsAt: Dp): Modifier =
+    cardFoot(paint.first, paint.first, wordsAt, clear = LocalPictureColours.current == app.siansa.data.PictureColours.NONE)
+
+/**
+ * A layer of its own for a card, or a picture, that can go out into what's behind it ([cardFoot]'s clear): what's cut
+ * out there is cut out of this layer alone, and the page shows through. Without it ([on] false) it's the plain layer
+ * a card has anyway, drawn once and kept while its row scrolls.
+ */
+internal fun Modifier.meltLayer(on: Boolean): Modifier =
+    graphicsLayer { compositingStrategy = if (on) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
 
 /** Where a hero's first words are on its fade. */
 private const val WORDS_ON_FADE = 0.67f
@@ -146,7 +165,7 @@ internal fun BoxScope.BeatsName(name: String, paint: PicturePaint) {
         val letters = with(LocalDensity.current) { (wide * NAME_LETTERS).toSp() }
         val edge = wide * NAME_EDGE
         Box(Modifier.fillMaxWidth().nameFoot(paint, edge).padding(edge)) {  // spacing: exact (part of the picture)
-            WholeWordsText(name, TextStyles.Headline.copy(fontSize = letters, lineHeight = letters * 1.05f, fontWeight = FontWeight.ExtraBold), color = Color.White, maxLines = 3)
+            WholeWordsText(name, TextStyles.Headline.copy(fontSize = letters, lineHeight = letters * 1.05f, fontWeight = FontWeight.ExtraBold), color = nameInk(), maxLines = 3)
         }
     }
 }

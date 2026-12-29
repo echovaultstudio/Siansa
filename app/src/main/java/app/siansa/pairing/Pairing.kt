@@ -47,6 +47,8 @@ object Pairing {
         val url: String,
         val user: String = "",
         val password: String = "",
+        /** The account has no password ([AppSettings.navidromeNoPassword]); false from an older phone. */
+        val noPassword: Boolean = false,
         val apiKey: String = "",
         val proxyUser: String = "",
         val proxyPassword: String = "",
@@ -58,6 +60,7 @@ object Pairing {
             navidromeUrl = url,
             navidromeUser = user,
             navidromePassword = password,
+            navidromeNoPassword = noPassword,
             navidromeApiKey = apiKey,
             proxyUser = proxyUser,
             proxyPassword = proxyPassword,
@@ -69,6 +72,7 @@ object Pairing {
                 url = s.navidromeUrl,
                 user = s.navidromeUser,
                 password = s.navidromePassword,
+                noPassword = s.navidromeNoPassword,
                 apiKey = s.navidromeApiKey,
                 proxyUser = s.proxyUser,
                 proxyPassword = s.proxyPassword,
@@ -325,7 +329,7 @@ object Pairing {
         if (port !in 1..65535) return null
         val ip = LanAddress.ipv4(tv.substringBeforeLast(':')) ?: return null
         if (!LanAddress.usableAddress(ip) || !LanAddress.private(ip)) return null
-        return Link(tv, key)
+        return Link("${LanAddress.text(ip)}:$port", key)
     }
 
     /** [login] sealed with [key]: nonce then ciphertext, as base64. */

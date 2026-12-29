@@ -76,6 +76,7 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
 
     private suspend fun weather(): Weather? {
         weatherCache?.let { (at, w) -> if (System.currentTimeMillis() - at < WEATHER_FRESH_MS) return w }
+        if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION)) return null.also { AppLog.i("Situation", "Weather is on, but Android doesn't allow the location: no weather") }
         val place = location() ?: return null.also { AppLog.i("Situation", "No position known yet: no weather this time") }
         val answer = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(OpenMeteo.url(place.latitude, place.longitude)).build()).execute().use { r ->
@@ -121,6 +122,16 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
             }
         } ?: known
     }
+
+    /**
+     * What the listener is doing and the light they're in, for Siansa Beats' mixes of now (Beats 1.7, issue #1982), as
+     * the words of its ask: each only when its switch is on under Use the moment and it could be read. Charging and the
+     * listening device aren't sent: they say nothing about what music fits. Nothing here is a place.
+     */
+    suspend fun momentForMixes(options: SituationOptions): List<Pair<String, String>> = listOfNotNull(
+        (if (options.movement) safely("movement") { movement() } else null)?.let { "movement" to it.forBeats },
+        (if (options.light) safely("light") { sensorValue(Sensor.TYPE_LIGHT)?.let { Light.ofLux(it) } } else null)?.let { "room" to it.forBeats },
+    )
 
     // ---- Movement ----
 

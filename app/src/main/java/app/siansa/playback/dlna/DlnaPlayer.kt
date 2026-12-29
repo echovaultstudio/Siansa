@@ -205,7 +205,8 @@ class DlnaPlayer(
     }
 
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
-        if (items.isEmpty()) return Futures.immediateVoidFuture()
+        // Next on the last song asks for no song at all: it's left alone, as on the phone.
+        if (items.isEmpty() || mediaItemIndex == C.INDEX_UNSET) return Futures.immediateVoidFuture()
         val target = mediaItemIndex.coerceIn(0, items.size - 1)
         this.positionMs = if (positionMs == C.TIME_UNSET) 0L else positionMs.coerceAtLeast(0)
         // In the song the device has, unless it's still loading or has ended.

@@ -50,10 +50,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -483,9 +481,8 @@ private fun BookMenu(book: Book, onDismiss: () -> Unit, onOpenBook: () -> Unit, 
     val progress by graph.books.progress.collectAsStateWithLifecycle()
     val finished = progress[book.id]?.finished == true
     val playerState by graph.bookPlayer.state.collectAsStateWithLifecycle()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     SiansaDarkTheme {
-        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        SiansaSheet(onDismiss = onDismiss) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Small)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
                     Cover(book.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))

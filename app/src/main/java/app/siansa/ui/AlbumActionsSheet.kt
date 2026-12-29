@@ -24,9 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,10 +65,10 @@ internal fun downloadNote(d: AlbumDownload): String? = when {
 }
 
 /**
- * Everything you do with an album, from the + on its page (style kit › Page buttons, issue #1331): the four lines every
- * page's + has ([PageActions]: Pin to Home, Download, Add to queue, Add to playlist), then the album's own: Play next,
+ * Everything you do with an album, from the + on its page (style kit › Page buttons, issue #1331): the lines every
+ * page's + has ([PageActions]: Add to Shortcuts, Pin as a card, Download, Add to queue, Add to playlist), then the album's own: Play next,
  * your rating and Clear all images. [stars] is null where ratings aren't shown (off, or a server that keeps none: Emby
- * and Jellyfin); [pinned] null where there's nothing to pin.
+ * and Jellyfin); [shortcut] and [card] null where there's nothing to pin.
  */
 @Composable
 internal fun AlbumActions(
@@ -84,17 +82,17 @@ internal fun AlbumActions(
     onPlaylist: () -> Unit,
     onDownload: () -> Unit,
     onClearImages: (() -> Unit)?,
-    pinned: Boolean? = null,
-    onPin: () -> Unit = {},
+    shortcut: PinToggle? = null,
+    card: PinToggle? = null,
 ) {
     PageActions(
         title = album.name,
         details = listOfNotNull(album.artist.ifBlank { null }, album.year?.toString(), songsLabel(songCount)).joinToString(" · "),
         cover = album.coverArt,
         roundCover = false,
-        pinned = pinned,
+        shortcut = shortcut,
+        card = card,
         download = download,
-        onPin = onPin,
         onDownload = onDownload,
         onQueue = onQueue,
         onPlaylist = onPlaylist,
@@ -183,7 +181,7 @@ internal fun ActionLineOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (() -> Unit)?, pin: PagePin? = null, onDismiss: () -> Unit) {
+internal fun AlbumActionsSheet(album: Album, songs: List<Song>, wholeSongs: List<Song>, onClearImages: (() -> Unit)?, pin: PagePin? = null, onDismiss: () -> Unit) {
     val graph = LocalGraph.current
     val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
@@ -191,9 +189,10 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
     val stars by graph.ratings.stars.collectAsStateWithLifecycle()
     val ids by graph.downloads.ids.collectAsStateWithLifecycle()
     val item = remember(album) { album.offlineItem() }
-    val songIds = remember(songs) { songs.map { it.id } }
+    val songIds = remember(wholeSongs) { wholeSongs.map { it.id } }
     val download = AlbumDownload.of(item.key in ids.items, songIds, ids.done)
-    val (pinned, togglePin) = rememberPinToggle(pin)
+    val shortcut = rememberShortcutPin(pin)?.closing(onDismiss)
+    val card = rememberCardPin(pin)?.closing(onDismiss)
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val say: (String) -> Unit = { message -> scope.launch { snack.showSnackbar(message) } }
@@ -213,7 +212,7 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
         }
         return
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    SiansaSheet(onDismiss = onDismiss) {
         AlbumActions(
             album, songs.size,
             stars = if (ratingShown(settings.stars.on, graph.ratings.kept, album.id)) stars[album.id] ?: 0 else null,
@@ -235,13 +234,13 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, onClearImages: (
             onDownload = {
                 if (download.chosen) removing = true else {
                     AppLog.i("Album", "${album.id}: download chosen from its ⊕")
-                    graph.downloads.choose(item, songs)
+                    graph.downloads.choose(item, wholeSongs)
                     say("Downloading ${album.name}")
                 }
             },
             onClearImages = onClearImages?.let { clear -> { clear(); onDismiss() } },
-            pinned = if (pin != null) pinned else null,
-            onPin = { togglePin(); onDismiss() },
+            shortcut = shortcut,
+            card = card,
         )
     }
 }

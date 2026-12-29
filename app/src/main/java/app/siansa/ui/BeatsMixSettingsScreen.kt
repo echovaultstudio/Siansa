@@ -260,13 +260,16 @@ private fun NumberRow(setting: BeatsMixSettings.Setting, value: Int, onPick: (In
             if ("…" !in setting.label) Text("${moving.toInt()}", style = TextStyles.Body, fontWeight = FontWeight.SemiBold)
         }
         val range = (setting.high - setting.low).coerceAtLeast(1)
+        val ends = setting.low.toFloat()..setting.high.toFloat()
+        val done = { if (moving.toInt() != value) onPick(moving.toInt()) }
         Slider(
             colors = sliderColours(),
             value = moving,
             onValueChange = { moving = it },
-            onValueChangeFinished = { if (moving.toInt() != value) onPick(moving.toInt()) },
-            valueRange = setting.low.toFloat()..setting.high.toFloat(),
+            onValueChangeFinished = done,
+            valueRange = ends,
             steps = if (range <= 20) range - 1 else 0,
+            modifier = Modifier.tvSliderKeys(moving, ends, 1f, onStep = { moving = it }, onDone = done),
         )
     }
 }

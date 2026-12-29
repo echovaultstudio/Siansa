@@ -105,15 +105,6 @@ object AlbumDjMix {
 }
 
 /**
- * Whether the album page of [songs] has its DJ mix [mix] playing (issue #965): the queue starts with the mix, in the
- * mix's order, and the mix is that album's songs (the ones that fit a DJ mix, [djMixSongs]). Then its Play button keeps the record grooves. Playing the album
- * any other way, or anything else, ends it.
- */
-fun albumMixPlaying(queue: List<Song>, songs: List<Song>, mix: List<String>): Boolean =
-    mix.isNotEmpty() && queue.size >= mix.size && queue.take(mix.size).map { it.id } == mix &&
-        songs.map { it.id }.toSet().let { page -> page.containsAll(mix) && (djMixSongs(songs).map { it.id }.toSet().size == mix.size || mix.size == MAX_MIX_SONGS) }
-
-/**
  * Every DJ order of an album's [tracks] (issue #965): from each song in turn, through the rest, each next song the best
  * change from the one before; best blending first ([flowScore]). All songs, each once.
  */
@@ -164,16 +155,6 @@ fun pickAlbumOrder(tracks: List<DjTrack>, random: Random, avoidFirst: String? = 
     val pool = (if (near.size >= ORDER_CHOICES) near else orders.take(ORDER_CHOICES)).take(ORDER_MAX_CHOICES)
     val fresh = pool.filter { it.first().id != avoidFirst }.ifEmpty { pool }
     return fresh[random.nextInt(fresh.size)]
-}
-
-/**
- * The order of [tracks] that blends best, the same each time (the mix itself picks with [pickAlbumOrder]). Songs
- * without tempo or key count as neither good nor bad, so an album AudioMuse hasn't measured keeps its order here.
- */
-fun bestAlbumOrder(tracks: List<DjTrack>): List<DjTrack> {
-    if (tracks.size < 3) return tracks
-    val best = albumOrders(tracks).first()
-    return if (flowScore(best) > flowScore(tracks) + 1e-9) best else tracks
 }
 
 /** How much worse, a change on average, an order may blend than the best and still be picked. */

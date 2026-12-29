@@ -7,6 +7,7 @@ import app.siansa.AppGraph
 import app.siansa.data.AppSettings
 import app.siansa.data.UserEntry
 import app.siansa.log.AppLog
+import app.siansa.net.LanAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -23,6 +24,10 @@ import java.util.concurrent.TimeUnit
  * QR code shows, brings up Set up your TV ([app.siansa.ui.TvSetupSheet]), where every server and user on this phone,
  * their libraries and the services are switched on or off. Nothing leaves the phone until Set up TV is tapped; then
  * what's picked goes to the TV, sealed with the key from the QR code, and only to a TV on the home network.
+ *
+ * Any web page or app can open such a link with an address and a key of its own, and nothing in it tells the two apart.
+ * So everything starts switched off, this phone's own address is refused (another app could be listening there), and
+ * the answer is used only for what was switched on ([answerFor]).
  */
 object PhonePairing {
     private val pending_ = MutableStateFlow<Pairing.Link?>(null)
@@ -34,13 +39,13 @@ object PhonePairing {
         intent?.data?.let { it.scheme == Pairing.SCHEME && it.host == Pairing.HOST } == true
 
     /** Handles [intent] when it's a pairing link (Set up your TV comes up); does nothing otherwise. */
-    fun handle(activity: Activity, graph: AppGraph, intent: Intent?) {
+    fun handle(activity: Activity, graph: AppGraph, intent: Intent?, ownAddress: (Long) -> Boolean = LanAddress::own) {
         if (!isPairing(intent)) return
         val raw = intent?.data?.toString()
         // Once only: coming back to the app mustn't ask again.
         intent?.data = null
         val link = Pairing.parse(raw)
-        if (link == null) {
+        if (link == null || LanAddress.ipv4(link.host)?.let(ownAddress) != false) {
             AppLog.w("Pairing", "A pairing link that isn't for a TV on the home network was ignored")
             Toast.makeText(activity, "This code isn't from a Siansa TV on your home network.", Toast.LENGTH_LONG).show()
             return
@@ -160,6 +165,16 @@ object PhonePairing {
     const val TV_ADD_PATH = "/api/tv/add"
 
     /**
+     * What of [reply] is used: Siansa Beats' part only when it was switched on in [setup]. Otherwise whoever answered
+     * could have itself added there, or open a page on this phone, without being asked to.
+     */
+    internal fun answerFor(setup: Pairing.Setup, reply: Pairing.Reply): Pairing.Reply = if (setup.beats) reply else Pairing.Reply()
+
+    /** Whether [page], from the TV's answer, is a web page: anything else could start another app. */
+    internal fun isWebPage(page: String): Boolean =
+        page.startsWith("http://", ignoreCase = true) || page.startsWith("https://", ignoreCase = true)
+
+    /**
      * Sends [setup] to the TV; the TV's sealed answer once it has put it in place, or null when it couldn't be reached,
      * couldn't sign in with it (the TV says why) or didn't answer as that TV.
      */
@@ -175,7 +190,7 @@ object PhonePairing {
                 AppLog.i("Pairing", "The TV at ${link.tv} answered ${response.code}")
                 if (!response.isSuccessful) return null
                 // Sealed with the code's key: only that TV could have written it.
-                Pairing.openReply(response.body?.string().orEmpty(), link.key)
+                Pairing.openReply(response.body?.string().orEmpty(), link.key)?.let { answerFor(setup, it) }
                     ?: null.also { AppLog.w("Pairing", "The TV's answer wasn't sealed with its code") }
             }
         } catch (e: Exception) {

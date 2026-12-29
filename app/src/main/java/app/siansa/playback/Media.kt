@@ -2,6 +2,8 @@ package app.siansa.playback
 
 import app.siansa.data.cover
 import android.net.Uri
+import app.siansa.BuildConfig
+import app.siansa.car.CarCoverProvider
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -34,6 +36,9 @@ private const val AUTO_EXTRA = "siansa.auto"
  * [auto] marks a song AudioMuse added by itself (keep playing, a song radio), shown in the queue (issue #337).
  */
 fun Song.toMediaItem(api: MusicSource, queued: Boolean = false, auto: Boolean = false): MediaItem {
+    // Only the player reads this address: Media3 leaves it out of what other apps get of the queue. It carries the
+    // server's login, so it's put nowhere else on the item (not as the request's address, which the media session
+    // shows to every app that asks).
     val uri = Uri.parse(api.streamUrl(id))
     // The whole song travels with the item, so its details survive the trip through the media session.
     val extras = Bundle().apply {
@@ -46,7 +51,7 @@ fun Song.toMediaItem(api: MusicSource, queued: Boolean = false, auto: Boolean = 
         .setArtist(artist)
         .setAlbumTitle(album)
         .setGenre(genre)
-        .setArtworkUri(cover?.let { Uri.parse(api.coverUrl(it, app.siansa.ui.SMALL_COVER)) })
+        .setArtworkUri(cover?.let(::coverForOthers))
         .setIsPlayable(true)
         .setIsBrowsable(false)
         .setExtras(extras)
@@ -55,9 +60,22 @@ fun Song.toMediaItem(api: MusicSource, queued: Boolean = false, auto: Boolean = 
         .setMediaId(id)
         .setUri(uri)
         .setMediaMetadata(metadata)
-        .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(uri).build())
         .build()
 }
+
+/**
+ * The address of cover [coverId] on a queued song or book, which the media session shows to other apps (the lock
+ * screen, a car, a watch, anything that asks): Siansa's own ([CarCoverProvider]), never the server's, which carries
+ * the login. The player's own notification loads it through [CoverBitmapLoader].
+ */
+fun coverForOthers(coverId: String): Uri = CarCoverProvider.uriFor(BuildConfig.APPLICATION_ID, coverId)
+
+/**
+ * The address [item] plays from. Only Siansa itself ([own]) may give one. An item from any other app is played by its
+ * id alone, from the user's server ([streamUrl]), so no other app can make the player open an address of its choosing.
+ */
+fun playAddress(item: MediaItem, own: Boolean, streamUrl: (String) -> String): Uri =
+    item.localConfiguration?.uri?.takeIf { own } ?: Uri.parse(streamUrl(item.mediaId))
 
 fun MediaItem.toSong(): Song {
     SongRegistry.get(mediaId)?.let { return it }

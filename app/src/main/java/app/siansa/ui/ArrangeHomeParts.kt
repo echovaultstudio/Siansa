@@ -59,9 +59,17 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
 enum class NewCard(val id: String, val label: String, val hint: String) {
     SONGS("new", "Songs or albums", "By rules like a genre, years or a record label, by a sound, or from a favourite radio"),
     BEATS("beats", "Siansa Beats mixes", "The mixes you pick, new as Siansa Beats makes them"),
+    LIBRARY("library", "Something from your library", "A playlist, an album, an artist or your favourites");
+
+    /** Where it's made: a page to pick from for what's in your library, else the card's own page. */
+    val route: String get() = if (this == LIBRARY) PICK_ROUTE else "settings/cards/edit/$id"
+
+    companion object {
+        const val PICK_ROUTE = "settings/cards/pick"
+    }
 }
 
-/** Which card to create: each kind with a line on what it is. A new card shows on Home in Your cards. */
+/** Which card to create: each kind with a line on what it is. A new card gets a row of its own on Home. */
 @Composable
 internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     androidx.compose.material3.AlertDialog(
@@ -75,11 +83,35 @@ internal fun CreateCardDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                         Text(kind.hint, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("It shows on Home in Your cards.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text("It gets a row of its own on Home.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = Space.Small))
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** What a row taken off Home is, and what's said about it before it goes ([words], with its name). */
+internal enum class TakeOff(val words: (String) -> String) {
+    /** The card of a pinned page. */
+    PAGE({ "Only the card of \"$it\" goes, with its look. It stays in your library, and you can pin it again." }),
+
+    /** A card made here: by rules, by a sound, of Siansa Beats' mixes. */
+    CARD({ "\"$it\" is your own card: it's deleted, with its rules and its look. Your music stays as it is." }),
+
+    /** A part of the Portal, pinned there. */
+    PORTAL({ "\"$it\" stays on the Portal. Tap its pin there to put it back." }),
+}
+
+/** Asks before the row called [name] goes off Home. */
+@Composable
+internal fun TakeOffHomeDialog(name: String, what: TakeOff, onDismiss: () -> Unit, onTakeOff: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Take it off Home?") },
+        text = { Text(what.words(name)) },
+        confirmButton = { TextButton(onClick = { onDismiss(); onTakeOff() }, modifier = Modifier.testTag("takeOffHome")) { Text("Take off") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
     )
 }
 
