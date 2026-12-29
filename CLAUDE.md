@@ -61,7 +61,7 @@ Sort every bug first, and say which kind it is and why. When it could be either 
 
 | Kind | What it is | What happens |
 |---|---|---|
-| **Critical** | The app won't start or keeps crashing, data is lost, a login leaks, or music doesn't play, for many people. | Tell the owner right away and ask. After a yes: a small pull request to `main` with only the fix. |
+| **Critical** | The app won't start or keeps crashing, data is lost, a login leaks, or music doesn't play for many people. | Tell the owner right away and ask. After a yes: a small pull request to `main` with only the fix. |
 | **Serious** | A crash or lost data in a rare case, or a feature that doesn't work. | Fix it in `dev` straight away, and suggest a release within a few days. |
 | **Small** | Looks, wording, rare oddities. | Fix it in `dev`; it goes out with the next normal release. |
 
