@@ -126,7 +126,10 @@ data class TvRow(
     val gridSize: Int = TV_GRID_SIZE,
     val colour: PictureColours? = null,
     val key: String = title,
-)
+) {
+    /** Its [items] as they're drawn, each once: two with one key on the screen stop the app as the row draws them. */
+    val cards: List<TvItem> = items.distinctBy { it.key }
+}
 
 /**
  * The looks a Home row can take on the TV (issue #895), of the phone's: covers in a row ([HomeLook.TILES]), cards with
@@ -174,8 +177,10 @@ private suspend fun cardRow(graph: AppGraph, card: app.siansa.mix.PinnedCard): T
         }
     } else {
         val content = graph.pinnedCards.content(card)
-        if (card.showsAlbums) content.albums.map { TvItem.OfAlbum(it) }
-        else content.songs.indices.map { i -> TvItem.OfCardSong(content.songs, i, card.id) }
+        // A pinned playlist can be thousands of songs: the row shows the first, and each plays the whole list from there.
+        if (content.artists.isNotEmpty()) content.artists.map { TvItem.OfArtist(it) }
+        else if (card.showsAlbums) content.albums.map { TvItem.OfAlbum(it) }
+        else content.songs.indices.take(app.siansa.mix.PinnedCard.SIZE).map { i -> TvItem.OfCardSong(content.songs, i, card.id) }
     }
     val r = card.homeRow
     return TvRow(
@@ -658,18 +663,18 @@ fun TvItemRow(row: TvRow) {
                         horizontalArrangement = Arrangement.spacedBy(Space.Page),
                         modifier = Modifier.testTag("tvLandscapeRow").tvRow(),
                     ) {
-                        items(row.items, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LocalCoverSize.current.landscapeWidth), wide = true) }
+                        items(row.cards, key = { it.key }) { item -> TvItemTile(item, Modifier.width(LocalCoverSize.current.landscapeWidth), wide = true) }
                     }
                 }
                 // At the cover size too (issue #1687): as many columns as Arrange Home says, but no more than fit across.
                 app.siansa.data.HomeLook.COVER_GRID -> {
                     val columns = coverGridColumns(row.coverGrid.columns, LocalCoverSize.current.across)
-                    TvGrid(row.items.take(columns * row.coverGrid.rows), columns, "tvCoverGrid", fill = false) { item, m -> TvItemTile(item, m) }
+                    TvGrid(row.cards.take(columns * row.coverGrid.rows), columns, "tvCoverGrid", fill = false) { item, m -> TvItemTile(item, m) }
                 }
-                app.siansa.data.HomeLook.GRID -> TvGrid(row.items.take(row.gridSize), WIDE_SLOTS, "tvShortcutGrid") { item, m ->
+                app.siansa.data.HomeLook.GRID -> TvGrid(row.cards.take(row.gridSize), WIDE_SLOTS, "tvShortcutGrid") { item, m ->
                     TvItemTile(item, m, wide = true)
                 }
-                else -> CoversRow(row.items)
+                else -> CoversRow(row.cards)
             }
         }
     }
@@ -828,8 +833,8 @@ class TvPlay(private val graph: AppGraph, private val launcher: app.siansa.ui.Pl
         scope.launch {
             val songs = runCatching { graph.genreRadio.songsOf(name) }.getOrDefault(emptyList())
             if (songs.isEmpty()) notify("No songs of $name on this TV") else {
-                graph.genreRadio.start(name, songs)
-                notify("$name radio: ${minOf(songs.size, app.siansa.mix.GenreRadio.PICKS)} songs, more as they play")
+                val queued = graph.genreRadio.start(name, songs)
+                if (queued > 0) notify("$name radio: $queued songs, more as they play")
             }
         }
     }

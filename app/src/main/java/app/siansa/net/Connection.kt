@@ -38,15 +38,11 @@ data class ConnectionState(
     /** Music has to come from the phone: no network, or the server doesn't answer. */
     val offline: Boolean get() = !network || server == false
 
-    /** Mixes, mood playlists, sound search, song radio and song path can work. */
-    fun aiAvailable(settings: AppSettings): Boolean = aiProblem(settings) == null
-
     /** Why the AI tools can't be used, in plain words, or null when they can. */
     fun aiProblem(settings: AppSettings): String? = when {
-        // A Siansa Beats before 0.26 has the songs' sound but doesn't search by words: said as it is, not as a fault.
-        !settings.wordsReady && settings.beatsReady && BeatsSound.available ->
-            "Describing music in words needs Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services)."
-        !settings.wordsReady -> "${app.siansa.data.Offered.soundServices} isn't set up. Add it in Settings › Services."
+        // Nobody searches by words: said as each service is (a Siansa Beats before 0.26 has the songs' sound but
+        // not this; one without the sound yet; a service switched off; nothing set up), not as a fault.
+        !settings.wordsReady -> SoundBy.nobody(settings, BeatsSound.WORDS) + "."
         !network -> "You're offline."
         // Its picks would mostly be songs that aren't on the phone.
         settings.downloadedOnly -> "Only downloaded music is on."
@@ -170,7 +166,7 @@ class Connection(
             val before = _state.value
             _state.update { it.copy(network = true, server = server, audioMuse = audioMuse) }
             if (before.server != server || before.audioMuse != audioMuse) {
-                AppLog.i("Connection", "Checked ($why): server ${label(server)}, AudioMuse ${label(audioMuse)}")
+                AppLog.i("Connection", "Checked ($why): server ${label(server)}, AudioMuse-AI ${label(audioMuse)}")
             }
             // While something can't be reached, look again: soon at first, then every few minutes.
             if (server == false || audioMuse == false) {

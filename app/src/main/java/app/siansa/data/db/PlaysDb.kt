@@ -124,9 +124,6 @@ interface PlaysDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putMark(mark: PlayMarkEntity)
-
-    @Query("DELETE FROM marks WHERE `key` = :key")
-    suspend fun deleteMark(key: String)
 }
 
 /**

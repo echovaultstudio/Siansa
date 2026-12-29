@@ -150,8 +150,8 @@ fun TvLibrary() {
             // (issue #949): laying it out froze a SHIELD for seconds.
             if (settings.soundReady) {
                 item { TvPillDivider() }
-                // Named as on the phone: "Your sound" is Home's mix; this page is about your library's sound.
-                item { TvButton("Sonic fingerprint", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
+                // Named as on the phone.
+                item { TvButton("Your sound", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
             }
             // A new playlist on your server, as the phone's + on its playlists (issue #895); songs go in from their actions.
             if (shelf == Shelf.PLAYLISTS) {
@@ -273,9 +273,13 @@ fun TvPlaylist(id: String) {
     val scope = rememberCoroutineScope()
     // Read again from the server after a change made here, as the phone's page does.
     var version by remember { mutableStateOf(0) }
+    // The [version] the page has read: until it's the last one, the page still shows the playlist as it was before.
+    var readVersion by remember { mutableStateOf(-1) }
     val detail by produceState<app.siansa.data.PlaylistDetail?>(null, id, version) {
+        val asked = version
         value = runCatching { graph.playlistCache.get(id, force = version > 0) }.onFailure { AppLog.w("Tv", "Couldn't open playlist $id: ${it.message}") }.getOrNull()
             ?: value
+        readVersion = asked
     }
     var renaming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
@@ -290,12 +294,15 @@ fun TvPlaylist(id: String) {
     val total = d.songs.sumOf { it.durationSec } / 60
     val removeSong: ((Int, Song) -> Pair<String, () -> Unit>?)? = if (!editable) null else { index, song ->
         "Remove from this playlist" to {
-            if (busy) say("One moment, the playlist is still changing") else {
+            if (busy || readVersion != version) say("One moment, the playlist is still changing") else {
                 busy = true
                 scope.launch {
-                    graph.playlists.remove(d.playlist.id, index)
+                    graph.playlists.remove(d.playlist.id, song, index)
                         .onSuccess { say("Removed ${song.title}"); version++ }
-                        .onFailure { say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it") }
+                        .onFailure {
+                            say(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
+                            if (it is app.siansa.data.PlaylistEditor.NotInPlaylist) version++
+                        }
                     busy = false
                 }
             }
@@ -310,7 +317,7 @@ fun TvPlaylist(id: String) {
             about = listOfNotNull(if (onPhone) "Playlist kept here" else "Playlist", "${d.songs.size} songs", "$total min".takeIf { total > 0 }).joinToString(" · "),
             note = d.playlist.comment?.takeIf { it.isNotBlank() },
             buttons = {
-                // Songs that blend the sound of this playlist's songs, named as on the phone's playlist menu.
+                // Songs that blend the sound of this playlist's songs, named as in the + of the phone's playlist page.
                 if (settings.soundReady) TvButton("More like this playlist", Icons.Rounded.AutoAwesome, onClick = { nav.navigate("blend/${android.net.Uri.encode(id)}") })
                 if (editable) TvButton("Rename", Icons.Rounded.Edit, onClick = { renaming = true })
                 if (onPhone) TvButton("Send to your server", Icons.Rounded.CloudUpload, onClick = {

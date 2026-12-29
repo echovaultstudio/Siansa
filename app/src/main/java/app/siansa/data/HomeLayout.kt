@@ -35,14 +35,14 @@ enum class HomeSection(val id: String, val label: String) {
     PORTAL_SIDES("portal_sides", "Your sides"),
     PORTAL_MAP("portal_map", "Your sound map"),
     PORTAL_THEN("portal_then", "Then and now"),
-    PORTAL_TIMES("portal_times", "Forgotten favourites and your times"),
+    PORTAL_TIMES("portal_times", "Forgotten favourites"),
     PORTAL_CHARTS("portal_charts", "From your charts"),
     /** The same parts of the shown users' Your Sound (Kids' sides beside Max's), named with whose they are. */
     SHOWN_HEADING("shown_heading", "Where they're heading"),
     SHOWN_SIDES("shown_sides", "Their sides"),
     SHOWN_MAP("shown_map", "Their sound map"),
     SHOWN_THEN("shown_then", "Their then and now"),
-    SHOWN_TIMES("shown_times", "Their forgotten favourites and times"),
+    SHOWN_TIMES("shown_times", "Their forgotten favourites"),
     SHOWN_CHARTS("shown_charts", "From their charts"),
     /**
      * Your listening (issues #1341, #1343): one card with a page each for hot now, top songs, this year's artists and
@@ -101,6 +101,9 @@ enum class HomeSection(val id: String, val label: String) {
 
         /** The rows of Siansa Beats' daily mixes, which the Portal shows as Daily mixes: your own, and the shown users'. */
         val DAILY: Set<HomeSection> get() = setOf(MADE_FOR_YOU, SHOWN_MADE)
+
+        /** The rows with a pin on the Portal, which puts them on Home and takes them off: the parts of Your Sound, the daily mixes and On this day. */
+        val PINNED_ON_PORTAL: Set<HomeSection> get() = PORTAL + SHOWN_PORTAL.values + DAILY + ON_THIS_DAY
 
         /**
          * [hidden] as the Portal first leaves Home: its own parts hidden until they're pinned there. Done once (Settings
@@ -179,7 +182,13 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
     // On this day's three, for any row: each thing's picture running into the card's own colour, its words on it.
     STORIES("stories", "Stories", "Tall cards, side by side"),
     SPOTLIGHT("spotlight", "Spotlight", "Big cards, one at a time"),
-    WIDE("wide", "Wide", "Wide cards, one at a time, with Play");
+    WIDE("wide", "Wide", "Wide cards, one at a time, with Play"),
+    // Material 3's carousels, and a card with its cover on top.
+    BROWSE("browse", "Browse", "One large cover and smaller ones beside it, to swipe through"),
+    STRIP("strip", "Strip", "Covers side by side, squeezed at the edges as you swipe"),
+    CENTRE("centre", "Centre", "One large cover in the middle as you swipe, the ones beside it peeking in"),
+    LEAD("lead", "Lead", "One large cover from the edge, the next one peeking in after it"),
+    PLAIN("plain", "Plain", "A card for each, its cover on top and its name under it");
 
     /** This type, or the one that does a retired one's job. */
     val now: HomeLook get() = when (this) { BIG -> BANNER; BUTTON -> GRID; COVER_ROWS -> LIST; else -> this }
@@ -195,7 +204,10 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         private val BEATS_ROWS = setOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
 
         /** The types a row can be, as its cog lists them, three across: covers to look at, cards to swipe through, and many at once. */
-        val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, STORIES, SPOTLIGHT, WIDE, COVER_GRID, LIST, GRID)
+        val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, STORIES, SPOTLIGHT, WIDE, COVER_GRID, LIST, GRID, BROWSE, STRIP, CENTRE, LEAD, PLAIN)
+
+        /** Material 3's own types: they take nothing from Home's Colour, its Intensity or a row's picture and names choices. */
+        val MATERIAL: Set<HomeLook> = setOf(BROWSE, STRIP, CENTRE, LEAD, PLAIN)
 
         /** The look [section] comes in; [beats] while Siansa Beats fills it. */
         fun default(section: HomeSection, beats: Boolean = false): HomeLook = when {
@@ -332,6 +344,8 @@ data class CoverGridSize(val columns: Int, val rows: Int) {
  */
 enum class LookVariant(val id: String, val label: String, val look: HomeLook) {
     TWO("two", "Two a row", HomeLook.GRID),
+    /** Two a row, each one's picture small on its tile, with room round it. */
+    INSET("inset", "Two a row, small picture", HomeLook.GRID),
     /** Retired: too small to show a cover well. */
     THREE("three", "Three a row", HomeLook.GRID),
     BIG("big", "Big tiles", HomeLook.GRID),
@@ -484,19 +498,27 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
 
 /**
  * Where Home's cards take their colour from: one choice for all of Home, and a row's own when it has one.
- * [COVERS] is the picture on the card, [GLOW] all of that picture's colours as soft lights, as behind now playing, and
- * [MOOD] the moods of its songs.
+ * [NONE] is no colour at all: a card is a box in the theme's Boxes colour, or with its words on its picture no box, the
+ * picture going out into the page. [COVERS] is the picture on the card, and [GLOW] all of that picture's colours as soft
+ * lights, as behind now playing.
  */
 enum class PictureColours(val id: String, val label: String) {
+    NONE("none", "None"),
     COVERS("covers", "From the cover"),
     GLOW("glow", "Glow"),
+    /** Retired: the card's colour darker over its bottom third. A shade, not a colour: read as [COVERS]. */
+    FADE("fade", "Fade"),
+    /**
+     * Retired: the moods of a card's songs. Only mixes had any, each had to be asked for while Home was drawn, and an
+     * album kept its cover's colour anyway. Kept to read what was saved with it: read as [COVERS].
+     */
     MOOD("mood", "Mood"),
     /** Retired: fixed sets of colours, the same on every card. Kept to read a card of your own saved with one. */
     SIANSA("siansa", "Siansa"),
     MONO("mono", "Mono");
 
     /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
-    val kept: Boolean get() = this == COVERS || this == GLOW || this == MOOD
+    val kept: Boolean get() = this == NONE || this == COVERS || this == GLOW
 
     /** This choice, or what a retired one is read as: [COVERS]. */
     val now: PictureColours get() = if (kept) this else COVERS
@@ -524,11 +546,11 @@ enum class PictureColours(val id: String, val label: String) {
         /**
          * The rows' own colours as they are now, from when a row had two: where its pictures' colours came from ([rows]),
          * and a card colour that won over it ([cardColours], "today:plum,quick:cover": fixed colours and the cover's own,
-         * gone, so those rows follow Home), and On this day's Colour by mood ([memoryMood]), its own Mood now.
+         * gone, so those rows follow Home). On this day's Colour by mood from then is gone with Mood: it follows Home.
          */
-        fun fromBefore(rows: Map<HomeSection, PictureColours>, cardColours: String?, memoryMood: Boolean): Map<HomeSection, PictureColours> {
+        fun fromBefore(rows: Map<HomeSection, PictureColours>, cardColours: String?): Map<HomeSection, PictureColours> {
             val coloured = cardColours.orEmpty().split(',').map { it.substringBefore(':').trim() }.toSet()
-            return rows.filterKeys { it.id !in coloured } + if (memoryMood) mapOf(HomeSection.ON_THIS_DAY to MOOD) else emptyMap()
+            return rows.filterKeys { it.id !in coloured }
         }
     }
 }

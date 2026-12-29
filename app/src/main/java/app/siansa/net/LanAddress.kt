@@ -1,5 +1,8 @@
 package app.siansa.net
 
+import java.net.InetAddress
+import java.net.NetworkInterface
+
 /**
  * Home-network IPv4 addresses (issue #860, pairing with Siansa's TV app): which addresses a TV or phone on the same
  * Wi-Fi can be reached on, never a loopback, link-local or public one.
@@ -17,6 +20,15 @@ object LanAddress {
         }
         return v
     }
+
+    /** [ip] written out plainly ("10.0.0.5"), so every reader of it takes the same address ("010.0.0.5" isn't one to all). */
+    fun text(ip: Long): String = listOf(24, 16, 8, 0).joinToString(".") { ((ip ushr it) and 0xFF).toString() }
+
+    /** Whether [ip] is one of this device's own addresses. */
+    fun own(ip: Long): Boolean = runCatching {
+        val bytes = ByteArray(4) { (ip ushr (24 - it * 8)).toByte() }
+        NetworkInterface.getByInetAddress(InetAddress.getByAddress(bytes)) != null
+    }.getOrDefault(false)
 
     /** Not 0.x, loopback (127.x), link-local (169.254.x) or multicast and above. */
     fun usableAddress(ip: Long): Boolean {

@@ -1,0 +1,4 @@
+# The Gradle wrapper runs on Mac and Linux (gradlew) and on Windows (gradlew.bat): each keeps its own line endings.
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+gradle-wrapper.jar binary
