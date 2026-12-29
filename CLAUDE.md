@@ -6,7 +6,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 ## Branches: `main` and `dev`
 
 - **Everything goes to `dev` first: features, bug fixes and security fixes**, so the owner can test it before a main
-  release. Only a critical bug may go straight to `main` ("How bad a bug is" below). Branch from
+  release. Only a critical bug, or a serious one the owner chooses to send that way, may go straight to `main`
+  ("How bad a bug is" below). Branch from
   `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`;
   skipped when a push changes only `tv/`) and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only
   files). See each one's `paths-ignore`. These are test
@@ -14,7 +15,7 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   A pull request against `dev` doesn't close its issue on merge (GitHub only does that on `main`): leave the issue
   open with a comment that it's in Siansa Dev; it closes when `dev` reaches `main`.
 - **A pull request against `main` only when the owner asks for one** for that change, or says yes when asked about a
-  critical bug. The one standing exception is
+  critical or serious bug (below). The one standing exception is
   the screens update, started by the owner from siansa-dev (`.github/workflows/screens-update.yml` there): its pull
   request brings the README's pictures and `docs/` up to date on `main`, with no changelog note, so it makes no release.
 - **What a dev build's notes list** (Siansa Dev and Siansa TV Dev, `scripts/release_notes.py dev`): every change since
@@ -74,17 +75,20 @@ ready, say so and offer the critical way below instead; the owner decides.
    changes. No yes, no pull request to `main`; meanwhile the fix can be prepared.
 2. Branch from `main`, never from `dev`, so no unfinished work goes out with it. When `dev` already has the fix, bring
    over only its commits (`git cherry-pick -x`). Only the fix, its test and one `### Fixed` note in `changelog.d/`:
-   nothing tidied on the way, no `### Added`, so the release is the next small number (2.1.0 → 2.1.1).
+   nothing tidied on the way, no `### Added`, so the release is the next small number (2.1.0 → 2.1.1). When `dev` has
+   the fix's note already, bring that very file, same name and words: `main-into-dev.yml` then takes it out of `dev`.
+   Otherwise the next release lists the fix again.
 3. For the owner's short test, push the same commit to `experiment/<name>` too: `dev-app.yml` builds a Siansa Dev from
-   it, without `dev`'s other work (it replaces the Siansa Dev on the phone until the next one is installed). For a bug on
-   the TV, push it to `claude/tv-<name>`, which `tv-dev.yml` builds. Delete such a branch and its pre-release after the
-   merge.
+   it, without `dev`'s other work (it replaces the Siansa Dev on the phone until the next one is installed). For a bug
+   on the TV, push it to `claude/tv-<name>`, which `tv-dev.yml` builds. Check that the build started. Delete such a
+   branch and its pre-release after the merge.
 4. Label the pull request `ui` and `tv`. The release gate holds as for any release: every check green, CodeRabbit's
-   finished review of the latest commit, every comment closed. Fix findings on this branch, not in `dev`.
+   finished review of the latest commit, every comment closed. Fix findings on this branch, not in `dev`,
+   push each fix to the test branch too, and tell the owner when the build they tried is no longer the latest.
 5. Merge only when the owner has tested it and says so after that; the yes to step 1 is not that go-ahead. The merge
    publishes the release.
-6. Check that `main-into-dev.yml` brought the fix into `dev`; where it opened an issue about a conflict, sort that out
-   straight away, or the next release loses the fix.
+6. When CI on `main` has finished, check that `main-into-dev.yml` brought the fix into `dev`. Where it opened an issue
+   about a conflict, sort that out straight away: it blocks the next release.
 
 ## Every change
 
