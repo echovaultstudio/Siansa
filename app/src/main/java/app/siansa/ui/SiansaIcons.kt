@@ -97,27 +97,4 @@ object SiansaIcons {
             }
         }.build()
     }
-
-    /**
-     * Three upright faders, as on a mixing desk, for the mix controls on a vibe's page. Material's sliders lie flat, and
-     * read as settings.
-     */
-    val Faders: ImageVector by lazy {
-        ImageVector.Builder(name = "Siansa.Faders", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
-            val line = SolidColor(Color.Black)
-            // Each one: where it stands, and how far down its knob is.
-            listOf(5f to 15f, 12f to 8f, 19f to 13f).forEach { (x, y) ->
-                path(stroke = line, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
-                    moveTo(x, 4f)
-                    lineTo(x, 20f)
-                }
-                path(fill = line) {
-                    moveTo(x - 2.6f, y)
-                    arcTo(2.6f, 2.6f, 0f, true, true, x + 2.6f, y)
-                    arcTo(2.6f, 2.6f, 0f, true, true, x - 2.6f, y)
-                    close()
-                }
-            }
-        }.build()
-    }
 }

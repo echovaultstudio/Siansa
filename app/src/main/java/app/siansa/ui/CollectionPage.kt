@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Tune
 import app.siansa.data.normalizeKey
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -600,7 +601,7 @@ internal fun ActionButtons(
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
         similar = onSimilar?.let { open -> { DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", open) } }
             ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } }
-            ?: onShape?.let { open -> { DockButton(rememberVectorPainter(SiansaIcons.Faders), "Shape your sound", "shapeSound", open) } }
+            ?: onShape?.let { open -> { DockButton(rememberVectorPainter(Icons.Rounded.Tune), "Shape your sound", "shapeSound", open) } }
             ?: onQueue?.takeIf { heart != null }?.let { add -> { DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", add) } },
         onShuffle = onShuffle,
         play = {
