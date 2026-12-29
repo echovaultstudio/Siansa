@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +45,8 @@ fun TimeListScreen(nav: NavController, kind: String) {
         val card by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = null)
         // Opened from a place that hasn't read the card yet (after the app was closed): read it.
         LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } } }
-        val list = card?.list(kind)
+        val only = rememberOnlyShelf()
+        val list = remember(card, only) { card?.list(kind)?.let { only.keep(it) } }
         val tm by produceState<TimeMachine?>(null, list) {
             value = list?.let { timeListAsTimeMachine(it, graph.library.songs(it.songIds)) }
         }

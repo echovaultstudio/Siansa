@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,14 +49,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.AppSettings
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.Mix
@@ -67,7 +71,7 @@ import app.siansa.mix.MixRules
 import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
-import app.siansa.net.soundReady
+import app.siansa.net.mixSoundReady
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -141,9 +145,30 @@ fun PortalScreen(nav: NavController) {
         when (panel) {
             PortalPanel.SOUND -> YourSoundPanel(nav, top)
             PortalPanel.VIBE -> DscvrScreen(nav, top)
-            PortalPanel.TIME -> TimeMachineScreen(nav, top = top)
+            PortalPanel.TIME -> FreshEachVisit { TimeMachineScreen(nav, top = top) }
         }
     }
+}
+
+/** Counts the times the Portal is come to from another tab ([switchTab]). Going back to it from a page it opened isn't one. */
+internal object PortalVisits {
+    var count = 0
+        private set
+
+    /** [route] is the tab being opened. */
+    fun opening(route: String) {
+        if (route == "dscvr") count++
+    }
+}
+
+/**
+ * [content] starts over each time the Portal is come to from another tab, though the tab keeps its state: the Time Machine
+ * opens at the current month, not at the last one picked. A page opened from it and back again keeps what was picked.
+ */
+@Composable
+internal fun FreshEachVisit(content: @Composable () -> Unit) {
+    // What's saved under one visit's key isn't found under the next one's.
+    key(PortalVisits.count) { content() }
 }
 
 /**
@@ -233,7 +258,7 @@ internal fun portalTitle(part: HomeSection, who: String?, several: Boolean = fal
         HomeSection.PORTAL_SIDES -> "$whose sides"
         HomeSection.PORTAL_MAP -> "$whose sound map"
         HomeSection.PORTAL_THEN -> "$whose then and now"
-        HomeSection.PORTAL_TIMES -> "$whose forgotten favourites and times"
+        HomeSection.PORTAL_TIMES -> "$whose forgotten favourites"
         HomeSection.PORTAL_CHARTS -> "From $whose charts"
         else -> part.label
     }
@@ -242,7 +267,7 @@ internal fun portalTitle(part: HomeSection, who: String?, several: Boolean = fal
 /** What a part's pin shows and does: whether the part is on Home, and a tap that puts it there or takes it off. */
 internal class PartPin(val pinned: Boolean, val tag: String, val onPin: () -> Unit)
 
-/** The pin of the row of Home a part is ([row]): a tap shows or hides that row, as its eye under Arrange Home does, and says so. */
+/** The pin of the row of Home a part is ([row]): a tap puts that row on Home or takes it off, as its × under Arrange Home does, and says so. */
 @Composable
 private fun partPin(title: String, row: HomeSection): PartPin {
     val graph = LocalGraph.current
@@ -250,8 +275,7 @@ private fun partPin(title: String, row: HomeSection): PartPin {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val pinned = row !in settings.homeHidden
     return PartPin(pinned, row.id) {
-        val now = graph.settings.current.homeHidden
-        graph.settings.setHomeHidden(if (pinned) now + row else now - row)
+        if (pinned) graph.settings.takeOffHome(row) else graph.settings.setHomeHidden(graph.settings.current.homeHidden - row)
         AppLog.i("Portal", "${row.id}: ${if (pinned) "taken off Home" else "pinned to Home"}")
         launch.notify(if (pinned) "Taken off Home: $title" else "Pinned to Home: $title")
     }
@@ -266,14 +290,27 @@ internal fun PinButton(title: String, pin: PartPin, off: Color = MaterialTheme.c
     }
 }
 
-/** A part's title on the Portal with its [pin]; none for a part that can't be a row of Home. */
+/**
+ * A part's title on the Portal with its [pin]; none for a part that can't be a row of Home. As far from what's over and
+ * under it as a row's title on Home ([SectionTitle]): the pin's touch area is taller than the words, and takes no room for it.
+ */
 @Composable
 internal fun PartTitle(title: String, pin: PartPin?) {
-    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Tight).heightIn(min = IconSize.TapArea), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (pin != null) PinButton(title, pin)
+    Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = LocalSectionGap.current, bottom = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = TextStyles.Title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("partTitle"))
+        if (pin != null) Box(Modifier.layout { measurable, constraints ->
+            val button = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            layout(button.width, 0) { button.place(0, -button.height / 2) }
+        }) { PinButton(title, pin) }
     }
 }
+
+/** [content] with its cards and the gap over each part as Home has them: Home's Colour, its Intensity and its Spacing. */
+@Composable
+internal fun AsHomeIs(settings: AppSettings, content: @Composable () -> Unit) = CompositionLocalProvider(
+    LocalSectionGap provides homeGap(settings.homeGap), LocalPictureColours provides settings.homeColour.now,
+    LocalCardStrength provides CardStrength.of(settings.homeIntensity), content = content,
+)
 
 /** A part of the Portal: its title with its pin, and its mixes as a row of tiles to swipe through ([MixTiles]). Nothing without mixes. */
 @Composable
@@ -285,14 +322,14 @@ private fun PartRow(title: String, row: HomeSection, mixes: List<CrateRecord>) {
     }
 }
 
-/** Mixes Siansa Beats made as tiles with the covers it drew, the row as tall as its tallest tile from the start. */
+/** Mixes Siansa Beats made as tiles with the covers it drew, from the page's edge and as far apart as a row of Home's ([Shelf]), the row as tall as its tallest tile from the start. */
 @Composable
 internal fun MixTiles(given: List<CrateRecord>) = BeatsPictures(given) {
     val mixes = notedMixes(given)
     SteadyTiles(mixes.map(::homeItemOf), tileWidth(LocalCrateSize.current)) {
         LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium),
             modifier = Modifier.keepTallest(mixes.size).testTag("portalRow")) {
-            items(mixes, key = { it.key }) { MixMosaicTile(it) }
+            items(mixes, key = { it.key }) { CompositionLocalProvider(LocalTileInset provides 0.dp) { MixMosaicTile(it) } }
         }
     }
 }
@@ -306,18 +343,22 @@ private fun PhoneMixes(nav: NavController) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
     val settings by graph.settings.state.collectAsStateWithLifecycle()
-    val kinds = MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.soundReady, settings.phoneSmoothRun) }
+    val kinds = MixGenerator.Personal.entries.filter { MixRules.showsPersonal(it, settings.mixSoundReady, settings.phoneSmoothRun) }
     var busy by remember { mutableStateOf<String?>(null) }
     var made by remember { mutableStateOf(0) }
     val today = remember { java.time.LocalDate.now().toString() }
-    val mixes by produceState(emptyMap<String, Mix>(), kinds, made) {
+    val only = rememberOnlyShelf()
+    val kept by produceState(emptyMap<String, Mix>(), kinds, made) {
         value = withContext(Dispatchers.IO) { kinds.mapNotNull { kind -> graph.mixes.get("$today-${kind.id}")?.let { kind.id to it } }.toMap() }
     }
-    if (kinds.isEmpty()) return
+    val mixes = remember(kept, only) { kept.mapNotNull { (kind, mix) -> only.keep(mix)?.let { kind to it } }.toMap() }
+    // One not made yet, or with none of its songs on the phone, isn't offered while only downloaded music shows.
+    val shown = kinds.filter { only == null || it.id in mixes }
+    if (shown.isEmpty()) return
     Column(Modifier.fillMaxWidth().testTag("portalPhoneMixes")) {
         PartTitle("Made on this phone", pin = null)
-        LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.keepTallest(kinds.size)) {
-            items(kinds, key = { it.id }) { kind ->
+        LazyRow(contentPadding = PaddingValues(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.keepTallest(shown.size)) {
+            items(shown, key = { it.id }) { kind ->
                 val mix = mixes[kind.id]
                 GradientTile(
                     title = kind.title, colors = tileColors(kind.id), coverArt = mix?.songs?.firstOrNull()?.coverArt,
@@ -349,7 +390,7 @@ private fun PhoneMixes(nav: NavController) {
 /**
  * Portal › Your Sound: Siansa Beats' reading of a stretch of your listening, each part a row of mixes that open as any
  * mix does (so each can be pinned to Home, downloaded or queued from its page), with a pin on the part to have it as
- * a row of Home. Your daily mixes come first, then On this day. With other users shown, a bar picks whose it is. Without
+ * a row of Home, whose Colour and Spacing it has ([AsHomeIs]). Your daily mixes come first, then On this day. With other users shown, a bar picks whose it is. Without
  * Siansa Beats the mixes this phone makes are all there is, with a line on what Siansa Beats would add. The page begins under the
  * Portal's title, [top] high.
  */
@@ -391,12 +432,14 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
     val wanted = remember(portal, daily) { portal?.mixes.orEmpty() + daily }
     // Each mix's songs from the phone's copy of the library (the ids are the music server's own), and each side's most
     // played ones. Null until they're read: the page shows then, whole, instead of filling in part by part.
-    val read by produceState<PortalSongs?>(null, wanted, portal) {
-        value = withContext(Dispatchers.IO) { PortalSongs(wanted.associate { it.id to graph.library.songs(it.songIds) }, portal?.let { sideSongs(it, graph.library::songs) }.orEmpty()) }
+    val only = rememberOnlyShelf()
+    val read by produceState<PortalSongs?>(null, wanted, portal, only) {
+        value = withContext(Dispatchers.IO) { PortalSongs(wanted.associate { it.id to graph.library.songs(it.songIds) }, portal?.let { sideSongs(it) { ids -> only.keep(graph.library.songs(ids)) } }.orEmpty()) }
     }
     val songs = read?.mixes.orEmpty()
+    val sideSongs = read?.sides.orEmpty()
     fun record(mix: BeatsMixes.BeatsMix, line: String? = null): CrateRecord? =
-        homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
+        homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose, only)?.let { if (line.isNullOrBlank()) it else it.copy(caption = line) }
     fun part(section: HomeSection): List<CrateRecord> = portal?.let { p -> portalPart(p, section, own).mapNotNull { (mix, line) -> record(mix, line) } }.orEmpty()
     // On this day is the user in use's alone, as its row of Home is.
     val memories = if (own) portalMemories(nav) else emptyList()
@@ -408,7 +451,7 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
     OnTabTappedAgain("dscvr") { state.animateScrollToItem(0) }
     ListScrollBox(state, Modifier.fillMaxSize().testTag("portalSound"), top = top) {
         PageTopWash()
-        LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(top = top), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+        AsHomeIs(settings) { LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(top = top), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             if (users.size > 1) {
                 item(key = "users") {
                     GlassPickBar(
@@ -438,7 +481,8 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
             }
             if (portal != null && !portal.empty && read != null) {
                 val sides = portal.sides.map { record(it.mix) }
-                portal.heading?.let { heading ->
+                // While only downloaded music shows, a part with nothing of it isn't there.
+                portal.heading?.takeIf { only == null || record(it.mix) != null }?.let { heading ->
                     item(key = "heading") {
                         val title = name(HomeSection.PORTAL_HEADING)
                         HeadingCard(title, heading, record(heading.mix), partPin(title, pinRow(HomeSection.PORTAL_HEADING, own)), own)
@@ -451,24 +495,25 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
                         SideCards(portal.sides, sides, own)
                     }
                 }
-                if (portal.mapped) item(key = "map") {
+                if (portal.mapped && (only == null || sides.any { it != null })) item(key = "map") {
                     val title = name(HomeSection.PORTAL_MAP)
-                    SoundMap(title, portal, partPin(title, pinRow(HomeSection.PORTAL_MAP, own)), sides, read?.sides.orEmpty(), own) { graph.player.play(it) }
+                    SoundMap(title, portal, partPin(title, pinRow(HomeSection.PORTAL_MAP, own)), sides, sideSongs, own) { graph.player.play(it) }
                 }
                 item(key = "thenNow") { PartRow(name(HomeSection.PORTAL_THEN), pinRow(HomeSection.PORTAL_THEN, own), part(HomeSection.PORTAL_THEN)) }
                 item(key = "more") { PartRow(name(HomeSection.PORTAL_TIMES), pinRow(HomeSection.PORTAL_TIMES, own), part(HomeSection.PORTAL_TIMES)) }
-                if (portal.charts.isNotEmpty()) {
+                val charts = portal.charts.filter { only == null || record(it.mix) != null }
+                if (charts.isNotEmpty()) {
                     item(key = "chartsTitle") {
                         val title = if (own) "Play from your charts" else name(HomeSection.PORTAL_CHARTS)
                         PartTitle(title, partPin(title, pinRow(HomeSection.PORTAL_CHARTS, own)))
                     }
-                    items(portal.charts.size, key = { "chart-" + portal.charts[it].mix.id }) { i ->
-                        val chart = portal.charts[i]
-                        ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(i) ?: Accent, record(chart.mix))
+                    items(charts.size, key = { "chart-" + charts[it].mix.id }) { i ->
+                        val chart = charts[i]
+                        ChartRow(chart, portal.charts.maxOf { it.share }, portalSideColour(portal.charts.indexOf(chart)) ?: Accent, record(chart.mix))
                     }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -522,7 +567,8 @@ private fun portalRecords(nav: NavController, user: Int, source: BeatsPortal, mi
     val songs by produceState(emptyMap<String, List<Song>>(), mixes) {
         value = withContext(Dispatchers.IO) { mixes.associate { it.id to graph.library.songs(it.songIds) } }
     }
-    return mixes.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose)?.let { mix.id to it } }.toMap()
+    val only = rememberOnlyShelf()
+    return mixes.mapNotNull { mix -> homeMix(mix, songs[mix.id].orEmpty(), keepDays, nav, graph, source.whose, only)?.let { mix.id to it } }.toMap()
 }
 
 /**
@@ -547,13 +593,18 @@ fun PortalHomeRow(nav: NavController, section: HomeSection, look: HomeLook, othe
 fun PortalHomeCard(nav: NavController, section: HomeSection, others: List<Int> = emptyList()) {
     PortalsOnHome(section, others) { user, source, portal ->
         val title = portalTitle(section.part, source.whose)
+        // While only downloaded music shows, a card with nothing of it isn't there.
+        val only = rememberOnlyShelf()
         if (section.part == HomeSection.PORTAL_HEADING) {
-            portal.heading?.let { heading -> HeadingCard(title, heading, portalRecords(nav, user, source, remember(heading) { listOf(heading.mix) })[heading.mix.id], pin = null, own = !section.shown) }
+            portal.heading?.let { heading ->
+                val record = portalRecords(nav, user, source, remember(heading) { listOf(heading.mix) })[heading.mix.id]
+                if (only == null || record != null) HeadingCard(title, heading, record, pin = null, own = !section.shown)
+            }
         } else if (portal.mapped) {
             val graph = LocalGraph.current
             val records = portalRecords(nav, user, source, remember(portal) { portal.sides.map { it.mix } })
-            val songs by produceState(emptyList<List<Song>>(), portal) { value = withContext(Dispatchers.IO) { sideSongs(portal, graph.library::songs) } }
-            SoundMap(title, portal, pin = null, portal.sides.map { records[it.mix.id] }, songs, own = !section.shown) { graph.player.play(it) }
+            val songs by produceState(emptyList<List<Song>>(), portal, only) { value = withContext(Dispatchers.IO) { sideSongs(portal) { ids -> only.keep(graph.library.songs(ids)) } } }
+            if (only == null || records.isNotEmpty()) SoundMap(title, portal, pin = null, portal.sides.map { records[it.mix.id] }, songs, own = !section.shown) { graph.player.play(it) }
         }
     }
 }

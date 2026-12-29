@@ -80,9 +80,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -123,19 +121,6 @@ import app.siansa.playback.sleepTimeShort
 import kotlin.math.max
 
 // ---- Pure parts, unit tested ----
-
-/**
- * The lines shown on the lyrics preview card: for synced lyrics the line playing now and the next few
- * (from the start before the singing begins), otherwise the first lines. Blank lines are skipped.
- */
-fun lyricsPreview(lyrics: Lyrics, positionMs: Long, count: Int = 4): List<String> {
-    val lines = lyrics.lines.filter { it.text.isNotBlank() }
-    if (lines.isEmpty()) return emptyList()
-    if (!lyrics.synced) return lines.take(count).map { it.text }
-    val current = lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= positionMs }.coerceAtLeast(0)
-    val from = current.coerceAtMost(max(0, lines.size - count))
-    return lines.drop(from).take(count).map { it.text }
-}
 
 /** Whether there are lyrics to show: at least one line with words (#294). */
 fun hasLyrics(lyrics: Lyrics?): Boolean = lyrics?.lines?.any { it.text.isNotBlank() } == true
@@ -185,10 +170,9 @@ fun PlayerMenu(
     val liked = heartChanges.let { graph.favorites.isLiked(song) }
     val radioSeed by graph.songRadio.seed.collectAsStateWithLifecycle()
     var pickPlaylist by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     SiansaDarkTheme {
-        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        SiansaSheet(onDismiss = onDismiss) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Small)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Tight), verticalAlignment = Alignment.CenterVertically) {
                     Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
@@ -838,9 +822,6 @@ fun RoundIcon(icon: ImageVector, label: String, modifier: Modifier = Modifier, o
         Icon(icon, label, tint = Color.White.copy(alpha = 0.9f))
     }
 }
-
-/** How a word-timed line looks at [positionMs]: how many of its words have been sung. */
-fun sungWords(line: app.siansa.data.LyricLine, positionMs: Long): Int = line.words.count { it.startMs <= positionMs }
 
 /**
  * How far through a word-timed line the singing is at [positionMs], in letters (issue #362): the words already

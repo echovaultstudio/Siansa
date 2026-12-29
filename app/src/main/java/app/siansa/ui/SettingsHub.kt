@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import app.siansa.net.phoneAlone
+import app.siansa.net.soundSetUp
 import app.siansa.net.soundReady
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
@@ -104,6 +106,7 @@ import app.siansa.playback.measurer
 import app.siansa.log.logForClipboard
 import app.siansa.log.problemsForClipboard
 import app.siansa.log.logEntries
+import app.siansa.log.testCrash
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -308,7 +311,7 @@ object SettingsTiles {
     val STORAGE = HubTile(Icons.Rounded.SwapVert, "Storage", "settings/streaming")
     val BACKUP = HubTile(Icons.Rounded.Backup, "Backup", "settings/backup")
     val HOME = HubTile(Icons.Rounded.Home, "Home", "settings/home")
-    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design lab", "settings/design-lab")
+    val DESIGN_LAB = HubTile(Icons.Rounded.Palette, "Design Lab", "settings/design-lab")
     val NAVIGATION = HubTile(Icons.Rounded.Dashboard, "Navigation", "settings/bottom-bar")
     val PLAYER = HubTile(Icons.Rounded.PhoneAndroid, "Player", "settings/now-playing")
     val HELP = HubTile(Icons.Rounded.BugReport, "Help", "settings/help")
@@ -354,8 +357,20 @@ fun HelpScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Something wrong, or an idea?", tag = "report") {
-                Hint("For a problem:\n1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.\n\nFor an idea or feedback, just write. No log is sent.")
-                ActionRow("Report or suggest", "Write", "helpReport", kind = ActionKind.SAVES) { nav.navigate("settings/report") }
+                HelpReports(
+                    settings.sendCrashes, onReport = { nav.navigate("settings/report") }, onReports = { nav.navigate("settings/my-reports") },
+                ) { on ->
+                    graph.settings.setSendCrashes(on)
+                    graph.crashes.setOn(on)
+                    AppLog.i("Help", "Send crashes ${if (on) "on" else "off"}")
+                }
+                // Only in Siansa Dev: a real crash, to see that Send crashes works.
+                if (app.siansa.BuildConfig.VERSION_NAME.endsWith("-dev")) {
+                    ActionRow("Crash Siansa", "Crash", "helpCrash", kind = ActionKind.REMOVES, enabled = settings.sendCrashes, hint = "Only in Siansa Dev, to test Send crashes. Open Siansa again to send it.") {
+                        // On the TV the whole row can be pressed, also while its button is off.
+                        testCrash(settings.sendCrashes)
+                    }
+                }
             }
             // The log's switch once, and the log.
             SettingsGroup("Logs") {
@@ -390,6 +405,23 @@ fun HelpScreen(nav: NavController) {
     }
 }
 
+/** What Send crashes sends and what it never does: under its switch, and on the setup's page that asks. */
+internal const val SEND_CRASHES_WORDS =
+    "If Siansa crashes or freezes, or a song, sync or download fails, it tells the Siansa team what broke, with the app and Android version, your device's model, the kind of music server and a random ID. Never your name, your music or your server's address."
+
+/** Help's first group: writing to the Siansa team, what became of it, and whether crashes are sent (off until switched on). */
+@Composable
+internal fun HelpReports(sendCrashes: Boolean, onReport: () -> Unit = {}, onReports: () -> Unit = {}, onSendCrashes: (Boolean) -> Unit = {}) {
+    Hint("For a problem:\n1. Turn on debug logs below.\n2. Make the problem happen a few times.\n3. Send a report: the log goes with it.\n\nFor an idea or feedback, just write. No log is sent.")
+    ActionRow("Report or suggest", "Write", "helpReport", kind = ActionKind.SAVES) { onReport() }
+    PageLink("Your reports", "What you sent, and what became of it", "helpMyReports") { onReports() }
+    SwitchRow(
+        "Send crashes",
+        SEND_CRASHES_WORDS,
+        sendCrashes, tag = "helpSendCrashes", onChange = onSendCrashes,
+    )
+}
+
 /**
  * A page's last group, Related: what people look for here but lives on another page ([page]), opened at its group
  * ([section], lit for a moment as a search result is).
@@ -408,18 +440,6 @@ internal fun syncSummary(progress: app.siansa.data.SyncProgress, library: app.si
     progress.phase == SyncPhase.FAILED -> "Last sync failed"
     library != null -> "Last synced " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(library.syncedAt))
     else -> "Not synced yet"
-}
-
-/** A settings entry: its icon and name, the whole row opening its page (issue #375: no arrow, no summary). */
-@Composable
-internal fun HubRow(icon: ImageVector, title: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Page).testTag("hubRow"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-        Text(title, style = TextStyles.Body, modifier = Modifier.weight(1f).padding(start = Space.Page))
-    }
 }
 
 internal fun formatMb(mb: Int): String = if (mb >= 1024) "${"%.0f".format(mb / 1024.0)} GB" else "$mb MB"
@@ -441,46 +461,53 @@ fun RadiosScreen(nav: NavController) {
     val beatsMakes by app.siansa.net.BeatsSound.mixes.collectAsStateWithLifecycle()
     // Who makes Home's mixes: Siansa Beats, when it can, or the phone; never both.
     val byBeats = settings.beatsReady && beatsMakes
+    // Song radios and Wind down find their songs by sound, as Today's mix, the vibes and Smooth run do.
+    val smart = settings.soundSetUp
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
+            val beatsToday by app.siansa.net.BeatsSound.today.collectAsStateWithLifecycle()
+            val todayByBeats = app.siansa.mix.BeatsToday.makes(settings, beatsMakes, beatsToday)
             SettingsGroup("Home's mixes", tag = "homesMixes") {
                 // The TV's mixes are Siansa Beats' only (issue #1670): its own Home's mixes.
                 if (app.siansa.BuildConfig.TV_APP) {
                     TvHomesMixes(byBeats, beatsOn, settings.beatsReady, nav)
                     return@SettingsGroup
                 }
+                // A player alone (no sound service): what the phone makes from tags and plays, and the way to the rest.
+                if (!smart) {
+                    MixesWithoutSound { nav.navigate(SOUND_SETUP_PAGE) }
+                    PhoneTodaysMix(settings.dailyMix.autoUpdate, momentLine(settings.situation), onMoment = { nav.navigate(MOMENT_PAGE) }, onVibes = { nav.navigate("vibes") })
+                    StarterCardsRow()
+                    return@SettingsGroup
+                }
                 if (byBeats) {
                     PickOne(
                         "Made by", beatsOn, listOf(true, false), "mixesBy", { if (it) "Siansa Beats" else "This phone" },
-                        hint = "Who makes For now, Made for you and More of you on Home.", optionTag = { if (it) "Beats" else "Phone" },
+                        hint = if (beatsToday) "Who makes Today's mix, For now, Made for you and More of you on Home." else "Who makes For now, Made for you and More of you on Home.", optionTag = { if (it) "Beats" else "Phone" },
                     ) { graph.settings.setBeatsUse(app.siansa.data.BeatsUse.MIXES, it) }
                 } else {
                     Hint("For now, Made for you and More of you on Home are made by this phone. " + if (settings.beatsReady) "Siansa Beats 0.53 or newer can make them instead." else "With Siansa Beats set up, it can make them from your listening instead.")
                 }
-                if (beatsOn) {
-                    Hint("While Siansa Beats makes them, the phone makes none of its own carousels, Made for you or More of you. Today's mix is still the phone's.")
-                    PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings") { nav.navigate("settings/beats/mixes") }
-                } else {
-                    PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = if (settings.dailyMix.autoUpdate) "Auto update on" else "Auto update off") { nav.navigate("vibes") }
+                HomesMixesPanel(
+                    beatsOn, autoUpdate = settings.dailyMix.autoUpdate, smoothRun = settings.phoneSmoothRun, moment = momentLine(settings.situation), todayByBeats = todayByBeats, alone = settings.phoneAlone,
+                    onMixSettings = { nav.navigate("settings/beats/mixes") }, onMoment = { nav.navigate(MOMENT_PAGE) }, onVibes = { nav.navigate("vibes") },
                     // Issue #1389: the phone's own Smooth run, in More of you.
-                    SwitchRow("Smooth run in More of you", "The sound you play most, flowing by key and tempo.", settings.phoneSmoothRun, tag = "phoneSmoothRun") {
-                        graph.settings.save(graph.settings.current.copy(phoneSmoothRun = it))
-                    }
-                }
+                    onSmoothRun = { graph.settings.save(graph.settings.current.copy(phoneSmoothRun = it)) },
+                )
             }
             // Your own cards on Home (under Home until 6 Dec): what's chosen for a mix belongs with the mixes.
             SettingsGroup("Your cards") {
                 PageLink("Your cards", "Made for you cards and your own, each with what goes into it", "homeCards") { nav.navigate("settings/cards") }
             }
-            SettingsGroup("Radios", tag = "radio-wandering") {
+            if (smart) SettingsGroup("Radios", tag = "radio-wandering") {
                 RadioDriftChips(settings.radioDrift) { graph.settings.setRadioDrift(it) }
             }
             // The TV app has no sleep timer (issue #860), so nothing to wind down.
-            if (!app.siansa.BuildConfig.TV_APP) {
+            if (smart && !app.siansa.BuildConfig.TV_APP) {
                 SettingsGroup("Wind down") {
                     WindDownChips(settings.windDownSongs) { graph.settings.save(graph.settings.current.copy(windDownSongs = it)) }
                 }
@@ -492,6 +519,47 @@ fun RadiosScreen(nav: NavController) {
         }
     }
 }
+
+/** Where the sound service this build offers first is set up: Siansa Beats' page, else AudioMuse-AI's. */
+internal val SOUND_SETUP_PAGE = "settings/connections/" + if (app.siansa.data.Offered.beats) "beats" else "audiomuse"
+
+/**
+ * Home's mixes for a player alone: what's made from tags and plays, what waits for a sound service, and the way to
+ * set one up. The page's settings for mixes by sound aren't shown without one.
+ */
+@Composable
+internal fun MixesWithoutSound(beats: Boolean = app.siansa.data.Offered.beats, onSetUp: () -> Unit) {
+    Hint(MIXES_WITHOUT_SOUND)
+    Hint(mixesNeedSound(beats))
+    PageLink("Set up ${smartExtrasName(beats)}", "Next to your music server", "mixesSetUpSound", onClick = onSetUp)
+}
+
+/**
+ * The cards a player can have on Home without a sound service, in one tap (issue #1981), while any of them is missing.
+ * They're cards like any other afterwards: Your cards, below, has them.
+ */
+@Composable
+private fun StarterCardsRow() {
+    val graph = LocalGraph.current
+    val scope = rememberCoroutineScope()
+    val cards by graph.cards.state.collectAsStateWithLifecycle()
+    var missing by remember { mutableIntStateOf(0) }
+    LaunchedEffect(cards) { missing = withContext(Dispatchers.IO) { graph.cards.missingStarters().size } }
+    if (missing > 0) StarterCardsLink { scope.launch { withContext(Dispatchers.IO) { graph.cards.addStarters() } } }
+}
+
+@Composable
+internal fun StarterCardsLink(onAdd: () -> Unit) {
+    PageLink(STARTER_CARDS, STARTER_CARDS_WORDS, "mixesStarterCards", onClick = onAdd)
+}
+
+internal const val STARTER_CARDS = "Add ready-made cards"
+internal const val STARTER_CARDS_WORDS = "Rediscover, Recently added and your biggest decades, on Home"
+
+internal const val MIXES_WITHOUT_SOUND = "Today's mix, On repeat and your genre radios are made from your songs' tags and what you play."
+
+internal fun mixesNeedSound(beats: Boolean): String =
+    "More mixes, song radios and Wind down pick songs by how they sound. That needs ${app.siansa.data.Offered.soundServices(beats)}."
 
 /**
  * Home's mixes on the TV's Mixes page (issue #1670): the TV's mixes are Siansa Beats' only, so no
@@ -535,9 +603,9 @@ internal fun ContinuousChips(selected: ContinuousMode, hint: String, onPick: (Co
 /** The line under the keep playing choices; DJ says when it can't run (no AudioMuse or Siansa Beats), and songs come as in Steady. */
 internal fun continuousHint(mode: ContinuousMode, audioMuseReady: Boolean, djProblem: String? = null): String = when {
     mode != ContinuousMode.DJ -> mode.hint
-    !audioMuseReady -> "${mode.hint} Neither Siansa Beats nor AudioMuse-AI is set up, so songs are added as in Steady."
+    !audioMuseReady -> "${mode.hint} Neither Siansa Beats (with the songs' sound) nor AudioMuse-AI is ready, so songs are added as in Steady."
     djProblem == "Needs Siansa Beats" -> "${mode.hint} Siansa Beats isn't set up or isn't answering, so songs are added as in Steady."
-    djProblem == app.siansa.mix.DjReady.NEEDS_SOUND -> "${mode.hint} Siansa Beats doesn't have the songs' sound yet (it needs 0.25), so songs are added as in Steady."
+    djProblem == app.siansa.mix.DjReady.NEEDS_SOUND -> "${mode.hint} Siansa Beats doesn't have the songs' sound yet, so songs are added as in Steady."
     else -> mode.hint
 }
 
@@ -880,8 +948,60 @@ private suspend fun shareLogs(context: Context) {
 }
 
 /**
- * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page links to Siansa Beats' mix
- * settings instead of Today's mix and vibes (which are still the phone's), so the TV keeps a row for those (#895).
+ * Whether Siansa Beats makes Home's mixes, as the Mixes page decides it: then that page shows Siansa Beats' panel
+ * ([HomesMixesPanel]); Today's mix and its vibes are still the phone's with a Siansa Beats from before 1.8
+ * ([app.siansa.mix.BeatsToday]).
  */
 fun beatsMakesHomeMixes(settings: app.siansa.data.AppSettings, beatsMakes: Boolean): Boolean =
     settings.beatsReady && beatsMakes && settings.beatsFor(app.siansa.data.BeatsUse.MIXES)
+
+/** The moment's switches, on a page of their own under Mixes (issue #2005): both who make Home's mixes take from them. */
+internal const val USE_THE_MOMENT = "Use the moment"
+internal const val MOMENT_PAGE = "settings/moment"
+
+/**
+ * Under Home's mixes, the panel of who makes them (issue #2005), one at a time. [beats]: Siansa Beats' Mix settings, the
+ * moment its mixes of now take (issue #1982), and Today's mix, which stays the phone's. Else this phone's: Today's mix
+ * and its vibes, the moment, and its own Smooth run. [moment] says how much of the moment is switched on.
+ * [todayByBeats]: Siansa Beats makes Today's mix too (issue #2025), so its page has no vibes: they're kept for when this
+ * phone makes it again. [alone]: this phone was chosen over a connected Siansa Beats, so it makes what it can without it.
+ */
+@Composable
+internal fun HomesMixesPanel(
+    beats: Boolean,
+    autoUpdate: Boolean,
+    smoothRun: Boolean,
+    moment: String,
+    todayByBeats: Boolean = false,
+    alone: Boolean = false,
+    onMixSettings: () -> Unit,
+    onMoment: () -> Unit,
+    onVibes: () -> Unit,
+    onSmoothRun: (Boolean) -> Unit,
+) {
+    val auto = if (autoUpdate) "Auto update on" else "Auto update off"
+    if (beats) {
+        Hint("While Siansa Beats makes them, the phone makes none of its own" + (if (todayByBeats) "." else " carousels, Made for you or More of you."))
+        PageLink("Mix settings", "Which mixes, how long, what's left out, how long they're kept", "radiosMixSettings", onClick = onMixSettings)
+        PageLink(USE_THE_MOMENT, "Weather, movement and light, for the mixes of now and Today's mix", "radiosMoment", value = moment, onClick = onMoment)
+        if (todayByBeats) PageLink(todaysMixPage(true), "When a new one is made", "radiosVibes", value = auto, onClick = onVibes)
+        else PageLink("Today's mix and vibes", "Made on this phone, whoever makes the rest", "radiosVibes", value = auto, onClick = onVibes)
+    } else if (alone) {
+        Hint("$MIXES_WITHOUT_SOUND Mixes that go by how songs sound are off: Siansa Beats makes those.")
+        PhoneTodaysMix(autoUpdate, moment, onMoment, onVibes)
+    } else {
+        PhoneTodaysMix(autoUpdate, moment, onMoment, onVibes)
+        SwitchRow("Smooth run in More of you", "The sound you play most, flowing by key and tempo.", smoothRun, tag = "phoneSmoothRun", onChange = onSmoothRun)
+    }
+}
+
+/** The ways to what goes into the Today's mix this phone makes: its vibes and the moment. */
+@Composable
+internal fun PhoneTodaysMix(autoUpdate: Boolean, moment: String, onMoment: () -> Unit, onVibes: () -> Unit) {
+    PageLink("Today's mix and vibes", "What goes into each", "radiosVibes", value = if (autoUpdate) "Auto update on" else "Auto update off", onClick = onVibes)
+    PageLink(USE_THE_MOMENT, "Weather, movement, light and more, for Today's mix and your vibes' mixes", "radiosMoment", value = moment, onClick = onMoment)
+}
+
+/** How much of the moment is switched on, for its line on the Mixes page: "Off", or "3 on". */
+internal fun momentLine(options: app.siansa.situation.SituationOptions): String =
+    listOf(options.weather, options.movement, options.light, options.charging, options.device).count { it }.let { if (it == 0) "Off" else "$it on" }

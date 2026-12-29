@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.data.HomeSection
+import app.siansa.data.came
 import app.siansa.log.AppLog
 import app.siansa.mix.NoticeKind
 import app.siansa.mix.NoticeMode
@@ -110,8 +111,8 @@ fun HomeSettingsScreen(nav: NavController) {
                     eyes = false,
                     edge = 0.dp,  // spacing: exact
                 )
-                if (settings.homeMenu != HomeMenuItem.default) {
-                    ActionRow("Reset the order", "Reset", "homeMenuReset") { graph.settings.setHomeMenu(HomeMenuItem.default) }
+                if (settings.homeMenu != settings.came.homeMenu) {
+                    ActionRow("Reset the order", "Reset", "homeMenuReset") { graph.settings.setHomeMenu(settings.came.homeMenu) }
                 }
             }
             SettingsGroup("Related") {
@@ -233,14 +234,3 @@ private fun YourOwnNotices(nav: NavController) {
     }
 }
 
-/** "Shown · 1 pinned · 2 off", "Hidden": what's set, under Notices' row. */
-internal fun noticesLine(shown: Boolean, prefs: NoticePrefs): String {
-    if (!shown) return "Hidden"
-    // A kind that's off until you add it (Liked songs) isn't counted as turned off.
-    val off = NoticeKind.entries.count { prefs.modeOf(it) == NoticeMode.OFF && it.defaultMode != NoticeMode.OFF }
-    return listOfNotNull(
-        "Shown",
-        prefs.pinned.size.takeIf { it > 0 }?.let { "$it pinned" },
-        off.takeIf { it > 0 }?.let { "$it off" },
-    ).joinToString(" · ")
-}

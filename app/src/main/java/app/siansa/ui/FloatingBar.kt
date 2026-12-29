@@ -1,8 +1,11 @@
 package app.siansa.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +34,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawBehind
@@ -36,16 +44,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.siansa.data.NavTab
+import kotlin.math.roundToInt
 import app.siansa.data.cover
 import app.siansa.playback.PlayerState
 
 /**
  * The floating bar (Settings › Design lab › Navigation › Floating): the tabs in a rounded bar over the page,
- * the open one lit in a soft pill, [labels] under the icons or icons only. The mini player floats just above it.
+ * the open one lit in a soft pill, [labels] under the icons or icons only, the open one's name in [name]. The mini
+ * player floats just above it.
  */
 @Composable
 internal fun FloatingTabs(
@@ -58,8 +69,11 @@ internal fun FloatingTabs(
     glass: Float = 0f,
     /** The page behind it, blurred, for the frosted glass; null draws it see-through only. */
     backdrop: Backdrop? = null,
+    /** The colour of the open tab's name (Navigation's Chosen tab's name); its icon stays the accent. */
+    name: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.ACCENT,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val chosenName = floatingTabNameColour(name)
     val surface = floatingBarColor(scheme).copy(alpha = glassSurfaceAlpha(glass))
     val at = androidx.compose.runtime.remember { floatArrayOf(0f, 0f) }
     Row(
@@ -82,15 +96,23 @@ internal fun FloatingTabs(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        shown.forEach { tab ->
+        // Each tab keeps its own motion, whichever place it's in: hiding or moving a tab moves no pill.
+        shown.forEach { tab -> key(tab.route) {
             val selected = current == tab.route
-            val tint = if (selected) Accent else scheme.onSurfaceVariant
+            // A change of tab moves as Material's own bar does (the Classic one): the pill grows from its middle on
+            // the tab chosen and shrinks away on the one left, fading as it goes, and the icons and names change colour
+            // over the same moment.
+            val grown = animateFloatAsState(if (selected) 1f else 0f, Motion.snappy(), label = "floatingTabPill")
+            val lit = animateFloatAsState(if (selected) 1f else 0f, Motion.fast(), label = "floatingTabLit")
+            val tint by animateColorAsState(if (selected) Accent else scheme.onSurfaceVariant, Motion.fast(), label = "floatingTabTint")
+            val named by animateColorAsState(if (selected) chosenName else scheme.onSurfaceVariant, Motion.fast(), label = "floatingTabName")
             Column(
                 Modifier
                     .weight(1f)
                     .height(FLOATING_ITEM_HEIGHT)
-                    .clip(RoundedCornerShape(Corner.Card))
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onTab(tab) })
+                    // No flash behind the tab on a tap: the pill growing on it is the tap's answer, as on the Classic
+                    // bar, where the flash is in the pill alone.
+                    .selectable(selected = selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab, onClick = { onTab(tab) })
                     .testTag("floatingTab-${tab.route}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
@@ -99,23 +121,36 @@ internal fun FloatingTabs(
                 Box(
                     Modifier
                         .size(FLOATING_PILL_WIDTH, if (labels) FLOATING_PILL_HEIGHT else FLOATING_PILL_HEIGHT_ALONE)
-                        .clip(FloatingShape)
-                        .background(if (selected) Accent.copy(alpha = FLOATING_SELECTED_ALPHA) else Color.Transparent)
                         .testTag(if (selected) "floatingTabPill" else "floatingTabIcon"),
                     contentAlignment = Alignment.Center,
                 ) {
+                    // The pill itself, as wide as it has grown, in the middle of its place. Its width and fade are read
+                    // where it's laid out and drawn; only the colours are set again while they change.
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .layout { measurable, constraints ->
+                                val wide = (constraints.maxWidth * grown.value.coerceAtLeast(0f)).roundToInt()
+                                val pill = measurable.measure(Constraints.fixed(wide, constraints.maxHeight))
+                                layout(constraints.maxWidth, constraints.maxHeight) { pill.place((constraints.maxWidth - wide) / 2, 0) }
+                            }
+                            .graphicsLayer { alpha = lit.value }
+                            .clip(FloatingShape)
+                            .background(Accent.copy(alpha = FLOATING_SELECTED_ALPHA))
+                            .testTag("floatingTabPillFill-${tab.route}"),
+                    )
                     Icon(tab.icon(), if (labels) null else tab.label, tint = tint)
                 }
                 if (labels) {
                     WholeWordsText(
                         tab.label,
                         TextStyles.Small.medium.copy(fontSize = 11.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold),  // text: exact
-                        color = tint,
+                        color = named,
                         maxLines = 1,
                     )
                 }
             }
-        }
+        } }
     }
 }
 
@@ -256,8 +291,7 @@ private val UP_NEXT_ROW = 56.dp
 private val UP_NEXT_COVER = 40.dp
 
 /** The mini player's cover corners. */
-internal val MINI_COVER_CORNER = Corner.Piece
-
+internal val MINI_COVER_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /**
  * The frosted glass's light: a sheen from the top down and a bright rim, lit from above, over a bar or mini player
  * [glass] see-through (0 none, 1 clearest).

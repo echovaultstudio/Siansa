@@ -79,8 +79,8 @@ fun WhatsNewScreen(nav: NavController) {
 
     Screen(title = "What's new", nav = nav) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = padding.calculateTopPadding() + Space.Small, bottom = bottomBarPadding(Space.Section)),
+            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            contentPadding = PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "version") { VersionCard(version) { openChangelog() } }
             val list = blocks
@@ -148,7 +148,7 @@ private fun ChangelogItem(block: ChangelogBlock, current: String, onOpenVersion:
             horizontalArrangement = Arrangement.spacedBy(Space.Small),
         ) {
             Text(block.version, style = TextStyles.Title, fontWeight = FontWeight.Bold)
-            if (app.siansa.update.UpdateCheck.isSame(block.version, current)) {
+            if (app.siansa.update.VersionNumbers.isSame(block.version, current)) {
                 Text(
                     "Installed",
                     style = TextStyles.Small.medium,

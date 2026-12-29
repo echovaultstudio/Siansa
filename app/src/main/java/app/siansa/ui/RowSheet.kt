@@ -12,10 +12,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +38,7 @@ import app.siansa.mix.CardRow
 internal typealias RowOwnLines = @Composable (open: Set<String>, toggle: (String) -> Unit) -> Unit
 
 /** How [of]'s row comes, with nothing chosen yet. */
-internal fun cameAs(of: RowOf): CardRow = AppSettings().homeRow(of.section, of.beats)
+internal fun cameAs(of: RowOf, came: AppSettings = AppSettings()): CardRow = came.homeRow(of.section, of.beats)
 
 /**
  * A row's settings under its cog in Arrange Home: one sheet for every row, with the same lines in the same places. **Show**
@@ -63,7 +61,6 @@ internal fun RowSheet(
     onOnHome: (Boolean) -> Unit = {},
     homeColour: PictureColours = PictureColours.COVERS,
     // Whether there's a service that knows songs' moods.
-    moodKnown: Boolean = true,
     came: CardRow = cameAs(of),
     onReset: () -> Unit = {},
     needs: String? = null,
@@ -109,13 +106,16 @@ internal fun RowSheet(
                 Text(picture.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             SheetRule()
+            // The pictures alone: a card's colour is Colour's.
+            SwitchLine("Black and white", "Covers and photos", now.blackWhite, "rowBlackWhite", lines.blackWhite) { set(now.copy(blackWhite = it)) }
+            SheetRule()
             // On a cover Siansa Beats drew a name is on it or under it ([CardNames.forPicture]).
             ValueLine("Names", now.names.shown(picture).label, "names" in open, "rowNames", fixed = lines.names) { toggle("names") }
             if ("names" in open && lines.names == null) SegmentBar(CardNames.forPicture(picture), now.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { set(now.copy(names = it)) }
             SheetRule()
             // As Home, or one of its own.
-            ValueLine("Colour", RowColour.of(now.ownColour).label, "colour" in open, "rowColour", swatch = { ColourDot(now.ownColour ?: homeColour) }, fixed = lines.colour) { toggle("colour") }
-            if ("colour" in open && lines.colour == null) RowColourPicker(now.ownColour, homeColour, Modifier.padding(bottom = Space.Medium), moodKnown) { set(now.withColour(it)) }
+            ValueLine("Colour", RowColour.of(rowColourShown(now)).label, "colour" in open, "rowColour", swatch = { ColourDot(now.colourDrawn(homeColour)) }, fixed = lines.colour) { toggle("colour") }
+            if ("colour" in open && lines.colour == null) RowColourPicker(rowColourShown(now), homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, now)) { set(now.withColour(it)) }
 
             if (own != null) {
                 SheetPart("This row")
@@ -130,7 +130,7 @@ internal fun RowSheet(
             Spacer(Modifier.height(Space.Section))
         }
     }
-    if (sheet) ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { contents() }
+    if (sheet) SiansaSheet(onDismiss = onDismiss) { contents() }
     else contents()
 }
 
@@ -138,7 +138,7 @@ internal fun RowSheet(
 @Composable
 private fun RowSheetHead(of: RowOf, row: CardRow, homeColour: PictureColours, onDismiss: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.padding(bottom = Space.Small)) {
-        RowColourSample(row.ownColour ?: homeColour, Modifier.size(SHEET_SAMPLE))
+        RowColourSample(row.colourDrawn(homeColour), Modifier.size(SHEET_SAMPLE))
         Column(Modifier.weight(1f)) {
             // On one line, a little smaller where it's long, so the lines under it are where every cog has them.
             WholeWordsText(of.label, TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, minScale = NAME_SMALLEST)

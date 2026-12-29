@@ -44,11 +44,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -153,7 +151,7 @@ private const val GLASS_CHIP_EDGE = 0.22f
 
 /**
  * A pill that isn't chosen, wherever one is (an artist's release types, Your Library's filters, Home's notices and
- * source chips): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
+ * Only downloaded pill): glass in [ink], the colour of the words on it, with a thin edge; or the theme's solid box colour, as
  * the Design lab's Surfaces says. The chosen one is filled instead.
  */
 @Composable
@@ -233,9 +231,8 @@ fun GlassRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    SiansaSheet(
+        onDismiss = onDismiss,
         shape = RoundedCornerShape(topStart = Corner.Sheet, topEnd = Corner.Sheet),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {

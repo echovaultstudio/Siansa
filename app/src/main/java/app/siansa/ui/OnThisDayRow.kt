@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,7 +26,7 @@ internal fun memoriesOf(card: TimeCard?, s: AppSettings): List<TimeCardList> =
 /** Plays one of the look back lists, or your top songs: read from the phone's library first. */
 internal fun AppGraph.playTimeList(list: TimeCardList) {
     scope.launch(Dispatchers.Main) {
-        val songs = withContext(Dispatchers.IO) { library.songs(list.songIds) }
+        val songs = withContext(Dispatchers.IO) { onlyShelf().keep(library.songs(list.songIds)) }
         if (songs.isEmpty()) return@launch
         StartedList.started(timeListRoute(list.kind), songs)
         player.play(songs)
@@ -54,7 +55,15 @@ private fun memoryItems(nav: NavController, day: String?, lists: List<TimeCardLi
 /** [day]'s [lists] as Home's [row] has them, with the covers Siansa Beats drew where it made them. */
 @Composable
 internal fun OnThisDayRow(nav: NavController, title: String, day: String?, lists: List<TimeCardList>, row: CardRow) =
-    BeatsPictures(drawn = OnThisDay.byBeats(lists)) { HomeLookRow(row.look, "on-this-day", title, memoryItems(nav, day, lists, row.picture)) }
+    MemoryCards(title, memoryItems(nav, day, lists, row.picture), row, OnThisDay.byBeats(lists))
+
+/**
+ * On this day's cards ([items], made for [row]'s Pictures) as its row draws them. [beats]: Siansa Beats made them, so
+ * they come with the covers it drew, unless the row's Pictures are one of On this day's own two ([OnThisDay.drawnByBeats]).
+ */
+@Composable
+internal fun MemoryCards(title: String, items: List<HomeItem>, row: CardRow, beats: Boolean) =
+    BeatsPictures(drawn = OnThisDay.drawnByBeats(beats, row.picture)) { HomeLookRow(row.look, "on-this-day", title, items) }
 
 /** On this day on the Portal: the cards Home's row has, as the Portal's tiles. Brought up to date here too, as the row may be off Home. */
 @Composable
@@ -65,7 +74,8 @@ internal fun portalMemories(nav: NavController): List<CrateRecord> {
     // And once the library is there: the lists are made from it.
     val library by graph.library.status.collectAsStateWithLifecycle()
     LaunchedEffect(library != null) { withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } } }
-    return memoryItems(nav, card?.day, memoriesOf(card, settings), PictureStyle.AUTO).map(::recordOf)
+    val only = rememberOnlyShelf()
+    return memoryItems(nav, card?.day, memoriesOf(card?.let { only.keep(it) }, settings), PictureStyle.AUTO).map(::recordOf)
 }
 
 /** [item] as a tile of the Portal's rows. */

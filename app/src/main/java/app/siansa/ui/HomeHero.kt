@@ -54,7 +54,8 @@ internal fun HomeHero(
     extra: (@Composable () -> Unit)? = null,
 ) {
     val cover = beatsCover(item.own) ?: topCover(item.mosaic, item.coverArt)
-    val paint = cardPaint(item.colors, cover, item.songIds)
+    // Its words stand on its picture's fade, an artist's round photo apart: that one keeps its box.
+    val paint = cardPaint(item.colors, cover, item.songIds, melts = !item.round)
     val shape = glassCardShape
     val words = paint.text
     Box(
@@ -66,7 +67,7 @@ internal fun HomeHero(
             .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
             .testTag("homeHero"),
     ) {
-        if (cover != null) { if (item.round) HeroPhoto(cover) else ItemPicture(item, Modifier.fillMaxWidth().height(HERO_PICTURE).heroFade().testTag("homeHeroPicture")) }
+        if (cover != null) { if (item.round) HeroPhoto(cover) else ItemPicture(item, Modifier.fillMaxWidth().height(HERO_PICTURE).heroFade(paint.shadesPicture()).testTag("homeHeroPicture")) }
         CompositionLocalProvider(LocalContentColor provides words) {
             Column(Modifier.padding(start = Space.Page, end = Space.Page, top = if (cover != null) HERO_WORDS_AT else Space.Page, bottom = if (under.isEmpty()) Space.Page else Space.Small)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalAlignment = Alignment.Bottom) {
@@ -99,24 +100,35 @@ internal fun HomeHero(
 
 /**
  * [item]'s picture filling a part of a card of its own ([modifier], with the fade it goes out on), as its row's Pictures
- * says and with no name on it: the card has that. An artist's photo fills it too.
+ * says and with no name on it: the card has that. An artist's photo fills it too. [over] is drawn on it with the
+ * picture's colours (a carousel's name on its own foot). [style]: a picture that goes out into its card is one cover
+ * where Auto would choose ([plainStyle]); one that's whole (a carousel's, a Plain card's) has the row's own, Auto too.
  */
 @Composable
-internal fun ItemPicture(item: HomeItem, modifier: Modifier) {
-    if (item.round) LocalCoverDraw.current(item.coverArt, LARGE_COVER, modifier, RectangleShape, null)
+internal fun ItemPicture(
+    item: HomeItem, modifier: Modifier, style: app.siansa.data.PictureStyle = plainStyle(item.own),
+    over: (@Composable androidx.compose.foundation.layout.BoxScope.(PicturePaint) -> Unit)? = null,
+) {
+    if (item.round && over != null) Box(modifier) {
+        LocalCoverDraw.current(item.coverArt, LARGE_COVER, Modifier.matchParentSize(), RectangleShape, null)
+        // A photo isn't one of a card's pictures: what's put over it takes the photo's own colour.
+        val seed = item.coverArt?.let { coverSeed(it) } ?: item.colors.first
+        over(PicturePaint.of(seed, seed))
+    }
+    else if (item.round) LocalCoverDraw.current(item.coverArt, LARGE_COVER, modifier, RectangleShape, null)
     else CardPicture(
-        item.mosaic, item.coverArt, item.colors, item.title, modifier, RectangleShape, LARGE_COVER, names = false, style = plainStyle(item.own),
-        songIds = item.songIds, artists = item.artists, own = item.own,
+        item.mosaic, item.coverArt, item.colors, item.title, modifier, RectangleShape, LARGE_COVER, names = false, style = style,
+        songIds = item.songIds, artists = item.artists, own = item.own, content = over ?: {},
     )
 }
 
 /**
  * A hero's fade on the picture it's put on: a little darker first, so white words read on a pale cover too, then clear,
- * leaving the card itself.
+ * leaving the card itself. [shaded]: not on a card without a colour on a light page, whose words are dark.
  */
-internal fun Modifier.heroFade(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+internal fun Modifier.heroFade(shaded: Boolean = true): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
     drawContent()
-    drawRect(HERO_SHADE)
+    if (shaded) drawRect(HERO_SHADE)
     drawRect(HERO_FADE, blendMode = BlendMode.DstIn)
 }
 

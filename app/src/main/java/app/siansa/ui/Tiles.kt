@@ -177,12 +177,55 @@ fun GradientTile(
     }
 }
 
+/** A shortcut with its picture small: a square of the cover's own light at the tile's start (none on a tile without a colour), the picture in its middle. */
+@Composable
+private fun InsetQuickTile(
+    title: String, coverArt: String?, colors: Pair<Color, Color>, seen: String, paint: CardPaint, onClick: () -> Unit, modifier: Modifier,
+    covers: List<String?>, own: String?, songIds: List<String>,
+) {
+    val style = LocalPictureStyle.current
+    val shape = RoundedCornerShape(QUICK_TILE_CORNER)
+    Row(modifier.height(QUICK_TILE_HEIGHT).clip(shape).cardFill(paint, shape).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        val light = if (paint.plain) null else glowCardPaint(colors, seen)
+        Box(
+            Modifier.size(QUICK_TILE_HEIGHT).then(if (light != null) Modifier.cardColour(light, androidx.compose.ui.graphics.RectangleShape) else Modifier).testTag("quickTileInset"),
+            contentAlignment = Alignment.Center,
+        ) {
+            val small = RoundedCornerShape(Corner.Piece)
+            if (style != app.siansa.data.PictureStyle.AUTO) CardPicture(covers, coverArt, colors, title, Modifier.size(QUICK_INSET).testTag("quickTileInsetPicture"), small, TINY_PICTURE, names = false, style = style, songIds = songIds, own = own, onCard = true)
+            else LocalCoverDraw.current(seen, 150, Modifier.size(QUICK_INSET).testTag("quickTileInsetPicture"), small, null)
+        }
+        Text(title, modifier = Modifier.padding(horizontal = Space.Medium), style = TextStyles.Detail, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = paint.text)
+    }
+}
+
+/** A small picture on a shortcut: room round it on every side. */
+private val QUICK_INSET = 36.dp
+
 /** A quick access tile's height and corners: Home's menu takes them too, so it lies on the tiles. */
 val QUICK_TILE_HEIGHT = 56.dp
-val QUICK_TILE_CORNER = Corner.Piece
-
+val QUICK_TILE_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /** A shortcut's square where it has no cover: a lighter step of the card itself. */
 internal val NO_COVER = Color.White.copy(alpha = 0.12f)
+
+/**
+ * The square of a shortcut without a cover (a radio, a mood, Liked songs), its [icon] in the middle. Its own [colors] are
+ * its cover: on a card without a colour ([paint]) the square is still painted in them, as a cover there keeps its own, at
+ * full strength whatever Home's Intensity. On a card with a colour it's a lighter step of that, and so it is where the
+ * row's pictures are black and white. [modifier] can make it taller, as wide as ever.
+ */
+@Composable
+internal fun NoCoverSquare(colors: Pair<Color, Color>, paint: CardPaint, icon: ImageVector?, modifier: Modifier = Modifier) {
+    val own = if (paint.plain && !LocalBlackWhite.current) coverCardPaint(colors.first) else null
+    Box(
+        modifier.width(QUICK_TILE_HEIGHT).heightIn(min = QUICK_TILE_HEIGHT)
+            .then(if (own != null) Modifier.cardColour(own, androidx.compose.ui.graphics.RectangleShape) else Modifier.background(NO_COVER))
+            .testTag("noCoverSquare"),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) Icon(icon, null, tint = (own ?: paint).text, modifier = Modifier.size(IconSize.Normal))
+    }
+}
 
 /** A compact "quick access" tile: small cover on the left, name on the right. */
 @Composable
@@ -198,9 +241,16 @@ fun QuickTile(
     covers: List<String?> = emptyList(),
     // The cover Siansa Beats drew for it, for its row's Pictures.
     own: String? = null,
+    // Its picture small on its end of the tile, room round it, on the cover's own light where the tile has a colour.
+    inset: Boolean = false,
 ) {
-    val paint = cardPaint(colors ?: tileColors(title), beatsCover(own, tiny = true) ?: coverArt, songIds)
+    val seen = beatsCover(own, tiny = true) ?: coverArt
+    val paint = cardPaint(colors ?: tileColors(title), seen, songIds)
     val style = LocalPictureStyle.current
+    if (inset && seen != null) {
+        InsetQuickTile(title, coverArt, colors ?: tileColors(title), seen, paint, onClick, modifier, covers, own, songIds)
+        return
+    }
     Row(
         modifier
             .height(QUICK_TILE_HEIGHT)
@@ -217,12 +267,7 @@ fun QuickTile(
         } else if (coverArt != null) {
             LocalCoverDraw.current(coverArt, 150, Modifier.size(QUICK_TILE_HEIGHT), RoundedCornerShape(topStart = QUICK_TILE_CORNER, bottomStart = QUICK_TILE_CORNER), null)
         } else {
-            Box(
-                Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (icon != null) Icon(icon, null, tint = paint.text, modifier = Modifier.size(IconSize.Normal))
-            }
+            NoCoverSquare(colors ?: tileColors(title), paint, icon)
         }
         Text(
             title,

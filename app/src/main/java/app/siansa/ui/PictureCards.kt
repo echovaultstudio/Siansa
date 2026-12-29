@@ -83,32 +83,25 @@ private fun pictureOf(item: HomeItem): String? = beatsCover(item.own) ?: topCove
 /** A card [high], in its [picture]'s colour, with a ring while it's new. A tap opens it, or plays it, and held it does the other. */
 @Composable
 private fun PictureCard(item: HomeItem, picture: String?, high: Dp, modifier: Modifier, content: @Composable BoxScope.(CardPaint) -> Unit) {
-    val paint = cardPaint(item.colors, picture, item.songIds)
+    val paint = cardPaint(item.colors, picture, item.songIds, melts = true)
     val shape = glassCardShape
     Box(
         modifier.height(high).clip(shape)
             .then(if (item.fresh) Modifier.border(FRESH_RING, FRESH, shape) else Modifier)
             .holdClickable(onClickLabel = "Open ${item.title}", onLongClick = item.hold, onClick = item.open)
-            // Its own layer: the pictures are drawn once and kept while the row scrolls.
-            .graphicsLayer {}
+            // Its own layer: the pictures are drawn once and kept while the row scrolls. A card without a box has its
+            // picture cut out of it under its words.
+            .meltLayer(paint.open)
             .cardFill(paint, shape)
             .testTag("pictureCard"),
     ) { CompositionLocalProvider(LocalContentColor provides paint.text) { content(paint) } }
 }
 
-/** The mood a card says while its Colour is Mood: from how its songs sound, once that's known. */
-@Composable
-private fun moodOf(item: HomeItem): String? =
-    if (LocalPictureColours.current == PictureColours.MOOD) rememberMoodPaint(item.songIds)?.let(::moodName) else null
-
 /** What [item] is and more about it, as a hero has them on one line. */
 private fun lineOf(item: HomeItem): String = keepParts(listOf(item.subtitle, item.meta).filter { it.isNotBlank() }.joinToString(" · "))
 
-/** The small capitals over a name: what it is and the card's mood ([moodFirst] where there's little room, so it's what stays). */
-internal fun kickerOf(item: HomeItem, mood: String?, moodFirst: Boolean = false): String {
-    val what = if (item.fresh && item.kicker.isNotBlank()) "NEW · ${item.kicker}" else item.kicker
-    return listOf(what, mood?.uppercase().orEmpty()).filter { it.isNotBlank() }.let { if (moodFirst) it.reversed() else it }.joinToString(" · ")
-}
+/** The small capitals over a name: what it is, and that it's new. */
+internal fun kickerOf(item: HomeItem): String = if (item.fresh && item.kicker.isNotBlank()) "NEW · ${item.kicker}" else item.kicker
 
 @Composable
 private fun Kicker(text: String, colour: Color) {
@@ -122,10 +115,9 @@ private fun Kicker(text: String, colour: Color) {
 private fun StoryCard(item: HomeItem, modifier: Modifier) {
     val picture = pictureOf(item)
     PictureCard(item, picture, STORY_HEIGHT, modifier) { paint ->
-        if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(STORY_PICTURE).heroFade())
+        if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(STORY_PICTURE).heroFade(paint.shadesPicture()))
         if (item.fresh) NewTag(Modifier.align(Alignment.TopStart).padding(Space.Medium))
-        Column(Modifier.align(Alignment.BottomStart).padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Kicker(moodOf(item)?.uppercase().orEmpty(), paint.text)
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().then(pageFoot(paint, Space.Medium, STORY_HEIGHT)).padding(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
             WholeWordsText(item.title, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold), Modifier.testTag("pictureCardTitle"), color = paint.text, maxLines = 3)
             // What it is alone: a narrow card has no room for more.
             item.subtitle.ifBlank { item.meta }.takeIf { it.isNotBlank() }?.let { Text(it, style = TextStyles.Small, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis) }
@@ -139,7 +131,7 @@ private fun StoryCard(item: HomeItem, modifier: Modifier) {
 private fun SpotlightCard(item: HomeItem, modifier: Modifier) {
     val picture = pictureOf(item)
     PictureCard(item, picture, SPOT_HEIGHT, modifier) { paint ->
-        if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(SPOT_PICTURE).heroFade())
+        if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopCenter).fillMaxWidth().height(SPOT_PICTURE).heroFade(paint.shadesPicture()))
         else if (item.tag.isNotBlank()) {
             Text(
                 item.tag.substringBefore(' '), fontSize = SPOT_DATE, fontWeight = FontWeight.Black, letterSpacing = (-8).sp, lineHeight = SPOT_DATE,
@@ -147,8 +139,8 @@ private fun SpotlightCard(item: HomeItem, modifier: Modifier) {
                 modifier = Modifier.align(Alignment.TopEnd).offset(x = Space.Small, y = -Space.Large),
             )
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-            Kicker(kickerOf(item, moodOf(item)), if (item.fresh) FRESH else paint.text.copy(alpha = KICKER_INK))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().then(pageFoot(paint, Space.Page, SPOT_HEIGHT)).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            Kicker(kickerOf(item), if (item.fresh) FRESH else paint.text.copy(alpha = KICKER_INK))
             WholeWordsText(item.title, TextStyles.Headline.copy(fontWeight = FontWeight.ExtraBold), Modifier.testTag("pictureCardTitle"), color = paint.text, maxLines = 3)
             lineOf(item).takeIf { it.isNotBlank() }?.let { Text(it, style = TextStyles.Detail, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             item.progress?.let { ProgressLine(it, Modifier.fillMaxWidth(), track = paint.text.copy(alpha = PROGRESS_TRACK)) }
@@ -156,17 +148,36 @@ private fun SpotlightCard(item: HomeItem, modifier: Modifier) {
     }
 }
 
+/**
+ * Under the words of a card without a box: the picture is cut out there, so that a long name reaching up the picture
+ * is still on the page, in the page's ink. Nothing on a card with a colour, whose words are white on its fade.
+ */
+@Composable
+private fun pageFoot(paint: CardPaint, wordsAt: Dp, high: Dp): Modifier = if (paint.open) Modifier.cardFoot(paint.base, paint.base, wordsAt, high, clear = true) else Modifier
+
+/** How dark the shade under a glowing wide card's words gets at its foot. */
+private const val GLOW_WORDS_SHADE = 0.5f
+
 /** Wide: a wide card, its picture on the right going out to the left, its words at the foot and Play beside them ([onPlay]). */
 @Composable
 private fun WideCard(item: HomeItem, modifier: Modifier, onPlay: (() -> Unit)?, playing: Boolean) {
     val picture = pictureOf(item)
     PictureCard(item, picture, WIDE_HEIGHT, modifier) { paint ->
         if (picture != null) ItemPicture(item, Modifier.align(Alignment.TopEnd).size(WIDE_PICTURE, WIDE_HEIGHT).fadeAcross())
-        // The words stand on the card's own colour, wherever they reach the picture.
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().cardFoot(paint.base, paint.base, Space.Page, WIDE_HEIGHT).padding(Space.Page),
+        // The words stand on the card's own colour, wherever they reach the picture. A glowing card has no one colour:
+        // a foot in its ground's would cover its lights, so its words stand on a shade that lets the glow through and
+        // keeps them readable where a bright picture is under them.
+        // One without a colour has no foot to paint: its picture is cut out under the words, or with no picture there's
+        // none to cover.
+        val foot = when {
+            paint.plain -> pageFoot(paint, Space.Page, WIDE_HEIGHT)
+            paint.lights.isEmpty() -> Modifier.cardFoot(paint.base, paint.base, Space.Page, WIDE_HEIGHT)
+            else -> Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = GLOW_WORDS_SHADE))))
+        }
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().then(foot).padding(Space.Page),
             verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
             Column(Modifier.weight(1f)) {
-                Kicker(kickerOf(item, moodOf(item), moodFirst = true), paint.text.copy(alpha = KICKER_INK))
+                Kicker(kickerOf(item), paint.text.copy(alpha = KICKER_INK))
                 WholeWordsText(item.title, TextStyles.Heading.copy(fontWeight = FontWeight.ExtraBold), Modifier.testTag("pictureCardTitle"), color = paint.text, maxLines = 2)
                 item.subtitle.ifBlank { item.meta }.takeIf { it.isNotBlank() }?.let { Text(it, style = TextStyles.Small, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 item.progress?.let { ProgressLine(it, Modifier.fillMaxWidth().padding(top = Space.Tight), track = paint.text.copy(alpha = PROGRESS_TRACK)) }

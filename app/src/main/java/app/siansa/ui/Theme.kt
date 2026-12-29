@@ -547,7 +547,25 @@ fun SiansaTheme(choice: ThemeChoice = ThemeChoice(), content: @Composable () -> 
         LocalDarkColours provides darkScheme,
         LocalIconColours provides iconColoursOf(choice.icons, scheme.onSurface, scheme.onSurfaceVariant, accent),
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, shapes = lookShapes(), content = content)
+    }
+}
+
+/**
+ * Material's own shapes from the look's corners, so what Material draws by itself (a menu, a card, a box to type in)
+ * follows the Design lab's Corners as Siansa's own pieces do: its small is a piece's corner ([Corner.Piece]), its large
+ * a card's ([Corner.Card]), the step between them and the one under them in proportion. As the look comes these are
+ * Material's own 4, 8, 12 and 16 dp. Its largest stays as it is: sheets and dialogs keep their shape.
+ */
+@Composable
+internal fun lookShapes(): androidx.compose.material3.Shapes {
+    val piece = Corner.Piece
+    val card = Corner.Card
+    return androidx.compose.runtime.remember(piece, card) {
+        androidx.compose.material3.Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(piece / 2), small = androidx.compose.foundation.shape.RoundedCornerShape(piece),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape((piece + card) / 2), large = androidx.compose.foundation.shape.RoundedCornerShape(card),
+        )
     }
 }
 
@@ -569,7 +587,7 @@ fun SiansaDarkTheme(content: @Composable () -> Unit) {
         // Over a cover, icons keep the colour around them (#1729).
         LocalIconColours provides null,
     ) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme, shapes = lookShapes(), content = content)
     }
 }
 

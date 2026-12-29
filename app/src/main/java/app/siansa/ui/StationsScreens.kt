@@ -351,7 +351,7 @@ fun PodcastScreen(nav: NavController, id: String) {
                             scope.launch {
                                 graph.stations.removePodcast(f.id)
                                 launcher.notify("Removed ${f.title}")
-                                nav.popBackStack()
+                                nav.back()
                             }
                         },
                     )

@@ -45,6 +45,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -129,14 +130,38 @@ internal fun NavTab.icon(): ImageVector = when (this) {
     NavTab.SETTINGS -> Icons.Rounded.Settings
 }
 
-/** The tabs along the bottom, [current] lit; on their own so screenshot tests can draw them (#710). */
+/**
+ * The colour of the chosen tab's name on the Classic bar, as Navigation's Chosen tab's name says: Material's own for the
+ * theme (unspecified, so its bar takes the theme's second colour), the accent, or the colour of the page's words.
+ */
 @Composable
-internal fun BottomTabs(shown: List<NavTab>, current: String, onTab: (NavTab) -> Unit) {
+internal fun tabNameColour(choice: app.siansa.data.TabNameColour): Color = when (choice) {
+    app.siansa.data.TabNameColour.THEME -> Color.Unspecified
+    app.siansa.data.TabNameColour.ACCENT -> Accent
+    app.siansa.data.TabNameColour.PLAIN -> MaterialTheme.colorScheme.onSurface
+}
+
+/**
+ * The colour of the chosen tab's name on the Floating bar, which draws its own names: the theme's second colour (the one
+ * Material's bar takes for [tabNameColour]'s Theme), the accent, or the colour of the page's words.
+ */
+@Composable
+internal fun floatingTabNameColour(choice: app.siansa.data.TabNameColour): Color = when (choice) {
+    app.siansa.data.TabNameColour.THEME -> MaterialTheme.colorScheme.secondary
+    app.siansa.data.TabNameColour.ACCENT -> Accent
+    app.siansa.data.TabNameColour.PLAIN -> MaterialTheme.colorScheme.onSurface
+}
+
+/** The tabs along the bottom, [current] lit, its name in [name]; on their own so screenshot tests can draw them (#710). */
+@Composable
+internal fun BottomTabs(shown: List<NavTab>, current: String, name: app.siansa.data.TabNameColour = app.siansa.data.TabNameColour.THEME, onTab: (NavTab) -> Unit) {
+    val colours = androidx.compose.material3.NavigationBarItemDefaults.colors(selectedTextColor = tabNameColour(name))
     NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
         shown.forEach { tab ->
             NavigationBarItem(
                 selected = current == tab.route,
                 onClick = { onTab(tab) },
+                colors = colours,
                 icon = { Icon(tab.icon(), null) },
                 // One line that gets a little smaller instead of cutting a word: "Your Library" stays whole with a
                 // larger font (issue #720).
@@ -286,7 +311,8 @@ fun SiansaRoot(restored: Boolean = false) {
         }
     }
 
-    AskForNotifications()
+    // Asked once there's a server, not over the setup's first page before Siansa has said anything.
+    if (!settingUp) AskForNotifications()
 
     // The floating bar (Settings › Design lab › Navigation): folded into the mini player while a page scrolls
     // down, back as it scrolls up; the mini player held shows Up next.
@@ -330,9 +356,10 @@ fun SiansaRoot(restored: Boolean = false) {
       Box(Modifier.fillMaxSize().onSizeChanged { val h = it.height.toFloat().coerceAtLeast(1f); sheet.heightPx = h; bookSheet.heightPx = h }) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(snack) },
+            // An open player covers the whole page: its messages show over it, below.
+            snackbarHost = { if (!sheet.covers && !bookSheet.covers) SnackbarHost(snack) },
             bottomBar = {
-                if (settingUp) {
+                if (settingUp || isSetupPage(route)) {
                     // Nothing to go to yet: only the room of the phone's own bar, so the setup's pages end clear of it.
                     Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
                 } else if (floating) {
@@ -346,6 +373,7 @@ fun SiansaRoot(restored: Boolean = false) {
                         tabs = appSettings.navTabs,
                         current = currentTab,
                         labels = appSettings.floatingLabels,
+                        name = appSettings.floatingTabName,
                         folded = folded && (slot == app.siansa.playback.MiniSlot.MUSIC || slot == app.siansa.playback.MiniSlot.PREVIEW),
                         onTop = { backdrop.barTop = it },
                         onTab = { tab ->
@@ -416,7 +444,7 @@ fun SiansaRoot(restored: Boolean = false) {
                                 app.siansa.playback.MiniSlot.NONE -> Unit
                             }
                         }
-                        BottomTabs(appSettings.navTabs, currentTab) { tab ->
+                        BottomTabs(appSettings.navTabs, currentTab, appSettings.classicTabName) { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
@@ -492,8 +520,18 @@ fun SiansaRoot(restored: Boolean = false) {
                 }
             }
         }
+        if (sheet.covers || bookSheet.covers) MessagesOverPlayer(snack)
       }
     }
+}
+
+/**
+ * The app's messages while a player is open, at the bottom as on every page: over the player, which covers the page's
+ * own. Clear of the phone's bar, they lie on the row under the controls for as long as they show, so Play and the seek bar stay in reach.
+ */
+@Composable
+internal fun BoxScope.MessagesOverPlayer(snack: SnackbarHostState) {
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).testTag("playerMessages"))
 }
 
 /**
@@ -540,14 +578,24 @@ internal fun KeepToSetup(nav: NavController, settingUp: Boolean) {
     }
 }
 
-/** A first server is set: Home, with the library's first sync over it. Nothing of the setup is left to go back to. */
-internal fun NavController.homeAfterSetup() {
+/**
+ * A first server is set: Home, with the library's first sync over it, or the setup's question about crashes first
+ * ([askCrashes]). Nothing of the setup is left to go back to.
+ */
+internal fun NavController.homeAfterSetup(askCrashes: Boolean) {
     startAt("home")
-    navigate("sync")
+    navigate(if (askCrashes) SETUP_CRASHES else "sync")
+}
+
+/** A first server is set in a smart setup: Home, with Siansa Beats' page of the setup over it. */
+internal fun NavController.homeThenSetupBeats() {
+    startAt("home")
+    navigate(SETUP_BEATS)
 }
 
 /** Opens another tab where it was left, keeping each tab's own history. */
 fun NavHostController.switchTab(route: String) {
+    PortalVisits.opening(route)
     navigate(route) {
         popUpTo("home") { saveState = true }
         launchSingleTop = true
@@ -572,6 +620,8 @@ private fun FloatingBottomBar(
     tabs: List<NavTab>,
     current: String,
     labels: Boolean,
+    /** The colour of the open tab's name. */
+    name: app.siansa.data.TabNameColour,
     folded: Boolean,
     /** Where the bar's top is on the screen, for the glass to blur all of the page behind it. */
     onTop: (Float) -> Unit = {},
@@ -601,6 +651,7 @@ private fun FloatingBottomBar(
             tabs, current, labels,
             glass = glass,
             backdrop = backdrop,
+            name = name,
             onTab = { if (!folded) onTab(it) },
             modifier = Modifier.graphicsLayer { alpha = 1f - fold; translationY = shiftPx * fold * FOLD_SINK },
         )
@@ -878,9 +929,7 @@ internal val MINI_COVER = 44.dp
 internal val MINI_BUTTON = 48.dp
 
 /** The classic mini player's corners. */
-private val MINI_CARD_CORNER = Corner.Piece
-
-
+private val MINI_CARD_CORNER: androidx.compose.ui.unit.Dp @androidx.compose.runtime.Composable @androidx.compose.runtime.ReadOnlyComposable get() = Corner.Piece
 /** How far the tabs sink as they fade, as a share of the mini player's slide. */
 private const val FOLD_SINK = 0.4f
 

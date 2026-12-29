@@ -4,6 +4,7 @@ import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
+import app.siansa.data.PictureColours
 import app.siansa.data.PictureStyle
 import app.siansa.mix.CardRow
 
@@ -50,9 +51,13 @@ data class RowLines(
     val layout: String? = null,
     val amount: String? = null,
     val pictures: String? = null,
+    val blackWhite: String? = null,
     val names: String? = null,
     val colour: String? = null,
 )
+
+/** What Descriptions says for a row whose things have no small line to show or hide. */
+private const val NO_LINES = "They have none"
 
 /** Pictures that fill their place with covers as they are: with the name under them, no card's colour shows. Auto may set one on it. */
 private val COVERS_ALONE = setOf(PictureStyle.MOSAIC, PictureStyle.COVER)
@@ -71,17 +76,27 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
     val oneSlim = slim && of.section != HomeSection.QUICK
     // Tiles, a carousel and an even grid have a picture and a name apart, so the name can go either way.
     val apart = row.look == HomeLook.TILES || row.look == HomeLook.CAROUSEL || layout == LookVariant.EVEN
+    // A round photo keeps its name under it in tiles and a grid ([HomeItemTile], [CoverGridCell]): a row of artists, or of
+    // On this day's most played artists, has no other place for it.
+    val photos = (of.section == HomeSection.ARTIST_RADIOS || picture == PictureStyle.ARTISTS) && (row.look == HomeLook.TILES || layout == LookVariant.EVEN)
+    // Nothing of a radio, a genre or an artist's radio is played from a card's Play: a tap on the card plays it.
+    val tapPlays = of.kind == RowKind.COLOURED || of.section == HomeSection.ARTIST_RADIOS
     val coloured = when {
-        !apart || of.kind == RowKind.COLOURED || row.names == CardNames.ON -> true
+        !apart || of.kind == RowKind.COLOURED || (row.names == CardNames.ON && !photos) -> true
+        // Shortcuts holds things without a cover too (a radio, your liked songs), which are all colour.
+        of.section == HomeSection.QUICK -> true
         // In a carousel a round photo stands on the colour, and so does one cover as Auto has it.
         row.look == HomeLook.CAROUSEL -> of.section == HomeSection.ARTIST_RADIOS || picture !in COVERS_ALONE
         // So does a mix's anywhere, with Auto where its covers don't sit well together, and one Siansa Beats drew; a photo is as it is.
         else -> of.kind == RowKind.MIXES && picture !in COVERS_ALONE && picture != PictureStyle.ARTISTS
     }
+    if (row.look in HomeLook.MATERIAL) return materialLines(of, row, picture)
     return RowLines(
         title = if (oneSlim) "The card says it" else null,
         descriptions = when {
-            layout == LookVariant.TWO -> "No room on small tiles"
+            // A radio and a genre are a name alone; the one slim card of a row names its first three.
+            of.kind == RowKind.COLOURED && !oneSlim -> NO_LINES
+            layout == LookVariant.TWO || layout == LookVariant.INSET -> "No room on small tiles"
             layout == LookVariant.EVEN -> "No room in a grid"
             // With its name written on it, one of Siansa Beats' covers has no room for a line.
             featured && picture == PictureStyle.BEATS -> "No room on these covers"
@@ -92,6 +107,8 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
             HomeLook.STORIES -> "Side by side"
             HomeLook.SPOTLIGHT -> "One at a time"
             HomeLook.LIST -> "Up to four to a card"
+            // With Play or without is the same where a card has no Play.
+            HomeLook.WIDE -> if (tapPlays) "A tap plays it" else null
             else -> null
         },
         amount = when {
@@ -103,15 +120,52 @@ fun rowLines(of: RowOf, row: CardRow): RowLines {
             of.section != HomeSection.ON_THIS_DAY && swiped(row.look) -> null
             else -> "All of them"
         },
-        pictures = when {
-            of.kind == RowKind.MIXES -> null
-            of.kind == RowKind.COLOURED -> "Its colour"
-            of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
-            of.section == HomeSection.TIME_MACHINE -> "Covers and photos"
-            else -> "Its cover"
-        },
-        names = if (apart) null else if (row.look in PAINTED || featured) "On the card" else "Beside the picture",
+        pictures = picturesLine(of),
+        blackWhite = blackWhiteLine(of, picture),
+        names = if (photos) "Under the photo" else if (apart) null else if (row.look in PAINTED || featured) "On the card" else "Beside the picture",
         colour = if (coloured) null else "Covers as they are",
+    )
+}
+
+/** What a row's things have for a picture, where there's none to choose: null for a row of mixes, which has its Pictures. */
+private fun picturesLine(of: RowOf): String? = when {
+    of.kind == RowKind.MIXES -> null
+    of.kind == RowKind.COLOURED -> "Its colour"
+    of.section == HomeSection.ARTIST_RADIOS -> "Its photo"
+    of.section == HomeSection.TIME_MACHINE -> "Covers and photos"
+    else -> "Its cover"
+}
+
+/** A row with no pictures has none to show in black and white: coloured cards, and On this day's colour alone. */
+private fun blackWhiteLine(of: RowOf, picture: PictureStyle): String? =
+    if (of.kind == RowKind.COLOURED || picture == PictureStyle.PLAIN) "No pictures" else null
+
+/**
+ * The lines of a row in Browse, Strip, Centre, Lead or Plain ([HomeLook.MATERIAL]). Their names can go either way ([namesOn]): on a
+ * carousel's pictures as they come, under a Plain card's. A Plain card always has a colour. A carousel's picture has
+ * one where its name is on it (the foot under the name), where the thing has no cover (a radio, On this day's colour
+ * alone), and under the artists Siansa Beats drew for a mix.
+ */
+private fun materialLines(of: RowOf, row: CardRow, picture: PictureStyle): RowLines {
+    val plain = row.look == HomeLook.PLAIN
+    val on = namesOn(row.look, row.names.shown(picture))
+    // Shortcuts holds things without a cover too, which are all colour.
+    val pictured = of.kind != RowKind.COLOURED && of.section != HomeSection.QUICK && picture != PictureStyle.PLAIN && picture != PictureStyle.BEATS
+    return RowLines(
+        // On a carousel's picture there's room for a name alone; under it, and on a Plain card, for its line too. Not
+        // where Siansa Beats writes the name on its cover, which is all a Plain card then is.
+        descriptions = when {
+            of.kind == RowKind.COLOURED -> NO_LINES
+            plain && on && picture == PictureStyle.BEATS -> "No room on these covers"
+            plain || !on -> null
+            else -> "No room on these pictures"
+        },
+        layout = when (row.look) { HomeLook.BROWSE -> "One large, the rest smaller"; HomeLook.STRIP -> "All one size"; HomeLook.CENTRE -> "One large, the ones beside it peeking in"; HomeLook.LEAD -> "One large, the next one peeking in"; else -> "Side by side" },
+        // On this day has four at most, and Which cards under its cog to pick them.
+        amount = if (of.section == HomeSection.ON_THIS_DAY) "All of them" else null,
+        pictures = picturesLine(of),
+        blackWhite = blackWhiteLine(of, picture),
+        colour = if (plain || on || !pictured) null else "Pictures as they are",
     )
 }
 
@@ -146,6 +200,49 @@ fun pictureChoices(of: RowOf, row: CardRow): List<PictureStyle> {
     return (offered + row.picture.shown(of.beats)).distinct().sortedBy { it.ordinal }
 }
 
+/** The carousels whose pictures are all there is of a card, its name on them or under them. */
+private val PICTURE_CAROUSELS = setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)
+
+/**
+ * Whether Glow is a colour of its own for [of]'s cards while it's set as [row]. Glow is the cover's colours as soft
+ * lights round the picture: where a cover or a photo fills its card with the name on it there's no room for them, and
+ * the row looks as it does with From the cover, so its cog leaves Glow out ([rowColours]). Measured as [rowLines] was.
+ */
+fun glowShows(of: RowOf, row: CardRow): Boolean {
+    val picture = row.picture.shown(of.beats)
+    // Cards without a cover are all colour: a radio, a genre, some of Shortcuts', On this day's colour alone.
+    if (of.kind == RowKind.COLOURED || of.section == HomeSection.QUICK || picture == PictureStyle.PLAIN) return true
+    val layout = row.layout(of.section)
+    val photos = of.section == HomeSection.ARTIST_RADIOS || picture == PictureStyle.ARTISTS
+    // A round photo stands on its card's colour wherever it's shown whole.
+    if (photos) return row.look !in PICTURE_CAROUSELS
+    // The covers Siansa Beats drew for On this day fill their picture, with a name on them or without.
+    val drawn = picture == PictureStyle.BEATS && of.section == HomeSection.ON_THIS_DAY
+    // Covers as they are: a mix's four or its one, and an album's, which a carousel's Auto sets on its own light.
+    val covers = drawn || picture in COVERS_ALONE || (of.kind != RowKind.MIXES && row.look != HomeLook.CAROUSEL)
+    val apart = row.look == HomeLook.TILES || row.look == HomeLook.CAROUSEL || layout == LookVariant.EVEN
+    val named = row.names.shown(picture) == CardNames.ON
+    val filled = row.look in PICTURE_CAROUSELS || layout == LookVariant.FEATURED || (apart && (named || drawn)) || (named && row.look == HomeLook.PLAIN)
+    return !(covers && filled)
+}
+
+/**
+ * The colours [of]'s cog offers while it's set as [row]: without Glow where it shows nothing of its own, unless it's the
+ * one chosen, so that it can be seen and changed; and without None for colour alone, whose cards would be left with
+ * nothing at all ([CardRow.colourDrawn]).
+ */
+internal fun rowColours(of: RowOf, row: CardRow): List<RowColour> = RowColour.entries.filter {
+    when (it) {
+        RowColour.GLOW -> glowShows(of, row) || row.ownColour == PictureColours.GLOW
+        RowColour.NONE -> row.picture != PictureStyle.PLAIN
+        else -> true
+    }
+}
+
+/** The colour of its own [row]'s cog says it has: the one chosen, or the one it's drawn in where that one can't be ([CardRow.colourDrawn]). Null is As Home. */
+internal fun rowColourShown(row: CardRow): PictureColours? =
+    if (row.ownColour == PictureColours.NONE && row.picture == PictureStyle.PLAIN) PictureColours.COVERS else row.ownColour
+
 /** A row's card type and pictures in a few words, under its name: "Hero · Siansa Beats". */
 internal fun rowSummary(look: HomeLook, picture: PictureStyle): String = if (picture == PictureStyle.AUTO) look.label else "${look.label} · ${picture.label}"
 
@@ -160,6 +257,7 @@ internal fun rowChanges(section: HomeSection, was: CardRow, now: CardRow): Strin
     "title ${if (now.title) "shown" else "hidden"}".takeIf { now.title != was.title },
     "descriptions ${if (now.lines) "shown" else "hidden"}".takeIf { now.lines != was.lines },
     "pictures ${now.picture.label}".takeIf { now.picture != was.picture },
+    "black and white ${if (now.blackWhite) "on" else "off"}".takeIf { now.blackWhite != was.blackWhite },
     "names ${now.names.label}".takeIf { now.names != was.names },
     "colour ${now.ownColour?.label ?: "as Home"}".takeIf { now.ownColour != was.ownColour },
 ).joinToString(", ")

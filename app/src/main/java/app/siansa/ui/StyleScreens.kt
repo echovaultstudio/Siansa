@@ -240,6 +240,11 @@ fun NavBarStyleScreen(nav: NavController) {
                     onGlass = { graph.settings.setFloatingGlass(it) },
                     classicGlass = settings.classicGlass,
                     onClassicGlass = { graph.settings.setClassicGlass(it) },
+                    tabName = if (floating) settings.floatingTabName else settings.classicTabName,
+                    onTabName = { colour ->
+                        AppLog.i("Style", "${settings.navBarStyle.label} bar, the chosen tab's name: ${colour.id}")
+                        if (floating) graph.settings.setFloatingTabName(colour) else graph.settings.setClassicTabName(colour)
+                    },
                 )
             }
             SettingsGroup("Tabs") {
@@ -325,15 +330,31 @@ internal fun NavBarRows(
     /** How see-through the classic bar is, 0 to 100. */
     classicGlass: Int,
     onClassicGlass: (Int) -> Unit,
+    /** The colour of the chosen tab's name on the bar that's chosen: each bar keeps its own. */
+    tabName: app.siansa.data.TabNameColour,
+    onTabName: (app.siansa.data.TabNameColour) -> Unit,
 ) {
     PickOne("Style", selected, app.siansa.data.NavBarStyle.entries, "navBar", { it.label }, hint = selected.hint + ".", optionTag = { it.name }, onPick = onStyle)
     if (selected == app.siansa.data.NavBarStyle.FLOATING) {
         SwitchRow("Names under the icons", "Off: icons only", labels, tag = "floatingLabels", onChange = onLabels)
+        // With icons only there's no name to colour.
+        if (labels) TabNamePick(tabName, "floatingTabName", onTabName)
         SwitchRow("Shrink while scrolling", "Scrolling down hides the tabs and leaves the mini player; scrolling up brings them back", fold, tag = "floatingFold", onChange = onFold)
         GlassRow(glass, blurs, onGlass)
     } else {
         ClassicGlassRow(classicGlass, onClassicGlass)
+        TabNamePick(tabName, "classicTabName", onTabName)
     }
+}
+
+/** The colour of the chosen tab's name, the same three on either bar. */
+@Composable
+private fun TabNamePick(chosen: app.siansa.data.TabNameColour, tag: String, onPick: (app.siansa.data.TabNameColour) -> Unit) {
+    PickOne(
+        "Chosen tab's name", chosen, app.siansa.data.TabNameColour.entries, tag, { it.label },
+        hint = "A colour of the theme, your accent, or plain like the page's words",
+        optionTag = { it.name }, onPick = onPick,
+    )
 }
 
 /** The floating bar's mini player: its size (0 slim … 100 as tall as the classic one), how see-through it is, and its swipes. */
@@ -369,9 +390,12 @@ internal fun NavBarChoice(
     blurs: Boolean = true,
     classicGlass: Int = app.siansa.data.CLASSIC_GLASS_DEFAULT,
     onClassicGlass: (Int) -> Unit = {},
+    // As the bar chosen comes: the Floating bar's is the accent, the Classic bar's the theme's.
+    tabName: app.siansa.data.TabNameColour = if (selected == app.siansa.data.NavBarStyle.FLOATING) app.siansa.data.TabNameColour.ACCENT else app.siansa.data.TabNameColour.THEME,
+    onTabName: (app.siansa.data.TabNameColour) -> Unit = {},
 ) {
     Column(Modifier.fillMaxWidth().testTag("navBarChoice"), verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP)) {
-        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass, classicGlass, onClassicGlass) }
+        SettingsGroup("Bar") { NavBarRows(selected, labels, fold, glass, blurs, onStyle, onLabels, onFold, onGlass, classicGlass, onClassicGlass, tabName, onTabName) }
         if (selected == app.siansa.data.NavBarStyle.FLOATING) {
             SettingsGroup("Mini player") { FloatingMiniRows(swipe, miniSize, miniGlass, blurs, onSwipe, onMiniSize, onMiniGlass) }
         }
@@ -434,16 +458,6 @@ internal fun HomeMenuItem.icon(): ImageVector = when (this) {
     HomeMenuItem.PLAY_ON -> Icons.Rounded.Cast
     HomeMenuItem.SOURCES -> Icons.Rounded.Sync
     HomeMenuItem.ARRANGE -> Icons.Rounded.Reorder
-}
-
-@Composable
-private fun StyleHint(text: String) {
-    Text(
-        text,
-        style = TextStyles.Small,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Medium),
-    )
 }
 
 /**
@@ -594,9 +608,6 @@ internal fun dragTarget(from: Int, offset: Float, slotPx: Float, count: Int): In
     if (from < 0 || slotPx <= 0f || count <= 0) return from
     return (from + (offset / slotPx).roundToInt()).coerceIn(0, count - 1)
 }
-
-/** Each mini player button's slot, the same as the player's own 48 dp buttons. */
-private val MINI_SLOT = 48.dp
 
 internal fun MiniButton.icon(): ImageVector = when (this) {
     MiniButton.PLAY -> Icons.Rounded.PlayArrow
