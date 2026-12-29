@@ -57,18 +57,25 @@ class PlaylistEditor(
      * show an older list than the server has, so the playlist is read first and the song looked up in it ([placeOf]).
      * Fails with [NotInPlaylist], removing nothing, when the song isn't there any more.
      */
-    suspend fun remove(playlistId: String, song: Song, shownAt: Int): Result<Unit> = remove(playlistId, listOf(song to shownAt))
+    suspend fun remove(playlistId: String, song: Song, shownAt: Int): Result<Unit> = remove(playlistId, listOf(song to shownAt)).map { }
 
-    /** Removes [songs], each with where it's shown, at once. Those that aren't in the playlist any more are left out. */
-    suspend fun remove(playlistId: String, songs: List<Pair<Song, Int>>): Result<Unit> {
+    /**
+     * Removes [songs], each with where it's shown, at once; how many went. Those that aren't in the playlist any more are
+     * left out. [page]: the whole playlist as the page shows it, to tell a song's copies apart ([placesOf]).
+     */
+    suspend fun remove(playlistId: String, songs: List<Pair<Song, Int>>, page: List<Song> = emptyList()): Result<Int> {
+        var gone = 0
         val shown = songs.map { (song, at) -> song.id to at }
         return edit(playlistId, "Removing from a playlist", {
-            local.remove(playlistId, placesOf(local.get(playlistId)?.songs.orEmpty(), shown).ifEmpty { throw NotInPlaylist() })
+            val places = placesOf(local.get(playlistId)?.songs.orEmpty(), shown, page).ifEmpty { throw NotInPlaylist() }
+            local.remove(playlistId, places)
+            gone = places.size
         }) {
-            val places = placesOf(source.playlist(playlistId).songs, shown).ifEmpty { throw NotInPlaylist() }
+            val places = placesOf(source.playlist(playlistId).songs, shown, page).ifEmpty { throw NotInPlaylist() }
             if (places != shown.map { it.second }.sorted()) AppLog.i("Playlist", "Songs are at $places in playlist $playlistId, shown at ${shown.map { it.second }}")
             source.removeFromPlaylist(playlistId, places)
-        }.also { if (it.isSuccess) AppLog.i("Playlist", "Removed ${songs.size} songs from playlist $playlistId: ${shown.joinToString { s -> s.first }}") }
+            gone = places.size
+        }.map { gone }.also { if (it.isSuccess) AppLog.i("Playlist", "Removed $gone of ${songs.size} songs from playlist $playlistId: ${shown.joinToString { s -> s.first }}") }
     }
 
     /**
@@ -171,11 +178,19 @@ class PlaylistEditor(
         fun placeOf(songs: List<Song>, songId: String, shownAt: Int): Int? =
             songs.indices.filter { songs[it].id == songId }.minByOrNull { abs(it - shownAt) }
 
-        /** [placeOf] for several songs (id and where it's shown), in the playlist's order: each copy is taken once. */
-        fun placesOf(songs: List<Song>, shown: List<Pair<String, Int>>): List<Int> {
+        /**
+         * [placeOf] for several songs (id and where it's shown), in the playlist's order: each copy is taken once. When
+         * [songs] has as many copies of a song as the [page] it's shown on, its second there is the second here, and so
+         * on, however far the songs around them moved.
+         */
+        fun placesOf(songs: List<Song>, shown: List<Pair<String, Int>>, page: List<Song> = emptyList()): List<Int> {
             val free = songs.indices.groupByTo(HashMap()) { songs[it].id }
+            val here = free.mapValues { it.value.toList() }
+            val there = page.indices.groupBy { page[it].id }
             return shown.sortedBy { it.second }.mapNotNull { (id, at) ->
                 val copies = free[id] ?: return@mapNotNull null
+                val nth = there[id]?.takeIf { it.size == here.getValue(id).size }?.indexOf(at) ?: -1
+                if (nth >= 0) return@mapNotNull here.getValue(id)[nth].takeIf { copies.remove(it) }
                 copies.minByOrNull { abs(it - at) }?.also { copies.remove(it) }
             }.sorted()
         }

@@ -260,31 +260,32 @@ fun PlaylistScreen(nav: NavController, id: String) {
     }
     val shownSongs = remember(d, order) { d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs } }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
-    // The songs at these places of the list shown, from a song's card or ticked (issue #2083); false when they can't be taken out just now.
-    val removeSongs: (List<Int>) -> Boolean = remove@{ places ->
+    // The songs at these places of the list shown, from a song's card or ticked (issue #2083); then the
+    // second is called, once they're gone.
+    val removeSongs: (List<Int>, () -> Unit) -> Unit = remove@{ places, done ->
         val songs = places.mapNotNull { at -> shownSongs?.getOrNull(at)?.let { it to (order?.getOrNull(at) ?: at) } }
-        if (songs.isEmpty()) return@remove false
+        if (songs.isEmpty()) return@remove
         // One at a time, until the page shows the playlist without the last one: a second tap on a song that's
         // already gone would take out its other copy.
         val loaded = detail.valueOrNull()?.playlist
         if (loaded == null || removing || readVersion != version) {
             launcher.notify("One moment, the playlist is still loading")
-            return@remove false
+            return@remove
         }
         removing = true
         scope.launch {
-            graph.playlists.remove(loaded.id, songs)
-                .onSuccess { launcher.notify("Removed ${songs.singleOrNull()?.first?.title ?: songsWord(songs.size)}"); readAgain() }
+            graph.playlists.remove(loaded.id, songs, page = d?.songs.orEmpty())
+                .onSuccess { gone -> launcher.notify("Removed ${songs.singleOrNull()?.first?.title ?: songsWord(gone)}"); done() }
                 .onFailure {
                     launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
-                    if (it is PlaylistEditor.NotInPlaylist) readAgain()
                 }
+            // Also when it failed: some may be gone, or the playlist isn't what the page shows.
+            readAgain()
             removing = false
         }
-        true
     }
     val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, _, close ->
-        SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) { removeSongs(listOf(index)) }
+        SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) { removeSongs(listOf(index)) {} }
     }
     // Its own lines in the page's +, once it's loaded.
     val ownLines = if (d == null) null else playlistActions(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.back() }, onMoved = { made ->

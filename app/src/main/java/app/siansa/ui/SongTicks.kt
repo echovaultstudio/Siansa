@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -74,10 +76,15 @@ import app.siansa.offline.offlineItem
 /**
  * A list of songs as a page shows it, whose rows can be ticked. [name] tells it from the page's other lists. [all]:
  * whether Select all takes it (not a genre, too long to take whole). [remove] takes the songs at these places out of the
- * list (your own playlist, the queue), or says false when it can't just now; null where nothing can be taken out.
+ * list (your own playlist, the queue) and calls `done` once they're gone, not when that failed; null where nothing can be
+ * taken out.
  */
+@Stable
 class TickList(val name: String, val songs: List<Song>, val all: Boolean = true) {
-    internal var remove: ((places: List<Int>) -> Boolean)? by mutableStateOf(null)
+    internal var remove: ((places: List<Int>, done: () -> Unit) -> Unit)? by mutableStateOf(null)
+
+    /** The place on a page this list is shown by, the same as its songs change ([rememberTickList]). */
+    internal var shownBy: Any = this
 
     /** Each row by its song and which copy of it this is, so a tick stays on its song when the rows around it change. */
     internal val ticks: List<Tick> = HashMap<String, Int>().let { seen ->
@@ -89,7 +96,8 @@ class TickList(val name: String, val songs: List<Song>, val all: Boolean = true)
 internal data class Tick(val list: String, val song: String, val copy: Int)
 
 /** Where a song row is, for ticking it: the row at [place] of [list]. */
-class TickSpot(val list: TickList, val place: Int)
+@Immutable
+data class TickSpot(val list: TickList, val place: Int)
 
 /** The ticked songs of a page, or of the queue. Ticking is [on] while at least one song is ticked. */
 @Stable
@@ -115,16 +123,20 @@ class SongTicks {
         }
     }
 
-    /** [list] is no longer on the page. */
-    fun leave(list: TickList) {
-        if (lists[list.name] !== list) return
-        if (on) away += list.name else forget(list.name)
+    /**
+     * The list [shownBy] showed is no longer on the page, and its ticks go with it. [scrolled]: it may only be scrolled
+     * out of sight, so while songs are ticked it stays as it was.
+     */
+    fun leave(shownBy: Any, scrolled: Boolean = false) {
+        val name = lists.entries.firstOrNull { it.value.shownBy === shownBy }?.key ?: return
+        if (scrolled && on) away += name else forget(name)
     }
 
     private fun forget(name: String) {
         lists -= name
         order -= name
         away -= name
+        if (ticked.any { it.list == name }) ticked = ticked.filterTo(LinkedHashSet()) { it.list != name }
     }
 
     fun has(spot: TickSpot): Boolean = spot.list.ticks.getOrNull(spot.place)?.let { it in ticked } == true
@@ -142,8 +154,8 @@ class SongTicks {
 
     private fun shown(): List<TickList> = order.mapNotNull { lists[it] }
 
-    /** How many rows are ticked. */
-    val count: Int get() = ticked.size
+    /** How many songs are ticked: as many as [songs] has. */
+    val count: Int by derivedStateOf { songs().size }
 
     /** Whether Select all is offered: every list can be taken whole, and some of it isn't ticked yet. */
     val moreToTick: Boolean get() = shown().let { all -> all.all { it.all } && all.sumOf { it.songs.size } > ticked.size }
@@ -173,20 +185,28 @@ val LocalSongTicks = staticCompositionLocalOf { SongTicks() }
 
 /**
  * A page's list of [songs], for its rows to be ticked ([TickSpot]). Null [songs] are still loading. See [TickList] for
- * [name] and [all]; [remove] takes songs out of the list by their places in it.
+ * [name], [all] and [remove]. [scrolls]: it's inside a row of the page's own list, which goes when it's scrolled out of
+ * sight; its ticks stay then, so the page ends them itself when it shows other songs ([EndTicksOnChange]).
  */
 @Composable
-fun rememberTickList(name: String, songs: List<Song>?, all: Boolean = true, remove: ((places: List<Int>) -> Boolean)? = null): TickList {
+fun rememberTickList(name: String, songs: List<Song>?, all: Boolean = true, scrolls: Boolean = false, remove: ((places: List<Int>, done: () -> Unit) -> Unit)? = null): TickList {
     val ticks = LocalSongTicks.current
-    val list = remember(name, songs, all) { TickList(name, songs.orEmpty(), all) }
+    val shownBy = remember { Any() }
+    val list = remember(name, songs, all) { TickList(name, songs.orEmpty(), all).also { it.shownBy = shownBy } }
     SideEffect {
         list.remove = remove
-        if (songs != null) ticks.show(list)
+        // Loading again, or it couldn't be loaded: the songs it had are off the page.
+        if (songs != null) ticks.show(list) else ticks.leave(shownBy)
     }
-    // As the page has it when it goes, not as it was when it came.
-    val last = androidx.compose.runtime.rememberUpdatedState(list)
-    DisposableEffect(ticks) { onDispose { ticks.leave(last.value) } }
+    DisposableEffect(ticks) { onDispose { ticks.leave(shownBy, scrolled = scrolls) } }
     return list
+}
+
+/** Ends ticking when the page shows something else ([what]: another month, say), for its lists that scroll out of sight. */
+@Composable
+internal fun EndTicksOnChange(vararg what: Any?) {
+    val ticks = LocalSongTicks.current
+    LaunchedEffect(*what) { ticks.clear() }
 }
 
 /** The mark of a row that can be ticked. The row itself is what's tapped. [overCover]: on a dimmed cover. */
@@ -238,16 +258,15 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
         val places = ticks.places(list)
         sheet = null
         AppLog.i("Ticks", "Remove from ${list.name}: ${places.size} songs")
-        // Not yet (the playlist is still being read): the songs stay ticked, to try again.
-        if (list.remove?.invoke(places) == true) ticks.clear()
+        // Not until they're gone: when that fails they stay ticked, to try again.
+        list.remove?.invoke(places) { ticks.clear() }
     }
 
     private fun moveNext() {
         val list = ticks.removable ?: return
         val places = ticks.places(list)
         AppLog.i("Ticks", "Queue, play next: ${places.size} songs")
-        graph.player.moveToPlayNext(places)
-        say(playNextWords(places.size))
+        graph.player.moveToPlayNext(places) { say(movedNextWords(it)) }
         ticks.clear()
     }
 
@@ -261,7 +280,7 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
             if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Unlike" else "Like", "tickLike",
             tint = if (liked) HeartRed else null,
         ) { like(!liked) }
-        val more = TickButton(Icons.Rounded.MoreHoriz, "More", "tickMore") { sheet = TickSheet.MORE }
+        val more = TickButton(Icons.Rounded.MoreHoriz, "More", "tickMore") { if (ticks.on) sheet = TickSheet.MORE }
         return if (inQueue) listOf(
             TickButton(Icons.Rounded.RemoveCircleOutline, "Remove", "tickRemove", onClick = ::remove),
             TickButton(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", "tickNext", onClick = ::moveNext),
@@ -269,7 +288,7 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
         ) else listOf(
             like,
             TickButton(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", "tickQueue", onClick = ::queue),
-            TickButton(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", "tickPlaylist") { sheet = TickSheet.PLAYLIST },
+            TickButton(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", "tickPlaylist") { if (ticks.on) sheet = TickSheet.PLAYLIST },
             more,
         )
     }
@@ -285,13 +304,10 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
         }
         val songs = ticks.songs()
         when (sheet) {
-            TickSheet.PLAYLIST -> AddToPlaylistDialog(songs) { message ->
+            TickSheet.PLAYLIST -> AddToPlaylistDialog(songs, onAdded = ticks::clear) { message ->
+                // Closed without adding, or it failed: the songs stay ticked.
                 sheet = null
-                // Closed without adding: the songs stay ticked.
-                if (message != null) {
-                    ticks.clear()
-                    say(message)
-                }
+                message?.let(say)
             }
             TickSheet.MORE -> SiansaSheet(onDismiss = { sheet = null }) {
                 val ids by graph.downloads.ids.collectAsStateWithLifecycle()
@@ -328,6 +344,9 @@ internal fun playNextWords(n: Int) = when (n) {
     1 -> "1 song plays next"
     else -> "$n songs play next"
 }
+
+/** After Play next in the queue, where [n] songs come after the one playing. */
+internal fun movedNextWords(n: Int) = if (n == 0) "This song is playing already" else playNextWords(n)
 
 /** The bar's More sheet: the rest of what can be done with [songs]. A null action has no line. */
 @Composable

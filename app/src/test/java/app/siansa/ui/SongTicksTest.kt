@@ -70,6 +70,7 @@ class SongTicksTest {
         ticks.tickAll()
         assertEquals(listOf("a", "b", "c"), ticks.ids())
         assertFalse("All are ticked", ticks.moreToTick)
+        assertEquals("Counted once too", 3, ticks.count)
     }
 
     @Test fun aListTooLongToTakeWholeHasNoSelectAll() {
@@ -84,11 +85,22 @@ class SongTicksTest {
         val list = list("top", "a", "b")
         ticks.show(list)
         ticks.toggle(TickSpot(list, 0))
-        ticks.leave(list)
+        ticks.leave(list, scrolled = true)
         assertEquals(listOf("a"), ticks.ids())
         ticks.clear()
         // Another page's list: Select all doesn't take the old page's songs.
         ticks.show(list("songs", "x"))
+        ticks.tickAll()
+        assertEquals(listOf("x"), ticks.ids())
+    }
+
+    @Test fun aListThatIsGoneTakesItsTicksWithIt() {
+        val ticks = SongTicks()
+        val list = list("songs", "a", "b")
+        ticks.toggle(TickSpot(list, 0))
+        ticks.leave(list)
+        assertFalse(ticks.on)
+        ticks.show(list("top", "x"))
         ticks.tickAll()
         assertEquals(listOf("x"), ticks.ids())
     }
@@ -109,7 +121,7 @@ class SongTicksTest {
         val album = list("songs", "a")
         ticks.toggle(TickSpot(album, 0))
         assertNull(ticks.removable)
-        album.remove = { true }
+        album.remove = { _, _ -> }
         assertEquals(album, ticks.removable)
     }
 
@@ -119,6 +131,8 @@ class SongTicksTest {
         assertEquals("Couldn't like 2 songs", likeFailedWords(2, true))
         assertEquals("1 song plays next", playNextWords(1))
         assertEquals("4 songs play next", playNextWords(4))
+        assertEquals("4 songs play next", movedNextWords(4))
+        assertEquals("This song is playing already", movedNextWords(0))
         assertEquals("Nothing to play next: none of these songs are downloaded", playNextWords(0))
     }
 

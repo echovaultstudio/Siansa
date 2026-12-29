@@ -311,11 +311,17 @@ class PlayerConnection(
         ranges.forEach { c.removeMediaItems(it.first, it.last + 1) }
     }
 
-    /** Moves the queued songs at [indices] to play after the one playing, in their order (ticked ones, issue #2083). */
-    fun moveToPlayNext(indices: List<Int>) = withController { c ->
+    /**
+     * Moves the queued songs at [indices] to play after the one playing, in their order (ticked ones, issue #2083).
+     * [onMoved] gets how many of them come next now: not the one playing.
+     */
+    fun moveToPlayNext(indices: List<Int>, onMoved: (Int) -> Unit) = withController { c ->
+        // Counted before anything moves: the one playing is at another place after.
+        val next = indices.count { it in 0 until c.mediaItemCount && it != c.currentMediaItemIndex }
         val moves = queuePlayNextMoves(indices, c.currentMediaItemIndex, c.mediaItemCount)
-        AppLog.i("Queue", "Moved ${moves.size} of ${indices.size} songs to play next")
-        moves.forEach { (from, to) -> c.moveMediaItem(from, to) }
+        AppLog.i("Queue", "Moved ${moves.sumOf { it.count }} of ${indices.size} songs to play next")
+        moves.forEach { c.moveMediaItems(it.from, it.from + it.count, it.to) }
+        onMoved(next)
     }
 
     /**

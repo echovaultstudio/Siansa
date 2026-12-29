@@ -120,12 +120,14 @@ class PlaylistRemoveOnEveryServerTest {
         }
     }
 
-    /** Several at once (issue #2083), from a page that still shows a and b, which are gone: two copies of c, and e. */
+    /** Several at once (issue #2083), from a page that still shows a and b, which are gone: the first two copies of c, and e. */
     @Test fun tickedSongsGoTogether() = runBlocking {
         for (server in EveryServer.all) {
             val on = Playlisted(server, listOf("c", "d", "c", "e", "c"))
-            assertTrue(server.name, editor(on).remove("p1", listOf(song("b") to 1, song("c") to 2, song("c") to 4, song("e") to 5)).isSuccess)
-            assertEquals(server.name, listOf("d", "c"), on.ids.sortedByDescending { it })
+            val page = listOf("a", "b", "c", "d", "c", "e", "c").map(::song)
+            val gone = editor(on).remove("p1", listOf(song("b") to 1, song("c") to 2, song("c") to 4, song("e") to 5), page)
+            assertEquals("${server.name}: b was gone already", 3, gone.getOrNull())
+            assertEquals("${server.name}: the last c stays, after d", listOf("d", "c"), on.ids)
             assertEquals(server.name, 1, on.removals)
         }
         val id = local.create("Mine", listOf("a", "b", "a", "c").map(::song)).id

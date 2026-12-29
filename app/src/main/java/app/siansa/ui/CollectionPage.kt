@@ -137,7 +137,7 @@ fun CollectionPage(
     songMenu: (@Composable (index: Int, song: Song, close: () -> Unit) -> Unit)? = null,
     // Takes the songs at these positions in [songs] out of the list (your own playlist), false when it can't
     // just now; null where they can't be.
-    onRemoveSongs: ((places: List<Int>) -> Boolean)? = null,
+    onRemoveSongs: ((places: List<Int>, done: () -> Unit) -> Unit)? = null,
     // The song heard last on an album you stopped part way (issue #367), by position, with its note.
     lastPlayed: Pair<Int, String>? = null,
     /** The album's + (issue #1331): opens its own sheet. Without it the + opens the page's ([PageActionsSheet]). */

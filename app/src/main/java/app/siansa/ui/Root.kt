@@ -11,6 +11,7 @@ import app.siansa.data.NavTab
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -322,6 +323,9 @@ fun SiansaRoot(restored: Boolean = false) {
     // The page's ticked songs (issue #2083): their buttons stand in the tabs' place. A new page starts with none.
     val ticks = remember { SongTicks() }
     LaunchedEffect(entry?.id) { ticks.clear() }
+    // The keyboard (Search) would stand over their buttons.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(ticks.on) { if (ticks.on) focus.clearFocus() }
     var upNextOpen by remember { mutableStateOf(false) }
     var barPadding by remember { mutableStateOf(0.dp) }
     // The floating bar's frosted glass: the page behind it, blurred.

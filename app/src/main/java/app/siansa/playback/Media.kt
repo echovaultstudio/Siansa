@@ -162,23 +162,33 @@ fun queueRemoveRanges(indices: List<Int>, count: Int): List<IntRange> {
     return ranges
 }
 
+/** [count] songs of the queue from place [from] on, moved together so that the first of them is at [to]. */
+data class QueueMove(val from: Int, val count: Int, val to: Int)
+
 /**
- * The moves (from, to), one after the other, that put the songs at [indices] straight after the one at [current], in
- * their order. The song playing stays where it is, and one that's in its place already isn't moved.
+ * The moves, one after the other, that put the songs at [indices] straight after the one at [current], in their order.
+ * The song playing stays where it is, songs in their place already aren't moved, and neighbours move together: the
+ * player tells everyone of each move.
  */
-fun queuePlayNextMoves(indices: List<Int>, current: Int, count: Int): List<Pair<Int, Int>> {
+fun queuePlayNextMoves(indices: List<Int>, current: Int, count: Int): List<QueueMove> {
     if (current !in 0 until count) return emptyList()
-    val order = (0 until count).toMutableList()
-    val moves = ArrayList<Pair<Int, Int>>()
-    indices.filter { it in 0 until count && it != current }.distinct().sorted().forEachIndexed { placed, song ->
-        val from = order.indexOf(song)
-        val playing = order.indexOf(current)
-        // A song from before the one playing: everything after it moves up one as it's taken out.
-        val to = (if (from < playing) playing else playing + 1) + placed
-        if (from != to) {
-            order.add(to, order.removeAt(from))
-            moves += from to to
-        }
+    val ticked = indices.filter { it in 0 until count && it != current }.distinct().sorted()
+    val before = ticked.filter { it < current }
+    val moves = ArrayList<QueueMove>()
+    // From before the one playing, the last run first: the places of the runs before it stay right, and each run comes
+    // straight after the one playing, before the run moved there last.
+    var playing = current
+    for (run in queueRemoveRanges(before, count)) {
+        val n = run.count()
+        playing -= n
+        moves += QueueMove(run.first, n, playing + 1)
+    }
+    // From after it, the first run first: each comes behind all that are there already, whose places don't change.
+    var to = current + 1
+    for (run in queueRemoveRanges(ticked - before.toSet(), count).asReversed()) {
+        val n = run.count()
+        if (run.first != to) moves += QueueMove(run.first, n, to)
+        to += n
     }
     return moves
 }

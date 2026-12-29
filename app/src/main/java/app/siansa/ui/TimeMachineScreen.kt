@@ -124,6 +124,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
             if (value !is Load.Ok) value = Load.Err(e.message ?: "Couldn't look back in time")
         }
     }
+    EndTicksOnChange(year, month)
     var creating by rememberSaveable { mutableStateOf(false) }
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val showMissing = settings.timeMachineMissing
@@ -488,7 +489,7 @@ internal fun TimeMachineSongRows(tm: TimeMachine, showMissing: Boolean) {
     val songs = tm.songs
     val tracks = tm.tracks.filter { showMissing || it.song != null }
     val here = remember(tm) { tm.tracks.mapNotNull { it.song } }
-    val tickList = rememberTickList("songs", here)
+    val tickList = rememberTickList("songs", here, scrolls = true)
     // Where each song is among those in the library: the missing ones can't be ticked.
     var at = 0
     tracks.forEachIndexed { place, t ->

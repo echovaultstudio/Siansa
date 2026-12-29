@@ -68,7 +68,7 @@ fun artistAndAlbum(song: Song): String? =
 fun SongRow(
     song: Song,
     onClick: () -> Unit,
-    /** Where it is in its page's list, for ticking it (issue #2083). Every list gives it (`SongTicksPolicyTest`). */
+    /** Where it is in its page's list, for ticking it (issue #2083). Every list gives it (`SongTicksTest`). */
     tick: TickSpot? = null,
     leading: String? = null,
     highlighted: Boolean = false,
@@ -124,7 +124,7 @@ fun SongRow(
                 // Held, a buzz, and the song is ticked (issue #2083); its card is behind its ⋮.
                 .holdClickable(
                     onClick = if (ticking) toggleTick else onClick,
-                    onLongClickLabel = if (ticked) "Untick song" else "Select song",
+                    onLongClickLabel = if (ticked) "Deselect song" else "Select song",
                     onLongClick = if (tick != null) toggleTick else null,
                 )
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),

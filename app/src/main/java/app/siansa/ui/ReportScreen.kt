@@ -75,6 +75,7 @@ fun ReportScreen(nav: NavController, rangeId: String) {
 private fun ReportPage(nav: NavController, rangeId: String) {
     val graph = LocalGraph.current
     var range by rememberSaveable { mutableStateOf(ReportRange.of(rangeId)) }
+    EndTicksOnChange(range)
     val report by loadStateFresh(range) { graph.insights.report(range) }
     // Another range keeps the last report on the page, dimmed, until the new one is there (like the time machine):
     // no spinner in between and nothing jumping. The spinner only shows the first time.
@@ -223,7 +224,7 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                 }
             }
         }
-        val tickList = rememberTickList("top", remember(r) { r.topTracks.take(10).mapNotNull { it.song } })
+        val tickList = rememberTickList("top", remember(r) { r.topTracks.take(10).mapNotNull { it.song } }, scrolls = true)
         r.topTracks.take(10).forEachIndexed { i, t ->
             val song = t.song
             if (song != null) {

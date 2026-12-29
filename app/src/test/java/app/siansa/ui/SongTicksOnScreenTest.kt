@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -41,6 +45,8 @@ class SongTicksOnScreenTest {
     private val ticks = SongTicks()
     private var played = 0
     private var removed: List<Int>? = null
+    private var removing = true
+    private var shown by mutableStateOf<List<Song>?>(songs)
 
     @After fun close() = graph.history.close()
 
@@ -49,11 +55,11 @@ class SongTicksOnScreenTest {
             CompositionLocalProvider(
                 LocalGraph provides graph, LocalNav provides rememberNavController(), LocalSnack provides SnackbarHostState(), LocalSongTicks provides ticks,
             ) {
-                val list = rememberTickList("songs", songs, remove = if (canRemove) ({ removed = it; true }) else null)
+                val list = rememberTickList("songs", shown, remove = if (canRemove) ({ places, done -> removed = places; if (removing) done() }) else null)
                 val actions = rememberTickActions(ticks)
                 Column {
                     TickTopBar(ticks)
-                    songs.forEachIndexed { i, s ->
+                    shown.orEmpty().forEachIndexed { i, s ->
                         SongRow(s, onClick = { played++ }, tick = TickSpot(list, i), leading = if (covers) null else "${i + 1}", showCover = covers)
                     }
                     if (ticks.on) Box(Modifier.height(64.dp)) { TickButtons(actions.buttons(inQueue)) }
@@ -124,6 +130,47 @@ class SongTicksOnScreenTest {
         compose.waitForIdle()
         assertEquals(listOf(1), removed)
         assertFalse(ticks.on)
+    }
+
+    @Test fun whatCouldNotBeRemovedStaysTicked() {
+        removing = false
+        page()
+        hold("Undertow")
+        compose.onNodeWithTag("tickMore").performClick()
+        compose.onNodeWithTag("tickRemoveFromList").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(1), removed)
+        assertEquals(listOf("s1"), ticks.songs().map { it.id })
+    }
+
+    /** New picks: the songs shown before can't be liked or selected any more once they're off the page. */
+    @Test fun aListLoadingAgainLetsGoOfItsSongs() {
+        page()
+        hold("Undertow")
+        shown = null
+        compose.waitForIdle()
+        assertFalse(ticks.on)
+        ticks.tickAll()
+        assertEquals(emptyList<Song>(), ticks.songs())
+        shown = songs.take(1)
+        compose.waitForIdle()
+        hold("Harbour Lights")
+        assertEquals(listOf("s0"), ticks.songs().map { it.id })
+        assertFalse("All there is, is ticked", ticks.moreToTick)
+    }
+
+    @Test fun theBarsButtonsAreEquallyWideAndInItsMiddle() {
+        page()
+        hold("Undertow")
+        val bar = compose.onNodeWithTag("tickBar").getBoundsInRoot()
+        val buttons = listOf("tickLike", "tickQueue", "tickPlaylist", "tickMore").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        for (b in buttons) assertEquals((bar.right - bar.left).value / 4, (b.right - b.left).value, 0.5f)
+        val icons = listOf("Like", "Queue", "Playlist", "More").map { compose.onNodeWithText(it, useUnmergedTree = true).getBoundsInRoot() }
+        for ((b, label) in buttons.zip(icons)) {
+            assertEquals("The words are in the middle", ((b.left + b.right) / 2).value, ((label.left + label.right) / 2).value, 0.5f)
+            // The icon is 24 dp, Space.Tight above the words: as much room over the icon as under the words.
+            assertEquals((label.top - Space.Tight - 24.dp - b.top).value, (b.bottom - label.bottom).value, 1f)
+        }
     }
 
     @Test fun aListThatKeepsItsSongsOffersNoRemove() {
