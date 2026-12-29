@@ -179,6 +179,7 @@ class BookPlayerPlaceTest {
         leftPausedWhileListenedOnElsewhere()
         player.stop()
         until("It asks first") { asked() }
+        until("Its session is closed all the same") { server.asked.any { "/api/session/s1/close" in it } }
         Thread.sleep(200)
         assertEquals(emptyList<Double>(), server.writes)
     }

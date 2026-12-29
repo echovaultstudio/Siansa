@@ -78,6 +78,8 @@ internal class SongRescue(
     private var lastBytes = -1L
     private var saidWaiting = false
     private var waitingForConnection = false
+    /** The last answer to this song came from a proxy whose server is gone. */
+    private var onlyProxy = false
     private var failedInARow = 0
     private var stoppedSong: String? = null
     private var stoppedAt = 0L
@@ -164,6 +166,7 @@ internal class SongRescue(
         if (afresh) {
             looks = 0
             saidWaiting = false
+            onlyProxy = false
         }
         waitingForConnection = false
         lastBytes = StreamStats.totalBytes()
@@ -221,6 +224,8 @@ internal class SongRescue(
         val error = player.playerError
         val http = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
         val stop = stopOf(error?.errorCode, http)
+        // Kept while later tries get no answer at all: that doesn't say the server behind the proxy is back.
+        if (http != null) onlyProxy = behindProxy(http)
         // A station or episode whose own address is dead, with the connection fine, isn't waited for.
         waitingForConnection = stop == Stop.CONNECTION && (!OutsideMedia.isOutside(id) || offline())
         val name = error?.errorCodeName ?: "no error"
@@ -234,7 +239,7 @@ internal class SongRescue(
             }
             // The server is there and still nothing of this song comes: it isn't the connection. Not when only the proxy in
             // front of it answers, which the check takes for the server.
-            if (looks >= NETWORK_RESCUES && !offline() && !behindProxy(http)) {
+            if (looks >= NETWORK_RESCUES && !offline() && !onlyProxy) {
                 passOver(player, id, name)
                 return false
             }

@@ -398,6 +398,8 @@ data class CardContent(
     val cover: String? = null,
     val by: String = "",
     val mix: Mix? = null,
+    /** [mix] with all its songs, where [mix] has only the downloaded ones: what is kept on the phone. */
+    val wholeMix: Mix? = mix,
 ) {
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && books.isEmpty() && episodes.isEmpty() && artists.isEmpty()
 

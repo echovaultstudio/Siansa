@@ -283,6 +283,19 @@ class SongRescueTest {
         assertEquals("a", playing)
     }
 
+    @Test fun aServerGoneBehindItsProxyIsWaitedForWhenLaterTriesGetNoAnswer() {
+        queue("a", "b")
+        player.wrong["a"] = answered(503)
+        play()
+        pass(20)
+        player.wrong["a"] = gap
+        pass(280)
+        assertEquals("a", player.currentMediaItem?.mediaId)
+        player.wrong.clear()
+        pass(21)
+        assertEquals("a", playing)
+    }
+
     @Test fun afterThreeSongsInARowItStops() {
         queue("a", "b", "c", "d", "e")
         listOf("a", "b", "c", "d", "e").forEach { player.wrong[it] = answered(404) }

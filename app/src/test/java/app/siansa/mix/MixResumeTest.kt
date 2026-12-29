@@ -51,4 +51,12 @@ class MixResumeTest {
         assertEquals("one started whole, before only downloads showed", "two", mixOfQueue(mixes, queue("d", "e"), here)?.id)
         assertNull("none of it downloaded is no mix", mixOfQueue(listOf(mix("two", "d")), emptyList(), here))
     }
+
+    @Test fun ofMixesWithTheSameDownloadsItIsTheOneItWasPlayedFrom() {
+        val mixes = listOf(mix("one", "shared", "a"), mix("two", "shared", "b"))
+        val here = app.siansa.offline.OfflineShelf(songs = setOf("shared"))
+        assertEquals("two", mixOfQueue(mixes, queue("shared"), here, "mix/two")?.id)
+        assertNull("not said, and both fit", mixOfQueue(mixes, queue("shared"), here))
+        assertNull("its songs aren't the queue any more", mixOfQueue(mixes, queue("other"), here, "mix/two"))
+    }
 }
