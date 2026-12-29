@@ -26,18 +26,18 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 - **`dev` reaches `main` only through a pull request, every time**, however short the request for a release is: never a
   direct merge or push. All of it is reviewed once more there before it reaches everyone:
   1. Open the pull request from `dev` to `main`.
-  2. Wait for Gitar's review of its latest commit, and read any other bot's too. If Gitar hasn't started after some ten
-     minutes, comment `Gitar review` once. If it says its limit is used up, that is no review, and another bot's
-     doesn't stand in for it here: leave the pull request open and tell the owner.
+  2. Label it `ui` and `tv`, and wait for CodeRabbit's review of its latest commit; read any other bot's too. If
+     CodeRabbit hasn't started after some ten minutes, comment `@coderabbitai full review` once. If its limit is used up
+     or it skipped the review, that is no review, and another bot's doesn't stand in for it here: leave the pull request
+     open and tell the owner.
   3. Fix what it finds in a pull request against `dev`; once that is merged, this one has the fix too. Then wait for
      the review of the new commit, as under "Pull requests" below.
   4. Tell the owner when no finding is open and the checks have passed, and stop there. Merge only when the owner says
      so after that; the request that started the release is not that go-ahead.
-- **A pull request into `main` needs CodeRabbit's finished review of its latest commit**, every check green and every
-  review comment closed: the required check **Release gate** (`scripts/release_gate.py`) looks at all three, and CI looks
-  again after the merge, with the emulator tests, before it publishes anything. CodeRabbit's own check also passes when
-  it was skipped, rate limited or had too many files, so read the gate, not that. Label the release pull request `ui`
-  and `tv`. After answering the last comment, re-run the gate.
+- **Release gate** (`scripts/release_gate.py`) holds that rule for every pull request into `main`: every check green,
+  CodeRabbit's finished review of the latest commit, every review comment closed. CI looks again after the merge, with
+  the emulator tests, before it publishes anything. CodeRabbit's own check also passes when it was skipped, rate limited
+  or had too many files, so read the gate, not that. After closing the last comment, re-run the gate.
 - Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
   itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
   release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled

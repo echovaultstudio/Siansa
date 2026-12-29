@@ -525,5 +525,5 @@ jobs:
       - name: Both stores have it
         if: always() && (steps.play.outcome == 'failure' || steps.play_tv.outcome == 'failure' || steps.fdroid.outcome == 'failure')
         run: |
-          echo "::error::Not every store took the release (Google Play: ${{ steps.play.outcome }}, F-Droid: ${{ steps.fdroid.outcome }}). The reason is above; once it's fixed, Re-run failed jobs sends it again."
+          echo "::error::Not every store took the release (Google Play: ${{ steps.play.outcome }}, its TV track: ${{ steps.play_tv.outcome }}, F-Droid: ${{ steps.fdroid.outcome }}). The reason is above; once it's fixed, Re-run failed jobs sends it again."
           exit 1
