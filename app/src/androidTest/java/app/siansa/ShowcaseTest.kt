@@ -702,8 +702,10 @@ class ShowcaseTest {
             request.doOutput = true
             request.setRequestProperty("Content-Type", "application/json")
             request.outputStream.use { it.write(JSONObject().put("user", "admin").put("listens", listens).toString().toByteArray()) }
-            println("Showcase: ${some.size} listens to Siansa Beats: ${request.responseCode}")
+            val code = request.responseCode
+            println("Showcase: ${some.size} listens to Siansa Beats: $code")
             request.disconnect()
+            check(code == 200) { "Siansa Beats refused the made-up listens: $code" }
         }
     }
 

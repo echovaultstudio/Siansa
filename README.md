@@ -59,8 +59,8 @@ More in [Getting started](docs/getting-started.md).
   and colours part by part), two bottom bars to pick from (a Floating one the page shows through, or Classic), Home's
   rows with fourteen card types, in colour or black and white, anything you like pinned as its own card, several servers and users, and a source filter.
 
-The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
-never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
+The smart parts come from [Siansa Beats](docs/siansa-beats.md), the companion for Siansa, which runs next to your
+music server: your music never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
 
 ## A look around
 
@@ -135,8 +135,8 @@ bottom.
 
 - An Android phone (8.0 or newer), or an Android TV or Google TV.
 - A music server your phone can reach: Navidrome (or another OpenSubsonic server), Jellyfin (10.9 or later) or Emby.
-- For the mixes, radios, levelling and DJ blends: [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), one
-  Docker container. [AudioMuse-AI](docs/audiomuse.md) works too.
+- For the mixes, radios, levelling and DJ blends: [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), the
+  companion for Siansa, one Docker container. [AudioMuse-AI](docs/audiomuse.md) works too.
 - Optional: an AI service for mix titles ([AI features](docs/ai.md)), Last.fm or Koito for scrobbling, and
   Audiobookshelf.
 
