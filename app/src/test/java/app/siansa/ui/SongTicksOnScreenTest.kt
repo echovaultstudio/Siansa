@@ -46,6 +46,7 @@ class SongTicksOnScreenTest {
     private var played = 0
     private var removed: List<Int>? = null
     private var removing = true
+    private var tickFirst: () -> Unit = {}
     private var shown by mutableStateOf<List<Song>?>(songs)
 
     @After fun close() = graph.history.close()
@@ -157,6 +158,25 @@ class SongTicksOnScreenTest {
         hold("Harbour Lights")
         assertEquals(listOf("s0"), ticks.songs().map { it.id })
         assertFalse("All there is, is ticked", ticks.moreToTick)
+    }
+
+    /** A list in a row of its page: scrolled out of sight its ticks stay, and another month ends them. */
+    @Test fun aListScrolledAwayKeepsItsTicksUntilThePageChanges() {
+        var inSight by mutableStateOf(true)
+        var month by mutableStateOf(1)
+        compose.setContent {
+            CompositionLocalProvider(LocalSongTicks provides ticks) {
+                EndTicksOnChange(month)
+                if (inSight) rememberTickList("top", songs, scrolls = true).let { list -> tickFirst = { ticks.toggle(TickSpot(list, 0)) } }
+            }
+        }
+        compose.runOnIdle { tickFirst() }
+        inSight = false
+        compose.waitForIdle()
+        assertEquals(listOf("s0"), ticks.songs().map { it.id })
+        month = 2
+        compose.waitForIdle()
+        assertFalse(ticks.on)
     }
 
     @Test fun theBarsButtonsAreEquallyWideAndInItsMiddle() {

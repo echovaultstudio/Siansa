@@ -105,6 +105,18 @@ class SongTicksTest {
         assertEquals(listOf("x"), ticks.ids())
     }
 
+    @Test fun whatIsTickedWhileSongsAreRemovedStays() {
+        val ticks = SongTicks()
+        val list = list("songs", "a", "b", "c")
+        ticks.toggle(TickSpot(list, 0))
+        val gone = listOf(list.ticks[0])
+        ticks.toggle(TickSpot(list, 2))
+        ticks.untick(gone)
+        assertEquals(listOf("c"), ticks.ids())
+        ticks.untick(listOf(list.ticks[2]))
+        assertFalse(ticks.on)
+    }
+
     @Test fun theOldPagesListGoingLeavesTheNewPagesOfTheSameName() {
         val ticks = SongTicks()
         val old = list("songs", "a")

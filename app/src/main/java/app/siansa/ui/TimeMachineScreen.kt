@@ -124,7 +124,6 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
             if (value !is Load.Ok) value = Load.Err(e.message ?: "Couldn't look back in time")
         }
     }
-    EndTicksOnChange(year, month)
     var creating by rememberSaveable { mutableStateOf(false) }
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     val showMissing = settings.timeMachineMissing
@@ -151,6 +150,8 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
     val shownResult = rememberSettled(result)
     val shownReport = rememberSettled(report)
     val waiting = (result is Load.Loading && shownResult !is Load.Loading) || (report is Load.Loading && shownReport !is Load.Loading)
+    // Also once the new month is there: the last one's songs can be ticked until then.
+    EndTicksOnChange(year, month, waiting)
     val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, Motion.fast(), label = "time-machine-body")
     val songs: @Composable () -> Unit = {
         LoadBox(shownResult) { tm ->

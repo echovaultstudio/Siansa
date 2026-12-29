@@ -232,6 +232,7 @@ fun SearchScreen(nav: NavController) {
     // Typing or looking at results: the back arrow in the box, or the phone's back gesture, returns to the
     // search page (genres and radios) instead of leaving Search for Home (issue #203).
     val active = searchIsActive(focused, query, false)
+    val ticks = LocalSongTicks.current
     fun leaveSearch() {
         query = ""
         results = null
@@ -255,6 +256,8 @@ fun SearchScreen(nav: NavController) {
                     focused = it.isFocused
                     // The box tapped on Discover: back to searching.
                     if (it.isFocused) discover = false
+                    // Typing again ends selecting songs: the keyboard would stand over their buttons.
+                    if (it.isFocused) ticks.clear()
                 },
                 onBack = { leaveSearch() },
                 onDiscover = if (discoverOn && !active) ({ discover = !discover }) else null,

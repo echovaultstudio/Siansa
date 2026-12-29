@@ -115,6 +115,17 @@ class FavoritesTest {
         assertEquals("The one in between isn't sent", listOf("star a", "star a"), server.told)
     }
 
+    @Test fun whenNothingGotThroughTheHeartIsAsItWas() {
+        val gate = CompletableDeferred<Unit>()
+        val favorites = favorites(Server(gate, fails = setOf("a")))
+        val a = songs("a").first()
+        favorites.toggle(a)
+        favorites.toggle(a)
+        gate.complete(Unit)
+        favorites.waitFor(2)
+        assertFalse("The server never took the like", favorites.isLiked(a))
+    }
+
     @Test fun aServerThatIsGoneIsNotAskedForEverySong() {
         val ids = (1..20).map { "s$it" }.toTypedArray()
         val server = Server(fails = ids.toSet())

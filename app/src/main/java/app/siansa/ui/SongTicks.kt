@@ -152,6 +152,12 @@ class SongTicks {
         away.toList().forEach(::forget)
     }
 
+    /** Unticks [gone], leaving what was ticked since. */
+    internal fun untick(gone: Collection<Tick>) {
+        ticked = ticked - gone.toSet()
+        if (!on) clear()
+    }
+
     private fun shown(): List<TickList> = order.mapNotNull { lists[it] }
 
     /** How many songs are ticked: as many as [songs] has. */
@@ -259,7 +265,8 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
         sheet = null
         AppLog.i("Ticks", "Remove from ${list.name}: ${places.size} songs")
         // Not until they're gone: when that fails they stay ticked, to try again.
-        list.remove?.invoke(places) { ticks.clear() }
+        val gone = places.map { list.ticks[it] }
+        list.remove?.invoke(places) { ticks.untick(gone) }
     }
 
     private fun moveNext() {

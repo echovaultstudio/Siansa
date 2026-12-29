@@ -75,12 +75,13 @@ fun ReportScreen(nav: NavController, rangeId: String) {
 private fun ReportPage(nav: NavController, rangeId: String) {
     val graph = LocalGraph.current
     var range by rememberSaveable { mutableStateOf(ReportRange.of(rangeId)) }
-    EndTicksOnChange(range)
     val report by loadStateFresh(range) { graph.insights.report(range) }
     // Another range keeps the last report on the page, dimmed, until the new one is there (like the time machine):
     // no spinner in between and nothing jumping. The spinner only shows the first time.
     val shownReport = rememberSettled(report)
     val waiting = report is Load.Loading && shownReport !is Load.Loading
+    // Also once the new period is there: the last one's songs can be ticked until then.
+    EndTicksOnChange(range, waiting)
     val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, Motion.fast(), label = "report-body")
 
     // The period's top artist behind the header, as on the time machine (one look for all the

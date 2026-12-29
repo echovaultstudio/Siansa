@@ -60,6 +60,9 @@ class Favorites(
     private val changeCount = AtomicLong()
     private val lastChange = ConcurrentHashMap<String, Long>()
 
+    // Whether the server has each changed song liked, by what it last took: what a failed change goes back to.
+    private val onServer = ConcurrentHashMap<String, Boolean>()
+
     fun isLiked(song: Song): Boolean {
         return overrides.value[song.id] ?: song.starred
     }
@@ -84,6 +87,7 @@ class Favorites(
         val ids = change.mapTo(HashSet()) { it.id }
         val number = changeCount.incrementAndGet()
         ids.forEach { lastChange[it] = number }
+        change.forEach { onServer.putIfAbsent(it.id, !liked) }
         overrides.update { it + change.associate { s -> s.id to liked } }
         likedHere.update { list -> (if (liked) change else emptyList()) + list.filter { it.id !in ids } }
         scope.launch {
@@ -95,8 +99,8 @@ class Favorites(
                     when {
                         lastChange[song.id] != number -> null
                         inARow >= GIVE_UP_AFTER -> false
-                        else -> send(song, liked)
-                    }.also { if (it == false && lastChange[song.id] == number) undo(song, liked) }
+                        else -> send(song, liked).also { if (it) onServer[song.id] = liked }
+                    }.also { if (it == false && lastChange[song.id] == number) undo(song) }
                 } ?: continue
                 if (taken) {
                     sent += song
@@ -108,14 +112,15 @@ class Favorites(
             }
             _saved.update { it + 1 }
             if (failed > 0) onFailed(failed)
-            sent.forEach { if (lastChange[it.id] == number) tellOthers(it, liked) }
+            sent.forEach { if (onServer[it.id] == liked) tellOthers(it, liked) }
         }
     }
 
-    /** The server didn't take it: as it was. */
-    private fun undo(song: Song, liked: Boolean) {
-        overrides.update { it + (song.id to !liked) }
-        likedHere.update { list -> list.filter { it.id != song.id } }
+    /** The server didn't take it: as the server has it, which an earlier change may not have reached either. */
+    private fun undo(song: Song) {
+        val liked = onServer[song.id] == true
+        overrides.update { it + (song.id to liked) }
+        if (!liked) likedHere.update { list -> list.filter { it.id != song.id } }
     }
 
     /** Sends one like to the server; false when that fails. */
