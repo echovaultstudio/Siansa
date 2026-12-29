@@ -66,7 +66,7 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 
 <table align="center">
 <tr>
-<td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home in the morning: shortcuts and Today's mix" width="240"><br><sub><b>Home</b>: a mix for each part of the day</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home in the morning: On this day, shortcuts and Today's mix" width="240"><br><sub><b>Home</b>: a mix for each part of the day</sub></td>
 <td align="center" width="33%"><img src="docs/screenshots/flow.png" alt="Create a Vibe on the Portal: rainy jazz piano described, with the energy and tempo dials" width="240"><br><sub><b>Create a Vibe</b>: describe a sound, set the dials</sub></td>
 <td align="center" width="33%"><img src="docs/screenshots/vibe.png" alt="The vibe made from it, named by the AI" width="240"><br><sub><b>The vibe</b> it makes, named by AI</sub></td>
 </tr>
@@ -83,7 +83,7 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 <tr>
 <td align="center"><img src="docs/screenshots/search.png" alt="Search, with a radio for each mood" width="240"><br><sub><b>Search</b>: a sound, or a mood radio</sub></td>
 <td align="center"><img src="docs/screenshots/arrange.png" alt="Arrange Home: show, hide and style each section" width="240"><br><sub><b>Arrange Home</b> your way</sub></td>
-<td align="center"><img src="docs/screenshots/home-more.png" alt="More of Home: recently added, your genres and random picks" width="240"><br><sub><b>More of Home</b>: genres, random picks</sub></td>
+<td align="center"><img src="docs/screenshots/home-more.png" alt="More of Home: podcasts, what was played lately and artist radios" width="240"><br><sub><b>More of Home</b>: podcasts, artist radios</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="docs/screenshots/dj-start.png" alt="Sliding up from the play button: Start a DJ mix" width="240"><br><sub><b>Slide up</b> for a DJ mix</sub></td>
