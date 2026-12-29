@@ -58,9 +58,10 @@ jobs:
       - name: Run the app against each server
         run: |
           set -o pipefail
-          # The emulator reaches the machine it runs on at 10.0.2.2.
+          # The emulator reaches the machine it runs on at 10.0.2.2. It draws with "software", as the emulator tests do
+          # (device-tests.yml): the old "swiftshader_indirect" driver crashes the emulator now and then (issue #1964).
           gradle ":app:ciPhoneDebugAndroidTest" \
-            -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
+            -Pandroid.testoptions.manageddevices.emulator.gpu=software \
             -Pandroid.experimental.testOptions.managedDevices.setupTimeoutMinutes=20 \
             -Pandroid.testInstrumentationRunnerArguments.class=app.siansa.EveryServerDeviceTest \
             "-Pandroid.testInstrumentationRunnerArguments.servers=navidrome=http://10.0.2.2:4533,emby=http://10.0.2.2:8096,jellyfin=http://10.0.2.2:8097" \
