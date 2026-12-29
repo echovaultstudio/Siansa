@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -69,7 +70,8 @@ import app.siansa.log.AppLog
 import app.siansa.offline.offlineItem
 
 /*
- * Several songs at once (issue #2083): hold a song in any list to tick it, tap others to tick them too, then do one thing
+ * Several songs at once (issue #2083): hold a song in any list to tick it, tap others or slide on over them to tick them
+ * too ([slideToTick]), then do one thing
  * with them all from the bar at the bottom. A song's own menu is behind its ⋮.
  */
 
@@ -147,7 +149,57 @@ class SongTicks {
         ticked = if (tick in ticked) ticked - tick else ticked + tick
     }
 
+    /** A hold that slides on: from which row, whether it ticks or unticks, and what was ticked before it. */
+    private class Slide(val from: Tick, val ticks: Boolean, val before: Set<Tick>, var to: Int)
+
+    private var slide: Slide? = null
+
+    /** The rows on the screen, where a slide looks for the one under the finger. */
+    internal val rows = HashSet<TickRow>()
+
+    val sliding: Boolean get() = slide != null
+
+    /** Held: ticks the row at [spot], or unticks it, and the rows a finger slides on to become the same ([slideTo]). */
+    fun startSlide(spot: TickSpot) {
+        val from = spot.list.ticks.getOrNull(spot.place) ?: return
+        val before = ticked
+        toggle(spot)
+        slide = Slide(from, ticks = from in ticked, before = before, to = spot.place)
+    }
+
+    /**
+     * The finger is over the row at [place] of the held row's list: all from the held row to there are as that one is
+     * now, and those it came past and left again are as they were. True when that's another row than before.
+     */
+    fun slideTo(place: Int): Boolean {
+        val now = slide ?: return false
+        if (place == now.to) return false
+        val list = lists[now.from.list] ?: return false
+        val start = list.ticks.indexOf(now.from)
+        if (start < 0 || place !in list.ticks.indices) return false
+        now.to = place
+        val range = list.ticks.subList(minOf(start, place), maxOf(start, place) + 1)
+        ticked = if (now.ticks) now.before + range else now.before - range.toSet()
+        return true
+    }
+
+    fun endSlide() {
+        slide = null
+    }
+
+    /** The rows of the held row's list that are in sight, between [top] and [bottom] of the window. */
+    internal fun rowsOfSlide(top: Float, bottom: Float): List<TickRowAt> {
+        val name = slide?.from?.list ?: return emptyList()
+        return rows.mapNotNull { row ->
+            val spot = row.spot?.takeIf { it.list.name == name } ?: return@mapNotNull null
+            val at = row.at?.takeIf { it.isAttached } ?: return@mapNotNull null
+            val y = at.positionInWindow().y
+            TickRowAt(spot.place, y, y + at.size.height).takeIf { it.bottom > top && it.top < bottom }
+        }
+    }
+
     fun clear() {
+        slide = null
         ticked = emptySet()
         away.toList().forEach(::forget)
     }

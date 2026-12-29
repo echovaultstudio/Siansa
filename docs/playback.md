@@ -405,7 +405,9 @@ playlists add their own lines to it, such as **Remove from queue**.
 ### Several songs at once
 
 **Hold a song** in any list (the phone buzzes) to select it, then tap others to select them too, or **Select all** at
-the top. While you select, buttons for all of them stand in place of the tabs:
+the top. To select many in one go, keep your finger down after the hold and slide over the songs: near the top or bottom
+the list moves along, and sliding back lets go of the last ones. Hold a selected song and slide to take songs out of the
+selection the same way. While you select, buttons for all of them stand in place of the tabs:
 
 - **Like**: adds them to your liked songs. When you like them all already, it's **Unlike**.
 - **Queue**: adds them to the queue, in the list's order.

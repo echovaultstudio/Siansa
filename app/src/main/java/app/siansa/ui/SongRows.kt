@@ -121,11 +121,12 @@ fun SongRow(
                 .background(if (ticked) Accent.copy(alpha = TICKED_ALPHA) else Color.Transparent)
                 .alpha(if (unavailable) 0.38f else 1f)
                 .then(if (ticking) Modifier.semantics { role = Role.Checkbox; toggleableState = ToggleableState(ticked) } else Modifier)
-                // Held, a buzz, and the song is ticked (issue #2083); its card is behind its ⋮.
+                // Held, a buzz, and the song is ticked (issue #2083), and those the finger slides on to; its card is behind its ⋮.
+                .slideToTick(tick)
                 .holdClickable(
                     onClick = if (ticking) toggleTick else onClick,
                     onLongClickLabel = if (ticked) "Deselect song" else "Select song",
-                    onLongClick = if (tick != null) toggleTick else null,
+                    onLongClick = tick?.let { { ticks.startSlide(it) } },
                 )
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,

@@ -165,6 +165,9 @@ class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
     var scrubbing by mutableStateOf(false)
         internal set
 
+    /** While a held song's finger slides to tick others ([slideToTick]), also along the edge: the bar leaves it alone. */
+    internal var rowHeld = false
+
     private val seen = HashMap<Int, Int>()
 
     /** Where the finger dragging the edge is, in the window (so the bar can put its thumb under it); -1 when none. */
@@ -241,6 +244,7 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, buzz: B
         try {
             while (true) {
                 val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                if (edge.rowHeld && !edge.scrubbing) break
                 if (!change.pressed) {
                     if (edge.scrubbing) change.consume()
                     break
