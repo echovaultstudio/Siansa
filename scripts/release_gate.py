@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Whether a pull request into main may be released: every check green, and really reviewed by CodeRabbit.
 
-  python3 scripts/release_gate.py pr 2100 --wait 170    a pull request's latest commit (release-gate.yml)
+  python3 scripts/release_gate.py pr 2100 --wait 170    a pull request's latest commit (release-gate.yml; with --post
+                                                        the answer becomes the commit's "Release gate" status)
   python3 scripts/release_gate.py main <commit>         every pull request main got since the last release (ci.yml)
 
 What must be true of the pull request's latest commit:
@@ -11,7 +12,8 @@ What must be true of the pull request's latest commit:
   review" (nothing but pictures, docs and tests changed);
 - no review comment is still open.
 
-Uses the gh command with the workflow's own token (GH_TOKEN; checks, statuses and pull requests: read).
+Uses the gh command with the workflow's own token (GH_TOKEN; actions, checks, statuses and pull requests: read,
+and statuses: write for --post).
 """
 import argparse
 import json
@@ -23,6 +25,7 @@ import time
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "echovaultstudio/siansa")
 GATE = "Release gate"
+JOB = "Look at every check and review"
 CODERABBIT = "CodeRabbit"
 CODERABBIT_APP = "coderabbitai"
 REQUIRED = ("Quick checks", "Build, lint and unit tests", "Newest releases", "Oldest supported", "SonarCloud Code Analysis")
@@ -35,14 +38,16 @@ ASK = "comment \"@coderabbitai full review\" on the pull request, wait for the r
 
 
 def newest(runs):
-    """One run per check name: the newest that wasn't skipped, else the newest. (Adding a label starts runs that skip
-    everything; they mustn't hide one that failed.)"""
+    """One run per check name and what started it: the newest that wasn't skipped, else the newest. (Adding a label
+    starts runs that skip everything; they mustn't hide one that failed. A push to dev and the pull request into main
+    each run checks of the same name on the same commit; one's pass mustn't hide the other's failure.)"""
     best = {}
     for run in runs:
         key = (run.get("conclusion") != "skipped", run.get("started_at") or "", run.get("id") or 0)
-        if run["name"] not in best or key > best[run["name"]][0]:
-            best[run["name"]] = (key, run)
-    return {name: run for name, (_, run) in best.items()}
+        check = (run["name"], run.get("event") or "")
+        if check not in best or key > best[check][0]:
+            best[check] = (key, run)
+    return [run for _, (_, run) in sorted(best.items())]
 
 
 def reviewed(run):
@@ -61,22 +66,23 @@ def judge(runs, statuses, open_comments):
     problems, pending, missing = [], [], []
     # CodeRabbit's check counts only from its own app: any workflow could name a job like it.
     rabbit = newest([r for r in runs if r["name"] == CODERABBIT and (r.get("app") or {}).get("slug") == CODERABBIT_APP])
-    others = newest([r for r in runs if r["name"] not in (GATE, CODERABBIT)])
-    for name, run in sorted(others.items()):
+    others = newest([r for r in runs if r["name"] not in (JOB, CODERABBIT)])
+    for run in others:
+        name = run["name"]
         if run.get("status") != "completed":
             pending.append(name)
         elif run.get("conclusion") not in PASSED:
             problems.append(f"{name}: {run.get('conclusion')}")
         elif name in REQUIRED and run.get("conclusion") != "success":
             problems.append(f"{name} must run and pass, but was {run.get('conclusion')}")
-    missing += [name for name in REQUIRED if name not in others]
-    if CODERABBIT not in rabbit:
+    missing += [name for name in REQUIRED if name not in [r["name"] for r in others]]
+    if not rabbit:
         missing.append(CODERABBIT)
-    elif rabbit[CODERABBIT].get("status") != "completed":
+    elif rabbit[0].get("status") != "completed":
         pending.append(CODERABBIT)
-    elif reviewed(rabbit[CODERABBIT]):
-        problems.append(reviewed(rabbit[CODERABBIT]))
-    seen = set()
+    elif reviewed(rabbit[0]):
+        problems.append(reviewed(rabbit[0]))
+    seen = {GATE}
     for status in statuses:
         if status["context"] in seen:
             continue
@@ -127,8 +133,23 @@ def open_comments(number):
         after = threads["pageInfo"]["endCursor"]
 
 
+def check_runs(commit):
+    """A commit's check runs, each with the event that started its workflow ("push", "pull_request")."""
+    events = {r["check_suite_id"]: r["event"] for r in pages(f"repos/{REPO}/actions/runs?head_sha={commit}", "workflow_runs")}
+    return [{**r, "event": events.get(r["check_suite"]["id"], "")}
+            for r in pages(f"repos/{REPO}/commits/{commit}/check-runs", "check_runs")]
+
+
+def post(commit, state, words):
+    """The commit's "Release gate" status, which main's rules require."""
+    run = os.environ.get("GITHUB_RUN_ID")
+    link = ["-f", f"target_url=https://github.com/{REPO}/actions/runs/{run}"] if run else []
+    gh(f"repos/{REPO}/statuses/{commit}", "-f", f"state={state}", "-f", f"context={GATE}",
+       "-f", f"description={words[:140]}", *link)
+
+
 def look(number, commit):
-    return judge(pages(f"repos/{REPO}/commits/{commit}/check-runs", "check_runs"),
+    return judge(check_runs(commit),
                  pages(f"repos/{REPO}/commits/{commit}/statuses"), open_comments(number))
 
 
@@ -183,11 +204,17 @@ def main(argv):
     args.add_argument("what", choices=("pr", "main"))
     args.add_argument("which")
     args.add_argument("--wait", type=int, default=0, help="minutes to wait for checks still running")
+    args.add_argument("--post", action="store_true", help="set the commit's status to the answer")
     args = args.parse_args(argv)
     problems = []
     if args.what == "pr":
         commit = gh(f"repos/{REPO}/pulls/{args.which}")["head"]["sha"]
+        if args.post:
+            post(commit, "pending", "Waiting for the checks and CodeRabbit's review")
         problems = check(int(args.which), commit, args.wait)
+        if args.post:
+            post(commit, "failure" if problems else "success",
+                 problems[0] if problems else "Every check is green and CodeRabbit reviewed this commit")
     else:
         done = set()
         for sha in merged_since_release(args.which):

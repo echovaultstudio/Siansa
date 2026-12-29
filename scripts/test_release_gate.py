@@ -7,9 +7,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import release_gate as rg  # noqa: E402
 
 
-def run(name, conclusion="success", title="", app="github-actions", at="2026-12-29T09:00:00Z", status="completed"):
+def run(name, conclusion="success", title="", app="github-actions", at="2026-12-29T09:00:00Z", status="completed",
+        event="pull_request"):
     return {"name": name, "status": status, "conclusion": conclusion, "started_at": at, "id": 1,
-            "app": {"slug": app}, "output": {"title": title}}
+            "event": event, "app": {"slug": app}, "output": {"title": title}}
 
 
 def rabbit(conclusion="success", title="Finished", **more):
@@ -55,8 +56,13 @@ class Judge(unittest.TestCase):
         self.assertEqual(rg.judge(GREEN + [rabbit(), run("UI", "failure"), run("UI", "skipped", at=late)], [], 0)[0],
                          ["UI: failure"])
 
+    def test_a_pass_on_the_pull_request_does_not_hide_a_failure_on_the_push(self):
+        runs = GREEN + [rabbit(), run("Newest releases", "failure", at="2026-12-29T08:00:00Z", event="push")]
+        self.assertEqual(rg.judge(runs, [], 0)[0], ["Newest releases: failure"])
+
     def test_the_gate_does_not_wait_for_itself(self):
-        self.assertEqual(rg.judge(GREEN + [rabbit(), run(rg.GATE, None, status="in_progress")], [], 0)[1], [])
+        statuses = [{"context": rg.GATE, "state": "pending"}]
+        self.assertEqual(rg.judge(GREEN + [rabbit(), run(rg.JOB, None, status="in_progress")], statuses, 0), ([], [], []))
 
 
 class Check(unittest.TestCase):

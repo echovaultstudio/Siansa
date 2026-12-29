@@ -1,5 +1,6 @@
 # Every pull request into main must be green in every check and really reviewed by CodeRabbit before it can merge:
-# "Release gate" is a required check of main's rules. A required "CodeRabbit" check alone isn't enough: it also passes
+# "Release gate" is a required check of main's rules, a commit status the script
+# sets on the pull request's latest commit: one answer, however often this workflow runs. A required "CodeRabbit" check alone isn't enough: it also passes
 # when the review was skipped, rate limited or turned away for its size (scripts/release_gate.py says what counts).
 # ci.yml asks the same script once more before it publishes, so a merge past the rules releases nothing.
 name: Release gate
@@ -7,8 +8,8 @@ name: Release gate
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
-  # CodeRabbit's review of a new commit, or an answer to a finding, looks again.
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  # ("edited" is for a pull request whose base is changed to main.) CodeRabbit's review of a new commit, or an answer to a finding, looks again.
   pull_request_review:
     types: [submitted, dismissed]
 
@@ -19,13 +20,14 @@ concurrency:
 permissions:
   contents: read
   checks: read
-  statuses: read
+  statuses: write
   pull-requests: read
+  actions: read
 
 jobs:
   gate:
-    name: Release gate
-    # Only main needs it: dev's rules don't ask for this check.
+    name: Look at every check and review
+    # Only main needs it: dev's rules don't ask for this status.
     if: github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     # It waits for the slowest check, the emulator tests (up to 90 minutes, after a queue).
@@ -36,4 +38,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: python3 scripts/release_gate.py pr "$PR" --wait 170
+        run: python3 scripts/release_gate.py pr "$PR" --wait 170 --post
