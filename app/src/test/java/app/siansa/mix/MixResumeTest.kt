@@ -33,4 +33,22 @@ class MixResumeTest {
 
     @Test fun theSongsOwnLengthIsUsedWhenThePlayerDidntSay() =
         assertEquals(0 to 120_000L, resumeStart(songs, at("a", 120_000, 0)))
+
+    private fun mix(id: String, vararg songs: String) = app.siansa.data.Mix(id, "k", "2026-12-01", id, "", "", songs.map { Song(it, it) }, 1, false)
+    private fun queue(vararg songs: String) = songs.map { Song(it, it) }
+
+    @Test fun theMixPlayingIsKnownByItsSongs() {
+        val mixes = listOf(mix("one", "a", "b", "c"), mix("two", "d", "e"))
+        assertEquals("shuffled counts too", "one", mixOfQueue(mixes, queue("c", "a", "b"))?.id)
+        assertNull(mixOfQueue(mixes, queue("a", "b")))
+        assertNull(mixOfQueue(mixes, emptyList()))
+    }
+
+    @Test fun aMixWithOnlyItsDownloadedSongsIsStillThatMix() {
+        val mixes = listOf(mix("one", "a", "b", "c"), mix("two", "d", "e"))
+        val here = app.siansa.offline.OfflineShelf(songs = setOf("a", "c", "x"))
+        assertEquals("one", mixOfQueue(mixes, queue("a", "c"), here)?.id)
+        assertEquals("one started whole, before only downloads showed", "two", mixOfQueue(mixes, queue("d", "e"), here)?.id)
+        assertNull("none of it downloaded is no mix", mixOfQueue(listOf(mix("two", "d")), emptyList(), here))
+    }
 }

@@ -238,7 +238,7 @@ internal fun PageActionsSheet(
                 title, details, cover, roundCover,
                 shortcut = shortcut,
                 card = card,
-                download = if (songs.isNotEmpty() || download.chosen) download else null,
+                download = if (wholeSongs.isNotEmpty() || download.chosen) download else null,
                 onDownload = {
                     if (download.chosen) removing = true else {
                         AppLog.i(logTag, "$title: download chosen from its +")

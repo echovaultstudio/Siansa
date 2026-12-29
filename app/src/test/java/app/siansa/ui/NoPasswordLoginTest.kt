@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import app.siansa.AppGraph
 import app.siansa.data.AppSettings
 import app.siansa.data.SettingsRepository
+import app.siansa.data.TestKeyStore
 import app.siansa.net.ApiException
 import app.siansa.net.SourceKind
 import kotlinx.coroutines.runBlocking
@@ -46,6 +47,8 @@ class NoPasswordLoginTest {
     private val context = RuntimeEnvironment.getApplication()
     private val graph = AppGraph(context)
     private val logins = AtomicInteger()
+    /** Held while a test types on as the server is asked. */
+    private val mayAnswer = java.util.concurrent.Semaphore(1)
     private lateinit var nav: NavHostController
 
     /** Emby or Jellyfin with one account, "guest", that has no password. */
@@ -68,7 +71,9 @@ class NoPasswordLoginTest {
             "/Users/AuthenticateByName" -> {
                 val login = CharArray(length ?: 0).also { sent.read(it) }.concatToString()
                 logins.incrementAndGet()
-                if (login == """{"Username":"guest","Pw":""}""") "200 OK" to """{"AccessToken":"t","User":{"Id":"u"}}""" else "401 Unauthorized" to "{}"
+                mayAnswer.acquire()
+                mayAnswer.release()
+                if (login in listOf("""{"Username":"guest","Pw":""}""", """{"Username":"owner","Pw":"right"}""")) "200 OK" to """{"AccessToken":"t","User":{"Id":"u"}}""" else "401 Unauthorized" to "{}"
             }
             else -> "404 Not Found" to "{}"
         }
@@ -76,6 +81,7 @@ class NoPasswordLoginTest {
     }
 
     @After fun close() {
+        TestKeyStore.uninstall()
         server.close()
         graph.history.close()
     }
@@ -126,6 +132,22 @@ class NoPasswordLoginTest {
         val again = SettingsRepository(context).current
         assertEquals(kind, again.sourceKind)
         assertTrue(again.navidromeReady)
+    }
+
+    /** The boxes can be typed in while the server is asked: what is kept is the login that was checked. */
+    @Test fun theLoginKeptIsTheOneThatWasChecked() {
+        TestKeyStore.install()
+        firstRun(SourceKind.EMBY)
+        type("Server address", address)
+        type("Username", "owner")
+        type("Password", "right")
+        mayAnswer.acquire()
+        save()
+        waitFor { logins.get() > 0 }
+        type("Username", "someone else")
+        mayAnswer.release()
+        waitFor { page() != "form" }
+        assertEquals("owner", graph.settings.current.navidromeUser)
     }
 
     @Test fun aPasswordForgottenIsSaidByTheServer() {

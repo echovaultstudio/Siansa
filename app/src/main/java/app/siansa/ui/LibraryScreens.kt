@@ -171,7 +171,7 @@ fun LikedScreen(nav: NavController) {
         },
         aboveList = { SongSortPicker(sort, defaultLabel = "Recently liked") { sort = it; graph.listSort.set("liked", it) } },
         offline = remember { likedOfflineItem() },
-        wholeSongs = rememberWholeSongs(songs.valueOrNull().orEmpty()) { likedOnPhone(this).orEmpty() },
+        wholeSongs = rememberWholeSongs(songs.valueOrNull().orEmpty(), changes) { likedOnPhone(this).orEmpty() },
         // The quick-scroll handle says the letter or month of the order shown; liked first by when (beta testers #24).
         scrollLabel = { _, song ->
             FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id))
@@ -672,7 +672,9 @@ internal fun FavouriteArtistButton(artist: Artist) {
 fun FavouriteArtistsScreen(nav: NavController) {
     val graph = LocalGraph.current
     val ids by graph.favouriteArtists.ids.collectAsStateWithLifecycle()
-    val artists by loadState("favourite-artists-${ids.hashCode()}") {
+    // Read again as downloads come and go, while only those show.
+    val only = rememberOnlyShelf()
+    val artists by loadState("favourite-artists-${ids.hashCode()}-${only?.hashCode()}") {
         app.siansa.mix.favouriteArtists(graph)
     }
     Screen(title = "Favourite artists", nav = nav, actions = { PinButton(PinnedPage.ARTISTS_ROUTE, "Favourite artists", null) }) { padding ->
@@ -705,7 +707,9 @@ fun FavouriteArtistsScreen(nav: NavController) {
 fun FavouriteAlbumsScreen(nav: NavController) {
     val graph = LocalGraph.current
     val ids by graph.favouriteAlbums.ids.collectAsStateWithLifecycle()
-    val albums by loadState("favourite-albums-${ids.hashCode()}") {
+    // Read again as downloads come and go, while only those show.
+    val only = rememberOnlyShelf()
+    val albums by loadState("favourite-albums-${ids.hashCode()}-${only?.hashCode()}") {
         app.siansa.mix.favouriteAlbums(graph)
     }
     Screen(title = "Favourite albums", nav = nav, actions = { PinButton(PinnedPage.ALBUMS_ROUTE, "Favourite albums", null) }) { padding ->

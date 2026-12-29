@@ -44,7 +44,9 @@ fun MyReportsScreen(nav: NavController) {
     var state by remember { mutableStateOf(MyReportsState.ASKING) }
     var deleting by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        state = if (graph.myReports.refresh()) MyReportsState.IDLE else MyReportsState.NO_ANSWER
+        val answered = graph.myReports.refresh()
+        // Deleting may have begun in the meantime: what became of that stays on the page.
+        if (state == MyReportsState.ASKING) state = if (answered) MyReportsState.IDLE else MyReportsState.NO_ANSWER
         graph.myReports.seen(graph.myReports.list.value)
     }
     Screen(title = "Your reports", nav = nav) { padding ->
