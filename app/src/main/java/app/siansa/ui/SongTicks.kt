@@ -150,21 +150,26 @@ class SongTicks {
     }
 
     /** A hold that slides on: from which row, whether it ticks or unticks, and what was ticked before it. */
-    private class Slide(val from: Tick, val ticks: Boolean, val before: Set<Tick>, var to: Int)
+    private class Slide(val by: TickRow, val from: Tick, val ticks: Boolean, val before: Set<Tick>, var to: Int)
 
     private var slide: Slide? = null
 
     /** The rows on the screen, where a slide looks for the one under the finger. */
     internal val rows = HashSet<TickRow>()
 
-    val sliding: Boolean get() = slide != null
+    /** Whether the finger on [row] is the one that slides. */
+    internal fun slidesFrom(row: TickRow): Boolean = slide?.by === row
 
-    /** Held: ticks the row at [spot], or unticks it, and the rows a finger slides on to become the same ([slideTo]). */
-    fun startSlide(spot: TickSpot) {
+    /**
+     * Held: ticks the row at [spot], or unticks it, and the rows the finger on [row] slides on to become the same
+     * ([slideTo]). Nothing while another finger is sliding.
+     */
+    internal fun startSlide(spot: TickSpot, row: TickRow) {
+        if (slide?.by?.let { it !== row && it.touched } == true) return
         val from = spot.list.ticks.getOrNull(spot.place) ?: return
         val before = ticked
         toggle(spot)
-        slide = Slide(from, ticks = from in ticked, before = before, to = spot.place)
+        slide = Slide(row, from, ticks = from in ticked, before = before, to = spot.place)
     }
 
     /**
@@ -179,12 +184,15 @@ class SongTicks {
         if (start < 0 || place !in list.ticks.indices) return false
         now.to = place
         val range = list.ticks.subList(minOf(start, place), maxOf(start, place) + 1)
-        ticked = if (now.ticks) now.before + range else now.before - range.toSet()
+        // Songs that left the page meanwhile took their ticks with them.
+        val still = now.before.filterTo(LinkedHashSet()) { it in ticked || it.list == list.name && it in list.ticks }
+        ticked = if (now.ticks) still + range else still - range.toSet()
         return true
     }
 
-    fun endSlide() {
-        slide = null
+    /** The finger on [row] is up or came down anew: the slide it began is over, and one that no finger is on. */
+    internal fun endSlide(row: TickRow) {
+        if (slide?.by?.let { it === row || !it.touched } == true) slide = null
     }
 
     /** The rows of the held row's list that are in sight, between [top] and [bottom] of the window. */

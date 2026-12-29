@@ -98,7 +98,6 @@ class TickSlideTest {
         assertEquals((3..5).toList(), ticked)
         assertEquals("The list stayed where it was", 0, state.firstVisibleItemIndex)
         assertEquals("And nothing plays", 0, played)
-        assertFalse(ticks.sliding)
     }
 
     @Test fun upwardsAndFromATickedRowItUnticks() {
@@ -149,6 +148,36 @@ class TickSlideTest {
         compose.mainClock.autoAdvance = true
     }
 
+    /** The first row in sight, or the last one, held and slid away from the edge: the list doesn't run the other way. */
+    @Test fun heldNearAnEdgeAndSlidAwayTheListStays() {
+        page()
+        compose.runOnUiThread { kotlinx.coroutines.runBlocking { state.scrollToItem(20) } }
+        compose.waitForIdle()
+        val height = with(compose.density) { compose.onNodeWithTag("page").getBoundsInRoot().bottom.toPx() }
+        for ((from, to) in listOf(height * 0.1f to height * 0.1f + 60f, height - 20f to height - 80f)) {
+            val was = compose.runOnIdle { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset }
+            hold(Offset(150f, from))
+            slide(Offset(150f, to))
+            compose.mainClock.advanceTimeBy(1_000)
+            assertEquals(was, compose.runOnIdle { state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset })
+            letGo()
+            compose.runOnIdle { ticks.clear() }
+        }
+    }
+
+    @Test fun aSecondFingerElsewhereDoesNotEndIt() {
+        page()
+        val rows = (0..8).map { row(it) }
+        hold(rows[2])
+        slide(rows[4])
+        compose.onNodeWithTag("page").performTouchInput { down(1, rows[7]) }
+        compose.mainClock.advanceTimeBy(700)
+        compose.onNodeWithTag("page").performTouchInput { up(1); moveTo(0, rows[5]) }
+        compose.waitForIdle()
+        assertEquals(listOf(2, 3, 4, 5), ticked)
+        compose.onNodeWithTag("page").performTouchInput { up(0) }
+    }
+
     /** Held near the edge without sliding, the list stays, and a scroll without a hold ticks nothing. */
     @Test fun onlyAHoldThatSlidesDoes() {
         page()
@@ -181,6 +210,8 @@ class TickSlideTest {
         assertEquals(-400f, at(150f), 0.1f)
         assertEquals("No faster past it", -800f, at(20f), 0.1f)
         assertEquals(800f, at(1500f), 0.1f)
-        assertEquals("No room for it", 0f, slideSpeed(150f, 100f, 250f, 100f, 800f), 0f)
+        // Little in sight: the zones are a third of it each.
+        assertEquals(0f, slideSpeed(175f, 100f, 250f, 100f, 800f), 0f)
+        assertEquals(800f, slideSpeed(250f, 100f, 250f, 100f, 800f), 0.1f)
     }
 }

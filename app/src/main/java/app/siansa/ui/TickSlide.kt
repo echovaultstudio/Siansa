@@ -3,13 +3,10 @@ package app.siansa.ui
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -18,7 +15,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +40,9 @@ private const val SLIDE_STEP = 0.05f
 internal class TickRow {
     var spot: TickSpot? = null
     var at: LayoutCoordinates? = null
+
+    /** A finger is down on it. */
+    var touched = false
 }
 
 /** A row's place on the screen: [place] of its list, from [top] to [bottom]. */
@@ -55,26 +54,28 @@ internal fun placeAt(rows: List<TickRowAt>, y: Float): Int? =
 
 /**
  * How fast the list moves for a finger at [y], of [most]: up (below 0) within [zone] of [top], down within [zone] of
- * [bottom], the faster the nearer the edge, and not at all in between.
+ * [bottom], the faster the nearer the edge, and not at all in between. Where little is in sight the zones are smaller.
  */
-internal fun slideSpeed(y: Float, top: Float, bottom: Float, zone: Float, most: Float): Float = when {
-    zone <= 0f || bottom - top < 2 * zone -> 0f
-    y < top + zone -> -most * ((top + zone - y) / zone).coerceAtMost(1f)
-    y > bottom - zone -> most * ((y - (bottom - zone)) / zone).coerceAtMost(1f)
-    else -> 0f
+internal fun slideSpeed(y: Float, top: Float, bottom: Float, zone: Float, most: Float): Float {
+    val near = minOf(zone, (bottom - top) / 3)
+    return when {
+        near <= 0f -> 0f
+        y < top + near -> -most * ((top + near - y) / near).coerceAtMost(1f)
+        y > bottom - near -> most * ((y - (bottom - near)) / near).coerceAtMost(1f)
+        else -> 0f
+    }
 }
 
 /**
- * On a song's row, outside its own clicks: once [spot]'s hold has begun a slide ([SongTicks.startSlide]), the finger
+ * On a song's [row], outside its own clicks: once the hold of its [spot] has begun a slide ([SongTicks.startSlide]), the finger
  * ticks up to the row it's over until it lets go. The page's list is [LocalEdgeScroll]'s.
  */
 @Composable
-internal fun Modifier.slideToTick(spot: TickSpot?): Modifier {
+internal fun Modifier.slideToTick(spot: TickSpot?, row: TickRow): Modifier {
     if (spot == null) return this
     val ticks = LocalSongTicks.current
-    val row = remember { TickRow() }
     SideEffect { row.spot = spot }
-    DisposableEffect(ticks) {
+    DisposableEffect(ticks, row) {
         ticks.rows += row
         onDispose { ticks.rows -= row }
     }
@@ -82,39 +83,45 @@ internal fun Modifier.slideToTick(spot: TickSpot?): Modifier {
     // Kept while the finger is down: scrolled out of sight the row would go, and the slide with it.
     val keep by rememberUpdatedState(LocalPinnableContainer.current)
     val buzz = rememberBuzz()
-    val density = LocalDensity.current
-    // What covers the page: "N selected" at its top, the buttons and the mini player at its bottom.
-    val covered = WindowInsets.statusBars.getTop(density) + with(density) { GlassBar.HEIGHT.toPx() }
-    val above by rememberUpdatedState(covered)
-    val below by rememberUpdatedState(with(density) { bottomBarPadding(0.dp).toPx() })
-    return this.onPlaced { row.at = it }.pointerInput(ticks) {
+    return this.onPlaced { row.at = it }.pointerInput(ticks, row) {
         coroutineScope {
             val scope = this
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
-                ticks.endSlide()
+                val start = row.at?.takeIf { it.isAttached }?.localToWindow(down.position)?.y ?: return@awaitEachGesture
+                row.touched = true
+                ticks.endSlide(row)
                 var moving: Job? = null
                 var pinned: androidx.compose.ui.layout.PinnableContainer.PinnedHandle? = null
-                val start = row.at?.takeIf { it.isAttached }?.localToWindow(down.position)?.y ?: return@awaitEachGesture
                 var finger = start
+                // What's in sight of the page: not what's under "N selected", the buttons and the mini player.
+                fun inSight(): ClosedFloatingPointRange<Float>? {
+                    val edge = page ?: return null
+                    val box = edge.box?.takeIf { it.isAttached } ?: return null
+                    val top = box.positionInWindow().y
+                    val from = maxOf(top, edge.coveredTop)
+                    return from..maxOf(from, top + box.size.height - edge.coveredBottom)
+                }
                 fun follow() {
-                    val box = page?.box?.takeIf { it.isAttached }
-                    val top = box?.positionInWindow()?.y ?: Float.NEGATIVE_INFINITY
-                    val bottom = if (box == null) Float.POSITIVE_INFINITY else top + box.size.height
-                    val place = placeAt(ticks.rowsOfSlide(top, bottom), finger) ?: return
+                    val seen = inSight() ?: Float.NEGATIVE_INFINITY..Float.POSITIVE_INFINITY
+                    val place = placeAt(ticks.rowsOfSlide(seen.start, seen.endInclusive), finger.coerceIn(seen)) ?: return
                     if (ticks.slideTo(place)) buzz.tick()
                 }
+                // Held near an edge and slid away from it, the list stays: only going on towards the edge moves it, until
+                // the finger has been away from both.
+                var away = false
                 fun speed(): Float {
-                    val box = page?.box?.takeIf { it.isAttached } ?: return 0f
-                    val top = box.positionInWindow().y
-                    return slideSpeed(finger, maxOf(top, above), top + box.size.height - below, SLIDE_ZONE.toPx(), SLIDE_SPEED.toPx())
+                    val seen = inSight() ?: return 0f
+                    val speed = slideSpeed(finger, seen.start, seen.endInclusive, SLIDE_ZONE.toPx(), SLIDE_SPEED.toPx())
+                    if (speed == 0f) away = true
+                    return if (away || (speed < 0f) == (finger < start)) speed else 0f
                 }
                 // Only while the finger is near an edge and the list can go on.
                 fun moveAlong() {
                     if (moving?.isActive == true || speed() == 0f) return
                     moving = scope.launch {
                         var last = withFrameNanos { it }
-                        while (ticks.sliding) {
+                        while (ticks.slidesFrom(row)) {
                             val now = withFrameNanos { it }
                             val seconds = ((now - last) / 1_000_000_000f).coerceAtMost(SLIDE_STEP)
                             last = now
@@ -128,9 +135,8 @@ internal fun Modifier.slideToTick(spot: TickSpot?): Modifier {
                 try {
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        val sliding = ticks.sliding
+                        val sliding = ticks.slidesFrom(row)
                         if (sliding) {
-                            page?.rowHeld = true
                             if (pinned == null) pinned = keep?.pin()
                             // The list, a swipe and the player's sheet leave the finger alone.
                             change.consume()
@@ -148,8 +154,8 @@ internal fun Modifier.slideToTick(spot: TickSpot?): Modifier {
                 } finally {
                     moving?.cancel()
                     pinned?.release()
-                    page?.rowHeld = false
-                    ticks.endSlide()
+                    row.touched = false
+                    ticks.endSlide(row)
                 }
             }
         }

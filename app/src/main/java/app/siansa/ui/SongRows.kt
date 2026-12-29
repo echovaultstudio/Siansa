@@ -107,6 +107,8 @@ fun SongRow(
     val ticking = tick != null && ticks.on
     val ticked by remember(ticks, tick?.list, tick?.place) { androidx.compose.runtime.derivedStateOf { tick != null && ticks.has(tick) } }
     val toggleTick = { tick?.let { ticks.toggle(it) }; Unit }
+    val tickRow = remember { TickRow() }
+    val page = LocalEdgeScroll.current
     // The song's card (issue #1771), from its ⋮.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
@@ -122,11 +124,11 @@ fun SongRow(
                 .alpha(if (unavailable) 0.38f else 1f)
                 .then(if (ticking) Modifier.semantics { role = Role.Checkbox; toggleableState = ToggleableState(ticked) } else Modifier)
                 // Held, a buzz, and the song is ticked (issue #2083), and those the finger slides on to; its card is behind its ⋮.
-                .slideToTick(tick)
+                .slideToTick(tick, tickRow)
                 .holdClickable(
                     onClick = if (ticking) toggleTick else onClick,
                     onLongClickLabel = if (ticked) "Deselect song" else "Select song",
-                    onLongClick = tick?.let { { ticks.startSlide(it) } },
+                    onLongClick = tick?.let { { page?.rowHeld = true; ticks.startSlide(it, tickRow) } },
                 )
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,

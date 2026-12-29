@@ -7,8 +7,10 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -19,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -39,6 +42,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,10 +51,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /*
  * The scroll bar of every page's list of music (issue #1780, following #1775): the same on every page.
@@ -165,8 +169,12 @@ class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
     var scrubbing by mutableStateOf(false)
         internal set
 
-    /** While a held song's finger slides to tick others ([slideToTick]), also along the edge: the bar leaves it alone. */
+    /** A song is held, and the finger may slide to tick others ([slideToTick]), also along the edge: the bar leaves it alone. */
     internal var rowHeld = false
+
+    /** How much of the screen's top, and of the page's bottom, bars cover while songs are ticked, in pixels. */
+    internal var coveredTop = 0f
+    internal var coveredBottom = 0f
 
     private val seen = HashMap<Int, Int>()
 
@@ -235,6 +243,7 @@ private fun Modifier.edgeScroll(edge: EdgeScroll, scope: CoroutineScope, buzz: B
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        edge.rowHeld = false
         if (down.position.x < size.width - zone || !scrollsAtAll(edge.geometry.scrollable.canScrollBackward, edge.geometry.scrollable.canScrollForward)) {
             return@awaitEachGesture
         }
@@ -313,6 +322,13 @@ internal fun edgeScrollOf(state: LazyGridState): EdgeScroll = EdgeScroll(GridGeo
 private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelAt: (Int) -> String?, headerItems: Int, content: @Composable BoxScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     val buzz = rememberBuzz()
+    val density = LocalDensity.current
+    val coveredTop = WindowInsets.statusBars.getTop(density) + with(density) { GlassBar.HEIGHT.toPx() }
+    val coveredBottom = with(density) { bottomBarPadding(0.dp).toPx() }
+    SideEffect {
+        edge.coveredTop = coveredTop
+        edge.coveredBottom = coveredBottom
+    }
     CompositionLocalProvider(LocalEdgeScroll provides edge) {
         Box(modifier.onGloballyPositioned { edge.box = it }.edgeScroll(edge, scope, buzz)) {
             content()
