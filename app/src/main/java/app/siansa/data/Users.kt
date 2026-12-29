@@ -416,6 +416,9 @@ object Users {
     /** One clearing at a time: a start's own can still be going when a user is removed. */
     private val clearing = Any()
 
+    /** Runs [restore] while nothing of removed users is cleared: a user it brings back would lose the files just written. */
+    internal fun <T> withoutClearing(restore: () -> T): T = synchronized(clearing, restore)
+
     /** Something kept for one user: a settings store by its name, or a file or folder. */
     private class Left(val owner: Int, val delete: () -> Boolean)
 

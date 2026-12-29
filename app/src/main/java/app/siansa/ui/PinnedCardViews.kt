@@ -102,11 +102,16 @@ private fun app.siansa.AppGraph.playPinnedMix(mix: app.siansa.data.Mix, whole: a
 private fun pageVersion(card: PinnedCard): Int {
     val graph = LocalGraph.current
     if (card.pinnedPage == PinnedPage.MIX) {
-        // Siansa Beats' mixes as it has them, and the ones kept here: Today's mix and the phone's own are only there.
-        val beats by graph.beatsMixes.state.collectAsStateWithLifecycle()
-        val kept by graph.mixes.state.collectAsStateWithLifecycle()
+        // Siansa Beats' mixes and Portal as whoever's mix it is has them ([latestMix]), and the ones kept here: Today's
+        // mix and the phone's own are only there.
         val id = PinnedPage.idOf(card.page)
-        return remember(beats, kept, id) { 31 * beats.hashCode() + kept.orEmpty().filter { it.id == id || it.selectorId == id }.map { it.id to it.createdAt }.hashCode() }
+        val shown by graph.guests.shown.collectAsStateWithLifecycle()
+        val user = remember(id, shown) { mixUser(graph, id) } ?: app.siansa.data.Users.active
+        val beats by remember(user) { graph.beatsMixesOf(user).state }.collectAsStateWithLifecycle()
+        val portal by remember(user) { graph.beatsPortalOf(user).state }.collectAsStateWithLifecycle()
+        val picked by graph.beatsPortal.picked.collectAsStateWithLifecycle()
+        val kept by graph.mixes.state.collectAsStateWithLifecycle()
+        return remember(beats, portal, picked, kept, id) { 31 * listOf(beats, portal, picked).hashCode() + kept.orEmpty().filter { it.id == id || it.selectorId == id }.map { it.id to it.createdAt }.hashCode() }
     }
     val changes: kotlinx.coroutines.flow.StateFlow<Any?> = when (card.pinnedPage) {
         PinnedPage.LIKED -> graph.favorites.saved

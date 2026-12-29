@@ -145,12 +145,17 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
     private suspend fun movement(): Movement? {
         if (!stepsAllowed()) return null
         val now = sensorValue(Sensor.TYPE_STEP_COUNTER) ?: return null
+        val time = System.currentTimeMillis()
+        // Asked again at once, for another user's mixes: the same answer, as two counts this close say nothing.
+        lastMovement?.let { (movement, at) -> if (time - at in 0 until SAME_MOMENT_MS) return movement }
         val before = prefs.getFloat(KEY_STEPS, -1f)
         val at = prefs.getLong(KEY_STEPS_AT, 0L)
-        val time = System.currentTimeMillis()
         prefs.edit().putFloat(KEY_STEPS, now).putLong(KEY_STEPS_AT, time).apply()
-        return if (before < 0) null else movementOf(before, at, now, time)
+        return (if (before < 0) null else movementOf(before, at, now, time))?.also { lastMovement = it to time }
     }
+
+    /** What [movement] last found, and when. */
+    @Volatile private var lastMovement: Pair<Movement, Long>? = null
 
     // ---- Sensors and battery ----
 
@@ -188,6 +193,8 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
     private companion object {
         const val WEATHER_FRESH_MS = 30 * 60_000L
         const val LOCATION_FRESH_MS = 6 * 60 * 60_000L
+        /** How long what the listener is doing counts as the same. */
+        const val SAME_MOMENT_MS = 60_000L
         const val KEY_STEPS = "steps"
         const val KEY_STEPS_AT = "steps_at"
     }

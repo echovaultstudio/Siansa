@@ -51,8 +51,20 @@ internal fun eachAlbumOnce(
 ): List<Pair<Rediscovery, List<Song>>> {
     class Entry(var best: Rediscovery, val parts: MutableList<AlbumPart>)
     val byName = LinkedHashMap<String, MutableList<Entry>>()
-    fun partOf(part: AlbumPart) = byName[normalizeKey(part.album.name)]?.firstOrNull { e -> e.parts.any { it.sameAlbumAs(part) } }
     val entries = ArrayList<Entry>()
+    /** What [part] is a part of. When it ties two together (theirs is "A" and "B", its own "A & B"), they're one from here on. */
+    fun partOf(part: AlbumPart): Entry? {
+        val named = byName[normalizeKey(part.album.name)] ?: return null
+        val same = named.filter { e -> e.parts.any { it.sameAlbumAs(part) } }
+        val first = same.firstOrNull() ?: return null
+        for (more in same.drop(1)) {
+            first.parts += more.parts
+            first.best = Rediscovery(first.best.album, listOfNotNull(first.best.lastPlayed, more.best.lastPlayed).maxOrNull(), maxOf(first.best.plays, more.best.plays), first.parts.map { it.album })
+            named -= more
+            entries -= more
+        }
+        return first
+    }
     fun join(entry: Entry, part: AlbumPart, plays: Long, last: LocalDate?) {
         AppLog.d("Rediscover", "\"${part.album.name}\" is there more than once on the server (${entry.best.album.artist}, ${part.album.artist}): shown once")
         entry.parts += part

@@ -1,5 +1,7 @@
 package app.siansa.mix
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import app.siansa.AppGraph
 import app.siansa.data.Album
 import app.siansa.data.Artist
@@ -74,7 +76,7 @@ internal suspend fun pageContent(graph: AppGraph, route: String): CardContent {
             CardContent(mix.songs, emptyList(), mix = mix)
         }
         PinnedPage.RADIO -> songs(graph.radios.ofRoute(route).take(PinnedCard.SIZE))
-        PinnedPage.BOOK -> CardContent(emptyList(), emptyList(), books = listOf(graph.books.known(id) ?: graph.books.book(id)))
+        PinnedPage.BOOK -> CardContent(emptyList(), emptyList(), books = listOf(graph.books.known(id) ?: withContext(Dispatchers.IO) { graph.bookDownloads.book(id) } ?: graph.books.book(id)))
         PinnedPage.LIKED -> songs(likedOnPhone(graph) ?: likedSongs(graph))
         PinnedPage.FAVOURITE_ALBUMS -> favouriteAlbums(graph).let { albums -> CardContent(albums.take(PLAY_ALBUMS).flatMap { graph.library.songsOf(it) }, albums) }
         PinnedPage.FAVOURITE_ARTISTS -> CardContent(emptyList(), emptyList(), artists = favouriteArtists(graph))

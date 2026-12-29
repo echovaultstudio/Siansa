@@ -202,7 +202,9 @@ class Backups(
      * phone's own link to Siansa Beats stays whatever the backup says ([BackupRules.OWN_LINK]), and with a file the one
      * to AudioMuse-AI too ([BackupRules.OWN_AUDIOMUSE]).
      */
-    internal fun restore(text: String, withSecrets: Boolean = false): RestoreResult {
+    internal fun restore(text: String, withSecrets: Boolean = false): RestoreResult = Users.withoutClearing { restoreNow(text, withSecrets) }
+
+    private fun restoreNow(text: String, withSecrets: Boolean): RestoreResult {
         // Only a backup that was locked brings passwords and keys ([withSecrets]): a file never has them, and one made
         // by hand to say it has mustn't be able to set a password or a key on this phone. Only the Last.fm API key an
         // earlier file still has comes back, on a phone without one.

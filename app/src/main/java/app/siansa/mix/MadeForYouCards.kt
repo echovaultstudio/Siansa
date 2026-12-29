@@ -102,7 +102,8 @@ fun cardProblem(card: CustomCard, thisYear: Int = LocalDate.now().year): String?
     card.title.isBlank() -> "Give the card a name."
     card.kind == CardKind.GENRE && card.genre.isNullOrBlank() -> "Pick a genre."
     card.kind == CardKind.YEARS && (card.fromYear == null || card.toYear == null) -> "Fill in both years."
-    card.kind == CardKind.YEARS && (card.fromYear!! !in 1900..thisYear || card.toYear!! !in 1900..decadeEnd(thisYear)) -> "Years run from 1900 to $thisYear."
+    card.kind == CardKind.YEARS && card.fromYear!! !in 1900..thisYear -> "The first year is from 1900 to $thisYear."
+    card.kind == CardKind.YEARS && card.toYear!! !in 1900..decadeEnd(thisYear) -> "The second year is from 1900 to ${decadeEnd(thisYear)}."
     card.kind == CardKind.YEARS && card.fromYear!! > card.toYear!! -> "The first year comes before the second."
     else -> null
 }

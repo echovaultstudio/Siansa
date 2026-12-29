@@ -783,7 +783,7 @@ class Downloads(
                 if (DownloadRetry.notAudio(type)) {
                     AppLog.w("Downloads", "Song ${song.id}: got $type instead of audio")
                     val said = receiving { response.peekBody(4096).string() }
-                    if (DownloadRetry.gone(said)) return null
+                    if (DownloadRetry.gone(type, said)) return null
                     throw DownloadFailure(DownloadRetry.troubleOf(type, said), "$type instead of audio")
                 }
                 val total = body.contentLength()

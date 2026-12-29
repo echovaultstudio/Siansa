@@ -92,7 +92,9 @@ internal fun rememberCardPin(pin: PagePin?): PinToggle? {
     return PinToggle(on) {
         graph.scope.launch {
             val done = cardSaved(say) {
-                if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
+                if (on) graph.pinnedCards.removePage(pin.route)
+                // Asked again: tapped before the cards were read, it may be there already.
+                else if (graph.pinnedCards.all().none { it.holdsPage(pin.route) }) PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
             }
             if (done) say(if (on) "Card taken off Home" else "Pinned to Home as a card")
         }

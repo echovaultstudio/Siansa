@@ -80,8 +80,8 @@ object DownloadRetry {
     /** Whether [status] says the server doesn't have the song: no point asking again. Any other refusal (a sign-in, say) may pass. */
     fun gone(status: Int): Boolean = status == 404 || status == 410
 
-    /** Whether Subsonic's [answer] in place of a song, in JSON or XML, says it isn't there (error 70). */
-    fun gone(answer: String): Boolean = SUBSONIC_NOT_FOUND.containsMatchIn(answer)
+    /** Whether Subsonic's [answer] of [type] in place of a song, in JSON or XML, says it isn't there (error 70). A web page may say anything. */
+    fun gone(type: String, answer: String): Boolean = !type.startsWith("text/html", ignoreCase = true) && SUBSONIC_NOT_FOUND.containsMatchIn(answer)
 
     private val SUBSONIC_NOT_FOUND = Regex("""\bcode"?\s*[:=]\s*"?70\b""")
 

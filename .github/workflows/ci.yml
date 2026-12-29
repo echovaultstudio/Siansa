@@ -529,8 +529,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git fetch -q --tags origin main
-          if [ "$(git rev-parse origin/main)" != "$(git rev-parse "v${{ steps.version.outputs.version }}^{commit}")" ]; then
+          # Only this release's tag: the dev builds' ones move, and git refuses to move a tag it already has.
+          tag="v${{ steps.version.outputs.version }}"
+          git fetch -q origin "+refs/heads/main:refs/remotes/origin/main" "+refs/tags/$tag:refs/tags/$tag"
+          if [ "$(git rev-parse origin/main)" != "$(git rev-parse "$tag^{commit}")" ]; then
             echo "::notice::main has moved on since the release; the next one brings RELEASES.md up to date."
             exit 0
           fi

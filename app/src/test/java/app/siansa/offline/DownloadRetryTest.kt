@@ -241,7 +241,7 @@ class DownloadRetryTest {
                 "goneJson" -> said(request, "application/json", """{"subsonic-response":{"status":"failed","error":{"code":70,"message":"data not found"}}}""")
                 "goneXml" -> said(request, "text/xml", """<subsonic-response status="failed"><error code="70" message="data not found"/></subsonic-response>""")
                 "login" -> said(request, "application/json", """{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong username or password"}}}""")
-                "page" -> said(request, "text/html; charset=utf-8", "<html>Sign in to the Wi-Fi</html>")
+                "page" -> said(request, "text/html; charset=utf-8", "<html>Sign in to the Wi-Fi<script>const code=70;</script></html>")
                 else -> audio(request)
             }
         }

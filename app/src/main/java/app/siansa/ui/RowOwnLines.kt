@@ -118,6 +118,6 @@ internal fun CardLines(name: String, onName: (String) -> Unit, title: String, co
     ValueLine("Contents", contents, false, "cardContents") { onNamed(); onContents() }
     if (onRemove != null) {
         SheetRule()
-        ValueLine("Take off Home", "Remove", false, "cardRemove", onClick = onRemove)
+        ValueLine("Take off Home", "Remove", false, "cardRemove") { onNamed(); onRemove() }
     }
 }
