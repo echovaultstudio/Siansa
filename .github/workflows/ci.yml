@@ -518,25 +518,32 @@ jobs:
             fi
           done
 
-      # RELEASES.md lists every release with the pull requests in it, as a commit on main.
+      # RELEASES.md lists every release with the pull requests in it, as a commit on main. Not on top of a merge that
+      # came in meanwhile: that merge must stay main's newest commit for its own run to release it, and that release
+      # writes the whole page anew.
       - name: Update the release history
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git pull -q --rebase origin main
+          git fetch -q --tags origin main
+          if [ "$(git rev-parse origin/main)" != "$(git rev-parse "v${{ steps.version.outputs.version }}^{commit}")" ]; then
+            echo "::notice::main has moved on since the release; the next one brings RELEASES.md up to date."
+            exit 0
+          fi
+          git reset -q --hard origin/main
           python3 scripts/release_prs.py
           git add RELEASES.md
           if ! git diff --cached --quiet; then
             git commit -q -m "Release history [skip ci]"
-            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+            for i in 1 2 3; do git push -q origin HEAD:main && break; sleep 5; done
           fi
 
       # Issues fixed in this release get a comment with the version, and are closed (issues #433, #606).
       - name: Tell reporters what's fixed
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
