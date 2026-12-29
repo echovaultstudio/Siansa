@@ -63,6 +63,15 @@ class LibraryMixesTest {
         assertEquals(0, libraryMixes(kept, answer, beatsOn = false, today = today).count { it.title == "Rainy Tuesday evening" })
     }
 
+    /** With Auto update off, or Siansa Beats away, Home still shows the last one: so does Your Library, under Earlier too. */
+    @Test fun siansaBeatsLastTodaysMixStaysWhileNoneIsMadeToday() {
+        val kept = listOf(kept("beats-today-0", "beats-today", "2026-11-30", title = "Monday evening"), kept("cooking-old", "cooking", "2026-11-25", title = "Cooking"))
+        for (shelves in listOf(answer, null)) {
+            val got = libraryMixes(kept, shelves, beatsOn = true, today = today)
+            assertEquals(listOf("Monday evening" to false), got.filter { it.tag == "Today" }.map { it.title to it.today })
+        }
+    }
+
     @Test fun whileSiansaBeatsCantBeReachedItsMixesKeptHere() {
         val got = libraryMixes(phone, null, beatsOn = true, today = today)
         assertEquals(listOf("Morning mix" to "Today", "Deep cuts" to "More of you"), got.map { it.title to it.tag })

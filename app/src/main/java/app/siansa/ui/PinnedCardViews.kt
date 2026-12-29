@@ -22,6 +22,7 @@ import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.picture
 import app.siansa.data.Song
+import app.siansa.log.AppLog
 import app.siansa.data.cover
 import app.siansa.mix.CardContent
 import app.siansa.mix.CardContents
@@ -86,15 +87,31 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
     }
 }
 
+/** Plays a pinned card's [mix] from where it was left; Siansa Beats' is kept on the phone first, [whole], as only a kept one is followed. */
+private fun app.siansa.AppGraph.playPinnedMix(mix: app.siansa.data.Mix, whole: app.siansa.data.Mix) {
+    scope.launch {
+        if (mix.selectorId.startsWith("beats-") && mixes.get(mix.id) == null) {
+            runCatching { mixes.save(whole) }.onFailure { AppLog.w("Cards", "The mix ${mix.title} wasn't kept: ${it.message}") }
+        }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { mixResume.play(mix) }
+    }
+}
+
 /** What a pinned page's card is read again for while Home shows: a heart given or taken, a mix made. */
 @Composable
 private fun pageVersion(card: PinnedCard): Int {
     val graph = LocalGraph.current
+    if (card.pinnedPage == PinnedPage.MIX) {
+        // Siansa Beats' mixes as it has them, and the ones kept here: Today's mix and the phone's own are only there.
+        val beats by graph.beatsMixes.state.collectAsStateWithLifecycle()
+        val kept by graph.mixes.state.collectAsStateWithLifecycle()
+        val id = PinnedPage.idOf(card.page)
+        return remember(beats, kept, id) { 31 * beats.hashCode() + kept.orEmpty().filter { it.id == id || it.selectorId == id }.map { it.id to it.createdAt }.hashCode() }
+    }
     val changes: kotlinx.coroutines.flow.StateFlow<Any?> = when (card.pinnedPage) {
         PinnedPage.LIKED -> graph.favorites.saved
         PinnedPage.FAVOURITE_ALBUMS -> graph.favouriteAlbums.ids
         PinnedPage.FAVOURITE_ARTISTS -> graph.favouriteArtists.ids
-        PinnedPage.MIX -> graph.beatsMixes.state
         else -> return 0
     }
     val now by changes.collectAsStateWithLifecycle()
@@ -110,7 +127,11 @@ private fun PinnedCardLook(card: PinnedCard, whole: CardContent, open: () -> Uni
     val content = remember(whole) { if (whole.songs.size > PinnedCard.SIZE) whole.copy(songs = whole.songs.take(PinnedCard.SIZE)) else whole }
     if (content.artists.isNotEmpty()) {
         HomeLookRow(look, "pinned-${card.id}", card.title, artistItems(content.artists, { nav.navigate("artist/$it") }) { artist ->
-            scope.launch { play(graph.library.allSongsOf(artist), 0, false) }
+            scope.launch {
+                val all = graph.library.allSongsOf(artist)
+                StartedList.started("artist/${artist.id}", all)
+                play(all, 0, false)
+            }
         }, openAll = open)
         return
     }
@@ -137,7 +158,7 @@ private fun PinnedCardLook(card: PinnedCard, whole: CardContent, open: () -> Uni
         val under = heroLines(card, content, items.take(variant?.rowsUnder ?: 0), player.current, player.isPlaying, graph.player::togglePlay,
             { album -> scope.launch { graph.player.play(graph.library.songsOf(album)) } }) { i -> play(songs, i, false) }
         val playback = rememberRowPlayback(listOf(itself) + under)
-        val start = if (songs.isEmpty()) null else ({ playback.press(itself) { whole.mix?.let { graph.mixResume.play(it) } ?: play(songs, 0, false) } })
+        val start = if (songs.isEmpty()) null else ({ playback.press(itself) { whole.mix?.let { graph.playPinnedMix(it, whole.wholeMix ?: it) } ?: play(songs, 0, false) } })
         if (slim) SlimCard(itself, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start, playback.playing(itself))
         else HomeHero(card.pinnedPage?.label ?: "Your card", itself, start, playback.playing(itself), under, playback, open)
         return
@@ -192,7 +213,7 @@ private fun pageCount(content: CardContent): String =
 
 /** Favourite artists as a row's cards: a tap opens one ([open]), and Play plays all their songs. */
 internal fun artistItems(artists: List<Artist>, open: (String) -> Unit, play: (Artist) -> Unit): List<HomeItem> =
-    artists.map { a -> HomeItem(a.id, a.name, "", a.picture, round = true, open = { open(a.id) }, play = { play(a) }) }
+    artists.map { a -> HomeItem(a.id, a.name, "", a.picture, round = true, open = { open(a.id) }, play = { play(a) }, page = "artist/${a.id}") }
 
 /** "24 songs"; nothing for an album card, whose details already say Albums. */
 private fun countText(card: PinnedCard, songs: List<Song>): String? = if (card.contents == CardContents.ALBUMS) null else "${songs.size} songs"

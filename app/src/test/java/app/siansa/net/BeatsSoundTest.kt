@@ -247,6 +247,13 @@ class BeatsSoundTest {
         assertEquals("AudioMuse-AI isn't answering.", ConnectionState(audioMuse = false).soundProblem(audioMuseOnly))
     }
 
+    /** Siansa Beats makes its own Today's mix: AudioMuse-AI being away is no reason not to ask it. */
+    @Test fun siansaBeatsOwnMixesNeedOnlyAConnection() {
+        assertEquals(null, ConnectionState(audioMuse = false).beatsProblem(both))
+        assertEquals("You're offline.", ConnectionState(network = false).beatsProblem(both))
+        assertEquals("Only downloaded music is on.", ConnectionState().beatsProblem(both.copy(downloadedOnly = true)))
+    }
+
     /** a DJ mix's song analysis is Siansa Beats' or none. */
     @Test fun aDjMixNeverReadsAudioMusesTempos() = runBlocking {
         // Siansa Beats without the songs' sound, AudioMuse-AI set up: not asked.

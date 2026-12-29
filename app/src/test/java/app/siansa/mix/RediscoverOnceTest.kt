@@ -92,6 +92,12 @@ class RediscoverOnceTest {
         assertEquals(12, once.single().second.size)
     }
 
+    @Test fun aSplitAlbumWithOnePartOnThePhoneShowsThatPart() {
+        val once = eachAlbumOnce(listOf(withBen.played(9), album("other", "Alone", "Ana", listOf("Ana")).played(5), northlane.played(7))).map { it.first }
+        assertEquals(listOf("part" to 9L), once.onPhone { it.id == "part" }.map { it.album.id to it.plays })
+        assertEquals("The full one when both are", listOf("full"), once.onPhone { it.id in setOf("part", "full") }.map { it.album.id })
+    }
+
     @Test fun anAlbumSplitUnderAGuestsNameIsThereOnce() {
         val part = album("part", "Alien", "Ben", listOf("Northlane & Ben", "Ben"), firstTrack = 11)
         assertEquals(listOf("full"), eachAlbumOnce(listOf(northlane.played(7), part.played(4))).map { it.first.album.id })

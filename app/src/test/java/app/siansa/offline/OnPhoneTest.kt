@@ -76,6 +76,7 @@ class OnPhoneTest {
         assertEquals(listOf("ar"), content.artists.map { it.id })
         assertTrue(content.episodes.isEmpty())
         assertNull(content.mix)
+        assertEquals("kept with all its songs", listOf("b"), content.wholeMix?.songs?.map { it.id })
     }
 
     @Test fun downloadedBooksByNameWithoutTheServer() {

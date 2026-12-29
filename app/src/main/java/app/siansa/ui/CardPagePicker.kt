@@ -26,6 +26,7 @@ import androidx.navigation.NavController
 import app.siansa.data.Playlist
 import app.siansa.data.SearchResults
 import app.siansa.data.picture
+import app.siansa.data.toPlaylist
 import app.siansa.mix.PinnedCard
 import app.siansa.mix.PinnedPage
 import app.siansa.mix.holdsPage
@@ -60,7 +61,9 @@ fun CardPagePickerScreen(nav: NavController) {
     var query by rememberSaveable { mutableStateOf("") }
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.pinnedCards.all() }
-    val playlists by loadState("card-page-playlists") { graph.library.playlists().ifEmpty { graph.source.playlists() } }
+    val playlists by loadState("card-page-playlists") {
+        graph.library.playlists().ifEmpty { graph.source.playlists() } + graph.localPlaylists.all().map { it.toPlaylist() }
+    }
     val choices by loadState(query to playlists) {
         val lists = playlists.valueOrNull().orEmpty()
         if (query.isBlank()) firstChoices(lists) else foundChoices(query, lists, graph.library.search(query))
@@ -73,9 +76,12 @@ fun CardPagePickerScreen(nav: NavController) {
             if (card == null || adding) return@CardPageChoices
             adding = true
             scope.launch {
-                graph.pinnedCards.addFirst(card)
-                launcher.notify("Pinned to Home as a card")
-                nav.back()
+                if (cardSaved(launcher::notify) { graph.pinnedCards.addFirst(card) }) {
+                    launcher.notify("Pinned to Home as a card")
+                    nav.back()
+                } else {
+                    adding = false
+                }
             }
         }
     }

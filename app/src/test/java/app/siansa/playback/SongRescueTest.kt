@@ -275,10 +275,24 @@ class SongRescueTest {
         queue("a", "b")
         player.wrong["a"] = answered(502)
         play()
-        pass(60)
+        // Also past the two minutes after which a song is given up while the server itself is there.
+        pass(300)
         assertEquals("a", player.currentMediaItem?.mediaId)
         player.wrong.clear()
-        pass(3)
+        pass(21)
+        assertEquals("a", playing)
+    }
+
+    @Test fun aServerGoneBehindItsProxyIsWaitedForWhenLaterTriesGetNoAnswer() {
+        queue("a", "b")
+        player.wrong["a"] = answered(503)
+        play()
+        pass(20)
+        player.wrong["a"] = gap
+        pass(280)
+        assertEquals("a", player.currentMediaItem?.mediaId)
+        player.wrong.clear()
+        pass(21)
         assertEquals("a", playing)
     }
 

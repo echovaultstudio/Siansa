@@ -26,8 +26,12 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** An album worth coming back to, and when it was last played. */
-data class Rediscovery(val album: Album, val lastPlayed: LocalDate?, val plays: Long)
+/** An album worth coming back to, and when it was last played; [parts]: all its albums on a server that split it. */
+data class Rediscovery(val album: Album, val lastPlayed: LocalDate?, val plays: Long, val parts: List<Album> = emptyList())
+
+/** Those [here] while only downloaded music shows: a split album as the part of it that is. */
+internal fun List<Rediscovery>.onPhone(here: (Album) -> Boolean): List<Rediscovery> =
+    mapNotNull { r -> if (here(r.album)) r else r.parts.firstOrNull(here)?.let { r.copy(album = it) } }
 
 /** A [Rediscovery] as Home keeps it on the phone ([app.siansa.data.HomeStore]): its day as text. */
 @kotlinx.serialization.Serializable
@@ -52,7 +56,7 @@ internal fun eachAlbumOnce(
     fun join(entry: Entry, part: AlbumPart, plays: Long, last: LocalDate?) {
         AppLog.d("Rediscover", "\"${part.album.name}\" is there more than once on the server (${entry.best.album.artist}, ${part.album.artist}): shown once")
         entry.parts += part
-        entry.best = Rediscovery(entry.parts.maxBy { it.size }.album, listOfNotNull(entry.best.lastPlayed, last).maxOrNull(), maxOf(entry.best.plays, plays))
+        entry.best = Rediscovery(entry.parts.maxBy { it.size }.album, listOfNotNull(entry.best.lastPlayed, last).maxOrNull(), maxOf(entry.best.plays, plays), entry.parts.map { it.album })
     }
     for ((r, songs) in found) {
         val part = AlbumPart(r.album, songs)
@@ -218,7 +222,7 @@ class Insights(private val graph: AppGraph) {
         val cached = rediscoverCache?.takeIf { (at, _) -> System.currentTimeMillis() - at < 6 * 3_600_000L }?.second
         val list = cached ?: graph.library.whole { findRediscoveries() }.also { rediscoverCache = System.currentTimeMillis() to it }
         val only = graph.library.onlyDownloaded() ?: return list.take(limit)
-        return list.filter { only.albums(listOf(it.album)).isNotEmpty() }.take(limit)
+        return list.onPhone { only.albums(listOf(it)).isNotEmpty() }.take(limit)
     }
 
     private suspend fun findRediscoveries(): List<Rediscovery> = coroutineScope {

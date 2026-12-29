@@ -18,7 +18,7 @@ has the full conventions; the short version is below.
 Everything goes to `dev` first. Each push to `dev` builds **Siansa Dev** and **Siansa TV Dev**, test builds installed
 next to the real apps (`.github/workflows/dev-app.yml`, `tv-dev.yml`). When `dev` is ready for everyone, it goes to
 `main` in one pull request, and that merge is the release. It can merge only when **Release gate** is green: every check passed, CodeRabbit finished a
-review of the latest commit, and no review comment is open (`scripts/release_gate.py`). After the merge the same is
+review of the latest commit (or, for a large release, of all its code in parts), and no review comment is open (`scripts/release_gate.py`). After the merge the same is
 checked again with the emulator tests, and only when all of it is green does CI publish: it raises the version by the size of
 the change (fixes 1.9.0 → 1.9.1, new features 1.9.1 → 1.10.0), tags `v<version>` with the notes, records them in
 `CHANGELOG.md` and the version in `version.txt`, sends the APK to the F-Droid repository and the app bundle to Google

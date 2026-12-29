@@ -94,6 +94,17 @@ class BookPlayerPlaceTest {
         near("the first place sent", 10_800.0, server.writes.first())
     }
 
+    @Test fun aStartStoppedOnceItsSessionIsOpenClosesIt() {
+        player.playOrToggle(book)
+        // The session comes while the main thread, where the book would start, is busy.
+        val end = System.nanoTime() + 5_000_000_000
+        while (server.asked.none { "/play" in it } && System.nanoTime() < end) Thread.sleep(5)
+        Thread.sleep(300)
+        player.stop()
+        until("Its session is closed") { server.asked.any { "/api/session/s1/close" in it } }
+        assertEquals(false, audio.isPlaying)
+    }
+
     @Test fun aChosenChapterStartsThere() {
         server.at = 10_800.0
         player.play(book, 600.0)
@@ -168,6 +179,7 @@ class BookPlayerPlaceTest {
         leftPausedWhileListenedOnElsewhere()
         player.stop()
         until("It asks first") { asked() }
+        until("Its session is closed all the same") { server.asked.any { "/api/session/s1/close" in it } }
         Thread.sleep(200)
         assertEquals(emptyList<Double>(), server.writes)
     }

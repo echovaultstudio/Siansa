@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /** A playlist kept only on this phone. [picture] is a file in the app's own storage. */
@@ -107,12 +108,16 @@ class LocalPlaylists(private val context: Context) {
         /** One folder for every user's pictures, each named by its playlist. */
         private const val PICTURES = "playlist_pictures"
 
-        /** Deletes the pictures of the playlists in [file], a removed user's: nothing else says whose they are. */
-        fun deletePictures(context: Context, file: File) {
-            val ids = runCatching { AppJson.decodeFromString(ListSerializer(LocalPlaylist.serializer()), file.readText()).map { it.id } }
-                .getOrDefault(emptyList())
-            File(context.filesDir, PICTURES).listFiles().orEmpty()
-                .filter { picture -> ids.any { picture.name.startsWith("$it-") } }.forEach { it.delete() }
+        /**
+         * Deletes the pictures of the playlists in [file], a removed user's. False when one is still there: nothing but
+         * [file] says whose they are, so it has to stay for the next try. A file that isn't a list of playlists has none.
+         */
+        fun deletePictures(context: Context, file: File): Boolean {
+            val text = try { file.readText() } catch (e: IOException) { return false }
+            val ids = runCatching { AppJson.decodeFromString(ListSerializer(LocalPlaylist.serializer()), text).map { it.id } }.getOrDefault(emptyList())
+            return File(context.filesDir, PICTURES).listFiles().orEmpty()
+                .filter { picture -> ids.any { picture.name.startsWith("$it-") } }
+                .count { !it.delete() && it.exists() } == 0
         }
 
         /** How a picture file is named where the app expects a cover id. */

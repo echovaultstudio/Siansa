@@ -321,20 +321,6 @@ class Downloads(
     // Each phone-only playlist's songs at the last sync, to tell songs added to it.
     private var lastPhone: Map<String, Set<String>>? = null
 
-    /** The list as it was kept is read. */
-    private val loaded = scope.launch {
-        publish(json.read())
-        // Songs whose file is gone (a restored backup, or storage cleared) are downloaded again.
-        val missing = _list.value.done.filter { fileFor(it.song.id) == null }
-        if (missing.isNotEmpty()) {
-            AppLog.i("Downloads", "${missing.size} downloaded songs aren't on the phone any more; downloading them again")
-            val ids = missing.mapTo(HashSet()) { it.song.id }
-            publish(json.update { l -> l.copy(done = l.done.filterNot { it.song.id in ids }, waiting = l.waiting + missing.map { it.song }) })
-        }
-        if (_list.value.waiting.isNotEmpty()) start("left from last time")
-        if (settings().navidromeReady && _list.value.items.isNotEmpty()) refresh()
-    }
-
     /** The song's file when it's downloaded. Called by the player for every song it opens, so it only looks at the disk. */
     fun fileFor(id: String): File? = File(dir, OfflinePlan.fileName(id)).takeIf { it.isFile }
 
@@ -630,7 +616,8 @@ class Downloads(
                 } else if (!mayBegin(s)) break
                 going += song.id
                 _progress.update { Progress(running = true, coming = it.coming + ComingSong(song)) }
-                coming[song.id] = launch { words.trySend(fetch(song, s.downloadKbps) { words.trySend(Word.Answered) }) }
+                // Taken off the list before it began, it still says that it's over: [run] waits for its word.
+                coming[song.id] = launch(start = CoroutineStart.ATOMIC) { words.trySend(fetch(song, s.downloadKbps) { words.trySend(Word.Answered) }) }
             }
             if (going.isEmpty()) break
             val word = when (val w = words.receive()) {
@@ -742,13 +729,7 @@ class Downloads(
 
     /** Applies [edit] to the list, only for as long as the app runs when a full phone can't save it. */
     private suspend fun note(edit: (DownloadList) -> DownloadList) {
-        val list = try {
-            json.update(edit)
-        } catch (e: IOException) {
-            AppLog.w("Downloads", "Couldn't save the list of downloads: ${e.message}")
-            edit(_list.value)
-        }
-        publish(list)
+        publish(json.hold({ AppLog.w("Downloads", "Couldn't save the list of downloads: ${it.message}") }, edit))
     }
 
     /**
@@ -867,6 +848,23 @@ class Downloads(
         songs = list.done.associate { it.song.id to it.song }
         _ids.value = Ids(list.done.mapTo(HashSet()) { it.song.id }, list.waiting.mapTo(HashSet()) { it.id }, list.items.mapTo(HashSet()) { it.key })
         _shelf.value = OfflinePlan.shelf(list)
+    }
+
+    /**
+     * The list as it was kept is read. Last of what's set here: it runs beside the constructor, and songs left from last
+     * time may already be coming before the constructor is done, which needs everything above it.
+     */
+    private val loaded = scope.launch {
+        publish(json.read())
+        // Songs whose file is gone (a restored backup, or storage cleared) are downloaded again.
+        val missing = _list.value.done.filter { fileFor(it.song.id) == null }
+        if (missing.isNotEmpty()) {
+            AppLog.i("Downloads", "${missing.size} downloaded songs aren't on the phone any more; downloading them again")
+            val ids = missing.mapTo(HashSet()) { it.song.id }
+            publish(json.update { l -> l.copy(done = l.done.filterNot { it.song.id in ids }, waiting = l.waiting + missing.map { it.song }) })
+        }
+        if (_list.value.waiting.isNotEmpty()) start("left from last time")
+        if (settings().navidromeReady && _list.value.items.isNotEmpty()) refresh()
     }
 
     private companion object {

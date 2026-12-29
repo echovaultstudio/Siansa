@@ -49,7 +49,9 @@ import app.siansa.mix.holdsPage
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 /** A page as Home takes it: [route] ([app.siansa.data.shortcutRoute]: a mix by its kind), and what its shortcut or card shows. */
 internal data class PagePin(val route: String, val title: String, val cover: String?)
@@ -80,17 +82,31 @@ internal fun rememberShortcutPin(pin: PagePin?): PinToggle? {
 @Composable
 internal fun rememberCardPin(pin: PagePin?): PinToggle? {
     val graph = LocalGraph.current
-    val launcher = rememberPlayLauncher()
+    val snack = LocalSnack.current
+    // In the app's own scope, as the save is: a sheet closes as its line is tapped, before the save is done.
+    val say: (String) -> Unit = { message -> graph.scope.launch(Dispatchers.Main) { snack.showSnackbar(message) } }
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.pinnedCards.all() }
     if (pin == null || PinnedPage.of(pin.route) == null) return null
     val on = cards.orEmpty().any { it.holdsPage(pin.route) }
     return PinToggle(on) {
         graph.scope.launch {
-            if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
+            val done = cardSaved(say) {
+                if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
+            }
+            if (done) say(if (on) "Card taken off Home" else "Pinned to Home as a card")
         }
-        launcher.notify(if (on) "Card taken off Home" else "Pinned to Home as a card")
     }
+}
+
+/** Whether [save], a change to Home's cards, was kept; [say] tells when the phone couldn't write it. */
+internal suspend fun cardSaved(say: (String) -> Unit, save: suspend () -> Unit): Boolean = try {
+    save()
+    true
+} catch (e: IOException) {
+    AppLog.w("Cards", "Couldn't save the cards: ${e.message}")
+    say("Couldn't save the card. The phone's storage may be full.")
+    false
 }
 
 /**
@@ -225,7 +241,7 @@ internal fun PageActionsSheet(
                 title, details, cover, roundCover,
                 shortcut = shortcut,
                 card = card,
-                download = if (songs.isNotEmpty() || download.chosen) download else null,
+                download = if (wholeSongs.isNotEmpty() || download.chosen) download else null,
                 onDownload = {
                     if (download.chosen) removing = true else {
                         AppLog.i(logTag, "$title: download chosen from its +")

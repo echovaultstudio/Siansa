@@ -99,10 +99,10 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
         }
     }
 
-    fun saveNow() {
+    /** Saves [d], the login as it was checked: the boxes can be typed in while the server is asked. */
+    fun saveNow(d: AppSettings) {
         try {
             // Only the connection fields come from this page; everything else keeps its current value.
-            val d = draft
             graph.settings.save(graph.settings.current.withConnectionsFrom(d, kind))
             if (d.booksReady) AppLog.i("Settings", "Audiobookshelf saved: ${AppLog.redact(d.audiobookshelfUrl)}")
         } catch (e: Exception) {
@@ -131,11 +131,12 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
         if (firstRun) draft.copy(sourceKind = kind).withPasswordAsTyped().loginMissing?.let { problem = it; return }
         saving = true
         scope.launch {
+            val checked: AppSettings
             try {
-                draft = keyChecked(graph, draft, kind, graph.settings.current.takeIf { !firstRun })
+                checked = keyChecked(graph, draft, kind, graph.settings.current.takeIf { !firstRun })
                 // The first server is asked before it's kept: a mistyped address or password stays on this page with
                 // the reason, and doesn't end the setup on a sync that can't work. (Without a password, it was just asked.)
-                if (firstRun && !draft.navidromeNoPassword) firstLoginProblem(draft.copy(sourceKind = kind)) { testServer(graph, graph.settings.clean(it), kind) }?.let { throw ApiException(it) }
+                if (firstRun && !checked.navidromeNoPassword) firstLoginProblem(checked.copy(sourceKind = kind)) { testServer(graph, graph.settings.clean(it), kind) }?.let { throw ApiException(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -145,7 +146,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
                 saving = false
             }
             // The server's answer can come back on another thread; the page changes on the main one.
-            withContext(Dispatchers.Main) { saveNow() }
+            withContext(Dispatchers.Main) { saveNow(checked) }
         }
     }
 

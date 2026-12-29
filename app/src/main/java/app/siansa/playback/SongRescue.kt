@@ -22,11 +22,14 @@ internal enum class Stop {
     OTHER,
 }
 
+/** Whether [http] is a proxy's word that the server behind it doesn't answer. */
+private fun behindProxy(http: Int?) = http in 502..504
+
 /** The [Stop] for a playback error's [code], and the server's answer ([http]) when it gave one. */
 internal fun stopOf(code: Int?, http: Int?): Stop = when {
     code == null -> Stop.OTHER
     // The proxy in front of the server answers, the server behind it doesn't: it's restarting or down.
-    keepsTryingAfter(code) || http in 502..504 -> Stop.CONNECTION
+    keepsTryingAfter(code) || behindProxy(http) -> Stop.CONNECTION
     http == 404 || http == 410 || code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND || code in 3000..4999 -> Stop.SONG
     else -> Stop.OTHER
 }
@@ -75,6 +78,8 @@ internal class SongRescue(
     private var lastBytes = -1L
     private var saidWaiting = false
     private var waitingForConnection = false
+    /** The last answer to this song came from a proxy whose server is gone. */
+    private var onlyProxy = false
     private var failedInARow = 0
     private var stoppedSong: String? = null
     private var stoppedAt = 0L
@@ -161,6 +166,7 @@ internal class SongRescue(
         if (afresh) {
             looks = 0
             saidWaiting = false
+            onlyProxy = false
         }
         waitingForConnection = false
         lastBytes = StreamStats.totalBytes()
@@ -216,8 +222,10 @@ internal class SongRescue(
     /** The player stopped with an error: prepares the song again, or gives it up (false: nothing left to look at). */
     private fun tryAgain(player: Player, id: String, waited: Long): Boolean {
         val error = player.playerError
-        val stop = stopOf(error?.errorCode, generateSequence<Throwable>(error) { it.cause }
-            .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode)
+        val http = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+        val stop = stopOf(error?.errorCode, http)
+        // Kept while later tries get no answer at all: that doesn't say the server behind the proxy is back.
+        if (http != null) onlyProxy = behindProxy(http)
         // A station or episode whose own address is dead, with the connection fine, isn't waited for.
         waitingForConnection = stop == Stop.CONNECTION && (!OutsideMedia.isOutside(id) || offline())
         val name = error?.errorCodeName ?: "no error"
@@ -229,8 +237,9 @@ internal class SongRescue(
                 giveUp(player)
                 return false
             }
-            // The server is there and still nothing of this song comes: it isn't the connection.
-            if (looks >= NETWORK_RESCUES && !offline()) {
+            // The server is there and still nothing of this song comes: it isn't the connection. Not when only the proxy in
+            // front of it answers, which the check takes for the server.
+            if (looks >= NETWORK_RESCUES && !offline() && !onlyProxy) {
                 passOver(player, id, name)
                 return false
             }

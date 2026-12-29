@@ -319,8 +319,8 @@ fun ArrangeHomeSheet(
     // The colour of its own a row or a card of yours has, as its cog says it ([rowColourShown]); null: Home's.
     fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowColourShown(rowOf(row.section))
     var items by remember { mutableStateOf(order) }
-    // A row taken off Home while this is open leaves the list too.
-    LaunchedEffect(order) { items = items.filter { it in order } }
+    // A row taken off Home while this is open leaves the list too, and one that's back (its service answers again) returns.
+    LaunchedEffect(order) { items = keepUnlisted(items.filter { it in order }, order) }
     var dragging by remember { mutableStateOf<HomeRow?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val list = rememberLazyListState()

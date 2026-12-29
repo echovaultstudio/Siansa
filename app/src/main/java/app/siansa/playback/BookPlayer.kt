@@ -320,7 +320,7 @@ class BookPlayer(
                 }
                 val (index, inFile) = BookSession.locate(tracks.map { it.startOffsetSec to it.durationSec }, from)
                 handler.post {
-                    if (start != starts) return@post
+                    if (start != starts) return@post discard(session)
                     sessionId = session?.id
                     // Not asked yet where the listener was: another device's newer place is still taken once it can be.
                     if (fromSec == null && (session == null || places.unasked(key))) {
@@ -328,7 +328,7 @@ class BookPlayer(
                         resumedAt = SystemClock.elapsedRealtime()
                     }
                     withController { c ->
-                        if (start != starts) return@withController
+                        if (start != starts) return@withController discard(session)
                         c.setMediaItems(items, index, (inFile * 1000).toLong())
                         c.setPlaybackSpeed(_state.value.speed)
                         c.prepare()
@@ -356,6 +356,18 @@ class BookPlayer(
                 graph.player.notice(problem(e, "Couldn't play the book"))
             }
         }
+    }
+
+    /** Closes the [session] of a start that was overtaken once it was open: nothing plays in it. */
+    private fun discard(session: PlaySession?) {
+        if (session == null) return
+        if (sessionId == session.id) sessionId = null
+        closeUnsent(session.id)
+    }
+
+    /** Closes session [id] on the server without a place: the one there is to stay. */
+    private fun closeUnsent(id: String?) {
+        if (id != null) graph.scope.launch { runCatching { graph.audiobookshelf.closeSession(id) } }
     }
 
     private suspend fun open(key: String, bookId: String, episodeId: String?, wanted: () -> Boolean = { true }): PlaySession {
@@ -493,7 +505,10 @@ class BookPlayer(
         graph.scope.launch {
             sending.withLock {
                 try {
-                    if (asOf != moves) return@withLock
+                    if (asOf != moves) {
+                        if (close) closeUnsent(id)
+                        return@withLock
+                    }
                     if (away != null || leftPaused || places.unasked(key)) {
                         val there = graph.audiobookshelf.progress(key)
                         // Listened on here for a while before the server could be reached: then the later one is the newest.
@@ -503,7 +518,10 @@ class BookPlayer(
                         if (there != null && newer) {
                             AppLog.i("BookPlayer", "\"${book.title}\" went on elsewhere, at ${there.currentSec.toInt()} s: ${sec.toInt()} s isn't sent ($reason)")
                             // One left paused goes there when it plays again ([resumed]). At its end it stays: moving would start it.
-                            if (close) places.take(key, there) else if (!finished && (s.playing || away != null) && !leftPaused) follow(book, there, key, away)
+                            if (close) {
+                                places.take(key, there)
+                                closeUnsent(id)
+                            } else if (!finished && (s.playing || away != null) && !leftPaused) follow(book, there, key, away)
                             return@withLock
                         }
                     }

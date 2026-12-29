@@ -24,13 +24,14 @@ internal fun rememberOnlyShelf(): OfflineShelf? {
 
 /**
  * All of a page's songs, where it shows [songs], cut to the downloaded ones while only those show: what its Download
- * goes by. [read] gets them from the library; [songs] until then, and when it has none.
+ * goes by. [read] gets them from the library, again when [changes] does (a heart given to a song that isn't downloaded
+ * changes nothing in [songs]); [songs] until then, and when it has none.
  */
 @Composable
-internal fun rememberWholeSongs(songs: List<Song>, read: suspend AppGraph.() -> List<Song>): List<Song> {
+internal fun rememberWholeSongs(songs: List<Song>, changes: Any? = null, read: suspend AppGraph.() -> List<Song>): List<Song> {
     val graph = LocalGraph.current
     val only = rememberOnlyShelf() != null
-    val whole by produceState(songs, songs, only) {
+    val whole by produceState(songs, songs, only, changes) {
         value = if (!only) songs else withContext(Dispatchers.IO) { graph.library.whole { graph.read() } }.ifEmpty { songs }
     }
     return if (only) whole.ifEmpty { songs } else songs

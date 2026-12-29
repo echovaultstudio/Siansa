@@ -35,6 +35,22 @@ class RoutesOnPhoneTest {
         assertEquals(setOf("album/here", "artist/ar", "playlist/p", "mix/m1", "${LATEST_MIX}k1"), graph.routesOnPhone(routes))
     }
 
+    /** Siansa Beats' newest mix has none of the library's songs: the last one kept is what the shortcut opens, so it counts. */
+    @Test fun aSiansaBeatsMixWithoutSongsHereIsTheLastOneKept() = runBlocking {
+        val file = java.io.File(RuntimeEnvironment.getApplication().filesDir, app.siansa.data.Users.scoped("beats_mixes.json"))
+        file.writeText("""{"part":"early","shelves":[{"key":"more","title":"More of you","mixes":[{"id":"repeat","name":"On repeat","songs":[{"id":"gone"}]}]}]}""")
+        val graph = AppGraph(RuntimeEnvironment.getApplication())
+        try {
+            assertEquals(listOf("gone"), graph.beatsMixes.state.value!!.shelves.single().mixes.single().songIds)
+            graph.mixes.save(Mix("kept", "beats-repeat", java.time.LocalDate.now().toString(), "On repeat", "", "", listOf(Song("s1", "s1")), System.currentTimeMillis(), false))
+            graph.library.downloadedOnly = { OfflineShelf(songs = setOf("s1")) }
+            assertEquals(setOf("${LATEST_MIX}beats-repeat"), graph.routesOnPhone(listOf("${LATEST_MIX}beats-repeat")))
+        } finally {
+            graph.history.close()
+            file.delete()
+        }
+    }
+
     @Test fun favouritesAreKnownWithoutTheServer() = runBlocking {
         val pages = listOf("favourite-albums", "favourite-artists")
         fun favourites(name: String, id: String) = RuntimeEnvironment.getApplication().getSharedPreferences(app.siansa.data.Users.scoped(name), 0).edit().putStringSet("ids", setOf(id)).commit()

@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -71,6 +72,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
@@ -165,11 +167,20 @@ private fun HomeContent(nav: NavController) {
     val beatsMakesMixes by BeatsSound.mixes.collectAsStateWithLifecycle()
     val beatsMakesToday by BeatsSound.today.collectAsStateWithLifecycle()
     val todayByBeats = BeatsToday.makes(homeSettings, beatsMakesMixes, beatsMakesToday)
+    // Siansa Beats' own needs no AudioMuse: only a connection.
+    val connection by graph.connection.state.collectAsStateWithLifecycle()
+    val todayDown = if (todayByBeats) connection.beatsProblem(homeSettings) else mixDown
 
     fun build(selector: Selector?, force: Boolean, open: Boolean) {
         if (busySelector != null) return
-        // Siansa Beats' Today's mix is tried either way: while it can't be reached the last one shows.
-        mixDown.takeUnless { selector == null && todayByBeats && !force }?.let { problem ->
+        // Siansa Beats' Today's mix is tried either way: while it can't be reached the last one shows. ↻ asks it too,
+        // whether AudioMuse answers or not.
+        val problem = when {
+            selector != null -> mixDown
+            todayByBeats && !force -> null
+            else -> todayDown
+        }
+        problem?.let {
             if (open) launch.notify("AI backend is currently not available :( $problem")
             return
         }
@@ -249,6 +260,10 @@ private fun HomeContent(nav: NavController) {
     LaunchedEffect(hour, todayMix, todayByBeats) {
         graph.mixes.all()
         graph.selectors.all()
+        current = null
+        todayAsked = false
+        if (todayMix) snapshotFlow { busySelector }.first { it == null }
+        // A mix that was being made has come in by now: it's the last hour's, or the other one's who makes them.
         current = null
         todayAsked = false
         if (todayMix) build(null, force = false, open = false)
@@ -616,7 +631,7 @@ private fun HomeContent(nav: NavController) {
                             // None of it is downloaded, or there's none yet: nothing to say about it either.
                             only != null -> Unit
                             busySelector == "current" -> BuildingCard()
-                            mixDown != null -> AiUnavailable(mixDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
+                            todayDown != null -> AiUnavailable(todayDown, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
                             // Only once Home has looked for a mix: not for the moment before it does.
                             noVibe != null && todayMix && todayAsked && error == null -> NoVibeCard(
                                 noVibe,
@@ -639,7 +654,7 @@ private fun HomeContent(nav: NavController) {
                     }
                     // While AudioMuse can't be reached the card above says so; no error and Try again as well. Without
                     // AudioMuse at all there's no today's mix (issue #486).
-                    error?.takeIf { mixDown == null && todayMix && only == null }?.let { message ->
+                    error?.takeIf { todayDown == null && todayMix && only == null }?.let { message ->
                         titledItem(row, homeSettings.homeColour, "today_error") {
                             Column(Modifier.padding(horizontal = Space.Page)) {
                                 ErrorText(message, Modifier)

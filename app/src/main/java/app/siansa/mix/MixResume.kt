@@ -5,6 +5,8 @@ import android.content.Context
 import app.siansa.AppGraph
 import app.siansa.data.Mix
 import app.siansa.data.Song
+import app.siansa.offline.OfflineShelf
+import app.siansa.offline.keep
 import app.siansa.data.Users
 import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +39,20 @@ fun resumeStart(songs: List<Song>, point: ResumePoint?): Pair<Int, Long>? {
         point.positionMs < START_MS -> index to 0L
         else -> index to point.positionMs
     }
+}
+
+/**
+ * The one of [mixes] whose songs are the [queue], in any order: shuffled counts too. While only downloaded music shows
+ * ([only]) a mix plays without its other songs, and is still that mix. Two mixes can have the same downloaded songs: the
+ * one the queue was [playedFrom] ("mix/12") is it, else none unless only one fits.
+ */
+internal fun mixOfQueue(mixes: List<Mix>, queue: List<Song>, only: OfflineShelf? = null, playedFrom: String? = null): Mix? {
+    val ids = queue.mapTo(HashSet()) { it.id }
+    fun isQueue(songs: List<Song>) = songs.isNotEmpty() && songs.size == queue.size && songs.all { it.id in ids }
+    fun isQueueHere(mix: Mix) = only != null && isQueue(only.keep(mix.songs))
+    return mixes.firstOrNull { "mix/${it.id}" == playedFrom && (isQueue(it.songs) || isQueueHere(it)) }
+        ?: mixes.firstOrNull { isQueue(it.songs) }
+        ?: mixes.filter(::isQueueHere).singleOrNull()
 }
 
 /** Under this much left, a song counts as heard, so the mix carries on with the next one. */
@@ -79,11 +95,8 @@ class MixResume(private val graph: AppGraph, context: Context) {
         val state = graph.player.state.value
         val current = state.current ?: return
         if (state.queue.isEmpty()) return
-        val queueIds = state.queue.mapTo(HashSet()) { it.id }
-        // The mix whose songs are the queue (in any order: shuffled counts too).
-        val mix = graph.mixes.state.value.orEmpty().firstOrNull { m ->
-            m.songs.size == state.queue.size && m.songs.all { it.id in queueIds }
-        } ?: return
+        val only = if (graph.settings.current.downloadedOnly) graph.downloads.shelf.value else null
+        val mix = mixOfQueue(graph.mixes.state.value.orEmpty(), state.queue, only, graph.playingFrom.live(hasMedia = true)?.route) ?: return
         val progress = graph.player.progress()
         if (progress.mediaId != current.id) return
         val point = ResumePoint(current.id, progress.positionMs, progress.durationMs, System.currentTimeMillis())

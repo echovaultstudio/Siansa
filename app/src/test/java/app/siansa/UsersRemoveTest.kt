@@ -111,6 +111,25 @@ class UsersRemoveTest {
         assertTrue(own.exists())
     }
 
+    /** The list of their playlists says whose the pictures are, so it stays until they are gone. */
+    @Test fun aPictureThatCantBeDeletedIsTriedAgain() {
+        Users.init(context)
+        val kids = Users.add(context) { }
+        // A folder with something in it can't be deleted as a file.
+        val stuck = File(context.filesDir, "playlist_pictures/local-a-1700000000000.jpg").apply { mkdirs() }
+        val hold = File(stuck, "x").apply { writeText("x") }
+        val list = File(context.filesDir, UserFiles.scoped(LocalPlaylists.FILE, kids))
+        list.writeText(AppJson.encodeToString(ListSerializer(LocalPlaylist.serializer()), listOf(LocalPlaylist("local-a", "Road trip", emptyList(), createdAt = 1, changedAt = 1))))
+        Users.remove(context, kids)
+        Users.clearRemoved(context)
+        assertTrue(list.exists())
+
+        hold.delete()
+        Users.clearRemoved(context)
+        assertFalse(stuck.exists())
+        assertFalse(list.exists())
+    }
+
     @Test fun aLoginAddedLaterNeverGetsARemovedOnesId() {
         Users.init(context)
         val kids = Users.add(context) { }
