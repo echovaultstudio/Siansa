@@ -237,6 +237,44 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("New picks on Play's middle line", (newPicks.top + newPicks.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
     }
 
+    /** A vibe's dock: the mix controls right of Play, in New picks' place, and Play still in the middle. */
+    @Test fun vibeDockHasItsMixControlsRightOfPlay() {
+        var opened = 0
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onShape = { opened++ }) }
+            }
+        }
+        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
+        val shape = compose.onNodeWithTag("shapeSound").getBoundsInRoot()
+        val shuffle = compose.onNodeWithTag("shuffleAll", useUnmergedTree = true).getBoundsInRoot()
+        assertEven("Play in the middle", (play.left + play.right) / 2, 180.dp, 1.dp)
+        assertTrue("Play, the mix controls, then Shuffle", play.right <= shape.left + 0.5.dp && shape.right <= shuffle.left + 0.5.dp)
+        assertEven("On Play's middle line", (shape.top + shape.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
+        compose.onNodeWithTag("shapeSound").performClick()
+        compose.runOnIdle { assertEquals("They open", 1, opened) }
+    }
+
+    /** The mix controls' sheet: the heading, the pad and what's under it start on the page's left edge, Reset ends inside it. */
+    @Test fun vibeMixControlsLineUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.ShapeSound(busy = true, canReset = true, onReset = {}) {
+                        app.siansa.ui.MoodShaper(app.siansa.mix.VibeTuning(), app.siansa.ui.MoodLook(0f, 0f), app.siansa.ui.MoodHold(), onChange = {}, traits = false, picker = {})
+                    }
+                }
+            }
+        }
+        val heading = compose.onNodeWithText("Shape your sound").getBoundsInRoot()
+        val pad = compose.onNodeWithTag("soundPad").getBoundsInRoot()
+        val reset = compose.onNodeWithTag("vibeReset").getBoundsInRoot()
+        assertEven("The heading over the pad's left edge", heading.left, pad.left, 1.dp)
+        assertEven("The same room at both sides", pad.left, 360.dp - pad.right, 1.dp)
+        assertEven("Reset ends at the pad's right edge", reset.right, pad.right, 1.dp)
+        assertTrue("The heading's row is over the pad", reset.bottom <= pad.top + 0.5.dp)
+    }
+
     /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
     @Test fun plusOpensTheSheetAndDownloadIsNotOnTheDock() {
         var opened = 0

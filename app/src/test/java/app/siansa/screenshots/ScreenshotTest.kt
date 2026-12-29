@@ -60,6 +60,7 @@ import app.siansa.mix.RuleField
 import app.siansa.mix.RuleOp
 import app.siansa.playback.dlna.DlnaDevice
 import app.siansa.ui.PlaylistActionLines
+import app.siansa.ui.VibeActionLines
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.BottomTabs
 import app.siansa.ui.ChromecastSettingsContent
@@ -2332,6 +2333,35 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.ui.ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") {}
                         }
                     }
+                }
+            },
+            // A vibe's page: its dock, with the button that opens the mood pad right of Play (glass, then solid).
+            Scene("vibe_bar") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
+                    listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
+                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
+                            app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onShape = {})
+                        }
+                    }
+                }
+            },
+            // A vibe's + sheet: every page's lines (its pin is among Home's mixes), Save as playlist, then its own.
+            Scene("vibe_actions") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    app.siansa.ui.PageActions(
+                        "Rainy Sunday with nowhere to be and nothing to say about it", "40 songs", null, false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false, app.siansa.ui.CardPinWords.AMONG_MIXES) {},
+                        download = app.siansa.ui.AlbumDownload(false, 0, 40), onDownload = {}, onQueue = {}, onPlaylist = {},
+                    ) {
+                        app.siansa.ui.SaveAsPlaylistLine {}
+                        VibeActionLines(onRename = {}, onDelete = {})
+                    }
+                }
+            },
+            // A vibe's mix controls, as their sheet holds them.
+            Scene("vibe_shape") {
+                app.siansa.ui.ShapeSound(busy = false, canReset = true, onReset = {}) {
+                    app.siansa.ui.MoodShaper(app.siansa.mix.VibeTuning(energy = 1, tempo = -1), app.siansa.ui.MoodLook(0.5f, -0.5f), app.siansa.ui.MoodHold(), onChange = {}, traits = false, picker = {})
                 }
             },
             // A playlist's + sheet: every page's lines, then its own, all of them (one on this phone, with a sound service).

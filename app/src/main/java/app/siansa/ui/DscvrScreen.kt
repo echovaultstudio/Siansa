@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,12 +25,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +42,8 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -65,6 +70,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -414,12 +421,14 @@ internal fun RenameVibeDialog(vibe: SavedVibe, onDismiss: () -> Unit, onRename: 
     )
 }
 
-/** A vibe from Dscvr: its songs, Save as playlist, Pin to Home, and the sliders to tune it again (issue #339). */
+/**
+ * A vibe from Dscvr (issue #339): its songs under the dock every list has. The dock's button right of Play opens the mood
+ * pad to shape it again; saving, pinning, renaming and deleting it are in its +.
+ */
 @Composable
 fun VibeScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val launch = rememberPlayLauncher()
-    val snack = LocalSnack.current
     val scope = rememberCoroutineScope()
     val vibes by graph.savedVibes.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.savedVibes.all() }
@@ -435,18 +444,27 @@ fun VibeScreen(nav: NavController, id: String) {
         offer = graph.generator.mixOffer(v.songs)
     }
     var retuning by remember { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
-    var savedAs by rememberSaveable { mutableStateOf<String?>(null) }
+    // Why the mix couldn't be made again: said in the sheet, which covers the page's own messages.
+    var problem by remember { mutableStateOf<String?>(null) }
     // What's picked: the AI's own sounds and mine, never a fixed list (picked with +, 15 Nov).
     val shown = tuning ?: vibe?.tuning ?: VibeTuning()
     val hold = remember { MoodHold() }
     val look = rememberMoodLook(shown, hold)
-    var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     if (renaming && vibe != null) {
         RenameVibeDialog(vibe, onDismiss = { renaming = false }) { name ->
             renaming = false
             scope.launch { graph.savedVibes.rename(vibe.id, name) }
+        }
+    }
+    if (deleting && vibe != null) {
+        DeleteVibeDialog(vibe.shownTitle, onDismiss = { deleting = false }) {
+            deleting = false
+            AppLog.i("Vibe", "Deleted \"${vibe.shownTitle}\"")
+            // The app's own scope: the page is gone before it's done.
+            graph.scope.launch { graph.savedVibes.remove(vibe.id) }
+            nav.back()
         }
     }
 
@@ -454,16 +472,17 @@ fun VibeScreen(nav: NavController, id: String) {
         val v = vibe ?: return
         if (with.set == v.tuning.set) return  // the same dials set the same: nothing to search again
         retuning = true
+        problem = null
         scope.launch {
             try {
                 val songs = graph.generator.vibeSongs(v.query, v.steered, with)
                 graph.savedVibes.save(v.copy(songs = songs, tuning = with, madeAt = System.currentTimeMillis()))
-                savedAs = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 AppLog.w("Vibe", "Couldn't tune \"${v.title}\": ${e.message}")
-                launch.notify(e.message ?: "Couldn't tune the vibe")
+                val why = e.message ?: "Couldn't tune the vibe"
+                if (tuneOpen) problem = why else launch.notify(why)
             } finally {
                 retuning = false
             }
@@ -485,21 +504,19 @@ fun VibeScreen(nav: NavController, id: String) {
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
-        // Rename or delete the vibe (issue #369).
-        actions = {
-            if (vibe != null) Box {
-                MoreButton("More", { menu = true })
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; renaming = true })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = {
-                        menu = false
-                        AppLog.i("Vibe", "Deleted \"${vibe.shownTitle}\"")
-                        scope.launch { graph.savedVibes.remove(vibe.id) }
-                        nav.back()
-                    })
-                }
+        saveAsPlaylist = true,
+        onShape = if (vibe != null) ({ tuneOpen = true }) else null,
+        // Among Home's mixes, where the vibes pinned from the Portal are too.
+        homePin = vibe?.let {
+            PinToggle(it.pinned, CardPinWords.AMONG_MIXES) {
+                graph.scope.launch { graph.savedVibes.setPinned(it.id, !it.pinned) }
+                launch.notify(if (it.pinned) "Taken off Home" else "Pinned to Home")
             }
         },
+        // Rename or delete the vibe (issue #369).
+        sheetExtras = if (vibe == null) null else ({ close ->
+            VibeActionLines(onRename = { close(); renaming = true }, onDelete = { close(); deleting = true })
+        }),
         header = {
             if (vibe != null) {
                 Text(vibe.description, style = TextStyles.Detail, textAlign = headAlign())
@@ -512,69 +529,70 @@ fun VibeScreen(nav: NavController, id: String) {
                         vibe.tuning.summary().takeIf { it.isNotEmpty() },
                     ).joinToString(" · "),
                 )
-                Spacer(Modifier.height(Space.Tight))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        enabled = !saving && savedAs == null && vibe.songs.isNotEmpty(),
-                        onClick = {
-                            saving = true
-                            scope.launch {
-                                runCatching { graph.source.createPlaylist(vibe.shownTitle, vibe.songs.map { it.id }) }
-                                    .onSuccess {
-                                        savedAs = vibe.shownTitle
-                                        AppLog.i("Vibe", "Saved \"${vibe.shownTitle}\" with ${vibe.songs.size} songs as a playlist")
-                                        snack.showSnackbar("Saved as playlist “${vibe.shownTitle}”")
-                                    }
-                                    .onFailure { snack.showSnackbar("Couldn't save the playlist: ${it.message}") }
-                                saving = false
-                            }
-                        },
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null)
-                        Spacer(Modifier.width(Space.Tight))
-                        Text(if (savedAs != null) "Saved" else "Save as playlist", fontWeight = FontWeight.Medium)
-                    }
-                    TextButton(onClick = { scope.launch { graph.savedVibes.setPinned(vibe.id, !vibe.pinned) } }) {
-                        Icon(if (vibe.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin, null)
-                        Spacer(Modifier.width(Space.Tight))
-                        Text(if (vibe.pinned) "On Home" else "Pin to Home", fontWeight = FontWeight.Medium)
-                    }
-                    Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { tuneOpen = !tuneOpen }, modifier = Modifier.testTag("vibeTune")) {
-                        Icon(Icons.Rounded.Tune, if (tuneOpen) "Hide Shape your sound" else "Shape your sound")
-                    }
-                }
-                if (tuneOpen) {
-                    Box(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(bottom = Space.Small)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Shape your sound", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(
-                                    enabled = !shown.isNeutral,
-                                    onClick = { shown.cleared().let { tuning = it; retune(it) } },
-                                    modifier = Modifier.testTag("vibeReset"),
-                                ) { Text("Reset") }
-                            }
-                            // State is written as soon as the dot moves or a pick changes, so reading it then gets the last one.
-                            MoodShaper(
-                                shown, look, hold,
-                                onChange = { tuning = it },
-                                onSettled = { tuning?.let { retune(it) } },
-                                dots = offer?.dots.orEmpty(),
-                                inMix = offer?.sounds.orEmpty(),
-                            )
-                            if (retuning) {
-                                Spacer(Modifier.height(Space.Small))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    CircularProgressIndicator(Modifier.size(16.dp), color = Accent, strokeWidth = 2.dp) // spacing: exact
-                                    Spacer(Modifier.width(Space.Small))
-                                    Text("Recalculating…", style = TextStyles.Small)
-                                }
-                            }
-                        }
-                    }
-                }
             }
         },
     )
+    if (tuneOpen && vibe != null) {
+        ShapeSoundSheet(busy = retuning, canReset = !shown.isNeutral, onReset = { shown.cleared().let { tuning = it; retune(it) } }, problem = problem, onDismiss = { tuneOpen = false; problem = null }) {
+            // State is written as soon as the dot moves or a pick changes, so reading it then gets the last one.
+            MoodShaper(
+                shown, look, hold,
+                onChange = { tuning = it },
+                onSettled = { tuning?.let { retune(it) } },
+                dots = offer?.dots.orEmpty(),
+                inMix = offer?.sounds.orEmpty(),
+            )
+        }
+    }
+}
+
+/** A vibe's own lines in its page's + sheet, after the ones every page has. */
+@Composable
+internal fun ColumnScope.VibeActionLines(onRename: () -> Unit, onDelete: () -> Unit) {
+    ActionLine(Icons.Rounded.Edit, "Rename", tag = "vibeRename", onClick = onRename)
+    // Set apart at the foot, as a playlist's.
+    HorizontalDivider(Modifier.padding(horizontal = Space.Section, vertical = Space.Tight))
+    ActionLine(Icons.Rounded.Delete, "Delete vibe", tag = "vibeDelete", onClick = onDelete)
+}
+
+/** Asks before a vibe is deleted from its page, as a playlist's does. */
+@Composable
+private fun DeleteVibeDialog(name: String, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete “$name”?") },
+        text = { Text("The songs stay in your library, and so does any playlist you saved from it.") },
+        confirmButton = { TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** The mix controls of a vibe's page, as a sheet over its songs, which stay where they are. [shaper] is the pad and its picks. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShapeSoundSheet(busy: Boolean, canReset: Boolean, onReset: () -> Unit, problem: String?, onDismiss: () -> Unit, shaper: @Composable () -> Unit) {
+    SiansaSheet(onDismiss = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState())) { ShapeSound(busy, canReset, onReset, problem, shaper) }
+    }
+}
+
+/**
+ * What [ShapeSoundSheet] holds: its heading with Reset, a ring beside it while the mix is made again ([busy]), and the
+ * [problem] when it couldn't be.
+ */
+@Composable
+internal fun ShapeSound(busy: Boolean, canReset: Boolean, onReset: () -> Unit, problem: String? = null, shaper: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, bottom = Space.Page).testTag("shapeSoundSheet")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Shape your sound", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            // In the heading's row, so nothing under it moves as it comes and goes.
+            if (busy) CircularProgressIndicator(
+                Modifier.size(IconSize.Small).semantics { contentDescription = "Making the mix again" }, color = Accent, strokeWidth = 2.dp, // spacing: exact
+            )
+            TextButton(enabled = canReset, onClick = onReset, modifier = Modifier.testTag("vibeReset")) { Text("Reset") }
+        }
+        if (problem != null) Text(problem, style = TextStyles.Small, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("shapeProblem"))
+        Spacer(Modifier.height(Space.Small))
+        shaper()
+    }
 }

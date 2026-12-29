@@ -9,6 +9,9 @@ import java.io.File
  * The buttons most pages have are drawn in one place each, so they can't differ from page to page: the back arrow
  * ([BackButton]), the three dots of a menu ([MoreButton]), and a page's own button on the dock ([DockButton]). A page
  * says what its button does; its size and ink are the shared piece's.
+ *
+ * And what a page with a dock offers is on the dock or in its +, never in a button of the page's own over the bar: a
+ * vibe and a song path once had Save as playlist and Pin to Home there, and missed them in the +.
  */
 class PageButtonsPolicyTest {
     private val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
@@ -35,6 +38,74 @@ class PageButtonsPolicyTest {
         }
         val dock = File(ui, "PlayDock.kt").readText().substringAfter("internal fun DockButton(")
         assertTrue("The dock's side button is as big as its others", "Modifier.size(IconSize.Big)" in dock)
+    }
+
+    /** What [text] hands [name] of each CollectionPage in it: the words between the brackets after "name =". */
+    private fun handed(text: String, name: String): List<String> =
+        text.split(Regex("""(?<!fun )\bCollectionPage\(""")).drop(1).mapNotNull { rest ->
+            val call = rest.take(closing(rest, '(', ')', 1))
+            Regex("""\b$name = \{""").find(call)?.let { at -> call.substring(at.range.last + 1).let { it.take(closing(it, '{', '}', 1)) } }
+        }
+
+    /** Where the bracket [open] levels deep at the start of [text] closes. */
+    private fun closing(text: String, up: Char, down: Char, open: Int): Int {
+        var depth = open
+        text.forEachIndexed { i, c ->
+            if (c == up) depth++ else if (c == down && --depth == 0) return i
+        }
+        return text.length
+    }
+
+    private val button = Regex("""\b(\w*(Button|Pill|Chip|Switch|DropdownMenu)|clickable)\b""")
+
+    /** The parts over and around the dock where [text] draws a button of its own. */
+    private fun ownPageButtons(text: String): List<String> =
+        listOf("header", "actions", "aboveList").flatMap { part -> handed(text, part).filter { button.containsMatchIn(it) }.map { "$part: ${button.find(it)?.value}" } }
+
+    @Test fun aPageWithADockHasNoButtonsOfItsOwnAroundIt() {
+        val pages = ui.walkTopDown().filter { it.extension == "kt" }.associate { it.name to it.readText() }
+        val calls = pages.values.sumOf { Regex("""(?<!fun )\bCollectionPage\(""").findAll(it).count() }
+        assertEquals("The check reads every page's head", calls, pages.values.sumOf { handed(it, "header").size })
+        val found = pages.mapValues { ownPageButtons(it.value) }.filterValues { it.isNotEmpty() }
+        assertEquals("A page has a button beside its dock: put it in the + (sheetExtras, saveAsPlaylist, homePin) or on the dock (onSimilar, onNewPicks, onShape)", emptyMap<String, List<String>>(), found)
+    }
+
+    @Test fun theCheckFindsAButtonInAPagesHead() {
+        val page = """
+            CollectionPage(
+                nav = nav,
+                header = {
+                    if (vibe != null) { Text(vibe.description) }
+                    TextButton(onClick = { save() }) { Text("Save as playlist") }
+                },
+                actions = { if (checking) CheckingCog() },
+            )
+            TextButton(onClick = {}) { Text("After the page") }
+        """
+        assertEquals(listOf("header: TextButton"), ownPageButtons(page))
+        assertEquals(emptyList<String>(), ownPageButtons(page.replace("TextButton(onClick = { save() }) { Text(\"Save as playlist\") }", "")))
+    }
+
+    @Test fun saveAsPlaylistIsOneLineOfThePlus() {
+        // The line is drawn in one place; every list Siansa puts together asks for it.
+        val drawn = ui.walkTopDown().filter { it.extension == "kt" && Regex("""ActionLine\([^\n]*"Save as playlist"|Text\([^\n]*"Save as playlist"""").containsMatchIn(it.readText()) }.map { it.name }.toSet()
+        assertEquals("Save as playlist is SaveAsPlaylistLine (ui/PageActions.kt): a page asks for it with saveAsPlaylist", setOf("PageActions.kt"), drawn)
+        listOf(
+            "DscvrScreen.kt" to "fun VibeScreen", "SongPathScreens.kt" to "fun SongPathScreen", "SimilarScreens.kt" to "fun SimilarSongsScreen",
+            "SearchMore.kt" to "fun SearchMoreScreen", "CardScreens.kt" to "fun CardScreen", "PinnedCardViews.kt" to "fun PinnedCardScreen",
+            "GeneratedScreens.kt" to "fun RadioScreen", "GeneratedScreens.kt" to "fun BlendScreen", "GeneratedScreens.kt" to "fun MoodScreen",
+            "LibraryScreens.kt" to "fun MixScreen",
+        ).forEach { (file, page) ->
+            val text = File(ui, file).readText()
+            assertTrue("$page is in $file", "$page(" in text)
+            assertTrue("$page can be saved as a playlist", "saveAsPlaylist = true" in text.substringAfter("$page(").substringBefore("\n}\n"))
+        }
+    }
+
+    @Test fun aPagesBigPlayIsTheDocks() {
+        // A book's page isn't a list of songs, and has its own row.
+        val drawn = ui.walkTopDown().filter { it.extension == "kt" && Regex("""(?<!fun )\bBigPlayButton\(""").containsMatchIn(it.readText()) }.map { it.name }.toSet()
+        assertEquals("A page draws its own big Play: use CollectionPage or PlayDock", setOf("ArtistScreen.kt", "BooksScreens.kt", "CollectionPage.kt"), drawn)
     }
 
     @Test fun theCheckFindsAButtonOfThePagesOwnBesideASharedOne() {

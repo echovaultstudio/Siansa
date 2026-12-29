@@ -3,7 +3,6 @@ package app.siansa.ui
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.AddCircle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.filterNotNull
 import androidx.compose.runtime.snapshotFlow
@@ -129,7 +128,7 @@ fun CollectionPage(
     actions: @Composable () -> Unit = {},
     // "Find similar albums" beside Shuffle (album pages, issue #228); null shows no button.
     onSimilar: (() -> Unit)? = null,
-    // Mixes, radios and cards: a button beside "Add all to queue" that saves the list as a playlist, named [title].
+    // Every list Siansa put together (a mix, a radio, a vibe, a song path): its + saves it as a playlist, named [title].
     saveAsPlaylist: Boolean = false,
     // Every song of it, where [songs] are only the downloaded ones: what its download keeps, and Save as playlist saves.
     wholeSongs: List<Song>? = null,
@@ -169,6 +168,10 @@ fun CollectionPage(
     rowExtras: (@Composable () -> Unit)? = null,
     // A new set of songs (a radio, a card): its button right of Play on the dock, where an album has Similar albums.
     onNewPicks: (() -> Unit)? = null,
+    // A vibe's own mix controls: their button in the same place, for a page with neither of those.
+    onShape: (() -> Unit)? = null,
+    // A page's own Home pin (a vibe's), in the card's place in the + sheet.
+    homePin: PinToggle? = null,
 ) {
     val graph = LocalGraph.current
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -284,7 +287,7 @@ fun CollectionPage(
                 sheetExtras = sheetExtras,
                 // Shuffle is a plain shuffle: a DJ mix starts only from now playing.
                 resume = resume,
-                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks,
+                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks, onShape = onShape, homePin = homePin,
             )
         }
         LazyColumn(
@@ -486,6 +489,8 @@ private fun ActionRow(
     rowExtras: (@Composable () -> Unit)? = null,
     onAlbumPlus: (() -> Unit)? = null,
     onNewPicks: (() -> Unit)? = null,
+    onShape: (() -> Unit)? = null,
+    homePin: PinToggle? = null,
 ) {
     val graph = LocalGraph.current
     // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour; its + has
@@ -523,9 +528,9 @@ private fun ActionRow(
         onDismiss = { sheet = false },
         // Nothing to queue or add from an empty playlist; its own lines stay.
         wholeList = songs.isNotEmpty(),
+        homePin = homePin,
     ) { close ->
-        // A mix, radio or card: its songs as a new playlist, named like it.
-        if (saveAs != null) ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") { close(); saving = true }
+        if (saveAs != null && wholeSongs.isNotEmpty()) SaveAsPlaylistLine { close(); saving = true }
         sheetExtras?.invoke(this, close)
     }
     val snack = LocalSnack.current
@@ -537,6 +542,7 @@ private fun ActionRow(
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
         onNewPicks = onNewPicks,
+        onShape = onShape,
         // In their place where a page has neither (no sound service to find similar albums with): the sheet's Add to
         // queue, one tap away.
         onQueue = {
@@ -572,6 +578,8 @@ internal fun ActionButtons(
     onSimilar: (() -> Unit)? = null,
     // In Similar's place, with none: a new set of songs (a radio, a card).
     onNewPicks: (() -> Unit)? = null,
+    // There too, with neither: shaping the mix's sound (a vibe).
+    onShape: (() -> Unit)? = null,
     // In their place on a page with a heart and neither of them: all its songs to the end of the queue. Without it Play
     // had an empty place beside it there, facing the heart.
     onQueue: (() -> Unit)? = null,
@@ -592,6 +600,7 @@ internal fun ActionButtons(
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
         similar = onSimilar?.let { open -> { DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", open) } }
             ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } }
+            ?: onShape?.let { open -> { DockButton(rememberVectorPainter(SiansaIcons.Faders), "Shape your sound", "shapeSound", open) } }
             ?: onQueue?.takeIf { heart != null }?.let { add -> { DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", add) } },
         onShuffle = onShuffle,
         play = {

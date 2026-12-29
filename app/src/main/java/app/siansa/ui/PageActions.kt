@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.ArrowCircleDown
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.rounded.PushPin
@@ -56,8 +57,17 @@ import java.io.IOException
 /** A page as Home takes it: [route] ([app.siansa.data.shortcutRoute]: a mix by its kind), and what its shortcut or card shows. */
 internal data class PagePin(val route: String, val title: String, val cover: String?)
 
-/** One way a page is pinned to Home: whether it is ([on]), and a tap that pins it or takes it off, with a word to say so. */
-internal class PinToggle(val on: Boolean, val toggle: () -> Unit)
+/**
+ * One way a page is pinned to Home: whether it is ([on]), and a tap that pins it or takes it off, with a word to say so.
+ * [words] is what the + sheet's card line says.
+ */
+class PinToggle(val on: Boolean, val words: CardPinWords = CardPinWords.CARD, val toggle: () -> Unit)
+
+/** What the second pin in the + sheet is: a card of its own on Home, or one more among the mixes there (a vibe). */
+enum class CardPinWords(val pin: String, val note: String, val pinned: String) {
+    CARD("Pin as a card", "A row of its own on Home", "On Home as a card"),
+    AMONG_MIXES("Pin to Home", "Among your mixes there", "On Home"),
+}
 
 /** [pin] in Home's Shortcuts; null when there's nothing to pin. */
 @Composable
@@ -114,7 +124,7 @@ internal suspend fun cardSaved(say: (String) -> Unit, save: suspend () -> Unit):
 /**
  * The sheet behind a page's + (style kit › Page buttons): the same lines in the same order on every page — Add to
  * Shortcuts, Pin as a card, Download, Add to queue, Add to playlist — then what only this page has ([extras]: an album's Play next, rating
- * and images; a mix's Save as playlist; a playlist's Rename and picture; a genre's Shuffle). [shortcut] and [card] null leave out theirs, [download] null leaves out Download.
+ * and images; [SaveAsPlaylistLine] on a mix; a playlist's Rename and picture; a genre's Shuffle). [shortcut] and [card] null leave out theirs, [download] null leaves out Download.
  */
 @Composable
 internal fun PageActions(
@@ -151,8 +161,8 @@ internal fun PageActions(
             else ActionLine(Icons.Outlined.PushPin, "Add to Shortcuts", "A small tile among Home's Shortcuts", tag = "pagePin", onClick = shortcut.toggle)
         }
         if (card != null) {
-            if (card.on) ActionLine(Icons.Rounded.ViewDay, "On Home as a card", "Tap to take it off", tag = "pageCard", accent = true, onClick = card.toggle)
-            else ActionLine(Icons.Outlined.ViewDay, "Pin as a card", "A row of its own on Home", tag = "pageCard", onClick = card.toggle)
+            if (card.on) ActionLine(Icons.Rounded.ViewDay, card.words.pinned, "Tap to take it off", tag = "pageCard", accent = true, onClick = card.toggle)
+            else ActionLine(Icons.Outlined.ViewDay, card.words.pin, card.words.note, tag = "pageCard", onClick = card.toggle)
         }
         if (download != null) when {
             !download.chosen -> ActionLine(Icons.Outlined.ArrowCircleDown, "Download", "For listening without a connection", tag = "pageDownload", onClick = onDownload)
@@ -167,8 +177,13 @@ internal fun PageActions(
     }
 }
 
+/** Save as playlist in the + sheet of a page whose songs Siansa put together (a mix, a radio, a vibe, a song path). */
+@Composable
+internal fun SaveAsPlaylistLine(onClick: () -> Unit) =
+    ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist", onClick = onClick)
+
 /** This, closing the sheet it's on after a tap. */
-internal fun PinToggle.closing(close: () -> Unit) = PinToggle(on) { toggle(); close() }
+internal fun PinToggle.closing(close: () -> Unit) = PinToggle(on, words) { toggle(); close() }
 
 internal fun songsWord(n: Int) = if (n == 1) "1 song" else "$n songs"
 
@@ -207,6 +222,8 @@ internal fun PageActionsSheet(
     logTag: String = "Page",
     // False for a genre or an empty list: no Add to queue or Add to playlist (see [PageActions]).
     wholeList: Boolean = true,
+    // A page with a Home pin of its own (a vibe, shown among Home's mixes), in the card's place in the sheet.
+    homePin: PinToggle? = null,
     extras: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
 ) {
     val graph = LocalGraph.current
@@ -216,7 +233,7 @@ internal fun PageActionsSheet(
     val songIds = remember(wholeSongs) { wholeSongs.map { it.id } }
     val download = if (offline != null) AlbumDownload.of(offline.key in ids.items, songIds, ids.done) else songsDownload(songIds, ids.items, ids.done)
     val shortcut = rememberShortcutPin(pin)?.closing(onDismiss)
-    val card = rememberCardPin(pin)?.closing(onDismiss)
+    val card = (homePin ?: rememberCardPin(pin))?.closing(onDismiss)
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val say: (String) -> Unit = { message -> scope.launch { snack.showSnackbar(message) } }

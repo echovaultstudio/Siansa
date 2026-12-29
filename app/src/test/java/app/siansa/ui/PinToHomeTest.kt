@@ -59,6 +59,29 @@ class PinToHomeTest {
         assertEquals(true to false, shortcut to card)
     }
 
+    /** A vibe's pin is among Home's mixes: in the card's place, in its own words, also on a sheet it closes. */
+    @Test fun aVibesPinSaysWhereItGoes() {
+        var closed = 0
+        show {
+            PageActions("Rainy Sunday", "40 songs", null, false, shortcut = PinToggle(shortcut) { shortcut = !shortcut },
+                card = PinToggle(card, CardPinWords.AMONG_MIXES) { card = !card }.closing { closed++ },
+                download = null, onDownload = {}, onQueue = {}, onPlaylist = {})
+        }
+        assertEquals(1, compose.onAllNodesWithTag("pageCard").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Pin to Home").performClick()
+        assertEquals(false to true, shortcut to card)
+        assertEquals(1, closed)
+        compose.onNodeWithText("On Home").assertExists()
+    }
+
+    /** The mix controls say in their own sheet why the mix couldn't be made again: it covers the page's messages. */
+    @Test fun theMixControlsSayWhatWentWrong() {
+        show { ShapeSound(busy = false, canReset = true, onReset = { shortcut = true }, problem = "No songs like that") {} }
+        compose.onNodeWithText("No songs like that").assertExists()
+        compose.onNodeWithTag("vibeReset").performClick()
+        assertEquals(true, shortcut)
+    }
+
     @Test fun aPageThatCantBeACardHasOnlyTheShortcut() {
         sheet(canBeACard = false)
         compose.onNodeWithTag("pagePin").assertExists()
