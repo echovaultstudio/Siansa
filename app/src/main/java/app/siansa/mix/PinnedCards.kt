@@ -14,6 +14,7 @@ import app.siansa.data.BookProgress
 import app.siansa.data.JsonFile
 import app.siansa.data.Song
 import app.siansa.data.Users
+import app.siansa.data.normalizeKey
 import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -107,6 +108,18 @@ enum class CardSource(val label: String, val hint: String) {
 }
 
 /**
+ * An album put on a card by hand, with what it was called then: shown while the library can't be asked, and what it's
+ * found by when a server gives its albums new ids.
+ */
+@Serializable
+data class CardPick(val id: String, val title: String = "", val by: String = "", val cover: String? = null) {
+    constructor(album: Album) : this(album.id, album.name, album.artist, album.coverArt)
+
+    /** Whether this is [album], or one of its copies in other libraries. */
+    fun holds(album: Album): Boolean = id == album.id || id in album.ids
+}
+
+/**
  * One custom card: its name, look and contents. Its songs or albums ([contents]) come from a sound or from [rules]
  * on the library (issue #663). The single fields from genre to favourites are the rules of cards made before
  * that, read as rules ([allRules]) and turned into them when the card is changed ([migrated]); empty text fields
@@ -141,6 +154,10 @@ data class PinnedCard(
     val rules: List<CardRule> = emptyList(),
     /** Keep what matches every rule; off, what matches any of them. */
     val matchAll: Boolean = true,
+    /** Rules that count as one, beside [rules]. */
+    val groups: List<RuleGroup> = emptyList(),
+    /** Albums picked by hand, always first and in this order; the ones the rules find come after them. */
+    val picks: List<CardPick> = emptyList(),
     /** The order they come in. */
     val sort: CardSort = CardSort.RANDOM,
     /** At most this many songs or albums. */
@@ -226,6 +243,17 @@ data class PinnedCard(
             if (favourites) add(CardRule(RuleField.FAVOURITE, RuleOp.YES))
         }
 
+    /** Every rule there is, those in [groups] too: what has to be known to answer them. */
+    val everyRule: List<CardRule> get() = allRules + groups.flatMap { it.rules }
+
+    /** Whether albums can be put on it by hand: an album card of the library's, not a notice (which counts what's new). */
+    val takesPicks: Boolean get() = contents == CardContents.ALBUMS && source == CardSource.LIBRARY && !notice
+
+    /** The card with [album] put after the ones picked, or as it is when it's there. */
+    fun withPick(album: Album): PinnedCard = if (picks.any { it.holds(album) }) this else copy(picks = picks + CardPick(album))
+
+    fun withoutPick(album: Album): PinnedCard = copy(picks = picks.filterNot { it.holds(album) })
+
     /** The card with its single fields turned into [rules], as the editor keeps it. */
     fun migrated(): PinnedCard = copy(rules = allRules, genre = "", fromYear = null, toYear = null, artist = "", album = "", words = "", favourites = false)
 
@@ -237,8 +265,15 @@ data class PinnedCard(
             source == CardSource.SOUND -> "Sound: ${sound.trim()}"
             source == CardSource.RADIO -> "Radio: ${radioTitle.ifBlank { radio }}"
             source == CardSource.BEATS -> "Siansa Beats: " + beats.mapNotNull { BeatsKind.byId(it)?.label }.joinToString(", ").ifEmpty { "no mixes yet" }
-            rules.isNotEmpty() -> (if (contents == CardContents.ALBUMS) "Albums · " else "") +
-                allRules.take(3).joinToString(if (matchAll) " · " else " or ") { it.text } + (if (allRules.size > 3) " …" else "")
+            rules.isNotEmpty() || groups.isNotEmpty() || picks.isNotEmpty() -> {
+                val asked = allRules.map { it.text } + groups.filter { it.rules.isNotEmpty() }.map { g ->
+                    g.rules.joinToString(if (matchAll) " or " else " and ") { it.text }.let { if (g.rules.size > 1) "($it)" else it }
+                }
+                listOfNotNull(
+                    "Albums".takeIf { contents == CardContents.ALBUMS }, "${picks.size} picked".takeIf { picks.isNotEmpty() },
+                    asked.take(3).joinToString(if (matchAll) " · " else " or ").takeIf { asked.isNotEmpty() },
+                ).joinToString(" · ") + (if (asked.size > 3) " …" else "")
+            }
             else -> (if (contents == CardContents.ALBUMS) "Albums · " else "") + buildList {
                 if (genre.isNotBlank()) add(genre.trim())
                 if (fromYear != null || toYear != null) add("${fromYear ?: "…"}–${toYear ?: "…"}")
@@ -251,7 +286,7 @@ data class PinnedCard(
 
     /** Whether any library rule is set; a card from the library needs at least one. */
     val hasRule: Boolean
-        get() = allRules.isNotEmpty()
+        get() = everyRule.isNotEmpty()
 
     companion object {
         /** [list] with a copy of card [id] under it, as [newId] named "<name> (copy)", and the copy; [list] as it is without it. */
@@ -296,11 +331,12 @@ fun pinnedCardProblem(card: PinnedCard, audioMuseReady: Boolean, thisYear: Int =
     card.contents == CardContents.ALBUMS && card.source == CardSource.RADIO -> "Albums come from your library: pick From your library."
     card.source == CardSource.RADIO && card.radio.isBlank() -> "Pick one of your favourite radios."
     card.look == CardLook.GRID && card.gridSize !in 2..PinnedCard.GRID_MOST -> "A grid has 2 to ${PinnedCard.GRID_MOST} tiles."
-    card.source == CardSource.LIBRARY && !card.hasRule -> "Set at least one rule, so the card isn't your whole library."
+    card.source == CardSource.LIBRARY && !card.hasRule && card.takesPicks && card.picks.isEmpty() -> "Pick an album or add a rule, so the card isn't your whole library."
+    card.source == CardSource.LIBRARY && !card.hasRule && !(card.takesPicks && card.picks.isNotEmpty()) -> "Set at least one rule, so the card isn't your whole library."
     card.fromYear != null && card.fromYear !in 1900..thisYear -> "Years run from 1900 to $thisYear."
     card.toYear != null && card.toYear !in 1900..thisYear -> "Years run from 1900 to $thisYear."
     card.fromYear != null && card.toYear != null && card.fromYear > card.toYear -> "The first year comes before the second."
-    card.source == CardSource.LIBRARY -> card.allRules.firstNotNullOfOrNull { rule ->
+    card.source == CardSource.LIBRARY -> card.everyRule.firstNotNullOfOrNull { rule ->
         rule.problem ?: if (card.contents == CardContents.ALBUMS && !rule.field.albums) "${rule.field.label} is for songs, not albums." else null
     } ?: if (card.size !in 1..MAX_SIZE) "A card holds 1 to $MAX_SIZE." else null
     else -> null
@@ -310,8 +346,12 @@ fun pinnedCardProblem(card: PinnedCard, audioMuseReady: Boolean, thisYear: Int =
 const val MAX_SIZE = 500
 
 /** Whether [song] matches a library [card]'s rules ([album]: the album it's on, for its label and the like). */
-fun matchesRules(song: Song, card: PinnedCard, album: Album? = null, stats: PlayStats? = null): Boolean =
-    matchesAll(card.allRules, card.matchAll, SongSubject(song, album, stats))
+fun matchesRules(song: Song, card: PinnedCard, album: Album? = null, stats: PlayStats? = null, facts: RuleFacts = RuleFacts()): Boolean =
+    matchesAll(card.allRules, card.matchAll, SongSubject(song, album, stats, facts = facts), card.groups)
+
+/** Every song of [all] a library [card]'s rules match, whatever its order and however many it shows. */
+fun matchingSongs(all: List<Song>, card: PinnedCard, albums: Map<String, Album>, stats: Map<String, PlayStats>, facts: RuleFacts): List<Song> =
+    all.filter { matchesRules(it, card, it.albumId?.let(albums::get), stats[it.id], facts) }.distinctBy { it.id }
 
 /**
  * The songs of a library card: those matching its rules, at most [size]. In random order (the default) each artist
@@ -326,8 +366,14 @@ fun pickRuleSongs(
     perArtist: Int = 5,
     albums: Map<String, Album> = emptyMap(),
     stats: Map<String, PlayStats> = emptyMap(),
+    facts: RuleFacts = RuleFacts(),
+): List<Song> = orderSongs(matchingSongs(all, card, albums, stats, facts), card, random, size, perArtist, albums, stats)
+
+/** [matching], the songs a card's rules match, as the card has them: in its order, at most [size]. */
+internal fun orderSongs(
+    matching: List<Song>, card: PinnedCard, random: Random, size: Int = card.size, perArtist: Int = 5,
+    albums: Map<String, Album> = emptyMap(), stats: Map<String, PlayStats> = emptyMap(),
 ): List<Song> {
-    val matching = all.filter { matchesRules(it, card, it.albumId?.let(albums::get), stats[it.id]) }.distinctBy { it.id }
     if (card.sort != CardSort.RANDOM) return sortSongs(matching, card.sort, albums, stats).take(size)
     val counts = HashMap<String, Int>()
     val picked = matching.shuffled(random).filter { s ->
@@ -347,9 +393,27 @@ private fun sortSongs(songs: List<Song>, sort: CardSort, albums: Map<String, Alb
     CardSort.NAME -> songs.sortedBy { it.title.lowercase() }
 }
 
+/** Every album of [all] a library [card]'s rules match, whatever its order; none for a card of picked albums alone. */
+fun matchingAlbums(
+    all: List<Album>, card: PinnedCard, favourites: Set<String> = emptySet(), stats: Map<String, PlayStats> = emptyMap(), facts: RuleFacts = RuleFacts(),
+): List<Album> =
+    if (!card.hasRule && card.picks.isNotEmpty()) emptyList()
+    else all.filter { a -> matchesAll(card.allRules, card.matchAll, AlbumSubject(a, a.id in favourites, stats[a.id], facts = facts), card.groups) }.distinctBy { it.id }
+
+/** The albums picked by hand as [all] has them, in the card's order: by their id, else by their name and artist. One that's gone is left out. */
+fun pickedAlbums(all: List<Album>, card: PinnedCard): List<Album> {
+    if (card.picks.isEmpty()) return emptyList()
+    val byId = HashMap<String, Album>()
+    all.forEach { a -> a.allIds.forEach { byId[it] = a } }
+    fun name(title: String, by: String) = normalizeKey(title) + "|" + normalizeKey(by)
+    val byName by lazy { all.associateBy { name(it.name, it.artist) } }
+    return card.picks.mapNotNull { p -> byId[p.id] ?: byName[name(p.title, p.by)] }.distinctBy { it.id }
+}
+
 /**
- * The albums of a library card (issue #663): those matching its rules, at most [size], in its order (random: the
- * same all day for one [random] seed). [favourites]: albums with a favourite song; [stats]: their songs' plays.
+ * The albums of a library card (issue #663): the ones picked by hand first, then those matching its rules, at most
+ * [size] together (every picked one stays), in its order (random: the same all day for one [random] seed).
+ * [favourites]: albums with a favourite song; [stats]: their songs' plays.
  */
 fun pickRuleAlbums(
     all: List<Album>,
@@ -358,23 +422,28 @@ fun pickRuleAlbums(
     size: Int = card.size,
     favourites: Set<String> = emptySet(),
     stats: Map<String, PlayStats> = emptyMap(),
-): List<Album> {
-    val matching = all.filter { a -> matchesAll(card.allRules, card.matchAll, AlbumSubject(a, a.id in favourites, stats[a.id])) }.distinctBy { it.id }
-    return when (card.sort) {
-        CardSort.RANDOM -> matching.shuffled(random)
-        CardSort.NEWEST -> matching.sortedByDescending { it.year ?: Int.MIN_VALUE }
-        CardSort.OLDEST -> matching.sortedBy { it.year ?: Int.MAX_VALUE }
-        CardSort.ADDED -> matching.sortedByDescending { it.created.orEmpty() }
-        CardSort.PLAYED -> matching.sortedByDescending { it.playCount }
-        CardSort.NAME -> matching.sortedBy { it.name.lowercase() }
-    }.take(size)
+    facts: RuleFacts = RuleFacts(),
+): List<Album> = orderAlbums(pickedAlbums(all, card), matchingAlbums(all, card, favourites, stats, facts), card, random, size)
+
+/** [picked], then [matching] in the card's order, at most [size] together. */
+internal fun orderAlbums(picked: List<Album>, matching: List<Album>, card: PinnedCard, random: Random, size: Int = card.size): List<Album> {
+    val first = picked.mapTo(HashSet()) { it.id }
+    val rest = matching.filter { it.id !in first }
+    return picked + when (card.sort) {
+        CardSort.RANDOM -> rest.shuffled(random)
+        CardSort.NEWEST -> rest.sortedByDescending { it.year ?: Int.MIN_VALUE }
+        CardSort.OLDEST -> rest.sortedBy { it.year ?: Int.MAX_VALUE }
+        CardSort.ADDED -> rest.sortedByDescending { it.created.orEmpty() }
+        CardSort.PLAYED -> rest.sortedByDescending { it.playCount }
+        CardSort.NAME -> rest.sortedBy { it.name.lowercase() }
+    }.take((size - picked.size).coerceAtLeast(0))
 }
 
 /** Fields whose rules need each song's album (its label, release type, when it was added…). */
-private val ALBUM_FIELDS = setOf(RuleField.LABEL, RuleField.RELEASE_TYPE, RuleField.COMPILATION, RuleField.ADDED)
+internal val ALBUM_FIELDS = setOf(RuleField.LABEL, RuleField.RELEASE_TYPE, RuleField.COMPILATION, RuleField.ADDED)
 
 /** Fields whose rules need what's known of each song's plays (issue #678). */
-private val PLAY_FIELDS = setOf(RuleField.PLAYS, RuleField.SKIPS, RuleField.PLAYED)
+internal val PLAY_FIELDS = setOf(RuleField.PLAYS, RuleField.SKIPS, RuleField.PLAYED)
 
 /** The albums the songs come from, in the order they first appear. */
 fun albumIdsOf(songs: List<Song>): List<String> = songs.mapNotNull { it.albumId }.distinct()
@@ -519,6 +588,23 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         return contentOf(card, round, shown).onPhone(only, graph.bookDownloads::isDownloaded)
     }
 
+    /**
+     * What a library card comes to while it's being made ([library]: what its page read already): the first of it, as
+     * Home shows it today, with the songs of its first album alone, as nothing plays here.
+     */
+    suspend fun preview(card: PinnedCard, library: RuleLibrary): CardPreview {
+        val random = Random(daySeed(card.id, LocalDate.now()))
+        if (card.contents == CardContents.ALBUMS) {
+            val found = library.albums(card, random)
+            val first = found.shown.firstOrNull()?.let { graph.library.songsOf(it) }.orEmpty()
+            return CardPreview(CardContent(first, found.shown.take(PinnedCard.SIZE)), found.shown.size, found.picked, found.matching)
+        }
+        val found = library.songs(card, random)
+        val songs = graph.library.songs(found.shown.take(PinnedCard.SIZE).map { it.id })
+        val albums = if (card.showsAlbums) albumIdsOf(songs).take(ALBUMS).mapNotNull { graph.library.album(it) } else emptyList()
+        return CardPreview(CardContent(songs, albums), found.shown.size, 0, found.matching)
+    }
+
     private suspend fun contentOf(card: PinnedCard, round: Int, shown: String): CardContent {
         // A Siansa Beats card shows its mixes, not songs of its own.
         if (card.source == CardSource.BEATS) return CardContent(emptyList(), emptyList())
@@ -557,29 +643,21 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
             }
             !graph.library.isSynced -> throw IllegalStateException("Sync your library first (Settings › Your server, under your server)")
             card.contents == CardContents.ALBUMS -> {
-                val needsFavourites = card.allRules.any { it.field == RuleField.FAVOURITE }
-                val favourites = if (needsFavourites) graph.library.starredSongs().mapNotNullTo(HashSet()) { it.albumId } else emptySet()
-                val stats = if (card.allRules.any { it.field in PLAY_FIELDS }) {
-                    playStats().let { albumPlayStats(it, graph.library.albumIdsOf(it.keys)) }
-                } else emptyMap()
-                val picked = pickRuleAlbums(graph.library.albums("name"), card, random, favourites = favourites, stats = stats)
-                // Playing the card plays its first albums in turn.
-                picked.take(PLAY_ALBUMS).flatMap { graph.library.songsOf(it) } to picked
+                val picked = RuleLibrary(graph).albums(card, random).shown
+                // Playing the card plays its first albums in turn, every one picked by hand among them.
+                picked.take(maxOf(PLAY_ALBUMS, card.picks.size)).flatMap { graph.library.songsOf(it) } to picked
             }
             else -> {
-                val needsAlbums = card.allRules.any { it.field in ALBUM_FIELDS } || card.sort in setOf(CardSort.ADDED, CardSort.PLAYED)
-                val albumsById = if (needsAlbums) graph.library.albumsById() else emptyMap()
-                val stats = if (card.allRules.any { it.field in PLAY_FIELDS } || card.sort == CardSort.PLAYED) playStats() else emptyMap()
-                val all = graph.library.songsForRules(artists = card.allRules.any { it.field == RuleField.ARTIST })
-                val picked = graph.library.songs(pickRuleSongs(all, card, random, albums = albumsById, stats = stats).map { it.id })
+                val picked = graph.library.songs(RuleLibrary(graph).songs(card, random).shown.map { it.id })
                 picked to if (card.look == CardLook.ALBUMS) albumIdsOf(picked).take(ALBUMS).mapNotNull { graph.library.album(it) } else emptyList()
             }
         }
         AppLog.i("Cards", "Custom card \"${card.title}\": ${songs.size} songs, ${albums.size} albums in ${System.currentTimeMillis() - started}ms" +
-            (if (card.source == CardSource.LIBRARY) " · ${card.contents.label.lowercase()} where ${if (card.matchAll) "all" else "any"} of: ${card.allRules.joinToString("; ") { it.text }}" else ""))
+            (if (card.source == CardSource.LIBRARY) " · ${card.contents.label.lowercase()} where ${if (card.matchAll) "all" else "any"} of: ${card.everyRule.joinToString("; ") { it.text }}, ${card.picks.size} picked" else ""))
         made.keys.removeAll { !it.startsWith(day.toString()) }
         val content = CardContent(songs, albums)
-        made[key] = content
+        // Downloads and playlists change by the minute: a card that goes by them is made again each time it shows.
+        if (card.source != CardSource.LIBRARY || card.everyRule.none { it.field in MOVING_FIELDS }) made[key] = content
         return content
     }
 
@@ -658,16 +736,16 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         emptyMap()
     }
 
-    /** What the play history and the server's counts say about each song's plays. */
-    private suspend fun playStats(): Map<String, PlayStats> =
-        playStats(graph.history.bySong(), serverPlays(graph.library.songPlays(), graph.playCounts.latest()))
-
     private fun PinnedCard.trimmed() = copy(
         title = title.trim(), sound = sound.trim(), genre = genre.trim(), artist = artist.trim(), album = album.trim(), words = words.trim(),
-        rules = rules.map { it.copy(value = it.value.trim(), value2 = it.value2.trim()) },
+        rules = rules.map { it.trimmed() },
+        groups = groups.filter { it.rules.isNotEmpty() }.map { g -> g.copy(rules = g.rules.map { it.trimmed() }) },
     )
 
+    private fun CardRule.trimmed() = copy(value = value.trim(), value2 = value2.trim())
+
     private companion object {
+        val MOVING_FIELDS = setOf(RuleField.PLAYLIST, RuleField.DOWNLOADED)
         const val ALBUMS = 20
         /** A podcast episodes card looks at this many podcasts, and their newest few episodes each. */
         const val EPISODE_PODCASTS = 12

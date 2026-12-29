@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.ArrowCircleDown
+import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.Refresh
@@ -68,7 +69,8 @@ internal fun downloadNote(d: AlbumDownload): String? = when {
  * Everything you do with an album, from the + on its page (style kit › Page buttons, issue #1331): the lines every
  * page's + has ([PageActions]: Add to Shortcuts, Pin as a card, Download, Add to queue, Add to playlist), then the album's own: Play next,
  * your rating and Clear all images. [stars] is null where ratings aren't shown (off, or a server that keeps none: Emby
- * and Jellyfin); [shortcut] and [card] null where there's nothing to pin.
+ * and Jellyfin); [shortcut] and [card] null where there's nothing to pin, and [onCard], Add to a card, where the album
+ * isn't in the library.
  */
 @Composable
 internal fun AlbumActions(
@@ -84,6 +86,7 @@ internal fun AlbumActions(
     onClearImages: (() -> Unit)?,
     shortcut: PinToggle? = null,
     card: PinToggle? = null,
+    onCard: (() -> Unit)? = null,
 ) {
     PageActions(
         title = album.name,
@@ -97,6 +100,7 @@ internal fun AlbumActions(
         onQueue = onQueue,
         onPlaylist = onPlaylist,
     ) {
+        if (onCard != null) ActionLine(Icons.Outlined.DashboardCustomize, "Add to a card", "With other albums you pick", tag = "albumToCard", more = true, onClick = onCard)
         ActionLine(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next", tag = "albumPlayNext", onClick = onPlayNext)
         if (stars != null) {
             HorizontalDivider()
@@ -195,10 +199,19 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, wholeSongs: List
     val card = rememberCardPin(pin)?.closing(onDismiss)
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
+    var toCard by remember { mutableStateOf(false) }
     val say: (String) -> Unit = { message -> scope.launch { snack.showSnackbar(message) } }
     if (picking) {
         AddToPlaylistDialog(songs) { message ->
             picking = false
+            onDismiss()
+            if (message != null) say(message)
+        }
+        return
+    }
+    if (toCard) {
+        AddToCardDialog(album) { message ->
+            toCard = false
             onDismiss()
             if (message != null) say(message)
         }
@@ -241,6 +254,8 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, wholeSongs: List
             onClearImages = onClearImages?.let { clear -> { clear(); onDismiss() } },
             shortcut = shortcut,
             card = card,
+            // Only what can be found on the card again: an album of the library's.
+            onCard = if (pin != null && graph.library.isSynced) ({ toCard = true }) else null,
         )
     }
 }

@@ -494,7 +494,10 @@ same day; Siansa tells you which one already has them.
 Custom cards you make yourself (**Settings › Mixes › Your cards › Custom cards**), each a row of its own on Home: move it,
 show or hide it under Arrange Home like any row. A card you make goes first on Home, so you see it at once. **Add a custom card** or tap one to change it,
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
-"(copy)", right under it, and opens it to change:
+"(copy)", right under it, and opens it to change.
+
+The page has the card at the top as Home will draw it, with how many are on it ("40 albums · 2 picked, 38 by rules").
+It follows every change you make; tap it, or **Change look**, for its look. A card by sound is not drawn there. Under it:
 
 - **Shows**: **Songs**, or whole **Albums**. Playing an album card plays its first albums in turn; its page lists
   every album. With Audiobookshelf set up, also **Audiobooks**, **Podcast episodes** (the newest few of your
@@ -503,15 +506,25 @@ on a page of its own. **Duplicate** (the two-sheets button under a card) makes a
 - **Comes from** (songs only): **From your library**, by rules, **By sound**: describe a sound ("rainy jazz
   piano") to get the songs that match (only with Siansa Beats or AudioMuse-AI), or **A favourite radio**: one of the
   radios you hearted (below), its songs new each day.
-- **Rules**: each says what to keep or leave out, and the card keeps what matches **every rule** or **any rule**.
-  Add one with **Add a rule**, then pick how it compares and the value:
+- **Always first** (albums only): albums you pick by hand. **Pick albums** finds them in your library; drag the handle
+  to set their order, × takes one off. They come first on the card, in that order, and Play goes through them that way.
+  A card can be made of picked albums alone, or have rules as well: what the rules find comes after them, never twice.
+  An album's **+** menu has **Add to a card** too, for a card you have or a new one.
+- **Rules**: each says what to keep or leave out, and reads as a sentence: "Genre is Jazz or Soul". Tap one to change
+  it, × to take it off. With two or more, the card keeps what matches **every rule** or **any rule**. **Add a rule**
+  lists them by what they ask, with a search that also finds your own genres, labels, file types and playlists by name.
+  While you change a rule, a line says how many match now.
+- **Groups**: a few rules that count as one. On a card of **every rule**, one of the group is enough ("Genre is Jazz,
+  and any of these: Stars at least 4, Favourite yes"); on a card of **any rule**, all of the group must match.
 
   | Rule | Compares |
   |---|---|
-  | Song title, Album, Artist, Genre, Record label, Release type | contains, doesn't contain, is, isn't |
+  | Song title, Album, Artist, Genre, Record label, Release type, File type | contains, doesn't contain, is, isn't |
   | Year, Length (minutes), Songs on it, Play count, Times skipped | is, isn't, at least, at most, between |
-  | Added, Played (days) | in the last, not in the last |
-  | Favourite, Compilation | yes, no |
+  | Stars | at least, at most, is |
+  | Added, Played, Favourited (days) | in the last, not in the last |
+  | In a playlist | in, not in: one or more of your playlists |
+  | Favourite, Compilation, Downloaded | yes, no |
 
   Text takes several values separated by commas: "Genre contains House, Techno" keeps either, "Release type doesn't
   contain Live, Remix" leaves both out. The genres, record labels and release types in your library are there to
@@ -522,8 +535,9 @@ on a page of its own. **Duplicate** (the two-sheets button under a card) makes a
   **Play count** and **Played** (when it was last played) for a song are your server's, as Siansa last read them,
   and this phone's own history, whichever says more. **Played not in the last 90 days** also keeps songs never played,
   so it makes a "not heard in a while" card. **Times skipped** counts the skips on this phone. An album's play count is
-  the server's, or its songs' added up when that's higher.
-- **Order**: random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
+  the server's, or its songs' added up when that's higher. **Stars** is there when you rate with stars. An album is **In a
+  playlist** when one of its songs is, and has a **File type** when one of its songs does.
+- **Order** (for what the rules find): random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
   added, most played (a song's own plays first), or A to Z; and **How many, at most** (up to 500).
 - **Look**: any of the fourteen [card types](#card-types), with the choices a row has under its cog. A **Hero** and a **Slim**
   card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and

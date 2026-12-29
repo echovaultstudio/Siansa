@@ -88,7 +88,6 @@ import app.siansa.ui.SettingsGroup
 import app.siansa.ui.SwitchRow
 import app.siansa.ui.TuningRow
 import app.siansa.data.DailyMix
-import app.siansa.ui.RuleCard
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.SourceCardForTest
 import app.siansa.ui.Space
@@ -2856,10 +2855,34 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("discover_needs_beats") {
                 Column(Modifier.padding(vertical = Space.Page)) { app.siansa.ui.DiscoverNeedsBeats {} }
             },
-            Scene("card_rule") {
-                Column(Modifier.padding(Space.Page)) {
-                    RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
+            // A custom card's page: albums picked by hand, rules as sentences with a group, and what's said under them.
+            Scene("card_builder") {
+                val picks = listOf(
+                    app.siansa.mix.CardPick("1", "Radio Los Santos", "Various artists", "sea"),
+                    app.siansa.mix.CardPick("2", "The Longest Album Name Anybody Ever Gave a Record, Remastered", "An artist with a long name as well", "sea"),
+                )
+                val card = app.siansa.mix.PinnedCard("c1", "Sunday albums", contents = app.siansa.mix.CardContents.ALBUMS, picks = picks,
+                    rules = listOf(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz, Soul, Rhythm and Blues, Downtempo"), CardRule(RuleField.PLAYED, RuleOp.NOT_WITHIN, "30")),
+                    groups = listOf(app.siansa.mix.RuleGroup(listOf(CardRule(RuleField.STARS, RuleOp.AT_LEAST, "4"), CardRule(RuleField.FAVOURITE, RuleOp.YES)))))
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.CardOnHome(card, app.siansa.mix.CardPreview(app.siansa.mix.CardContent(emptyList(), emptyList()), 40, 2, 118), onLook = {}) {}
+                    Column(Modifier.padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                        CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) { app.siansa.ui.PicksBox(picks, {}) {} }
+                        app.siansa.ui.RulesBox(card, {}, {}) {}
+                    }
                 }
+            },
+            Scene("card_rule") {
+                val choices = app.siansa.ui.RuleChoices(labels = listOf("Ninja Tune", "Warp", "Hospital Records"))
+                app.siansa.ui.RuleSheetBody(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), choices, "38 albums match, 52 without this rule", onChange = {}, onRemove = {}, onDone = {})
+            },
+            Scene("card_rule_picker") {
+                val choices = app.siansa.ui.RuleChoices(genres = listOf("Jazz", "Acid Jazz"), fileTypes = listOf("flac"), playlists = listOf("p" to "Jazz nights"))
+                app.siansa.ui.RulePicker(app.siansa.mix.CardContents.SONGS, choices) {}
+            },
+            Scene("card_rule_found") {
+                val choices = app.siansa.ui.RuleChoices(genres = listOf("Jazz", "Acid Jazz"), playlists = listOf("p" to "Jazz nights"))
+                app.siansa.ui.RulePicker(app.siansa.mix.CardContents.SONGS, choices, first = "jazz") {}
             },
             // Every other piece of the glass look, as the gallery shows them: the top bar with a name too long for it,
             // the search box, chips, rows, the dialog, messages, the empty page and the loading shapes.

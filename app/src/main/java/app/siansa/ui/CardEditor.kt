@@ -1,5 +1,10 @@
 package app.siansa.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.clickable
 import app.siansa.net.wordsReady
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Radio
@@ -15,20 +20,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,21 +49,27 @@ import app.siansa.mix.CardContents
 import app.siansa.mix.CardLook
 import app.siansa.mix.BeatsKind
 import app.siansa.mix.BOOK_SORTS
-import app.siansa.mix.CardRule
 import app.siansa.mix.CardSort
 import app.siansa.mix.CardSource
 import app.siansa.mix.MAX_SIZE
 import app.siansa.mix.PinnedCard
 import app.siansa.mix.RuleField
-import app.siansa.mix.RuleKind
-import app.siansa.mix.RuleOp
+import app.siansa.mix.CardPreview
+import app.siansa.mix.RuleSpot
+import app.siansa.mix.adding
 import app.siansa.mix.pinnedCardProblem
+import app.siansa.mix.ruleAt
+import app.siansa.mix.showing
+import app.siansa.mix.withRule
+import app.siansa.mix.withoutRule
+import app.siansa.mix.words
 import kotlinx.coroutines.launch
 
 /**
- * Making or changing a custom card (issue #663), on a page of its own: its name, whether it lists songs or whole
- * albums, where they come from, the rules they must match (each "is", "isn't", "contains", "doesn't contain", "at
- * least"… a value), their order and how many, and how the card looks on Home. [id] "new" starts a new card.
+ * Making or changing a custom card (issue #663), on a page of its own: the card as Home will have it at the top, then its
+ * name, whether it lists songs or whole albums, where they come from, the albums picked by hand, the rules the others
+ * must match, each read as a sentence and changed in a sheet of its own ([RuleSheet]), and their order and how many. The
+ * card at the top and the count beside a rule follow every change. [id] "new" starts a new card.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -91,11 +96,17 @@ fun CardEditorScreen(nav: NavController, id: String) {
         if (!isNew) card = graph.pinnedCards.get(id)?.migrated() ?: PinnedCard.new()
     }
     var problem by remember { mutableStateOf<String?>(null) }
-    var picking by remember { mutableStateOf(false) }
+    // The group a rule is being added to: null inside for the card's own rules.
+    var addingTo by remember { mutableStateOf<AddingTo?>(null) }
+    var open by remember { mutableStateOf<RuleSpot?>(null) }
+    var pickingAlbums by remember { mutableStateOf(false) }
+    var ordering by remember { mutableStateOf(false) }
     var looking by remember { mutableStateOf(false) }
     val audioMuseReady = graph.settings.current.wordsReady
-    val genres by loadState("card-genres") { if (graph.library.isSynced) graph.library.genres(40).map { it.name } else emptyList() }
-    val labels by loadState("card-labels") { if (graph.library.isSynced) graph.library.labels(40) else emptyList() }
+    val library = remember { app.siansa.mix.RuleLibrary(graph) }
+    val settings by graph.settings.state.collectAsStateWithLifecycle()
+    val choices by loadState("card-choices") { ruleChoices(graph, library) }
+    val preview = rememberCardPreview(card, library)
 
     // Once: the page is still there, and its buttons with it, while the card is written and the page fades out.
     var saving by remember { mutableStateOf(false) }
@@ -131,7 +142,11 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(rememberScrollState()).endBehindBars()
+                .verticalScroll(rememberScrollState()).endBehindBars(),
+        ) {
+        if (!c.notice) CardAsItLooks(nav, c, preview, settings) { looking = true }
+        Column(
+            Modifier
                 .padding(horizontal = Space.Page)
                 .padding(bottom = Space.Section)
                 .navigationBarsPadding()
@@ -167,24 +182,9 @@ fun CardEditorScreen(nav: NavController, id: String) {
             if (!page) ChipRow(if (c.notice) listOf(CardContents.SONGS, CardContents.ALBUMS) else CardContents.entries, c.contents, { it.label }, "contents") { contents ->
                 // Albums come from the library, and only by rules that albums have. Books and episodes come from
                 // Audiobookshelf, without rules (issue #782).
-                change(
-                    c.copy(
-                        contents = contents,
-                        source = if (contents != CardContents.SONGS) CardSource.LIBRARY else c.source,
-                        rules = if (contents.fromBooks) emptyList() else c.rules.filter { if (contents == CardContents.ALBUMS) it.field.albums else it.field.songs },
-                        // Another kind of thing comes in its own look: books and episodes as a List, whose lines say how far you are.
-                        row = if (contents.fromBooks != c.contents.fromBooks) null else c.row,
-                        look = when {
-                            contents.fromBooks -> CardLook.COVER_ROWS
-                            c.contents.fromBooks -> CardLook.TILES
-                            contents == CardContents.ALBUMS && c.look == CardLook.ALBUMS -> CardLook.TILES
-                            else -> c.look
-                        },
-                        sort = if (contents.fromBooks && c.sort !in BOOK_SORTS) CardSort.ADDED else c.sort,
-                    ),
-                )
+                change(c.showing(contents))
             }
-            if (!page) Hint(c.contents.hint)
+            if (!page) Hint(if (c.takesPicks) "Whole albums: the ones you pick, the ones that match your rules, or both" else c.contents.hint)
 
             if (c.contents == CardContents.SONGS && !c.notice && !page) {
                 EditorHeading("Comes from")
@@ -237,45 +237,32 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 if (!audioMuseReady) Hint("Needs the search by words: Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services).")
                 OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"), shape = FieldShape.Block)
             } else {
-                EditorHeading("Rules")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    Text("Keep ${c.contents.label.lowercase()} that match", style = TextStyles.Detail)
-                    SiansaChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
-                    SiansaChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
+                if (c.takesPicks) {
+                    EditorHeading("Always first")
+                    PicksBox(c.picks, { change(c.copy(picks = it)) }) { pickingAlbums = true }
                 }
-                if (c.rules.isEmpty()) Hint("No rules yet. Add one: a genre, a record label, years, an artist…")
-                c.rules.forEachIndexed { i, rule ->
-                    RuleCard(
-                        rule = rule,
-                        suggestions = when (rule.field) {
-                            RuleField.GENRE -> genres.valueOrNull().orEmpty()
-                            RuleField.LABEL -> labels.valueOrNull().orEmpty()
-                            RuleField.RELEASE_TYPE -> RELEASE_TYPES
-                            else -> emptyList()
-                        },
-                        onChange = { changed -> change(c.copy(rules = c.rules.toMutableList().apply { set(i, changed) })) },
-                        onRemove = { change(c.copy(rules = c.rules.toMutableList().apply { removeAt(i) })) },
-                        modifier = Modifier.testTag("rule-$i"),
-                    )
+                val things = if (c.contents == CardContents.ALBUMS) "album" else "song"
+                EditorHeading(if (c.picks.isEmpty()) "Every $things where" else "Then every $things where")
+                if (c.rules.size + c.groups.size > 1) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small), itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text("It matches", style = TextStyles.Detail)
+                        SiansaChip(selected = c.matchAll, onClick = { change(c.copy(matchAll = true)) }, label = { Text("every rule") }, modifier = Modifier.testTag("matchAll"))
+                        SiansaChip(selected = !c.matchAll, onClick = { change(c.copy(matchAll = false)) }, label = { Text("any rule") }, modifier = Modifier.testTag("matchAny"))
+                    }
                 }
-                OutlinedButton(onClick = { picking = true }, modifier = Modifier.testTag("addRule")) {
-                    Icon(Icons.Rounded.Add, null)
-                    Text("Add a rule", Modifier.padding(start = Space.Small))
-                }
+                RulesBox(c, onOpen = { open = it }, onRemove = { change(c.withoutRule(it)) }, onAdd = { addingTo = AddingTo(it) })
+                if (c.notice) preview?.let { Text(it.words(c), style = TextStyles.Heading, modifier = Modifier.testTag("cardCount")) }
 
-                EditorHeading("Order")
-                ChipRow(CardSort.entries, c.sort, { it.label }, "sort") { change(c.copy(sort = it)) }
-                NumberField("How many, at most", c.size.toString(), Modifier.fillMaxWidth().testTag("cardSize")) { v ->
-                    change(c.copy(size = v.toIntOrNull()?.coerceIn(0, MAX_SIZE) ?: 0))
+                // Albums picked by hand alone are all there, in their own order.
+                if (c.hasRule) {
+                    EditorHeading("Order")
+                    BuilderBox(Modifier.testTag("orderBox")) {
+                        Sentence(
+                            listOf(c.sort.label to true, "at most" to false, "${c.size}" to true),
+                            Modifier.fillMaxWidth().clickable(onClickLabel = "Change the order and how many") { ordering = true }.padding(Space.Medium),
+                        )
+                    }
                 }
-            }
-
-            if (!c.notice) {
-                // Its look on Home: the sheet every row has, in place of the chips that were here.
-                EditorHeading("On Home")
-                val r = c.homeRow
-                ValueLine("Look", rowSummary(r.look, r.picture), false, "cardLookLine") { looking = true }
-                if (looking) CardRowSheet(c, graph.settings.current.homeColour, onChange = { change(it) }, onDismiss = { looking = false })
             }
 
             problem?.let { ErrorText(it, Modifier.testTag("cardProblem")) }
@@ -283,12 +270,143 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 Text(if (!isNew) "Save" else if (c.notice) "Add the notice" else "Add the card")
             }
         }
-        if (picking) {
-            RuleFieldDialog(c.contents, onDismiss = { picking = false }) { field ->
-                picking = false
-                AppLog.d("Cards", "Rule added: ${field.label}")
-                change(c.copy(rules = c.rules + CardRule.of(field)))
+        }
+        if (looking) CardRowSheet(c, settings.homeColour, onChange = { change(it) }, onDismiss = { looking = false })
+        if (pickingAlbums) AlbumPickerSheet(c, ::change) { pickingAlbums = false }
+        if (ordering) OrderSheet(c, ::change) { ordering = false }
+        val known = choices.valueOrNull() ?: RuleChoices()
+        addingTo?.let { to ->
+            RulePickerSheet(c.contents, known, onDismiss = { addingTo = null }) { rule ->
+                addingTo = null
+                AppLog.d("Cards", "Rule added: ${rule.field.label}")
+                val (with, spot) = c.adding(rule, to.group)
+                change(with)
+                // One that's whole already, such as a genre found by its name, needs nothing more.
+                if (rule.problem != null) open = spot
             }
+        }
+        open?.let { spot ->
+            val rule = c.ruleAt(spot) ?: return@let
+            val without = rememberCardPreview(c.withoutRule(spot), library)
+            RuleSheet(
+                rule, known, preview?.let { ruleCount(c, it, without) }, names = { field, text -> namesFor(graph, field, text) },
+                onChange = { change(c.withRule(spot, it)) }, onRemove = { open = null; change(c.withoutRule(spot)) },
+                // Closed without a value, it says nothing: it goes, rather than stop the card from being saved.
+                onDone = { open = null; card?.let { now -> if (now.ruleAt(spot)?.problem != null) change(now.withoutRule(spot)) } },
+            )
+        }
+    }
+}
+
+private class AddingTo(val group: Int?)
+
+/** "38 albums match, 52 without this rule": what all of the card's rules leave, as they are now, and what the others would. */
+internal fun ruleCount(card: PinnedCard, preview: CardPreview, without: CardPreview? = null): String = preview.matching.let { n ->
+    "$n " + (if (card.contents == CardContents.ALBUMS) (if (n == 1) "album" else "albums") else if (n == 1) "song" else "songs") + (if (n == 1) " matches" else " match") + without?.takeIf { card.everyRule.size > 1 }?.let { ", ${it.matching} without this rule" }.orEmpty()
+}
+
+private suspend fun ruleChoices(graph: app.siansa.AppGraph, library: app.siansa.mix.RuleLibrary): RuleChoices {
+    val lists = graph.library.whole { graph.library.playlists() }.map { it.id to it.name } + graph.localPlaylists.all().map { it.id to it.name }
+    val stars = graph.settings.current.stars.on && graph.ratings.kept
+    if (!graph.library.isSynced) return RuleChoices(playlists = lists, stars = stars)
+    return RuleChoices(graph.library.genres(GENRES).map { it.name }, graph.library.labels(LABELS), library.allFileTypes(), lists, stars)
+}
+
+/** The library's artists or albums that [text] finds, for a rule on one. */
+private suspend fun namesFor(graph: app.siansa.AppGraph, field: RuleField, text: String): List<String> = when (field) {
+    RuleField.ARTIST -> graph.library.search(text).artists.map { it.name }
+    RuleField.ALBUM -> graph.library.search(text).albums.map { it.name }
+    else -> emptyList()
+}
+
+private const val GENRES = 500
+private const val LABELS = 500
+
+/**
+ * What [card] comes to, worked out again a moment after each change; the last answer stays until the next is there. Null
+ * while nothing says what's on it, and for one by sound: a server would be asked at every letter.
+ */
+@Composable
+private fun rememberCardPreview(card: PinnedCard?, library: app.siansa.mix.RuleLibrary): CardPreview? {
+    val graph = LocalGraph.current
+    var preview by remember { mutableStateOf<CardPreview?>(null) }
+    val ruled = card != null && card.byRules
+    val asks = card != null && if (ruled) card.hasRule || card.picks.isNotEmpty() else
+        card.source != CardSource.SOUND && card.source != CardSource.BEATS && !(card.source == CardSource.RADIO && card.radio.isBlank())
+    // Not its name or its look: those change nothing of what's on it.
+    LaunchedEffect(card?.contentKey, asks) {
+        if (card == null || !asks || (ruled && !graph.library.isSynced)) { preview = null; return@LaunchedEffect }
+        kotlinx.coroutines.delay(PREVIEW_MS)
+        // A rule just added has no value yet: the others say what's there until it has one.
+        val whole = card.copy(rules = card.rules.filter { it.problem == null }, groups = card.groups.map { g -> g.copy(rules = g.rules.filter { it.problem == null }) }.filter { it.rules.isNotEmpty() })
+        preview = try {
+            if (ruled) graph.pinnedCards.preview(whole, library) else graph.pinnedCards.content(card).let { CardPreview(it, it.shownCount, 0, 0) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Cards", "The card couldn't be shown while it's made: ${e.message}")
+            null
+        }
+    }
+    return preview
+}
+
+private const val PREVIEW_MS = 200L
+
+/** Whether what's on it is up to rules and picked albums, so there's a count of what they find. */
+private val PinnedCard.byRules: Boolean get() = source == CardSource.LIBRARY && !contents.fromBooks
+
+/** The card at the top of its page as Home will draw it, with how many are on it; a tap changes how it looks ([onLook]). */
+@Composable
+private fun CardAsItLooks(nav: NavController, card: PinnedCard, preview: CardPreview?, settings: app.siansa.data.AppSettings, onLook: () -> Unit) {
+    val named = card.copy(title = card.title.ifBlank { "Your card" })
+    CardOnHome(card, preview, onLook) {
+        CompositionLocalProvider(LocalCardStrength provides CardStrength.of(settings.homeIntensity)) {
+            RowChoices(card.homeRow, settings.homeColour) {
+                if (card.source == CardSource.BEATS) BeatsCardRow(nav, named)
+                else if (preview != null && !preview.content.isEmpty) PinnedCardLook(named, preview.content, {}, { _, _, _ -> }, nav)
+            }
+        }
+    }
+}
+
+/** The frame around the card as it looks: [drawn], only to look at, then the count and Change look. */
+@Composable
+internal fun CardOnHome(card: PinnedCard, preview: CardPreview?, onLook: () -> Unit, drawn: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().testTag("cardPreview")) {
+        Box(Modifier.fillMaxWidth().heightIn(max = PREVIEW_MOST).clipToBounds()) {
+            Column(Modifier.clearAndSetSemantics {}) { drawn() }
+            Box(Modifier.matchParentSize().clickable(onClickLabel = "Change its look", onClick = onLook))
+        }
+        Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (!card.byRules) "" else preview?.words(card) ?: if (card.takesPicks) "Pick albums or add a rule to see the card here" else "Add a rule to see the card here",
+                style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).testTag("cardCount"),
+            )
+            TextButton(onClick = onLook, modifier = Modifier.testTag("cardLookLine")) { Text("Change look") }
+        }
+    }
+}
+
+/** A grid of covers can be taller than the phone: the top of it is enough to see how it looks. */
+private val PREVIEW_MOST = 320.dp
+
+/** The order what the rules find comes in, and how many there are at most. */
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun OrderSheet(card: PinnedCard, onChange: (PinnedCard) -> Unit, onDone: () -> Unit) {
+    SiansaSheet(onDismiss = onDone) {
+        Column(
+            Modifier.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Space.Page).padding(bottom = Space.Page),
+            verticalArrangement = Arrangement.spacedBy(Space.Medium),
+        ) {
+            Text("Order", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+            ChipRow(CardSort.entries, card.sort, { it.label }, "sort") { onChange(card.copy(sort = it)) }
+            NumberField("How many, at most", card.size.toString(), Modifier.fillMaxWidth().testTag("cardSize")) { v ->
+                onChange(card.copy(size = v.toIntOrNull()?.coerceIn(0, MAX_SIZE) ?: 0))
+            }
+            if (card.picks.isNotEmpty()) Hint("Your picked albums always stay, in their own order.")
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().testTag("orderDone")) { Text("Done") }
         }
     }
 }
@@ -321,7 +439,7 @@ private fun <T> ChipRow(items: List<T>, selected: T, label: (T) -> String, tag: 
 }
 
 @Composable
-private fun NumberField(label: String, value: String, modifier: Modifier = Modifier, suffix: String = "", onChange: (String) -> Unit) {
+internal fun NumberField(label: String, value: String, modifier: Modifier = Modifier, suffix: String = "", onChange: (String) -> Unit) {
     OutlinedTextField(
         value,
         { onChange(it.filter { ch -> ch.isDigit() || ch == '.' }.take(7)) },
@@ -333,111 +451,3 @@ private fun NumberField(label: String, value: String, modifier: Modifier = Modif
         shape = FieldShape.Line,
     )
 }
-
-/**
- * One rule as a small card: what it looks at, how it compares, and the value. Text takes several values separated
- * by commas (any of them), with the library's own values to tap; numbers take one, or two for "between".
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun RuleCard(rule: CardRule, suggestions: List<String>, onChange: (CardRule) -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(color = glassBoxFill, shape = glassCardShape, modifier = modifier.fillMaxWidth().glassBoxEdge(glassCardShape)) {
-        Column(Modifier.padding(start = Space.Medium, end = Space.Tight, top = Space.Medium, bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(rule.field.label, style = TextStyles.Detail.medium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("ruleName"))
-                // The close button keeps its 48 dp to tap but takes only its icon's height in the line: the chips sit as
-                // far below the name as the value sits below them (issue #738).
-                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                    IconButton(onClick = onRemove, modifier = Modifier.requiredSize(48.dp)) { Icon(Icons.Rounded.Close, "Remove the rule") }
-                }
-            }
-            Column(Modifier.padding(end = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    RuleOp.forKind(rule.field.kind).forEach { op ->
-                        SiansaChip(selected = rule.op == op, onClick = { onChange(rule.copy(op = op)) }, label = { Text(op.label) }, modifier = Modifier.testTag("op-${op.name}"))
-                    }
-                }
-                when (rule.field.kind) {
-                    RuleKind.FLAG -> Unit
-                    RuleKind.TEXT -> {
-                        OutlinedTextField(rule.value, { onChange(rule.copy(value = it)) }, singleLine = true, label = { Text(rule.field.label) },
-                            supportingText = { Text("Several? Separate them with commas: any of them counts.") },
-                            modifier = Modifier.fillMaxWidth().testTag("ruleValue"), shape = FieldShape.Line)
-                        if (suggestions.isNotEmpty()) {
-                            val chosen = rule.value.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-                            FlowRow(Modifier.heightIn(max = 136.dp), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                                suggestions.take(24).forEach { s ->
-                                    val on = chosen.any { it.equals(s, ignoreCase = true) }
-                                    SiansaChip(selected = on, onClick = {
-                                        val next = if (on) chosen.filterNot { it.equals(s, ignoreCase = true) } else chosen + s
-                                        onChange(rule.copy(value = next.joinToString(", ")))
-                                    }, label = { Text(s) })
-                                }
-                            }
-                        }
-                    }
-                    RuleKind.NUMBER -> {
-                        if (rule.op == RuleOp.BETWEEN) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                                NumberField("From", rule.value, Modifier.weight(1f).testTag("ruleValue"), rule.field.unit) { onChange(rule.copy(value = it)) }
-                                NumberField("To", rule.value2, Modifier.weight(1f).testTag("ruleValue2"), rule.field.unit) { onChange(rule.copy(value2 = it)) }
-                            }
-                        } else {
-                            NumberField(rule.field.label, rule.value, Modifier.fillMaxWidth().testTag("ruleValue"), rule.field.unit) { onChange(rule.copy(value = it)) }
-                        }
-                        if (rule.field == RuleField.YEAR) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                                listOf(1970, 1980, 1990, 2000, 2010, 2020).forEach { d ->
-                                    SiansaChip(selected = rule.op == RuleOp.BETWEEN && rule.value == "$d" && rule.value2 == "${d + 9}",
-                                        onClick = { onChange(rule.copy(op = RuleOp.BETWEEN, value = "$d", value2 = "${d + 9}")) },
-                                        label = { Text("${d % 100}s".padStart(3, '0')) })
-                                }
-                            }
-                        }
-                    }
-                    RuleKind.AGE -> {
-                        NumberField("Days", rule.value, Modifier.fillMaxWidth().testTag("ruleValue"), "days") { onChange(rule.copy(value = it)) }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                            listOf(7 to "A week", 30 to "A month", 90 to "3 months", 365 to "A year").forEach { (days, name) ->
-                                SiansaChip(selected = rule.value == "$days", onClick = { onChange(rule.copy(value = "$days")) }, label = { Text(name) })
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Picking what a new rule looks at: the song's own details, then its album's. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RuleFieldDialog(contents: CardContents, onDismiss: () -> Unit, onPick: (RuleField) -> Unit) {
-    val fields = RuleField.forContents(contents)
-    val groups = if (contents == CardContents.ALBUMS) listOf("About the album" to fields)
-    else listOf("About the song" to fields.filter { it in SONG_OWN }, "About its album" to fields.filter { it !in SONG_OWN })
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add a rule") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()).testTag("ruleFields"), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                groups.filter { it.second.isNotEmpty() }.forEach { (heading, list) ->
-                    Text(heading, style = TextStyles.Detail.medium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        list.forEach { field ->
-                            SiansaChip(selected = false, onClick = { onPick(field) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-/** A song's own details; the rest come from its album. */
-private val SONG_OWN = setOf(RuleField.TITLE, RuleField.ARTIST, RuleField.GENRE, RuleField.YEAR, RuleField.LENGTH, RuleField.FAVOURITE, RuleField.ALBUM,
-    RuleField.PLAYS, RuleField.SKIPS, RuleField.PLAYED)
-
-/** Release types as the servers tag them, to tap. */
-private val RELEASE_TYPES = listOf("Album", "EP", "Single", "Compilation", "Live", "Soundtrack", "Remix", "DJ-mix")

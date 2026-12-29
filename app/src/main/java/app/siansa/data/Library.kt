@@ -675,10 +675,18 @@ class LibraryRepository(context: Context) {
             Song(
                 id = it.id, title = it.title, artist = it.artist, album = it.album, albumId = it.albumId, genre = it.genre, year = it.year,
                 durationSec = it.durationSec, starred = it.starred, artists = if (artists) Credits.decode(it.credits) else emptyList(),
+                suffix = it.suffix,
             )
         }.distinctBy { it.id }
         return onlyDownloaded()?.songs(all) ?: all
     }
+
+    /** The types of file each album's songs have, by the album's id. */
+    suspend fun albumFileTypes(): Map<String, Set<String>> =
+        withContext(Dispatchers.IO) { dao.albumSuffixes() }.groupBy({ it.albumId }, { it.suffix.lowercase() }).mapValues { it.value.toSet() }
+
+    /** For an album that's another library's copy, the one that stands for it in lists. */
+    suspend fun albumCopies(): Map<String, String> = withContext(Dispatchers.IO) { dao.albumCopies() }.associate { it.id to it.albumId }
 
     suspend fun playlists(): List<Playlist> = dao.playlists().map {
         Playlist(it.id, it.name, it.songCount, it.durationSec, it.coverArt, it.owner, it.comment, it.changed)
@@ -859,7 +867,7 @@ class LibraryRepository(context: Context) {
     }
 
     /** When the songs liked were. Emby and Jellyfin only say that a song is liked: the day it was liked here stays then. */
-    private suspend fun likedDates(): Map<String, Long> = dao.likedDates().associate { it.id to it.likedAt }
+    suspend fun likedDates(): Map<String, Long> = dao.likedDates().associate { it.id to it.likedAt }
 
     private suspend fun deleteSongsOfAlbums(ids: List<String>) {
         dao.deleteTitlesOfAlbums(ids)
