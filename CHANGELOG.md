@@ -3,6 +3,201 @@
 Every version of Siansa, newest first. Each section is also shown as the notes on its GitHub release.
 Changes add a note in `changelog.d/` instead of editing this file; the release adds the section here.
 
+## 2.1.0 — 2026-12-29
+
+### Fixed
+- **An audiobook could stay on "Downloading" until Siansa was restarted.** It happened when you left the book's page right after tapping Download. The book now downloads to the end, also when you leave its page.
+- **Downloading two audiobooks at once could mix them up.** The first book's page went back to showing Download while it was still coming, and tapping it again could damage the book. Each book now shows its own progress.
+- **A finished audiobook download could put you back to where you were when it began.** Your place now stays as it is.
+- **Audiobooks and podcasts carry on from the newest place.** After you listened on another device, Continue could start
+  from where this phone had left off and save that older place on Audiobookshelf, for every device. It now starts where you
+  were last, also when you press Play on a book that was paused here.
+- **Downloaded audiobooks play without a connection.** In airplane mode or away from home, a downloaded book couldn't be opened or started. It now plays from where you were, and the place you get to is sent to Audiobookshelf once it can be reached again. For books you've already downloaded, open Siansa once at home first.
+- **A backup file made by someone else could get your passwords.** Restoring a file kept the passwords on your phone but
+  took the server addresses from the file, so they could be sent to a server you didn't choose. Now a password stays only
+  where the backup has the same address as your phone; with another one, Siansa asks you to sign in again. AudioMuse-AI
+  stays as it's set up on your phone. Your own older backups restore as before.
+- **Many Siansa Beats mixes had a grey card.** A mix with a group of artists took its colour from the photo in the middle
+  alone, so a black and white or pale photo made the card grey, whatever its Colour was set to. It now takes the colour of
+  an artist beside it instead. The card is grey only when all three photos are without colour.
+- **Where you're heading ignored Colour: None.** On Home it's now a plain box when its row or Home is set to None.
+- **A book's page that can't be loaded says why, where you can read it.** The message was hidden behind the clock at the top of the screen, and showed the server's address instead of saying that Audiobookshelf can't be reached.
+- **Tapping Add twice on a new card could stop Siansa each time it opened.** The card was saved twice and Home couldn't show both. A second tap now does nothing, and a phone that already has a card twice opens again.
+- **An audiobook's download ring stood still until a whole file was there.** For a book that is one big file that meant nothing moved until the end. The ring now follows how much of the book has come.
+- **Downloads that failed were tried again without a pause, which drained the battery.** When your server can't be reached or your phone is full, Siansa now waits a minute, then longer each time, up to an hour, and carries on soon after your server answers again. One song your server can't send no longer holds up the others, and the Downloads page says when your phone couldn't save a song.
+- **Paused downloads could start again by themselves.** They now stay paused until you tap Resume, download something else or open Siansa afresh.
+- **Some colourful covers had a grey page.** A dark or dull cover with a bright second colour (dark teal with yellow, say)
+  was taken for a black and white one, so its page, mini player, now playing and card were grey. They now have the
+  cover's colour. Black and white covers stay grey.
+- **A cover that couldn't load stayed blank until you refreshed.** Siansa now asks for it again by itself while it's on the screen: after a few seconds, then less often.
+- **A genre stopped after its first 30 songs.** It now adds more as the queue comes to its end, for as long as you listen.
+- **Play on a headset could crash Siansa.** With Siansa closed and your server out of reach, pressing play on
+  headphones or in a car could close the app a few seconds later. It now waits for the server. With nothing to carry on
+  with, the press does nothing.
+- **Your location stays out of the log.** When the weather couldn't be fetched, the log kept the rounded location Siansa
+  had asked for. It's now left out.
+- **On this day showed pictures with Pictures set to Colour alone.** Where Siansa Beats makes the row, Colour alone
+  and Artists now replace the covers it drew, as they do when the phone makes it. Colour alone always has a colour: its
+  Colour has no None, which would leave the cards empty.
+- **A carousel showed one cover with Pictures set to Mosaic.** A mix in a carousel now has its four covers.
+- **Artist radios lost their names in a grid with Names on the picture.** A round photo keeps its name under it.
+- **Shortcuts' Colour could be greyed out** though the shortcuts without a cover take it.
+- **A row's cog no longer offers choices that change nothing**: Descriptions for radios and genres, With or
+  without Play where a tap plays, Names for a row of round photos, and the colour Glow where a cover fills
+  its card with the name on it, which looked the same as From the cover.
+- **Home could stop when a row held the same album or artist twice.** Rediscover could list an album by two artists twice, and Your listening on the TV an artist spelled two ways. Each now shows once.
+- **"Siansa … is out" could open Google Play with nothing to update.** It showed before Google Play had the new version. The notice is gone from Home: Google Play and F-Droid update Siansa by themselves. (#1945)
+- **Glow looked like From the cover on wide cards.** On this day's wide cards now show their glow. (#1951)
+- **The Corners slider now reaches every corner.** Design Lab › Shapes and surfaces › Corners moved some cards and
+  covers and left others as they were: Shortcuts, the pictures of tiles and grids, badges, small buttons and menus.
+  They all follow it now. Pills, the search bars and sheets keep their shape. (#1959)
+- **Flow's old name is gone.** Settings, a mix's description and the docs now say Create a Vibe, as the Portal does. Searching Settings for "flow" still finds its moods.
+- **A security update for a library inside Siansa.** Guava, which the player is built on, is at a release without a known fault (GHSA-xxph-c9ww-hj94). (#1994)
+- **An album's buttons no longer have an empty place beside Play.** With no sound service there's no Find similar
+  albums, and its place was empty. Add to queue stands there now, and Play stays in the middle.
+- **A genre's Play follows the Play button's style.** With Glass chosen in the Design Lab, a genre's page still had a
+  solid Play. It's glass there too now, in the genre's colour.
+- **Settings rows no longer cut a sliver off a line's first letter.** In rows that open a page, a description's line
+  that began with an I or an A could lose its left edge.
+- **The right name for who finds your songs.** Messages, mix lines and the log said AudioMuse-AI even when Siansa
+  Beats had answered. They now name the one that answered. When nobody can, the reason is said as it is: nothing set
+  up, a service switched off, Siansa Beats without your songs' sound yet or too old for it, or both asked and both
+  failing. An AudioMuse-AI you switched off is no longer asked when Siansa Beats can't answer.
+- **Downloads could drop songs without a word.** When your server refused a song for a moment, after a password change or when it was busy, the song left the list for good. It now stays and is tried again, and only a song your server no longer has is taken off. A Wi-Fi sign-in page is no longer saved as a song.
+- **A podcast's Play could start the newest episode instead of the one you were in.** It now carries on with the episode you played last.
+- **Next on the last song started the album again on a speaker, or the song again on a TV.** It now does nothing there, as on your phone.
+- **Two quick taps on Back could leave an empty screen.**
+- **Open the issue closed Siansa on a phone without a browser.**
+- **Your Last.fm key in backup files.** A backup file you save no longer has your Last.fm API key in it. One you saved
+  earlier may still have it, so keep that file private or save a new one. Earlier backups restore as before.
+- **Mixes in Your Library had the wrong covers.** Each showed one album from the mix. It now has the same cover as the
+  mix's own page, also when you open the mix from Your Library first.
+- **Weather and movement in your mixes.** With Weather or Movement on but not allowed by Android, as after bringing back a
+  backup, mixes went without them and nothing said so. Use the moment now says it, with a button to allow it.
+- **The queue no longer moves songs by itself.** After a few swipes to play next on the last song of a short queue, its songs kept moving each other to the front, over and over, with nobody touching them.
+- **Your server's login stays inside Siansa.** Other apps on the phone could read the address of the song that's
+  playing and of its cover, and those addresses hold your login for the music server (for a book, your Audiobookshelf
+  key). They now get an address of Siansa's own for the cover, and none for the song.
+- **Radios in Shortcuts were grey with Colour set to None.** The square with the radio's icon now keeps the radio's own
+  colours, as a cover does; the rest of the shortcut stays plain. Turn on **Black and white** for Shortcuts with no colour at all.
+- **Rediscover showed an album twice** when the server keeps a few of its songs as an album of their own. It's there once now, as the full album.
+- **Arranging Home scrolled too fast on some phones.** Holding a row near the top or bottom edge now scrolls the list
+  at the same speed on every screen, also on fast ones (90 or 120 Hz).
+- **Less needless work.** With logging off, Siansa no longer wakes for every frame of the screen.
+- **Removing a song from a playlist could take out a different one.** Removing two songs quickly after each other, or one
+  while the playlist was still loading again, could remove the song next to the one you picked. It's always the one you
+  picked now, on the phone and on the TV.
+- **A removed login left its files on the phone.** Removing a server in Settings › Connections now takes everything kept
+  for it: downloads, phone-only playlists, likes, ratings, searches and the rest, which also gives back their space. A
+  login added later starts empty instead of finding them. What logins you removed earlier left behind is cleared too.
+  Songs you downloaded while its music showed next to yours go as well, unless your own login has them too.
+- **Saving a mistyped address closed Siansa.** In Settings › Your server and Settings › Services, an address with a space
+  in it or a port that isn't a number now shows what's wrong on the page, and nothing is saved until it's right.
+- **Emby and Jellyfin accounts without a password can sign in.** Leave the password empty and tap Save. Before, Test said
+  it was connected, but Save did nothing.
+- **Setting up your first server says what's missing.** With the address, username or password left out, Save now tells
+  you which one instead of doing nothing.
+- **The next songs are on your phone in time.** Load ahead often didn't finish the next song, or start on the ones after it, so the music could stop soon after your connection dropped.
+- **The music comes back after a gap.** When the connection drops in the middle of a song, Siansa now waits for it and
+  carries on from the same spot, for up to ten minutes. When it can't reach your server it tells you within seconds.
+- **Messages show over Now playing.** With Now playing or the book player open, Siansa's messages were hidden behind it.
+- **The seek bar and the sound stay together without a connection.** After moving the seek bar while your server was out
+  of reach, an earlier part of the song could play at the new spot.
+- **One broken song no longer stops the queue.** A song that can't be played is passed over, and Siansa says which one.
+  After three in a row the music stops.
+- **A link on a web page could get your logins with one tap.** It could open Set up your TV with every server and service
+  switched on. Now everything starts switched off, and you switch on what your TV should get. The page also says where it
+  goes, and to cancel if you didn't just scan your TV's code.
+- **Typing your login on the TV works with Jellyfin and Emby too.** **Type it in instead** now asks which music server you
+  have, and takes an Emby or Jellyfin account without a password. Before, it only worked with Navidrome and other
+  Subsonic servers.
+- **Home when your vibes are off.** Home showed a red error with a Try again that couldn't help, for example after
+  restoring a backup made with the vibes off. It now says which vibe is off, and Turn on switches it on and makes
+  Today's mix.
+- **Titles with text running through them.** On Today's mix and vibes, Downloads, Add music and What's new, the page
+  no longer scrolls behind its title.
+
+### Added
+- **Covers and artist photos in black and white.** Every row of Home has a **Black and white** switch under its cog in
+  Arrange Home (**Cards**). The cards keep their colour; with the row's **Colour** on **None** too, no colour of the cover
+  is left. Off until you turn it on.
+- **See what's downloading, and how fast.** The new page Settings › Storage › Downloading now shows every song and audiobook on its way with how much is here and its speed, the speed of all of them together, and what's still waiting.
+- **Downloaded audiobooks are listed with your downloads.** Settings › Storage › Your downloads shows each one with its size, and you can remove it there. Remove all downloads now removes audiobooks too.
+- **Five more card types: Browse, Strip, Centre, Lead and Plain.** In a row's cog on Arrange Home. Browse, Strip, Centre
+  and Lead are Material Design's carousels: Centre is one large picture with the ones beside it peeking in at its sides,
+  and a swipe brings the next one to the middle. Lead is one large picture from the page's edge with a small one after
+  it. Plain is a card with the cover on top. They have the choices the other types have: Pictures, Names on the picture
+  or under it, Descriptions and Colour. With Colour None, the carousels' pictures fade out into the page under their
+  names. (#1953, #1980, #2010)
+- **Colour: None.** In Arrange Home, and in each row's cog, a card can now have no colour from its cover. Shortcuts become
+  boxes like every other box in the app, glass or solid as the Design Lab's Surfaces says, and come that way. A card with its name on its picture has no box: the picture
+  fades out into the page under its name. For a grid of covers that fade out at the bottom, set a row's Names to On
+  the picture and its Colour to None. (#1955)
+- **Shortcuts with a small picture.** A new layout for Shortcuts, Two a row, small picture: the cover small on its
+  tile, with room round it. (#1955)
+- **Ready-made cards for a player without Siansa Beats or AudioMuse-AI.** A new setup that picks Just my music starts with Rediscover (albums you played a lot, but not lately), Recently added and the one or two decades your library has most of, on Home once the first sync is done. Anyone else without a sound service can add them in one tap: Settings › Mixes › Add ready-made cards. They are cards like any other: rename, move or remove them under Your cards.
+- **Siansa Beats' mixes fit the moment.** With Weather, Movement or Light switched on under Use the moment, the app tells Siansa Beats the weather in a word, whether you're sitting, walking or running and whether the room is dark or bright. Its mixes of now then lead with what fits and pick their songs by it: brighter on a sunny morning, calmer in a dark room, livelier on a run. Needs Siansa Beats 1.7. Nothing about where you are is sent.
+- **A colour for the chosen tab's name.** Settings › Navigation has **Chosen tab's name** for the bar you use:
+  **Theme**, **Accent** or **Plain**. The Classic bar comes with Theme, the Floating bar with Accent.
+- **Pin anything to Home as its own card.** The + of a playlist, album, artist, mix, radio, genre or Liked songs now has
+  **Pin as a card** next to **Add to Shortcuts** (which was Pin to Home). A pinned card is a row of its own with Play,
+  always up to date with its page, and you can move it, rename it, change its look or take it off (**×**) under Arrange Home. Books, Favourite albums and
+  Favourite artists have both under the pin at the top of their page, and **Create a card** has **Something from your
+  library**.
+- **Send crashes.** Say yes at the end of the setup, or turn it on in Settings › Help, and the Siansa team is told what broke when Siansa crashes or freezes, or
+  when a song, sync or download fails. It's off unless you turn it on, and never sends your name, your music or your server's
+  address.
+- **See what became of your reports.** Settings › Help › **Your reports** lists what you sent from this phone and whether
+  it's taken up, fixed (and in which version) or not planned. When something you reported is done, a notice on Home says so.
+  You can add your name to a report, or delete everything you sent.
+
+### Changed
+- **Design Lab** is now spelled with a capital L, in Settings and wherever Siansa names it.
+- **Three songs download at once.** That helps most when your server is far away. While music plays they still come one at a time, so the music doesn't stop.
+- **Play on a genre's page plays its songs in order.** The first 30, then the next 30 each time the queue comes to its end. **Shuffle** is in the page's **+**.
+- **Mood is no longer one of Home's colours.** Where Mood was Home's colour, Home has From the cover; a row or a card
+  that had it follows Home's colour again. (#1951)
+- **Settings › Mixes shows only what works.** Without Siansa Beats or AudioMuse-AI it says what Siansa makes from your tags and plays, and has a row to set Siansa Beats up. Today's mix and vibes, Smooth run, Radio wandering and Wind down show once one of them is set up, since they pick songs by how they sound. The AI's page says it does nothing before then.
+- **The Floating bar's tabs move as the Classic bar's do.** On a change of tab the pill grows from its middle on the tab
+  you chose and shrinks away on the one you left, and the icons and names change colour with it, instead of jumping.
+  A tap no longer flashes a grey box behind the tab.
+- **Mixes settings, sorted by who makes the mixes.** Settings › Mixes › Home's mixes shows one panel: Siansa Beats' (Mix
+  settings, Use the moment, Today's mix and vibes) or this phone's (Today's mix and vibes, Use the moment, Smooth run).
+  **Use the moment** is now a page of its own with one set of switches for both, and says what Siansa Beats does with
+  each. Change Weather, Movement or Light and Siansa Beats' mixes of now are asked for again as you leave the page.
+- **Mix settings: How often.** How often Siansa Beats makes new mixes has its own line under For all mixes (it was at
+  the bottom under More): at most every so many hours, and only when you're back to listening after a break.
+- **Siansa Beats makes Today's mix too.** With Siansa Beats 1.8 or newer making Home's mixes, it picks Today's mix from
+  what you play at this time of day, your Mix settings and the moment. Your vibes aren't needed for it any more: they're
+  hidden while Siansa Beats makes the mix, and back as you left them when this phone does. Refresh brings other songs than
+  the mix before, and with Siansa Beats 1.8.2 a name for how they sound.
+- **This phone means without Siansa Beats.** With Home's mixes set to This phone, your phone makes what it can by itself,
+  from your songs' genres and what you play: Today's mix, On repeat and the genre radios. Mixes that go by how songs sound
+  are hidden then.
+- **Today's mix without Siansa Beats or AudioMuse-AI.** It used to be hidden; now your phone makes one from your songs'
+  genres, what you play at that hour and the moment.
+- **Material Design's newer pieces (Material 3 1.4).** The few parts of Siansa that are Material's own look a little different: in the Classic bar the chosen tab's pill is narrower and its name takes a colour of the theme, the words on outlined buttons (Cancel, Create a card) are a quiet grey, and sliders sit a few pixels differently. Siansa's own pills, switches, pick bars and cards are as they were.
+- **A new start for new installs.** Siansa now begins dark, with grey boxes, solid surfaces, rounder corners, the Floating bar and a shorter Home. Songs are evened out to a louder level and blend into each other, and more like the last one follows when the queue ends. If you already use Siansa, nothing changes for you.
+- **Reset goes back to what your phone started with**, on Home and in the Design Lab.
+- **"Only downloaded music" hides everything that isn't on your phone.** Home, Your Library, Search, the Portal and
+  Android Auto now narrow mixes, On this day, your cards, shortcuts and playlists to their downloaded songs, and leave
+  out any that have none. Audiobooks are the downloaded ones, and radio stations, podcast feeds and radios by mood are
+  hidden, as they need a connection. Everything is back when you switch it off.
+- **The "Only downloaded" pill is in Home's top row.** It takes the place of the notices while only downloaded music
+  shows, so nothing on Home moves down for it, and no empty gap stays behind when you switch it off.
+- **Take anything you pinned off Home in Arrange Home.** Your own cards and the rows pinned on the Portal (such as Your sides or On this day) have an **×** now. It asks first, and a row from the Portal can be pinned there again.
+- **Forgotten favourites and your times** is called **Forgotten favourites** now, on the Portal and on Home.
+- **A playlist's options are in its +.** Rename, the picture, More like this playlist and Remove from Siansa moved there from the three dots at the top.
+- **Portal › Your Sound looks as Home does.** Its cards take Home's Colour and Intensity, and its rows are spaced as Home's are: the same gap between cards, from the page's edge, and the gap between parts you set with Spacing in Arrange Home. Your sides keep their own colours.
+- **A clearer first setup.** After picking your server you choose **Just my music** or **Smart**. Smart connects Siansa Beats on a page of its own once your server is in, then offers Use the moment and AI names for your mixes. Nothing is offered that can't work with what you picked.
+- **Save checks your server login** at setup: a mistyped address or password is said on the page, in place of a sync that fails afterwards.
+- Siansa asks to show notifications once your server is set up, not the moment it first opens.
+- **Time Machine opens at the current month.** It opened at the same month a year ago, and after that at the month you
+  picked last.
+- **Reports are private at first.** What you send goes to the Siansa team, not straight to GitHub. Only what we take up is
+  posted there, without your name.
+- **The Sonic fingerprint page is now called Your sound**, in Your Library and on the TV.
+
 ## 2.0.1 — 2026-12-25
 
 ### Fixed
