@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,12 +60,26 @@ internal fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit
         Text("The queue is empty", color = Color.White.copy(alpha = 0.7f))
         return
     }
+    // The queue's songs are ticked apart from the page's behind now playing (issue #2083).
+    val ticks = remember { SongTicks() }
+    CompositionLocalProvider(LocalSongTicks provides ticks) { QueueList(state, listState, ticks, onDjBar) }
+}
+
+/** The queue with its heading, or, while songs are ticked, how many are and what to do with them. */
+@Composable
+private fun QueueList(state: PlayerState, listState: LazyListState, ticks: SongTicks, onDjBar: (DjBarSpot, Boolean) -> Unit) {
+    val graph = LocalGraph.current
+    val tickList = rememberTickList("queue", state.queue) { places -> graph.player.removeFromQueue(places); true }
+    val tickActions = rememberTickActions(ticks)
+    TicksBack(ticks)
+    tickActions.Sheets(inQueue = true)
     var saving by remember { mutableStateOf(false) }
     // A Flow mix is named here too, and saved under its name.
     val flowMix = graph.flow.live(state)
     if (saving) SaveAsPlaylistDialog(flowMix?.name ?: "Queue · ${java.time.LocalDate.now()}", state.queue) { saving = false }
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = Space.Page), verticalAlignment = Alignment.CenterVertically) {
+        if (ticks.on) TickHeading(ticks.count, onStop = ticks::clear, onAll = if (ticks.moreToTick) ticks::tickAll else null)
+        else Row(Modifier.fillMaxWidth().padding(start = Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(vertical = Space.Page)) {
                 Text(
                     "Up next · ${state.queue.size - state.index - 1} of ${state.queue.size}",
@@ -109,7 +125,7 @@ internal fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit
             )
         }
         Spacer(Modifier.height(Space.Tight))
-        ListScrollBox(listState, Modifier.fillMaxSize(), top = 0.dp) {
+        ListScrollBox(listState, Modifier.weight(1f).fillMaxWidth(), top = 0.dp) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 itemsIndexed(state.queue, key = { i, s -> "$i-${s.id}" }) { index, song ->
                     // The song playing now: the playing bars over its cover, which pause and play (#345), and its title in
@@ -118,6 +134,7 @@ internal fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit
                     Box(Modifier.fillMaxWidth().testTag(if (playing) "queueNowPlaying" else "queueRow")) {
                         SongRow(
                             song = song,
+                            tick = TickSpot(tickList, index),
                             onClick = { graph.player.skipTo(index) },
                             highlighted = playing,
                             swipeToQueue = false,
@@ -142,6 +159,9 @@ internal fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit
                     }
                 }
             }
+        }
+        AnimatedVisibility(ticks.on, enter = Motion.expandIn(), exit = Motion.expandOut()) {
+            TickButtons(tickActions.buttons(inQueue = true), Modifier.height(FLOATING_BAR_HEIGHT))
         }
     }
 }

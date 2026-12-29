@@ -59,55 +59,74 @@ class Favorites(
      */
     fun mergeLiked(fromServer: List<Song>): List<Song> = mergeLikedSongs(fromServer, likedHere.value, overrides.value)
 
-    fun toggle(song: Song) {
-        val liked = !isLiked(song)
-        overrides.update { it + (song.id to liked) }
-        likedHere.update { list -> (if (liked) listOf(song) else emptyList()) + list.filter { it.id != song.id } }
+    fun toggle(song: Song) = set(listOf(song), !isLiked(song))
+
+    /**
+     * Likes or unlikes [songs], leaving those that are so already. They're sent one after the other, and lists that ask
+     * the server reload once at the end. [onFailed] gets how many the server didn't take, when there are any.
+     */
+    fun set(songs: List<Song>, liked: Boolean, onFailed: (Int) -> Unit = {}) {
+        val change = songs.filter { isLiked(it) != liked }.distinctBy { it.id }
+        if (change.isEmpty()) return
+        val ids = change.mapTo(HashSet()) { it.id }
+        overrides.update { it + change.associate { s -> s.id to liked } }
+        likedHere.update { list -> (if (liked) change else emptyList()) + list.filter { it.id !in ids } }
         scope.launch {
-            // Another shown user's song is liked with their login, in their account (issue #141).
-            val login = subsonic.loginFor(song.id)
-            val who = login?.let { "user ${it.navidromeUser} (their song)" } ?: "user ${settings.current.navidromeUser}"
-            val api: MusicSource = source
-            val ok = runCatching { if (liked) api.star(song.id) else api.unstar(song.id) }
-                .onFailure { AppLog.w("Favorites", "Navidrome ${if (liked) "star" else "unstar"} for $who failed: ${it.message}") }
-                .isSuccess
-            if (!ok) {
-                overrides.update { it + (song.id to !liked) }
-                likedHere.update { list -> list.filter { it.id != song.id } }
-                _saved.update { it + 1 }
-                return@launch
-            }
-            AppLog.i("Favorites", "${if (liked) "Liked" else "Unliked"} ${song.id} ${song.title} for $who")
-            // Read it back: Navidrome answered OK, but say so in the log if the song still isn't (un)liked there.
-            runCatching { api.song(song.id).starred }
-                .onSuccess { now ->
-                    if (now != liked) AppLog.w("Favorites", "Navidrome answered OK but ${song.id} is ${if (now) "still" else "not"} liked there for $who")
-                    else AppLog.d("Favorites", "Checked: ${song.id} is ${if (now) "liked" else "not liked"} in Navidrome for $who")
-                }
-            runCatching { library.setStarred(song.id, liked) }
+            val sent = change.filter { send(it, liked) }
             _saved.update { it + 1 }
-            val s = settings.current
-            // Siansa Beats takes the heart too when listens go to it: it loves the song on Last.fm for a listener who
-            // has it send their listens on (Siansa Beats 0.29.2), and keeps nothing else.
-            if (s.beatsScrobbleReady) {
-                runCatching { beats?.invoke(app.siansa.net.BeatsListens.LOVES, app.siansa.net.BeatsListens.love(app.siansa.net.BeatsListens.listener(s), song, liked)) }
-                    .onSuccess { AppLog.i("Favorites", "Siansa Beats: ${if (liked) "loved" else "unloved"} ${song.artist} – ${song.title}") }
-                    .onFailure { AppLog.w("Favorites", "Siansa Beats love failed: ${it.message}") }
+            if (sent.size < change.size) onFailed(change.size - sent.size)
+            sent.forEach { tellOthers(it, liked) }
+        }
+    }
+
+    /** Sends one like to the server; undone here, and false, when that fails. */
+    private suspend fun send(song: Song, liked: Boolean): Boolean {
+        // Another shown user's song is liked with their login, in their account (issue #141).
+        val login = subsonic.loginFor(song.id)
+        val who = login?.let { "user ${it.navidromeUser} (their song)" } ?: "user ${settings.current.navidromeUser}"
+        val api: MusicSource = source
+        val ok = runCatching { if (liked) api.star(song.id) else api.unstar(song.id) }
+            .onFailure { AppLog.w("Favorites", "Navidrome ${if (liked) "star" else "unstar"} for $who failed: ${it.message}") }
+            .isSuccess
+        if (!ok) {
+            overrides.update { it + (song.id to !liked) }
+            likedHere.update { list -> list.filter { it.id != song.id } }
+            return false
+        }
+        AppLog.i("Favorites", "${if (liked) "Liked" else "Unliked"} ${song.id} ${song.title} for $who")
+        // Read it back: Navidrome answered OK, but say so in the log if the song still isn't (un)liked there.
+        runCatching { api.song(song.id).starred }
+            .onSuccess { now ->
+                if (now != liked) AppLog.w("Favorites", "Navidrome answered OK but ${song.id} is ${if (now) "still" else "not"} liked there for $who")
+                else AppLog.d("Favorites", "Checked: ${song.id} is ${if (now) "liked" else "not liked"} in Navidrome for $who")
             }
-            if (s.lastFmReady) {
-                runCatching { lastFm.love(LastFmApi.Keys(s.lastFmApiKey, s.lastFmSecret, s.lastFmSession), song, liked) }
-                    .onSuccess { AppLog.i("Favorites", "Last.fm: ${if (liked) "loved" else "unloved"} ${song.artist} – ${song.title}") }
-                    .onFailure { AppLog.w("Favorites", "Last.fm love failed: ${it.message}") }
-            } else {
-                AppLog.i(
-                    "Favorites",
-                    "Not sent to Last.fm: " + when {
-                        !s.lastFmEnabled -> "Last.fm scrobbling is switched off"
-                        s.lastFmSession.isBlank() -> "not signed in to Last.fm (Settings › Scrobbling › Last.fm)"
-                        else -> "API key or shared secret missing"
-                    },
-                )
-            }
+        runCatching { library.setStarred(song.id, liked) }
+        return true
+    }
+
+    /** Sends a like the server took on to Siansa Beats and Last.fm. */
+    private suspend fun tellOthers(song: Song, liked: Boolean) {
+        val s = settings.current
+        // Siansa Beats takes the heart too when listens go to it: it loves the song on Last.fm for a listener who
+        // has it send their listens on (Siansa Beats 0.29.2), and keeps nothing else.
+        if (s.beatsScrobbleReady) {
+            runCatching { beats?.invoke(app.siansa.net.BeatsListens.LOVES, app.siansa.net.BeatsListens.love(app.siansa.net.BeatsListens.listener(s), song, liked)) }
+                .onSuccess { AppLog.i("Favorites", "Siansa Beats: ${if (liked) "loved" else "unloved"} ${song.artist} – ${song.title}") }
+                .onFailure { AppLog.w("Favorites", "Siansa Beats love failed: ${it.message}") }
+        }
+        if (s.lastFmReady) {
+            runCatching { lastFm.love(LastFmApi.Keys(s.lastFmApiKey, s.lastFmSecret, s.lastFmSession), song, liked) }
+                .onSuccess { AppLog.i("Favorites", "Last.fm: ${if (liked) "loved" else "unloved"} ${song.artist} – ${song.title}") }
+                .onFailure { AppLog.w("Favorites", "Last.fm love failed: ${it.message}") }
+        } else {
+            AppLog.i(
+                "Favorites",
+                "Not sent to Last.fm: " + when {
+                    !s.lastFmEnabled -> "Last.fm scrobbling is switched off"
+                    s.lastFmSession.isBlank() -> "not signed in to Last.fm (Settings › Scrobbling › Last.fm)"
+                    else -> "API key or shared secret missing"
+                },
+            )
         }
     }
 }

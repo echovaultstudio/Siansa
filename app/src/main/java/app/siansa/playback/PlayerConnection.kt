@@ -303,6 +303,21 @@ class PlayerConnection(
         onMoved(true)
     }
 
+    /** Takes the songs at [indices] out of the queue at once (ticked ones, issue #2083), as [removeFromQueue] does one. */
+    fun removeFromQueue(indices: List<Int>) = withController { c ->
+        val ranges = queueRemoveRanges(indices, c.mediaItemCount)
+        if (ranges.isEmpty()) return@withController
+        AppLog.i("Queue", "Removed ${ranges.sumOf { it.count() }} of ${c.mediaItemCount} songs from the queue")
+        ranges.forEach { c.removeMediaItems(it.first, it.last + 1) }
+    }
+
+    /** Moves the queued songs at [indices] to play after the one playing, in their order (ticked ones, issue #2083). */
+    fun moveToPlayNext(indices: List<Int>) = withController { c ->
+        val moves = queuePlayNextMoves(indices, c.currentMediaItemIndex, c.mediaItemCount)
+        AppLog.i("Queue", "Moved ${moves.size} of ${indices.size} songs to play next")
+        moves.forEach { (from, to) -> c.moveMediaItem(from, to) }
+    }
+
     /**
      * "Remove songs up to here" on a queue row: every song before it goes, so it becomes the first in the queue.
      * When the song playing is among them, the row's song starts playing.

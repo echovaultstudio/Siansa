@@ -50,6 +50,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import org.junit.runner.RunWith
@@ -417,9 +418,9 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A song's card (issue #1771): holding the row opens it, with a buzz first (issue #1794), and so does its ⋮.
+     * Holding a song ticks it, with a buzz (issue #2083), and nothing in the row moves; its ⋮ opens its card (issue #1771).
      */
-    @Test fun holdingASongOrItsDotsOpensItsCard() {
+    @Test fun holdingASongTicksItAndItsDotsOpenItsCard() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val song = app.siansa.data.Song("1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218)
         val buzzes = mutableListOf<androidx.compose.ui.hapticfeedback.HapticFeedbackType>()
@@ -433,18 +434,26 @@ class SpacingLibraryTest : SpacingCheck() {
                 app.siansa.ui.LocalNav provides androidx.navigation.compose.rememberNavController(),
                 app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
             ) {
-                SiansaTheme { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
+                SiansaTheme {
+                    val list = app.siansa.ui.rememberTickList("songs", listOf(song))
+                    Column { app.siansa.ui.SongRow(song, onClick = {}, tick = app.siansa.ui.TickSpot(list, 0), leading = "1", showCover = false) }
+                }
             }
         }
+        val title = compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).getBoundsInRoot()
         compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { longClick() }
         compose.waitForIdle()
         assertTrue("A buzz on the hold: $buzzes", androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress in buzzes)
-        val afterHold = buzzes.size
-        compose.onNodeWithTag("songCard").assertExists()
-        compose.onNodeWithTag("songPlayNext", useUnmergedTree = true).assertExists()
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithTag("songTick", useUnmergedTree = true).assertExists()
+        assertEquals("No card", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
+        val ticked = compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("The title stays where it is", title.left.value, ticked.left.value, 0.5f)
+        assertEquals("And as high", title.top.value, ticked.top.value, 0.5f)
+        // A tap unticks the only one, which ends it.
+        compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { click() }
         compose.waitForIdle()
-        assertEquals("Closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithTag("songTick", useUnmergedTree = true).fetchSemanticsNodes().size)
+        val afterHold = buzzes.size
         compose.onNodeWithTag("songMore").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("songCard").assertExists()

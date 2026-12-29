@@ -180,6 +180,18 @@ class EmbyApiTest {
         assertEquals("e1,e3", delete.query["EntryIds"])
     }
 
+    /** Hundreds of ticked songs (issue #2083) go in groups, so no address gets too long for a proxy. */
+    @Test fun removingManyFromAPlaylistGoesInGroups() = runBlocking {
+        val server = FakeEmby { seen ->
+            if (seen.method == "GET") 200 to """{"Items":[${(0 until 250).joinToString(",") { """{"Id":"s$it","PlaylistItemId":"e$it"}""" }}]}"""
+            else 200 to ""
+        }
+        EmbyApi(server.client, { settings }).removeFromPlaylist("p1", (0 until 250).toList())
+        val gone = server.seen.filter { it.method == "DELETE" }.map { it.query.getValue("EntryIds").split(",") }
+        assertEquals(listOf(100, 100, 50), gone.map { it.size })
+        assertEquals((0 until 250).map { "e$it" }, gone.flatten())
+    }
+
     @Test fun lyricsComeFromTheSongsLyricsStreams() = runBlocking {
         val server = FakeEmby { seen ->
             when {

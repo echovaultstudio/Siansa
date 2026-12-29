@@ -62,6 +62,7 @@ import app.siansa.playback.dlna.DlnaDevice
 import app.siansa.ui.PlaylistActionLines
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.BottomTabs
+import app.siansa.ui.floatingBarSurface
 import app.siansa.ui.ChromecastSettingsContent
 import app.siansa.ui.DlnaSettingsContent
 import app.siansa.ui.GradientTile
@@ -1027,6 +1028,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         }
                     }
                 }
+            },
+            // Several songs ticked (issue #2083): the heading, rows with a number and with a cover, and both bars.
+            Scene("song_ticks") { SongTicksScene() },
+            Scene("song_ticks_more") {
+                app.siansa.ui.TickMore(TICKED_SONGS, onPlay = {}, onPlayNext = {}, onPlaylist = {}, onDownload = {}, onRemove = {})
             },
             Scene("album_cover_sheet") {
                 app.siansa.ui.AlbumCoverChoices("Grand Theft Auto VI: The Album (Original Soundtrack, Deluxe Edition)") {}
@@ -3117,4 +3123,30 @@ private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
             .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way", genre)) },
         dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f, 0.15f, n % 5, "s$n") }, all = 0.4f to 0.5f, lately = 0.7f to 0.3f, askedAt = 0L,
     )
+}
+
+private val TICKED_SONGS = listOf("Low Tide", "Saltwater Letters (Extended Night Mix, Remastered Unbelievably Long)", "Paper Boats")
+    .mapIndexed { i, title -> app.siansa.data.Song("tick$i", title, artist = "Glass Harbour", album = "Low Tide", durationSec = 240 + i) }
+
+/** What ticking looks like: how many, the marks beside a number's place and on a cover, and the bar of a page and of the queue. */
+@androidx.compose.runtime.Composable
+private fun SongTicksScene() {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        app.siansa.ui.TickHeading(2, onStop = {}, onAll = {})
+        Row(Modifier.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            for (on in listOf(true, false)) {
+                app.siansa.ui.TickMark(on, overCover = false)
+                Box(Modifier.background(Color(0xFF444444)).padding(Space.Small)) { app.siansa.ui.TickMark(on, overCover = true) }
+            }
+        }
+        val icons = listOf(Icons.Rounded.Favorite, Icons.Rounded.Delete)
+        for (labels in listOf(listOf("Like", "Queue", "Playlist", "More"), listOf("Remove", "Play next", "Unlike", "More"))) {
+            Box(Modifier.padding(horizontal = Space.Medium)) {
+                app.siansa.ui.TickButtons(
+                    labels.mapIndexed { i, l -> app.siansa.ui.TickButton(icons[i % 2], l, l) {} },
+                    Modifier.floatingBarSurface(0f, null),
+                )
+            }
+        }
+    }
 }

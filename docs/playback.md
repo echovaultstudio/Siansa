@@ -397,10 +397,25 @@ The song playing in any list (an album, a playlist, a genre, Your listening, the
 cover, or in place of its number when the list has no covers, and its title in the accent colour. Paused, the bars settle into four dots. Tap them to pause or play
 on. With Android's animations off they stand still.
 
-Hold a song in any list (the phone buzzes), or tap its **⋮**, for its card: your rating, **Play next**, **Add to queue**, liked songs,
+Tap a song's **⋮** in any list for its card: your rating, **Play next**, **Add to queue**, liked songs,
 **Add to playlist**, **Start a mix**, **Song path** and **Similar songs** and **Similar albums** (with Siansa Beats),
 its download, and the way to its album, artist and details. It looks like an album's **+** card. The queue and your
 playlists add their own lines to it, such as **Remove from queue**.
+
+### Several songs at once
+
+**Hold a song** in any list (the phone buzzes) to select it, then tap others to select them too, or **Select all** at
+the top. While you select, buttons for all of them stand in place of the tabs:
+
+- **Like**: adds them to your liked songs. When you like them all already, it's **Unlike**.
+- **Queue**: adds them to the queue, in the list's order.
+- **Playlist**: picks a playlist to add them to.
+- **More**: **Play now** (only these songs), **Play next**, **Download** and, in your own playlists, **Remove from this
+  playlist**.
+
+In the queue the buttons are **Remove**, **Play next**, **Like** and **More** (**Add to playlist**, **Download**). After an
+action the selection ends. To stop without one, tap **✕**, press Back or tap the last selected song again. A genre's list is
+too long to take whole, so it has no Select all.
 
 Pull up from now playing, or tap the queue button, for the queue. Tapping a song in an album, a playlist or any list
 plays the whole list from that song: the songs before it are queued above it, in order, so **Shuffle** in now playing
@@ -409,7 +424,7 @@ rest of the list follows in a random order, and the queue and Up next show that 
 list back in its order. Songs that Keep playing adds come after all of the list, shuffled or not. Tap a
 song in the queue to jump to it. Swipe a song to the
 left to take it out of the queue, behind a red strip whose bin gives a little shake; swipe it to the right to play it
-next, straight after the song playing, behind an amber strip. Each gives a buzz. Its card (hold it, or tap ⋮) has **Remove from queue**
+next, straight after the song playing, behind an amber strip. Each gives a buzz. Its card (tap ⋮) has **Remove from queue**
 and **Play next** too, and **Remove songs up to here**,
 which clears every song before that one so it comes next (if one of them was playing, that song starts). **Save
 queue as playlist** (the filled circle) keeps the whole queue.
@@ -456,7 +471,7 @@ Player › About this song**.
 
 Turn on **Settings › Player › Star ratings** to rate songs from one to five stars. Tap a star to give that many;
 tap the rating again to take it off. The stars show in **About this song**, on now playing's second page, and
-under the title as well if you switch that on. A song's card (hold it, or tap its **⋮**) has your rating too, in every list, and now playing's **⋮** has **Rate**.
+under the title as well if you switch that on. A song's card (tap its **⋮**) has your rating too, in every list, and now playing's **⋮** has **Rate**.
 Albums can be rated as well, from the **+** on an album's page ([An album's page](home-and-mixes.md#an-albums-page)).
 
 Ratings are kept on your server with `setRating`, so other apps see them, and Siansa shows what the server has (a copy

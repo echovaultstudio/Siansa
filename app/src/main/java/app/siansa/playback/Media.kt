@@ -151,3 +151,34 @@ fun queuePlayNextIndex(index: Int, current: Int, count: Int): Int? = when {
     index < current -> current
     else -> current + 1
 }
+
+/** The songs at [indices] of a queue of [count] as ranges to take out, the last first, so the places before stay right. */
+fun queueRemoveRanges(indices: List<Int>, count: Int): List<IntRange> {
+    val ranges = ArrayList<IntRange>()
+    for (i in indices.filter { it in 0 until count }.distinct().sortedDescending()) {
+        val last = ranges.lastOrNull()
+        if (last != null && last.first == i + 1) ranges[ranges.lastIndex] = i..last.last else ranges += i..i
+    }
+    return ranges
+}
+
+/**
+ * The moves (from, to), one after the other, that put the songs at [indices] straight after the one at [current], in
+ * their order. The song playing stays where it is, and one that's in its place already isn't moved.
+ */
+fun queuePlayNextMoves(indices: List<Int>, current: Int, count: Int): List<Pair<Int, Int>> {
+    if (current !in 0 until count) return emptyList()
+    val order = (0 until count).toMutableList()
+    val moves = ArrayList<Pair<Int, Int>>()
+    indices.filter { it in 0 until count && it != current }.distinct().sorted().forEachIndexed { placed, song ->
+        val from = order.indexOf(song)
+        val playing = order.indexOf(current)
+        // A song from before the one playing: everything after it moves up one as it's taken out.
+        val to = (if (from < playing) playing else playing + 1) + placed
+        if (from != to) {
+            order.add(to, order.removeAt(from))
+            moves += from to to
+        }
+    }
+    return moves
+}

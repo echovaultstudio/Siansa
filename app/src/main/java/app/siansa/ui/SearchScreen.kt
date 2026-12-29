@@ -470,6 +470,8 @@ private fun SearchResultsList(
     val byName = results != null && (results.artists.isNotEmpty() || results.albums.isNotEmpty() || results.songs.isNotEmpty())
         || !books.isNullOrEmpty()
     val bySound = !soundSongs.isNullOrEmpty()
+    val tickNamed = rememberTickList("named", remember(results) { results?.songs.orEmpty().take(SEARCH_PREVIEW) })
+    val tickSound = rememberTickList("sound", remember(soundSongs) { soundSongs.orEmpty().take(SEARCH_PREVIEW) })
     val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
     ListScrollBox(resultsState, Modifier.fillMaxSize(), top = 0.dp) {
         LazyColumn(state = resultsState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
@@ -517,7 +519,7 @@ private fun SearchResultsList(
             if (results != null && results.songs.isNotEmpty()) {
                 item { SearchSectionTitle("Songs") { more(SearchMore.SONGS) } }
                 itemsIndexed(results.songs.take(SEARCH_PREVIEW), key = { i, s -> "name-$i-${s.id}" }) { index, song ->
-                    SongRow(song = song, onClick = { onOpen(); graph.player.play(results.songs, index) })
+                    SongRow(song = song, tick = TickSpot(tickNamed, index), onClick = { onOpen(); graph.player.play(results.songs, index) })
                 }
             }
             // Books and podcasts from Audiobookshelf, a row each, like albums (issue #531); a tile opens the book's page.
@@ -546,7 +548,7 @@ private fun SearchResultsList(
                 // Play and Shuffle are on the page the title opens, at the top (they sat halfway down here, beta #21).
                 if (songs.isNotEmpty()) {
                     itemsIndexed(songs.take(SEARCH_PREVIEW), key = { i, s -> "sound-$i-${s.id}" }) { index, song ->
-                        SongRow(song = song, onClick = { onOpen(); graph.player.play(songs, index) })
+                        SongRow(song = song, tick = TickSpot(tickSound, index), onClick = { onOpen(); graph.player.play(songs, index) })
                     }
                 }
             }

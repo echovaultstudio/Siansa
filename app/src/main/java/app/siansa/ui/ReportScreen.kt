@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -222,10 +223,11 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                 }
             }
         }
+        val tickList = rememberTickList("top", remember(r) { r.topTracks.take(10).mapNotNull { it.song } })
         r.topTracks.take(10).forEachIndexed { i, t ->
             val song = t.song
             if (song != null) {
-                SongRow(song = song, onClick = { graph.player.play(r.topTracks.mapNotNull { it.song }, r.topTracks.take(i).count { it.song != null }) }, leading = "${i + 1}")
+                SongRow(song = song, tick = TickSpot(tickList, r.topTracks.take(i).count { it.song != null }), onClick = { graph.player.play(r.topTracks.mapNotNull { it.song }, r.topTracks.take(i).count { it.song != null }) }, leading = "${i + 1}")
             } else {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", style = TextStyles.Heading, modifier = Modifier.width(28.dp))

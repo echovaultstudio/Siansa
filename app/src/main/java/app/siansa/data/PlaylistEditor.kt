@@ -57,14 +57,19 @@ class PlaylistEditor(
      * show an older list than the server has, so the playlist is read first and the song looked up in it ([placeOf]).
      * Fails with [NotInPlaylist], removing nothing, when the song isn't there any more.
      */
-    suspend fun remove(playlistId: String, song: Song, shownAt: Int): Result<Unit> =
-        edit(playlistId, "Removing from a playlist", {
-            local.remove(playlistId, placeOf(local.get(playlistId)?.songs.orEmpty(), song.id, shownAt) ?: throw NotInPlaylist())
+    suspend fun remove(playlistId: String, song: Song, shownAt: Int): Result<Unit> = remove(playlistId, listOf(song to shownAt))
+
+    /** Removes [songs], each with where it's shown, at once. Those that aren't in the playlist any more are left out. */
+    suspend fun remove(playlistId: String, songs: List<Pair<Song, Int>>): Result<Unit> {
+        val shown = songs.map { (song, at) -> song.id to at }
+        return edit(playlistId, "Removing from a playlist", {
+            local.remove(playlistId, placesOf(local.get(playlistId)?.songs.orEmpty(), shown).ifEmpty { throw NotInPlaylist() })
         }) {
-            val place = placeOf(source.playlist(playlistId).songs, song.id, shownAt) ?: throw NotInPlaylist()
-            if (place != shownAt) AppLog.i("Playlist", "Song ${song.id} is at $place in playlist $playlistId, shown at $shownAt")
-            source.removeFromPlaylist(playlistId, listOf(place))
-        }.also { if (it.isSuccess) AppLog.i("Playlist", "Removed song ${song.id} from playlist $playlistId") }
+            val places = placesOf(source.playlist(playlistId).songs, shown).ifEmpty { throw NotInPlaylist() }
+            if (places != shown.map { it.second }.sorted()) AppLog.i("Playlist", "Songs are at $places in playlist $playlistId, shown at ${shown.map { it.second }}")
+            source.removeFromPlaylist(playlistId, places)
+        }.also { if (it.isSuccess) AppLog.i("Playlist", "Removed ${songs.size} songs from playlist $playlistId: ${shown.joinToString { s -> s.first }}") }
+    }
 
     /**
      * Takes a playlist out of Siansa. A Navidrome playlist stays on the server, and [restore] brings it
@@ -165,6 +170,15 @@ class PlaylistEditor(
         /** Where [songId] is in [songs]; the one nearest to [shownAt] when it's there more than once, null when it isn't. */
         fun placeOf(songs: List<Song>, songId: String, shownAt: Int): Int? =
             songs.indices.filter { songs[it].id == songId }.minByOrNull { abs(it - shownAt) }
+
+        /** [placeOf] for several songs (id and where it's shown), in the playlist's order: each copy is taken once. */
+        fun placesOf(songs: List<Song>, shown: List<Pair<String, Int>>): List<Int> {
+            val free = songs.indices.groupByTo(HashMap()) { songs[it].id }
+            return shown.sortedBy { it.second }.mapNotNull { (id, at) ->
+                val copies = free[id] ?: return@mapNotNull null
+                copies.minByOrNull { abs(it - at) }?.also { copies.remove(it) }
+            }.sorted()
+        }
 
         const val OFFLINE = "You're offline. This playlist is on your server, so try again when you're connected."
 

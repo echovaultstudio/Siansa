@@ -2,7 +2,11 @@ package app.siansa.ui
 
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
@@ -57,13 +61,15 @@ fun artistAndAlbum(song: Song): String? =
     listOf(song.artist, song.album).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }
 
 /**
- * A song row. Tap plays; swipe it from right to left to add it to the queue; the menu queues it, starts a
- * radio from it, opens its album or artist, or shows its details.
+ * A song row. Tap plays; swipe it from right to left to add it to the queue; its ⋮ queues it, starts a
+ * radio from it, opens its album or artist, or shows its details; held, it's ticked, and taps tick others ([SongTicks]).
  */
 @Composable
 fun SongRow(
     song: Song,
     onClick: () -> Unit,
+    /** Where it is in its page's list, for ticking it (issue #2083). Every list gives it (`SongTicksPolicyTest`). */
+    tick: TickSpot? = null,
     leading: String? = null,
     highlighted: Boolean = false,
     showCover: Boolean = true,
@@ -96,7 +102,12 @@ fun SongRow(
     @Suppress("NAME_SHADOWING")
     val nowPlaying = nowPlaying ?: isPlayerSong
     val lit = highlighted || nowPlaying
-    // The song's card (issue #1771): from its ⋮, or by holding the row.
+    val ticks = LocalSongTicks.current
+    // Ticking songs on this page: the row's mark is where the playing bars would be, and a tap ticks.
+    val ticking = tick != null && ticks.on
+    val ticked by remember(ticks, tick?.list, tick?.place) { androidx.compose.runtime.derivedStateOf { tick != null && ticks.has(tick) } }
+    val toggleTick = { tick?.let { ticks.toggle(it) }; Unit }
+    // The song's card (issue #1771), from its ⋮.
     var menu by remember { mutableStateOf(false) }
     var pickPlaylist by remember { mutableStateOf(false) }
     // Offline, songs that aren't downloaded are dimmed: they can't play until the connection is back.
@@ -107,15 +118,25 @@ fun SongRow(
             Modifier
                 .fillMaxWidth()
                 .then(rowBackground)
+                .background(if (ticked) Accent.copy(alpha = TICKED_ALPHA) else Color.Transparent)
                 .alpha(if (unavailable) 0.38f else 1f)
-                // Held, a buzz, then the song's card, the same as its ⋮ (issues #1771, #1794).
-                .holdClickable(onClick = onClick, onLongClickLabel = "Song options", onLongClick = { menu = true })
+                .then(if (ticking) Modifier.semantics { role = Role.Checkbox; toggleableState = ToggleableState(ticked) } else Modifier)
+                // Held, a buzz, and the song is ticked (issue #2083); its card is behind its ⋮.
+                .holdClickable(
+                    onClick = if (ticking) toggleTick else onClick,
+                    onLongClickLabel = if (ticked) "Untick song" else "Select song",
+                    onLongClick = if (tick != null) toggleTick else null,
+                )
                 .padding(start = Space.Page, end = Space.Tight, top = Space.Small, bottom = Space.Small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val bars = barsSpot(nowPlaying, hasNumber = leading != null, showCover = showCover)
+            val bars = barsSpot(nowPlaying && !ticking, hasNumber = leading != null, showCover = showCover)
+            val mark = barsSpot(ticking, hasNumber = leading != null, showCover = showCover)
+            if (ticking && mark == BarsSpot.NONE) TickMark(ticked, overCover = false, Modifier.width(32.dp))
             if (leading != null) {
-                if (bars == BarsSpot.NUMBER) {
+                if (mark == BarsSpot.NUMBER) {
+                    Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) { TickMark(ticked, overCover = false) }
+                } else if (bars == BarsSpot.NUMBER) {
                     // The number's place holds the playing bars, a play/pause toggle (issue #345).
                     Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
                         NowPlayingToggle(Modifier.size(28.dp), RoundedCornerShape(Corner.Card), overCover = false)
@@ -133,6 +154,10 @@ fun SongRow(
                 Box(Modifier.size(48.dp)) {
                     Cover(song.cover, 150, Modifier.size(48.dp), RoundedCornerShape(Corner.Piece))
                     if (bars == BarsSpot.COVER) NowPlayingToggle(Modifier.size(48.dp), RoundedCornerShape(Corner.Piece), overCover = true)
+                    if (mark == BarsSpot.COVER) Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(Corner.Piece)).background(Color.Black.copy(alpha = COVER_DIM)),
+                        contentAlignment = Alignment.Center,
+                    ) { TickMark(ticked, overCover = true) }
                 }
                 Spacer(Modifier.width(Space.Medium))
             }
@@ -177,7 +202,8 @@ fun SongRow(
             // While the page's list is dragged by its edge, the ⋮ fades away for the scroll bar (issue #1780).
             val scrubbing = LocalEdgeScroll.current?.scrubbing == true
             val dots by androidx.compose.animation.core.animateFloatAsState(if (scrubbing) 0f else 1f, Motion.fast(), label = "songMoreFade")
-            MoreButton("More", { menu = true }, Modifier.alpha(dots).testTag("songMore"))
+            // Its room stays while songs are ticked, so nothing in the row moves.
+            if (ticking) Spacer(Modifier.size(IconSize.TapArea)) else MoreButton("More", { menu = true }, Modifier.alpha(dots).testTag("songMore"))
         }
     }
     if (swipeToRemove != null || swipeToPlayNext != null) {
@@ -201,6 +227,9 @@ fun SongRow(
         )
     }
 }
+
+/** How strongly a ticked row is tinted with the accent. */
+private const val TICKED_ALPHA = 0.14f
 
 /** How much a cover is dimmed under the playing bars, so they read on it. */
 internal const val COVER_DIM = 0.6f

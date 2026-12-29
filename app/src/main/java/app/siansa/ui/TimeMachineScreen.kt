@@ -486,10 +486,15 @@ internal fun TimeMachineSongRows(tm: TimeMachine, showMissing: Boolean) {
     val graph = LocalGraph.current
     if (tm.tracks.isEmpty() || tm.songs.isEmpty()) return
     val songs = tm.songs
-    tm.tracks.filter { showMissing || it.song != null }.forEachIndexed { place, t ->
+    val tracks = tm.tracks.filter { showMissing || it.song != null }
+    val here = remember(tm) { tm.tracks.mapNotNull { it.song } }
+    val tickList = rememberTickList("songs", here)
+    // Where each song is among those in the library: the missing ones can't be ticked.
+    var at = 0
+    tracks.forEachIndexed { place, t ->
         val song = t.song
         if (song == null) MissingSongRow(t, leading = "${place + 1}")
-        else SongRow(song = song, onClick = { graph.player.play(songs, songs.indexOf(song)) }, leading = "${place + 1}")
+        else SongRow(song = song, tick = TickSpot(tickList, at++), onClick = { graph.player.play(songs, songs.indexOf(song)) }, leading = "${place + 1}")
     }
     Text(
         tm.source,
