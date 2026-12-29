@@ -81,9 +81,12 @@ class UsersRemoveTest {
     @Test fun aClearingWaitsForARestoreAndLeavesWhatItBroughtBack() {
         Users.init(context)
         val kids = Users.active + 1
-        val files = fill(kids)
+        lateinit var files: List<File>
         lateinit var clearing: Thread
         Users.withoutClearing {
+            // Filled in here: the clearing that init starts in the background would otherwise take what is there of a
+            // login not yet on the list, part way through the filling.
+            files = fill(kids)
             clearing = Thread { Users.clearRemoved(context) }.apply { start() }
             val until = System.currentTimeMillis() + 5_000
             while (clearing.state != Thread.State.BLOCKED && System.currentTimeMillis() < until) Thread.sleep(5)
