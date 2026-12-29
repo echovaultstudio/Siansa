@@ -106,7 +106,7 @@ class InParts(unittest.TestCase):
 
 
 class Check(unittest.TestCase):
-    def go(self, answers, wait):
+    def go(self, answers, wait, found=None):
         now = [0]
         answers = list(answers)
 
@@ -114,7 +114,7 @@ class Check(unittest.TestCase):
             problems, pending, missing = answers.pop(0) if len(answers) > 1 else answers[0]
             return list(problems), list(pending), list(missing)
 
-        return rg.check(1, "abc", wait, look, lambda s: now.__setitem__(0, now[0] + s), lambda: now[0])
+        return rg.check(1, "abc", wait, look, lambda s: now.__setitem__(0, now[0] + s), lambda: now[0], found)
 
     def test_it_waits_for_what_runs_and_for_the_job_after_it(self):
         self.assertEqual(self.go([([], ["Build"], []), ([], [], []), ([], ["Emulator"], []), ([], [], [])], 60), [])
@@ -123,6 +123,13 @@ class Check(unittest.TestCase):
     def test_it_gives_up(self):
         self.assertEqual(self.go([([], ["Build"], [])], 20), ["Build hasn't finished"])
         self.assertIn("CodeRabbit is missing", self.go([([], [], ["CodeRabbit"])], 60)[0])
+
+    def test_a_problem_is_told_at_once_and_clears_by_itself(self):
+        told = []
+        comment = (["1 review comment(s) still open"], [], [])
+        self.assertEqual(self.go([comment, comment, ([], [], []), ([], [], [])], 60, told.append), [])
+        self.assertEqual(told, [comment[0], comment[0]])
+        self.assertEqual(self.go([comment], 60, told.append), comment[0])
 
     def test_without_waiting_one_look_decides(self):
         self.assertEqual(self.go([([], [], [])], 0), [])

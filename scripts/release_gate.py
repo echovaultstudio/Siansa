@@ -225,8 +225,10 @@ def look(number, commit):
                  None if whole else in_parts(number, commit))
 
 
-def check(number, commit, wait, look=look, sleep=time.sleep, clock=time.monotonic):
-    """What stands in the way of the pull request, after waiting up to [wait] minutes for the checks still running."""
+def check(number, commit, wait, look=look, sleep=time.sleep, clock=time.monotonic, found=None):
+    """What stands in the way of the pull request, after waiting up to [wait] minutes for the checks still running. With
+    [found] it is told of a problem as soon as nothing runs any more, and the wait goes on: closing the last comment or
+    a check's second run, which start no workflow, then clear it by themselves."""
     start, clean = clock(), 0
     while True:
         problems, pending, missing = look(number, commit)
@@ -235,6 +237,11 @@ def check(number, commit, wait, look=look, sleep=time.sleep, clock=time.monotoni
         if not waiting:
             problems += [f"{name} is missing" + (f": {ASK}" if name == CODERABBIT else "") for name in missing]
             clean += 1
+            if problems and found and minutes < wait:
+                found(problems)
+                clean = 0
+                sleep(300)
+                continue
             # Twice in a row: a job that follows another one shows up a moment after the first has finished.
             if problems or clean == 2 or not wait:
                 return problems
@@ -283,7 +290,11 @@ def main(argv):
         commit = gh(f"repos/{REPO}/pulls/{args.which}")["head"]["sha"]
         if args.post:
             post(commit, "pending", "Waiting for the checks and CodeRabbit's review")
-        problems = check(int(args.which), commit, args.wait)
+        def found(now):
+            print("Not yet: " + "; ".join(now), flush=True)
+            post(commit, "failure", now[0])
+
+        problems = check(int(args.which), commit, args.wait, found=found if args.post else None)
         if args.post:
             post(commit, "failure" if problems else "success",
                  problems[0] if problems else "Every check is green and CodeRabbit reviewed this code")

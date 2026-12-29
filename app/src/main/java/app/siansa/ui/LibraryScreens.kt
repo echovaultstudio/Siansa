@@ -228,7 +228,8 @@ fun PlaylistScreen(nav: NavController, id: String) {
         try {
             readPlaylist(graph, id, fromServer = asked > 0 && !checked)
         } finally {
-            readVersion = asked
+            // Not one that a newer change has overtaken.
+            if (asked == version) readVersion = asked
         }
     }
     LaunchedEffect(id) {

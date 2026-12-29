@@ -37,7 +37,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 - **Release gate** (`scripts/release_gate.py`) holds that rule for every pull request into `main`: every check green,
   CodeRabbit's finished review of the latest commit, every review comment closed. CI looks again after the merge, with
   the emulator tests, before it publishes anything. CodeRabbit's own check also passes when it was skipped, rate limited
-  or had too many files, so read the gate, not that. After closing the last comment, re-run the gate.
+  or had too many files, so read the gate, not that. For up to three hours after a push it notices
+  within five minutes that the last comment was closed; after that, re-run it.
 - **A release too large for one CodeRabbit review is reviewed in parts.** Open a draft pull request into `main` titled
   "[Do not merge] …", its branch cut from `main` with the changed code of `dev` in commits of at most about 85 files,
   pushed one at a time: ask `@coderabbitai review` for each and wait for it to finish before the next. (`[skip ci]` in
