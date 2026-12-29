@@ -33,7 +33,7 @@ class SongCardTest {
         assertFalse("A song row has no dropdown menu: its ⋮ opens the card", row.contains("DropdownMenu("))
         assertTrue(
             "Held, a song row buzzes (holdClickable, ui/Hold.kt), then is ticked (issue #2083)",
-            row.contains("holdClickable(") && row.contains("onLongClick = if (tick != null) toggleTick else null"),
+            row.contains("holdClickable(") && row.contains("onLongClick = tick?.let {") && row.contains("ticks.startSlide(it, tickRow)"),
         )
         assertTrue("The card opens for the row", row.contains("SongCardSheet("))
     }
