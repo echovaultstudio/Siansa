@@ -75,7 +75,7 @@ fun CardPagePickerScreen(nav: NavController) {
             scope.launch {
                 graph.pinnedCards.addFirst(card)
                 launcher.notify("Pinned to Home as a card")
-                nav.popBackStack()
+                nav.back()
             }
         }
     }

@@ -18,6 +18,9 @@ enum class DownloadTrouble {
     /** The server answered, but this song didn't come (whole): the next one may. */
     SONG,
 
+    /** The server wants a sign-in, or a sign-in page came in its place: not this song's fault, but another login's may still come. */
+    SIGN_IN,
+
     /** The song came, but couldn't be saved, usually because the phone is full. */
     PHONE,
 }
@@ -58,14 +61,38 @@ object DownloadRetry {
 
     fun troubleOf(e: IOException): DownloadTrouble = (e as? DownloadFailure)?.trouble ?: DownloadTrouble.SERVER
 
-    /** What an HTTP error of the server's says: a gateway's (502 to 504, Cloudflare's 520 and up) means the server is away. */
-    fun troubleOf(status: Int): DownloadTrouble =
-        if (status in 502..504 || status in 520..530) DownloadTrouble.SERVER else DownloadTrouble.SONG
+    /**
+     * What an HTTP error of the server's says: a gateway's (502 to 504, Cloudflare's 520 and up) means the server is
+     * away, 408 and 429 (too slow, too many requests) that it wants a rest, and 401 and 407 that it wants a sign-in.
+     */
+    fun troubleOf(status: Int): DownloadTrouble = when (status) {
+        in 502..504, in 520..530, 408, 429 -> DownloadTrouble.SERVER
+        401, 407 -> DownloadTrouble.SIGN_IN
+        else -> DownloadTrouble.SONG
+    }
+
+    /** What a message of [type] saying [answer] in place of a song means: a web page is a sign-in page, and Subsonic's 40 to 44 a refused login. */
+    fun troubleOf(type: String, answer: String): DownloadTrouble =
+        if (type.startsWith("text/html", ignoreCase = true) || SUBSONIC_LOGIN.containsMatchIn(answer)) DownloadTrouble.SIGN_IN else DownloadTrouble.SONG
+
+    private val SUBSONIC_LOGIN = Regex("""\bcode"?\s*[:=]\s*"?4[0-4]\b""")
+
+    /** Whether [status] says the server doesn't have the song: no point asking again. Any other refusal (a sign-in, say) may pass. */
+    fun gone(status: Int): Boolean = status == 404 || status == 410
+
+    /** Whether Subsonic's [answer] in place of a song, in JSON or XML, says it isn't there (error 70). */
+    fun gone(answer: String): Boolean = SUBSONIC_NOT_FOUND.containsMatchIn(answer)
+
+    private val SUBSONIC_NOT_FOUND = Regex("""\bcode"?\s*[:=]\s*"?70\b""")
+
+    /** Whether an answer of [type] is a message or a web page, never a song. */
+    fun notAudio(type: String): Boolean = listOf("application/json", "text/xml", "application/xml", "text/html").any { type.startsWith(it, ignoreCase = true) }
 
     /** What the Downloads page says while it waits to try again. */
     fun note(trouble: DownloadTrouble): String = when (trouble) {
         DownloadTrouble.SERVER -> "Couldn't reach your server, will try again"
         DownloadTrouble.SONG -> "Your server couldn't send them, will try again"
+        DownloadTrouble.SIGN_IN -> "Your server refused the sign-in, will try again"
         DownloadTrouble.PHONE -> "Couldn't save on your phone, its storage may be full. Will try again"
     }
 

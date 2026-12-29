@@ -510,7 +510,7 @@ object HomeRowList {
 fun HomeRowListScreen(nav: androidx.navigation.NavController) {
     val row = HomeRowList.shown
     if (row == null) {
-        androidx.compose.runtime.LaunchedEffect(Unit) { nav.popBackStack() }
+        androidx.compose.runtime.LaunchedEffect(Unit) { nav.back() }
         return
     }
     val (title, items) = row

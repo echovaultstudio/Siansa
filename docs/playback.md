@@ -79,7 +79,7 @@ blends work offline too. Songs downloaded before get theirs in the background. T
 - **When a download fails**, because your server can't be reached or your phone is full, Siansa tries again by itself:
   after a minute, then less and less often, up to once an hour, and soon after your server answers again while Siansa is
   running. A song your server can't send doesn't hold up the others; after five tries it's left alone until you tap
-  **Resume** on the Downloads page.
+  **Resume** on the Downloads page. Only a song your server no longer has is taken off the list.
 - **Only downloaded music** (in the source filter on Home) hides everything that isn't on the phone. Mixes, playlists,
   On this day and your cards have just their downloaded songs, and one with none isn't shown. Audiobooks are the
   downloaded ones. Radio stations, podcast feeds and radios by mood need a connection, so they're hidden. While it's

@@ -280,8 +280,8 @@ fun PlaylistScreen(nav: NavController, id: String) {
         }
     }
     // Its own lines in the page's +, once it's loaded.
-    val ownLines = if (d == null) null else playlistActions(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.popBackStack() }, onMoved = { made ->
-        nav.popBackStack()
+    val ownLines = if (d == null) null else playlistActions(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.back() }, onMoved = { made ->
+        nav.back()
         made?.let { nav.navigate("playlist/${it.id}") }
     })
     CollectionPage(

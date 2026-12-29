@@ -211,6 +211,50 @@ class DownloadRetryTest {
         assertTrue(downloads.list.value.tries.isEmpty())
     }
 
+    @Test fun aRefusalKeepsTheSongForLater() {
+        for (code in listOf(400, 401, 403, 407)) {
+            asked.clear()
+            alarm.pauses.clear()
+            File(context.filesDir, "downloads.json").delete()
+            answer = { _, request -> error(request, code) }
+            val downloads = downloads()
+            downloads.chooseAlbum(songs("$code"))
+            downloads.failedRound(1)
+            assertEquals("HTTP $code", listOf("$code"), ids(downloads.list.value.waiting))
+        }
+    }
+
+    @Test fun aServerThatWantsARestIsAskedLater() {
+        answer = { _, request -> error(request, 429) }
+        val downloads = downloads()
+        downloads.chooseAlbum(songs("1", "2"))
+        downloads.failedRound(1)
+        assertEquals(listOf("1"), asked.toList())
+        assertTrue(downloads.list.value.tries.isEmpty())
+    }
+
+    @Test fun onlyASongTheServerDoesntHaveLeavesTheList() {
+        fun said(request: Request, type: String, text: String) = response(request, 200, text.toResponseBody(type.toMediaType()))
+        answer = { id, request ->
+            when (id) {
+                "gone" -> error(request, 404)
+                "goneJson" -> said(request, "application/json", """{"subsonic-response":{"status":"failed","error":{"code":70,"message":"data not found"}}}""")
+                "goneXml" -> said(request, "text/xml", """<subsonic-response status="failed"><error code="70" message="data not found"/></subsonic-response>""")
+                "login" -> said(request, "application/json", """{"subsonic-response":{"status":"failed","error":{"code":40,"message":"Wrong username or password"}}}""")
+                "page" -> said(request, "text/html; charset=utf-8", "<html>Sign in to the Wi-Fi</html>")
+                else -> audio(request)
+            }
+        }
+        val downloads = downloads()
+        downloads.chooseAlbum(songs("gone", "goneJson", "goneXml", "login", "page", "good"))
+        downloads.failedRound(1)
+        // A refused login or a sign-in page doesn't hold up another login's songs, and none is given up over it.
+        repeat(6) { runBlocking { downloads.runShared("test") } }
+        assertEquals(setOf("login", "page"), ids(downloads.list.value.waiting).toSet())
+        assertTrue(downloads.list.value.tries.isEmpty())
+        assertEquals("a web page is never saved as a song", listOf("good"), downloads.list.value.done.map { it.song.id })
+    }
+
     @Test fun aSongThatBreaksOffDoesntHoldUpTheNext() {
         answer = { id, request -> if (id == "1") response(request, 200, breaking()) else audio(request) }
         val downloads = downloads()

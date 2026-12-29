@@ -109,7 +109,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
         scope.launch {
             // A new card is a row of its own, first on Home.
             if (!isNew) graph.pinnedCards.update(done) else if (done.notice) graph.pinnedCards.add(done) else graph.pinnedCards.addFirst(done)
-            nav.popBackStack()
+            nav.back()
         }
     }
 

@@ -120,7 +120,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
                 if (mixes == SetupMixes.PLAYER && !app.siansa.BuildConfig.TV_APP) graph.scope.launch { runCatching { graph.cards.addStartersAfterSync() } }
                 if (mixes == SetupMixes.SMART) nav.homeThenSetupBeats() else nav.homeAfterSetup(asksAboutCrashes(graph.settings.current))
             }
-            !firstRun -> nav.popBackStack()
+            !firstRun -> nav.back()
         }
     }
 

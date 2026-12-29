@@ -185,7 +185,7 @@ object Discover {
 internal fun DiscoverRedirect(nav: NavController) {
     LaunchedEffect(Unit) {
         SearchReset.showDiscover()
-        nav.popBackStack()
+        nav.back()
         (nav as? androidx.navigation.NavHostController)?.switchTab("search") ?: nav.navigate("search")
     }
 }

@@ -219,6 +219,8 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
 
         /** A book, or a podcast's episode, as Audiobookshelf's progress addresses name it. */
         fun keyOf(bookId: String, episodeId: String?): String = if (episodeId == null) bookId else "$bookId/$episodeId"
+        /** The episode a key of [keyOf] names, or null for a book. */
+        fun episodeOf(key: String): String? = key.substringAfter('/', "").ifEmpty { null }
         fun keyOf(progress: BookProgress): String = keyOf(progress.bookId, progress.episodeId)
     }
 }

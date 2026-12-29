@@ -345,7 +345,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         title = pageTitle(artist?.name, page, "Artist"),
         heroHeight = HERO,
         scrolledPx = scrolled,
-        onBack = { nav.popBackStack() },
+        onBack = { nav.back() },
         color = tint,
         pinned = if (tabsPinned) ({
             ReleaseTypeHeading(

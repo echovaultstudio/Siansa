@@ -397,7 +397,7 @@ fun CollectionPage(
         // Shown once the cover has scrolled away, so it never covers the page's buttons. The top of the list is
         // its first song, which keeps the handle in view while you drag.
         // No Play and no heart up here: only what a page gives it.
-        GlassTitleBar(title, onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
+        GlassTitleBar(title, onBack = { nav.back() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
             actions()
         })
     }

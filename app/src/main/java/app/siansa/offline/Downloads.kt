@@ -601,7 +601,7 @@ class Downloads(
     private sealed interface Word {
         /** The server sends a song: it's there, so others may be asked for beside it. */
         data object Answered : Word
-        /** [song] is done with: here ([bytes]), refused ([bytes] null), failed ([error]), or taken off the list on its way ([dropped]). */
+        /** [song] is done with: here ([bytes]), gone from the server ([bytes] null), failed ([error]), or taken off the list on its way ([dropped]). */
         class Over(val song: Song, val kbps: Int, val bytes: Long? = null, val error: IOException? = null, val dropped: Boolean = false) : Word
     }
 
@@ -647,7 +647,7 @@ class Downloads(
                     val whose = failed(song, word.error)
                     failed += song.id
                     inARow++
-                    if (whose != DownloadTrouble.SONG || inARow >= DownloadRetry.FAILED_IN_A_ROW) trouble = trouble ?: whose
+                    if (whose == DownloadTrouble.SERVER || whose == DownloadTrouble.PHONE || inARow >= DownloadRetry.FAILED_IN_A_ROW) trouble = trouble ?: whose
                 }
                 word.bytes == null -> {
                     inARow = 0
@@ -781,7 +781,7 @@ class Downloads(
         return http.newCall(Request.Builder().url(url).build())
     }
 
-    /** Saves one song: the original file, or Opus when kbps > 0. Returns its size, or null when Navidrome refused it. */
+    /** Saves one song: the original file, or Opus when kbps > 0. Returns its size, or null when the server doesn't have it (any more). */
     private suspend fun download(song: Song, kbps: Int, call: Call, answered: () -> Unit): Long? {
         val target = File(dir, OfflinePlan.fileName(song.id))
         val part = File(dir, OfflinePlan.fileName(song.id) + PART)
@@ -792,15 +792,18 @@ class Downloads(
             call.execute().use { response ->
                 if (!response.isSuccessful) {
                     AppLog.w("Downloads", "Song ${song.id}: HTTP ${response.code}", event = "download.failed", fields = mapOf("song_id" to song.id, "status" to response.code))
-                    if (response.code >= 500) throw DownloadFailure(DownloadRetry.troubleOf(response.code), "HTTP ${response.code}")
-                    return null
+                    if (DownloadRetry.gone(response.code)) return null
+                    throw DownloadFailure(DownloadRetry.troubleOf(response.code), "HTTP ${response.code}")
                 }
                 val body = response.body ?: throw IOException("No data")
                 val type = body.contentType()?.toString().orEmpty()
-                // Navidrome answers some errors with a JSON or XML message instead of the file.
-                if (type.startsWith("application/json") || type.startsWith("text/xml") || type.startsWith("application/xml")) {
-                    AppLog.w("Downloads", "Song ${song.id}: Navidrome sent $type instead of audio")
-                    return null
+                // Navidrome answers some errors with a JSON or XML message instead of the file, and a sign-in page (a
+                // hotel's Wi-Fi, a proxy) is a web page: never saved as the song.
+                if (DownloadRetry.notAudio(type)) {
+                    AppLog.w("Downloads", "Song ${song.id}: got $type instead of audio")
+                    val said = receiving { response.peekBody(4096).string() }
+                    if (DownloadRetry.gone(said)) return null
+                    throw DownloadFailure(DownloadRetry.troubleOf(type, said), "$type instead of audio")
                 }
                 val total = body.contentLength()
                 // Known not to fit: nothing is fetched only to be thrown away, try after try.

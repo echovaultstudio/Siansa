@@ -156,7 +156,7 @@ internal fun LatestMixScreen(nav: NavController, selector: String) {
         if (missing) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Text("This mix isn't made yet", style = TextStyles.Heading)
-                TextButton(onClick = { nav.popBackStack() }) { Text("Back") }
+                TextButton(onClick = { nav.back() }) { Text("Back") }
             }
         }
     }

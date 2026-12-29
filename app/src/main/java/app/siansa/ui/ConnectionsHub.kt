@@ -232,7 +232,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
             scope.launch { graph.books.forget() }
         }
         AppLog.i("Settings", "Connections saved · AI: ${if (now.aiReady) "${now.aiProvider.label} ${now.aiModel}" else "off"}")
-        nav.popBackStack()
+        nav.back()
     }
 
     fun save(from: String = SAVE_TOP, then: () -> Unit = ::saveNow) {

@@ -1,7 +1,5 @@
 package app.siansa.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,7 +54,7 @@ fun MyReportsScreen(nav: NavController) {
         ) {
             MyReportsBody(
                 reports, state, canDelete = graph.myReports.anySent,
-                onOpen = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                onOpen = { url -> openInBrowser(context, url) },
                 onDelete = { deleting = true },
             )
         }
