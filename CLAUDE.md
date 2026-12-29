@@ -38,6 +38,12 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   CodeRabbit's finished review of the latest commit, every review comment closed. CI looks again after the merge, with
   the emulator tests, before it publishes anything. CodeRabbit's own check also passes when it was skipped, rate limited
   or had too many files, so read the gate, not that. After closing the last comment, re-run the gate.
+- **A release too large for one CodeRabbit review is reviewed in parts.** Open a draft pull request into `main` titled
+  "[Do not merge] …", its branch cut from `main` with the changed code of `dev` in commits of at most about 85 files,
+  pushed one at a time: ask `@coderabbitai review` for each and wait for it to finish before the next. (`[skip ci]` in
+  the commit messages saves the checks, "@siansa-review ignore" in the description a review by Mira.) Write
+  `Reviewed in parts: #N` on a line of its own in the release's description: the gate then goes by those reviews. Code
+  changed later, fixes too, goes in one more commit there with a review of its own. Close it unmerged at the end.
 - Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
   itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
   release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled

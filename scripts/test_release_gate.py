@@ -65,6 +65,46 @@ class Judge(unittest.TestCase):
         self.assertEqual(rg.judge(GREEN + [rabbit(), run(rg.JOB, None, status="in_progress")], statuses, 0), ([], [], []))
 
 
+class InParts(unittest.TestCase):
+    FILTERS = ["**/*.png", "**/*.md", "docs/**", "app/src/test/**"]
+
+    def test_a_review_in_parts_stands_for_the_skipped_one(self):
+        skipped = rabbit("skipped", "Review skipped: manual review required")
+        self.assertEqual(rg.judge(GREEN + [skipped], [], 0, []), ([], [], []))
+        self.assertEqual(rg.judge(GREEN, [], 0, []), ([], [], []))
+        self.assertEqual(rg.judge(GREEN + [skipped], [], 0, ["part 2 is missing"])[0], ["part 2 is missing"])
+
+    def test_every_part_must_be_reviewed_and_answered(self):
+        good = [("a" * 40, [rabbit()]), ("b" * 40, [rabbit()])]
+        self.assertEqual(rg.judge_parts(7, good, 0, []), [])
+        for bad in ([], [rabbit("skipped", "Review limit reached")], [rabbit(None, status="in_progress")],
+                    [rabbit("skipped", "No files to review")], [run("CodeRabbit")]):
+            self.assertEqual(len(rg.judge_parts(7, good + [("c" * 40, bad)], 0, [])), 1)
+        self.assertEqual(len(rg.judge_parts(7, good, 1, ["x.kt"])), 2)
+        self.assertEqual(len(rg.judge_parts(7, [], 0, [])), 1)
+
+    def test_what_changed_after_the_parts_is_unread(self):
+        before = {"same.kt": "1", "a.kt": "1", "gone.kt": "1", "docs/x/y.html": "1", "README.md": "1"}
+        release = {"same.kt": "1", "a.kt": "2", "new.kt": "3", "docs/x/y.html": "2", "README.md": "2", "p/q.png": "1",
+                   "app/src/test/a/B.kt": "1"}
+        parts = {"same.kt": "1", "a.kt": "2", "new.kt": "3"}
+        self.assertEqual(rg.unread(before, release, parts, self.FILTERS), [])
+        self.assertEqual(rg.unread(before, {**release, "a.kt": "4"}, parts, self.FILTERS), ["a.kt"])
+        self.assertEqual(rg.unread(before, release, {**parts, "gone.kt": "1"}, self.FILTERS), ["gone.kt"])
+
+    def test_the_filters_are_read_from_coderabbits_settings(self):
+        with open(os.path.join(os.path.dirname(__file__), "..", ".coderabbit.yaml")) as settings:
+            filters = rg.LEFT_OUT.findall(settings.read())
+        for path in ("a.png", "a/b.png", "README.md", "docs/a/b.html", "app/src/test/java/A.kt"):
+            self.assertTrue(rg.left_out(path, filters), path)
+        for path in ("app/src/main/java/A.kt", "scripts/release_gate.py", ".github/workflows/ci.yml"):
+            self.assertFalse(rg.left_out(path, filters), path)
+
+    def test_the_line_in_the_description(self):
+        self.assertEqual(rg.PARTS.search("Notes\nReviewed in parts: #2087\nmore").group(1), "2087")
+        self.assertIsNone(rg.PARTS.search("It was Reviewed in parts: #2087 or so"))
+
+
 class Check(unittest.TestCase):
     def go(self, answers, wait):
         now = [0]
