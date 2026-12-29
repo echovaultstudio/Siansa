@@ -289,6 +289,20 @@ class BookPlayerPlaceTest {
         until("It goes to the place further on") { audio.sec() > 10_000 }
     }
 
+    /** Another login set up while a book plays: its place still goes to where it was started. */
+    @Test fun aPlayingBooksPlaceStaysWithItsLogin() {
+        server.at = 3600.0
+        play()
+        val other = FakeShelf()
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
+        pauseSaved()
+        near("saved", 3600.0, server.writes.last())
+        player.stop()
+        until("Its session is closed") { server.asked.any { "/api/session/s1/close" in it } }
+        assertEquals(emptyList<String>(), other.asked.filter { "GET" !in it })
+        other.close()
+    }
+
     @Test fun aSessionTheServerForgotStillSavesThePlace() {
         server.at = 3600.0
         play()

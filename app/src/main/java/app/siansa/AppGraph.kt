@@ -129,7 +129,7 @@ import app.siansa.playback.MeetPoints
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
 import app.siansa.playback.BookPlaces
-import app.siansa.playback.booksLogin
+import app.siansa.playback.BookLogins
 import app.siansa.playback.BookPlayer
 import app.siansa.playback.MiniFor
 import app.siansa.playback.PlayerConnection
@@ -381,8 +381,9 @@ class AppGraph(val app: Application) {
     /** Audiobooks and podcasts (issue #521): one login for the whole app, like AudioMuse. */
     val audiobookshelf = AudiobookshelfApi(http) { settings.current }
     /** Where the listener is in each book, as far as this phone knows; each login's own. */
-    val bookPlaces = BookPlaces(app.getSharedPreferences("book_places", android.content.Context.MODE_PRIVATE)) {
-        booksLogin(settings.current)
+    val bookPlaces: BookPlaces = app.getSharedPreferences("book_places", android.content.Context.MODE_PRIVATE).let { kept ->
+        val logins = BookLogins(kept)
+        BookPlaces(kept, logins) { logins.of(settings.current) }
     }
     val books = BookRepository(audiobookshelf, bookPlaces, onPhone = { bookDownloads.books.value.mapNotNull { it.book } }) { settings.current }
     val bookSpeeds = BookSpeeds(app)

@@ -144,7 +144,7 @@ class BookPlacesTest {
         assertTrue(places.heard(listOf(heard(60.0, at = 5)), whose = places.whose()))
         assertEquals(listOf(60.0), places.all().map { it.currentSec })
         login = 1
-        assertTrue("nor is it kept as the other's", places.all().isEmpty())
+        assertEquals("it's kept as the one's who asked", listOf(3600.0), places.all().map { it.currentSec })
     }
 
     @Test fun aLoginIsItsServerAndItsName() {
