@@ -33,6 +33,23 @@ class UserFilesTest {
     @Test fun newUsersGetTheNextId() {
         assertEquals(1, UserFiles.nextId(listOf(0)))
         assertEquals(4, UserFiles.nextId(listOf(0, 3)))
+        // Never one a removed user had.
+        assertEquals(6, UserFiles.nextId(listOf(0, 3), lastRemoved = 5))
+        assertEquals(4, UserFiles.nextId(listOf(0, 3), lastRemoved = 1))
+    }
+
+    @Test fun knowsWhoseAFileIs() {
+        assertEquals(2, UserFiles.ownerOf("offline__u2", UserFiles.FILES))
+        assertEquals(12, UserFiles.ownerOf("library__u12.db-wal", listOf(UserFiles.DATABASE)))
+        assertEquals(3, UserFiles.ownerOf("beats_mixes__shown3.json", UserFiles.FILES))
+        assertEquals(0, UserFiles.ownerOf("offline", UserFiles.FILES))
+        assertEquals(0, UserFiles.ownerOf("mixes.json.tmp", UserFiles.FILES))
+        assertEquals(0, UserFiles.ownerOf("library.db-wal", listOf(UserFiles.DATABASE)))
+        // What every user shares is no one's.
+        assertNull(UserFiles.ownerOf("covers", UserFiles.FILES))
+        assertNull(UserFiles.ownerOf("voted-genres.json", UserFiles.FILES))
+        assertNull(UserFiles.ownerOf("users.xml", UserFiles.PREFS))
+        assertNull(UserFiles.ownerOf("connections.xml", UserFiles.PREFS))
     }
 
     @Test fun readsTheStoredList() {

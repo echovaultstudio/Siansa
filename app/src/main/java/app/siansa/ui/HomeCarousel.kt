@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import app.siansa.data.cover
 import app.siansa.data.SavedVibe
 import app.siansa.data.pinnedVibes
@@ -57,7 +58,8 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
     // Vibes pinned on Dscvr come after the mixes, as an option (issue #339).
     val saved by graph.savedVibes.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.savedVibes.all() }
-    val pinned = pinnedVibes(saved.orEmpty())
+    val only = rememberOnlyShelf()
+    val pinned = pinnedVibes(saved.orEmpty()).map { it.copy(songs = only.keep(it.songs)) }.filter { only == null || it.songs.isNotEmpty() }
     // For this hour and this day of the week (issue #512).
     val found = carouselFor(carousels.orEmpty(), hour, LocalDate.now().dayOfWeek.value)?.takeIf { it.usable.size >= Carousel.MIN }
     if (found == null) {
@@ -69,7 +71,7 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
     // Today's mixes as they were made: showing other music in the source filter doesn't make them again (issue #486).
     val made: List<Mix?> = carousel.usable.indices.map { i ->
         val id = "$today-${carousel.selectorFor(i).id}"
-        mixes.orEmpty().firstOrNull { it.id == id }
+        mixes.orEmpty().firstOrNull { it.id == id }?.let { only.keep(it) }
     }
 
     fun make(index: Int, open: Boolean) {
@@ -118,7 +120,8 @@ fun HomeCarousel(nav: NavController, aiDown: String?, look: app.siansa.data.Home
     }
 
     // The mixes, then the pinned vibes, as the row's things: one not made yet says so, and a tap makes it.
-    val items = carousel.usable.indices.map { i ->
+    // While only downloaded music shows, just the ones made that have some.
+    val items = carousel.usable.indices.filter { only == null || made[it] != null }.map { i ->
         val mix = made[i]
         val selector = carousel.selectorFor(i)
         HomeItem(

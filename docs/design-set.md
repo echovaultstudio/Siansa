@@ -12,9 +12,9 @@ In the app's code the sizes live in `ui/DesignSet.kt` and `ui/Spacing.kt`, and t
 
 | Colour | Its job | Where you set it |
 |---|---|---|
-| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Design lab › Colours |
-| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Design lab › Colours |
-| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Design lab › Text and icons › Status colours |
+| **Theme** | Tints pages and boxes only. It never colours a button or a switch. | Settings › Design Lab › Colours |
+| **Accent** | Everything you can press and everything that's on, chosen or focused: buttons, switches, the current tab, a focused search bar, sliders. | Settings › Design Lab › Colours |
+| **Notices** | Four kinds, each with its own icon and colour (below). The colour marks the icon only: the words stay text, the buttons stay accent. | Settings › Design Lab › Text and icons › Status colours |
 
 Siansa's own colours, used where nothing else is set: black and frost for the page, amber `#FFB547` for the accent.
 
@@ -22,7 +22,7 @@ Siansa's own colours, used where nothing else is set: black and frost for the pa
 
 | Group | Colour |
 |---|---|
-| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Design lab › Text and icons › Icons) |
+| Normal icons: search, back, close, the three dots, arrows, a row's icon | **Icon colour**: soft grey to start with, one setting (Settings › Design Lab › Text and icons › Icons) |
 | Switched on: shuffle, repeat, the timer, pinned, casting, the current tab | Accent |
 | Hearts | Red, always. An empty heart takes the Icon colour. |
 | Stars | Gold `#FFC93C`. An empty star takes the Icon colour. |
@@ -44,12 +44,18 @@ Every colour is shaded where needed so it can be seen on the page behind it, in 
 | **Warning** | Orange `#FF9A5C` / `#B4500A` | Something to look at soon. Orange, not amber, so it isn't mistaken for the accent. |
 | **Problem** | Red `#FF7A70` / `#C4322B` | Something went wrong, or can't work |
 
-Each kind's colour can be changed under **Settings › Design lab › Text and icons › Status colours**, and each of Home's notices can have
+Each kind's colour can be changed under **Settings › Design Lab › Text and icons › Status colours**, and each of Home's notices can have
 its own icon colour under **Settings › Home › Kinds of notice**.
 
 ## Corners
 
 Four corners. Pick by what the thing is, not by how it looks today.
+
+**Piece** and **Card** are the look's: **Settings › Design Lab › Shapes and surfaces › Corners** moves them together,
+from nearly square (a card's 4 dp) to round (28 dp), a piece's always half a card's. The sizes below are what they are
+as the look comes. In the app `Corner.Piece` and `Corner.Card` can only be read where something is drawn, so no page
+can keep a corner of its own, and Material's own shapes (a menu, a card, a box to type in) are made from them. **Sheet**
+and **Round** stay as they are. The web pages have the sizes as they come.
 
 | Corner | Size | For |
 |---|---|---|
@@ -130,7 +136,7 @@ under its picture and its name and details (an artist's name is on the picture),
 | **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
 | **Far left** | **+**, always. It opens the page's sheet. |
 | **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio). On a page with nothing for the right (a genre) the heart stands right of Play: **+ · Play · heart**. The heart is the bar's own (`DockHeart`), the same size and colours on every page. |
-| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. |
+| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. A page with a heart and neither of them (an album with no sound service to find similar ones) has **Add to queue** there, so no place beside Play is empty. |
 | **Far right** | **Shuffle**, when the page has songs to play. |
 
 A page's own button beside Play is the bar's `DockButton`, and its heart the bar's `DockHeart`: a page says what
@@ -139,7 +145,7 @@ they do, never their size or colour. The same holds for the back arrow (`BackBut
 
 The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
 Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
-solid box colour, as the Design lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
+solid box colour, as the Design Lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
 On an album, playlist, mix, radio, card or genre page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
@@ -150,10 +156,10 @@ behind the page, the bar fades out going up into it.
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 
-The **+** sheet has the same lines in the same order on every page: **Pin to Home** (where the page can be pinned),
-**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only **Pin to Home**: its list
+The **+** sheet has the same lines in the same order on every page: **Add to Shortcuts** and **Pin as a card** (where the page can be pinned),
+**Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only the two pins of these: its list
 is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
-playlist) comes after them.
+playlist; a playlist's Rename, pictures and Remove; a genre's Shuffle) comes after them.
 
 In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`
 (`ui/PageActions.kt`). A new page with a Play button uses them, with its own buttons in the heart and similar places.

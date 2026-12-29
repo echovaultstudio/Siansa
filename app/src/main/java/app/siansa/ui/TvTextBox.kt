@@ -158,7 +158,7 @@ fun TvTextBox(
                         inputType = kind.inputType
                         if (kind == TvTextKind.SECRET) transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
                         imeOptions = (if (kind == TvTextKind.SEARCH) EditorInfo.IME_ACTION_SEARCH else EditorInfo.IME_ACTION_DONE) or EditorInfo.IME_FLAG_NO_FULLSCREEN
-                        hint = placeholder ?: "Press OK to type"
+                        hint = placeholder ?: PRESS_TO_TYPE
                         background = null
                         setTextColor(textColor)
                         setHintTextColor(hintColor)
@@ -203,6 +203,8 @@ fun TvTextBox(
                     }
                 },
                 update = { edit ->
+                    val shownHint = placeholder ?: PRESS_TO_TYPE
+                    if (edit.hint?.toString() != shownHint) edit.hint = shownHint
                     // A value changed from outside (a search Google TV handed over, a field filled by sign-in) shows here;
                     // the field's own typing is left as it is, so the cursor doesn't jump.
                     if (edit.tag as? String != value) {
@@ -221,6 +223,7 @@ fun TvTextBox(
 private val BORDER = 1.dp
 private val FOCUSED_BORDER = 2.dp
 private const val LONG_LINES = 3
+private const val PRESS_TO_TYPE = "Press OK to type"
 
 /** Whether the remote's [keyCode] on a TV text box starts typing in it (issue #955): OK, or Enter on a keyboard. */
 internal fun textBoxTypes(keyCode: Int): Boolean = keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER ||

@@ -51,7 +51,7 @@ Song radio, similar songs or similar albums say "AudioMuse doesn't know this son
    Without it, Similar albums says so: "The Siansa Analysis plugin isn't installed on this AudioMuse", and Home's
    artist radios and "Fans also like" quietly do without (the log says why, once an hour).
 
-## Mixes or Flow come out empty
+## Mixes or Create a Vibe come out empty
 
 - Is Siansa Beats (or AudioMuse-AI) set up under **Settings › Services**, and does **Test** work?
 - With AudioMuse-AI: do the songs it finds belong to music you're showing? With your own music hidden in the source filter,
@@ -80,6 +80,9 @@ every picture at once, when you press it.
   for a picture it does have, when many covers are asked for at once), in lists, the mini player, Now playing and the
   notification alike. A song whose picture stays a disc everywhere, in Navidrome's own web page too, needs a full
   scan there (Navidrome only re-reads a file whose modification time changed).
+- **An empty grey card or square** is a picture that couldn't be had just then: the server was busy or away, or
+  Siansa Beats hadn't its mix's cover. Siansa asks again by itself while it's on screen, after the same 5 and 30
+  seconds, then every two minutes. Nothing needs refreshing.
 - **A cover you replaced on the server** shows after the next sync. **Sync all** (the music source at the top of
   Home) checks every cover kept on the phone: stand-ins kept by older versions are removed, and a cover that changed
   on Navidrome, Emby or Jellyfin is fetched fresh. Nothing else in the image cache is thrown away.
@@ -94,6 +97,15 @@ every picture at once, when you press it.
 **Sync now** under **Settings › Your server › Library sync** reads your whole library again. If that doesn't help, **Settings ›
 Storage › Database › Rebuild database** builds what Siansa keeps of it anew, artists' biographies and playlists' songs
 too. Your play history and downloads stay.
+
+## The music stops, or skips a song by itself
+
+- **No connection:** what's already loaded plays on. When that runs out and your server can't be reached, Siansa says so
+  within a few seconds, and the song waits and carries on from the same spot once the
+  connection is back, for up to ten minutes. After that, or when another app has started playing meanwhile, press play.
+- **A song that can't be played** (deleted on the server, or a broken file) is passed over, and Siansa says which one.
+  After three in a row the music stops: then look at your server first.
+- To keep playing without a connection, turn up **Load songs ahead** or [download](playback.md#downloads) the music.
 
 ## Songs show the wrong length, or the seek bar jumps
 

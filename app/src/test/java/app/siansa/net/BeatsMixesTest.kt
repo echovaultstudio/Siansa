@@ -100,13 +100,15 @@ class BeatsMixesTest {
         val rows = app.siansa.ui.beatsRows(true)
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, rows))
         assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.MORE_OF_YOU, rows))
-        // Today's mix is the phone's own, made beside them: no tag.
+        // Today's mix is the phone's own with a Siansa Beats from before 1.8: no tag.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, rows))
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.BOOKS, rows))
         // On this day is Siansa Beats' where it makes the lists, with its mixes on Home or without.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.ON_THIS_DAY, rows))
         for (mixes in listOf(true, false)) assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.ui.beatsRows(mixes, memories = true)))
         assertEquals(setOf(app.siansa.data.HomeSection.ON_THIS_DAY), app.siansa.ui.beatsRows(false, memories = true).keys)
+        // From 1.8 it makes Today's mix too (issue #2025).
+        assertEquals("Siansa Beats", app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, app.siansa.ui.beatsRows(true, today = true)))
         // Without Siansa Beats' mixes, no tags.
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.TODAY, app.siansa.ui.beatsRows(false)))
         assertEquals(null, app.siansa.ui.arrangeTag(app.siansa.data.HomeSection.CAROUSEL, app.siansa.ui.beatsRows(false)))
@@ -142,6 +144,26 @@ class BeatsMixesTest {
         assertEquals(before + 1, asked.size)
         // A broken file is no mixes, not a crash.
         assertNull(BeatsMixes({ AppJson.parseToJsonElement(answer) }, { settings }, loadKept = { "{broken" }).state.value)
+    }
+
+    /** Issue #1982, Beats 1.7: what the listener is doing and the light they're in, for which mixes of now come first. */
+    @Test fun movementAndLightGoAlongWhenTheyreOn() = runBlocking {
+        var moment = listOf("movement" to "running", "room" to "dark")
+        val mixes = BeatsMixes({ path -> asked += path; AppJson.parseToJsonElement(answer) }, { settings },
+            { ZoneId.of("Europe/Helsinki") }, { clock.toInstant().toEpochMilli() }, weather = { "rain" }, moment = { moment })
+        BeatsSound.restoreMixes(true)
+        mixes.refresh(force = true)
+        assertTrue(asked.last(), asked.last().endsWith("&weather=rain&movement=running&room=dark"))
+        // Only what's switched on and could be read; with neither, the ask is as it always was.
+        moment = listOf("room" to "bright")
+        mixes.refresh(force = true)
+        assertTrue(asked.last(), asked.last().endsWith("&weather=rain&room=bright"))
+        moment = emptyList()
+        mixes.refresh(force = true)
+        assertTrue(asked.last(), asked.last().endsWith("&weather=rain"))
+        // The words are Siansa Beats' own: still, walking, running; dark, dim, bright.
+        assertEquals(listOf("still", "walking", "running"), app.siansa.situation.Movement.entries.map { it.forBeats })
+        assertEquals(listOf("dark", "dim", "bright"), app.siansa.situation.Light.entries.map { it.forBeats })
     }
 
     @Test fun theWeatherGoesAlongForTheNames() = runBlocking {

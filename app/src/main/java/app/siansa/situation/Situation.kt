@@ -54,10 +54,18 @@ data class Weather(val sky: Sky, val celsius: Double, val isDay: Boolean, val mi
     }
 }
 
-enum class Movement(val words: String) { STILL("sitting still"), WALKING("walking"), RUNNING("running") }
+enum class Movement(val words: String) {
+    STILL("sitting still"), WALKING("walking"), RUNNING("running");
+
+    /** The word Siansa Beats takes (1.7): its mixes of now lead with the livelier kinds on a run (issue #1982). */
+    val forBeats: String get() = name.lowercase()
+}
 
 enum class Light(val words: String) {
     DARK("in a dark room"), DIM("in dim light"), BRIGHT("in bright light");
+
+    /** The word Siansa Beats takes for the room (1.7): calmer first in the dark. */
+    val forBeats: String get() = name.lowercase()
 
     companion object {
         fun ofLux(lux: Float): Light = when {
@@ -137,5 +145,20 @@ data class Situation(
             if (light == Light.DARK) add("calm" to true)
         }
         return wanted.mapNotNull { (term, more) -> known[term]?.let { Steer(it, more) } }.distinctBy { it.term }.take(3)
+    }
+
+    /** The same leanings as words found in genres, for a mix picked by the songs' tags: rain to acoustic, folk and jazz. */
+    fun genres(): List<String> = nudges(GENRES.keys.toList()).flatMap { GENRES.getValue(it.term) }.distinct()
+
+    private companion object {
+        val GENRES = mapOf(
+            "energetic" to listOf("dance", "electronic", "techno", "house", "punk"),
+            "fast" to listOf("drum", "bass", "breakbeat", "hardcore"),
+            "upbeat" to listOf("pop", "funk", "disco", "soul"),
+            "acoustic" to listOf("acoustic", "folk", "country"),
+            "calm" to listOf("ambient", "classical", "jazz"),
+            "dark" to listOf("metal", "industrial", "gothic"),
+            "happy" to listOf("pop", "reggae", "ska", "funk"),
+        )
     }
 }

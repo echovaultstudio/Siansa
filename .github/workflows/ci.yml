@@ -1,9 +1,10 @@
 name: CI
 
 # Every push and pull request must compile, pass Android Lint, the unit tests and the secret scan; a
-# release is published from main when those pass. The emulator tests against a real Navidrome run after
-# each merge to main and nightly. They report problems (with screenshots) but don't hold back releases:
-# their slow, throttled emulator makes timing results unreliable.
+# release is published from main only when all of it is green: those, the emulator tests against a real Navidrome
+# (after each merge to main that can change what they see) and the release gate, which looks at the merged pull request
+# once more (scripts/release_gate.py). When one fails by chance, "Re-run failed jobs" runs it again and then releases.
+# The emulator tests also run nightly.
 on:
   push:
     branches: [main]
@@ -25,7 +26,8 @@ concurrency:
   # The nightly run has a group of its own: GitHub often starts it hours late, and in the shared group it
   # cancelled the run of a merge to main that was about to publish the release.
   group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
-  cancel-in-progress: true
+  # Never on main: a second merge would stop a release half way, with one store having it and the other not. It waits.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -56,20 +58,22 @@ jobs:
           docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source=/repo --config=/repo/.gitleaks.toml --redact --verbose --no-banner
 
       # The build, Lint and unit tests run on every push, pull request and nightly run. Only the
-      # emulator tests are skipped after a merge to main that can't change what they see (issue #241: notes,
+      # emulator tests are skipped when nothing on main since the last release can change what they see (issue #241: notes,
       # docs, the plugin). Nightly runs and runs started by hand always have them, so main is checked every night.
       - name: What changed
         id: diff
         env:
           EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
         run: |
           echo "app=true" | tee -a "$GITHUB_OUTPUT"
           if [ "$EVENT" != "push" ]; then echo "emulator=true" | tee -a "$GITHUB_OUTPUT"; exit 0; fi
-          if [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "No earlier commit to compare with"; echo "emulator=true" | tee -a "$GITHUB_OUTPUT"; exit 0
+          # Everything since the last release, not only this merge: a release brings all of it, and an earlier merge's
+          # emulator tests may have failed or never run.
+          LAST=$(git describe --tags --abbrev=0 --first-parent --match 'v*' "$GITHUB_SHA" 2>/dev/null) || LAST=""
+          if [ -z "$LAST" ]; then
+            echo "No earlier release to compare with"; echo "emulator=true" | tee -a "$GITHUB_OUTPUT"; exit 0
           fi
-          git diff --name-only "$BEFORE" "$GITHUB_SHA" | python3 scripts/ci_changes.py | grep '^emulator=' | tee -a "$GITHUB_OUTPUT"
+          git diff --name-only "$LAST" "$GITHUB_SHA" | python3 scripts/ci_changes.py | grep '^emulator=' | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v7
         with:
@@ -82,7 +86,7 @@ jobs:
     # ["self-hosted", "siansa"]), else GitHub's. Clear RUNS_ON to put everything on GitHub's while your runner is down.
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     # It takes 20 to 30 minutes on GitHub's runners: at a limit of 30 a slow one was stopped with every test passed.
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -93,7 +97,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.14.3"
+          gradle-version: "8.14.9"
 
       # Notes waiting in changelog.d/ become the next version's section (see scripts/release_notes.py);
       # the APK is built with that version.
@@ -265,10 +269,64 @@ jobs:
       # Your own runner when the RUNS_ON variable names it (e.g. ["self-hosted", "siansa"]), else GitHub's.
       runs-on: ${{ vars.RUNS_ON || '"ubuntu-latest"' }}
 
+  # A nightly run that fails is said in an issue, so it's looked at instead of staying red: one open issue at a time,
+  # each later night a comment on it. It's closed by hand once the cause is fixed.
+  nightly-failed:
+    name: Nightly emulator run failed
+    needs: device-tests
+    if: always() && github.event_name == 'schedule' && needs.device-tests.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="The nightly emulator run on Android 16 failed"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "Failed again on $(date -u +%F): $run"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The nightly emulator tests on main (Android 16, the version the app targets) failed. The run's annotations name the tests that failed, or say the emulator went away: $run
+
+          Find the cause and fix it, or the test when the test is wrong, before the next release. Each later failed night is a comment here."
+          fi
+
+  # The pull request's rules once more, before anything is published: they can be passed by (an admin's merge, a direct
+  # push), and a check can fail after the merge.
+  gate:
+    name: Green and reviewed
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Every pull request since the last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release_gate.py main "$GITHUB_SHA" --wait 30
+
   release:
     name: Publish release
-    needs: [checks, quick]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [checks, quick, device-tests, gate]
+    # The emulator tests may be skipped only where the change can't reach what they see.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.checks.result == 'success' && needs.quick.result == 'success' && needs.gate.result == 'success' &&
+      (needs.device-tests.result == 'success' ||
+       (needs.device-tests.result == 'skipped' && needs.quick.outputs.emulator != 'true'))
     # Your own runner when the RUNS_ON variable names it (e.g. ["self-hosted", "siansa"]), else GitHub's.
     runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     steps:
@@ -297,15 +355,34 @@ jobs:
             echo "::notice::Releases are on hold (.release-hold on main); v$VERSION will be published once it's removed."
           elif git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
+            # This run made it (the tag is on the release's commit, right after this one, or on this one when the release
+            # was recorded before), and a store didn't take it: re-running the job sends it to the stores again. Both
+            # leave alone what they have.
+            git fetch -q origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ] && { [ "$(git rev-parse "v$VERSION^")" = "$GITHUB_SHA" ] || [ "$(git rev-parse "v$VERSION^{commit}")" = "$GITHUB_SHA" ]; }; then
+              echo "again=true" >> "$GITHUB_OUTPUT"
+            fi
             echo "::notice::v$VERSION is already released; nothing new to publish (no notes in changelog.d/)."
           elif [ ! -s "notes/$VERSION.md" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
             echo "::notice::No release notes for v$VERSION; add a note in changelog.d/ to publish one."
+          else
+            # Only main's newest commit is released: what this run built and checked is then exactly what gets the tag.
+            # When something was merged meanwhile, that merge's own run releases both.
+            git fetch -q origin main
+            if [ "$(git log -1 --format=%s origin/main)" = "Release $VERSION [skip ci]" ] && [ "$(git rev-parse origin/main^)" = "$GITHUB_SHA" ]; then
+              # An earlier try of this run recorded the release and stopped before publishing it.
+              git reset -q --hard origin/main
+              echo "recorded=true" >> "$GITHUB_OUTPUT"
+            elif [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+              echo "exists=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::main has a newer merge; its run releases v$VERSION with it."
+            fi
           fi
 
       # Moves the notes from changelog.d/ into CHANGELOG.md and sets version.txt, as a commit on main.
       - name: Record the release on main
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.exists != 'true' && steps.version.outputs.recorded != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
@@ -314,8 +391,17 @@ jobs:
           # Only the notes' files count (the downloaded APK and notes/ aren't part of the repository).
           if ! git diff --cached --quiet; then
             git commit -q -m "Release ${{ steps.version.outputs.version }} [skip ci]"
-            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+            pushed=""
+            # No rebase: a merge that came in just now wasn't checked by this run, and mustn't get into its release.
+            for i in 1 2 3; do git push -q origin HEAD:main && pushed=yes && break; sleep 5; done
+            # Without this commit the version stays, and every later release would count as already published.
+            [ -n "$pushed" ] || { echo "::error::The release's commit couldn't be pushed to main, so nothing was published. After a newer merge that merge's run releases it; else re-run this job."; exit 1; }
           fi
+
+      - name: The commit to tag
+        id: commit
+        if: steps.version.outputs.exists != 'true'
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # One release per version with its notes. No files on it (#584): the app is had from the F-Droid repo and
       # Google Play's open testing, both below, and built from this source. The APK and bundle stay a workflow
@@ -325,6 +411,7 @@ jobs:
         if: steps.version.outputs.exists != 'true'
         with:
           tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ steps.commit.outputs.sha }}
           name: Siansa ${{ steps.version.outputs.version }}
           body_path: notes/${{ steps.version.outputs.version }}.md
           make_latest: true
@@ -333,11 +420,12 @@ jobs:
       # can only release to testing tracks. Skipped until PLAY_SERVICE_ACCOUNT_JSON is set, and while a file .play-hold is
       # on main (v1.0 went to F-Droid first).
       - uses: actions/setup-python@v7
-        if: steps.version.outputs.exists != 'true'
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true')
         with:
           python-version: "3.12"
       - name: Upload to Google Play
-        if: steps.version.outputs.exists != 'true' && hashFiles('.play-hold') == ''
+        id: play
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true') && hashFiles('.play-hold') == ''
         # Play out of reach or refusing mustn't stop the release notes and history below; the error shows on the run.
         continue-on-error: true
         env:
@@ -361,7 +449,8 @@ jobs:
       # The TV app on a dedicated Android TV track of its own (issue #988): only when PLAY_TV_TRACK names one. Siansa's
       # Android TV shares the phone's tracks, so the TV bundle goes in the phone's release above instead.
       - name: Upload the TV app to Google Play
-        if: steps.version.outputs.exists != 'true' && vars.PLAY_TV == 'true' && vars.PLAY_TV_TRACK != '' && hashFiles('.play-hold') == ''
+        id: play_tv
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true') && vars.PLAY_TV == 'true' && vars.PLAY_TV_TRACK != '' && hashFiles('.play-hold') == ''
         continue-on-error: true
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -378,7 +467,8 @@ jobs:
       # The TV app goes too, under the same name as the phone's (app.siansa, issue #988): it needs Android TV
       # (android.software.leanback), so F-Droid on a phone passes it by and offers the phone's, and a TV gets the TV's.
       - name: Publish to the F-Droid beta repo
-        if: steps.version.outputs.exists != 'true'
+        id: fdroid
+        if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true')
         # A server that can't be reached mustn't stop the release notes and history below.
         continue-on-error: true
         env:
@@ -413,7 +503,7 @@ jobs:
           echo "::notice::F-Droid repo: Siansa $v"
           if [ -f "siansa-tv-$v.apk" ]; then
             ssh -i ~/.ssh/fdroid -o BatchMode=yes -o StrictHostKeyChecking=yes "siansa-deploy@$FDROID_HOST" < "siansa-tv-$v.apk" \
-              && echo "::notice::F-Droid repo: Siansa TV $v" || echo "::warning::F-Droid repo: Siansa TV $v wasn't taken"
+              && echo "::notice::F-Droid repo: Siansa TV $v" || { echo "::error::F-Droid repo: Siansa TV $v wasn't taken"; exit 1; }
           fi
           rm -f ~/.ssh/fdroid
 
@@ -429,26 +519,43 @@ jobs:
             fi
           done
 
-      # RELEASES.md lists every release with the pull requests in it, as a commit on main.
+      # RELEASES.md lists every release with the pull requests in it, as a commit on main. Not on top of a merge that
+      # came in meanwhile: that merge must stay main's newest commit for its own run to release it, and that release
+      # writes the whole page anew.
       - name: Update the release history
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git pull -q --rebase origin main
+          # Only this release's tag: the dev builds' ones move, and git refuses to move a tag it already has.
+          tag="v${{ steps.version.outputs.version }}"
+          git fetch -q origin "+refs/heads/main:refs/remotes/origin/main" "+refs/tags/$tag:refs/tags/$tag"
+          if [ "$(git rev-parse origin/main)" != "$(git rev-parse "$tag^{commit}")" ]; then
+            echo "::notice::main has moved on since the release; the next one brings RELEASES.md up to date."
+            exit 0
+          fi
+          git reset -q --hard origin/main
           python3 scripts/release_prs.py
           git add RELEASES.md
           if ! git diff --cached --quiet; then
             git commit -q -m "Release history [skip ci]"
-            for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+            for i in 1 2 3; do git push -q origin HEAD:main && break; sleep 5; done
           fi
 
       # Issues fixed in this release get a comment with the version, and are closed (issues #433, #606).
       - name: Tell reporters what's fixed
-        if: steps.version.outputs.exists != 'true'
+        if: steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/notify_fixed.py "v${{ steps.version.outputs.version }}"
+
+      # Last, so the notes and the history are written either way: a store that didn't take the release turns the run
+      # red instead of only leaving a line in its log.
+      - name: Both stores have it
+        if: always() && (steps.play.outcome == 'failure' || steps.play_tv.outcome == 'failure' || steps.fdroid.outcome == 'failure')
+        run: |
+          echo "::error::Not every store took the release (Google Play: ${{ steps.play.outcome }}, its TV track: ${{ steps.play_tv.outcome }}, F-Droid: ${{ steps.fdroid.outcome }}). The reason is above; once it's fixed, Re-run failed jobs sends it again."
+          exit 1

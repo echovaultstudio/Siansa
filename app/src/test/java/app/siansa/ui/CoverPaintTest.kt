@@ -50,6 +50,20 @@ class CoverPaintTest {
         near(0xFF947D72, CoverPaint.read(picture(2000 to 0xFF151413, 2000 to 0xFF292421, 2000 to 0xFFAD998D, 1900 to 0xFF947D72, 1800 to 0xFF6D5851, 300 to 0xFFD23A2A)).main, by = 20.0)
     }
 
+    /** Dark teal and black, with bright yellow: not a black and white cover. The teal is seen most, and the yellow is kept beside it. */
+    @Test fun aDullColourBesideALivelyOneIsNotGrey() {
+        val read = CoverPaint.read(picture(4200 to 0xFF2D434E, 3800 to 0xFF0A0A0A, 800 to 0xFFF2F2EE, 1200 to 0xFFE5DC23))
+        near(0xFF2D434E, read.main)
+        assertTrue("${read.others}", read.others.any { CoverPaint.hueApart(CoverPaint.hueOf(it), CoverPaint.hueOf(Color(0xFFE5DC23))) < 14 })
+        // A logo's worth of it doesn't: that picture is grey, as it was.
+        assertTrue(CoverPaint.isGrey(CoverPaint.read(picture(4200 to 0xFF2D434E, 4600 to 0xFF0A0A0A, 800 to 0xFFF2F2EE, 400 to 0xFFE5DC23)).main))
+    }
+
+    /** Cool greys hardly anyone sees as blue, with a good part of red: the red is the colour. */
+    @Test fun aFaintTintLeavesTheColourToTheLivelyOne() {
+        near(0xFFB2162E, CoverPaint.read(picture(5000 to 0xFFD9DFEA, 3800 to 0xFF101010, 1200 to 0xFFB2162E)).main)
+    }
+
     @Test fun theOtherColoursAreUnlikeTheMainOne() {
         val read = CoverPaint.read(picture(5000 to 0xFF2F8C96, 3000 to 0xFFC8506A, 1900 to 0xFFE0A560, 100 to 0xFF00FF00))
         assertTrue(read.others.isNotEmpty() && read.others.size <= CoverTones.OTHERS)
@@ -173,5 +187,37 @@ class CoverPaintTest {
         assertFalse(beatsDiscs(own("2026-12-23-daily-2")))
         assertFalse(beatsDiscs("beats-cover:api/mixes/cover/2026-12-23-rediscover"))
         assertFalse(beatsDiscs(null))
+    }
+
+    /** A cover of artists as Siansa Beats draws it: its grey ground, with the discs in these colours (null: none there), where its `cover.py` has them (DISCS). */
+    private fun artists(middle: Int, left: Int?, right: Int?, foot: Int? = null): CoverTones {
+        val side = 120
+        val pixels = IntArray(side * side) { 0xFF808080.toInt() }
+        fun disc(x: Double, y: Double, wide: Double, colour: Int?) {
+            if (colour == null) return
+            for (i in pixels.indices) if (Math.hypot((i % side + 0.5) / side - x, (i / side + 0.5) / side - y) <= wide / 2) pixels[i] = colour
+        }
+        disc(0.095, 0.80, 0.40, foot); disc(0.905, 0.80, 0.40, foot)
+        disc(0.905, 0.215, 0.40, right); disc(0.095, 0.215, 0.40, left)
+        disc(0.5, 0.5, 0.628, 0xFF808080.toInt()); disc(0.5, 0.5, 0.60, middle)
+        return readDiscs(pixels, side, side)
+    }
+
+    @Test fun aGreyArtistInTheMiddleLeavesTheColourToTheOnesBeside() {
+        val red = 0xFFB02020.toInt(); val blue = 0xFF2040B0.toInt(); val green = 0xFF208040.toInt(); val grey = 0xFF505050.toInt()
+        fun Int.hue() = CoverPaint.hueOf(Color(this))
+        fun assertHue(of: Int, tones: CoverTones) = assertTrue("$tones", CoverPaint.hueApart(of.hue(), CoverPaint.hueOf(tones.main)) < 5.0)
+        assertHue(red, artists(red, blue, green))
+        assertHue(blue, artists(grey, blue, green))
+        assertHue(green, artists(grey, grey, green))
+        assertHue(green, artists(grey, null, green))
+        // All grey: grey as the one in the middle is. The two at the foot aren't on every card, so they aren't asked.
+        val none = artists(grey, null, null, foot = red)
+        assertTrue(CoverPaint.isGrey(none.main))
+        assertEquals(CoverPaint.toneOf(Color(grey)), CoverPaint.toneOf(none.main), 1.5)
+        // One that can't be read (see-through) is passed over; with none that can, nothing is read.
+        assertTrue(CoverPaint.isGrey(artists(0, grey, grey).main))
+        assertHue(green, artists(0, grey, green))
+        assertEquals(CoverTones.UNREADABLE, artists(0, 0, 0))
     }
 }

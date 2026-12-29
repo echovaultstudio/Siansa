@@ -8,7 +8,7 @@ Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICEN
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Siansa: Your year, Home and now playing" width="900"></p>
 
-<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design lab › Colours</b></sub></p>
+<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design Lab › Colours</b></sub></p>
 
 > ⭐ **Like Siansa? Give it a star.** Navidrome lists open-source apps on its website once they have 15 stars on
 > GitHub, so every star helps more people find Siansa. It takes one click, at the top of this page. Thank you!
@@ -45,15 +45,15 @@ More in [Getting started](docs/getting-started.md).
   their new releases and the albums you're missing, with 30-second previews. See [Discovery](docs/discovery.md).
 - **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads and a song cache,
   a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
-- **Your listening**: your month and your year, Time Machine, your sonic fingerprint, your whole play history on your phone, and scrobbling to Siansa Beats,
+- **Your listening**: your month and your year, Time Machine, your sound, your whole play history on your phone, and scrobbling to Siansa Beats,
   Last.fm or Koito. See [Your listening](docs/your-listening.md).
 - **Audiobooks and podcasts** from Audiobookshelf, and **internet radio and podcast feeds** in Your Stations.
 - **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)). Scan one code with your phone and
   your servers, libraries and services come across. Home with Siansa Beats' mixes, playlists, lyrics, books and
   podcasts, and audio passthrough.
-- **Yours to arrange**: a **Design lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
+- **Yours to arrange**: a **Design Lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
   and colours part by part), two bottom bars to pick from (Classic, or a Floating one the page shows through), Home's
-  rows with nine card types and one colour for all, several servers and users, and a source filter.
+  rows with fourteen card types and one colour for all, several servers and users, and a source filter.
 
 The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
 never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.

@@ -64,6 +64,14 @@ object AppLog {
     @Volatile
     var fullRequests: Boolean = false
 
+    /** Told of a crash on the crashing thread, after it's written here ([Crashes]). */
+    @Volatile
+    var onCrash: ((Throwable) -> Unit)? = null
+
+    /** Told of every named event at W or worse, on or off ([Crashes.failed]). */
+    @Volatile
+    var onFailure: ((event: String, fields: Map<String, Any?>, error: Throwable?) -> Unit)? = null
+
     /** The screen being shown, added to stutter reports. */
     @Volatile
     var screen: String = "-"
@@ -107,6 +115,7 @@ object AppLog {
                     events.append(crash.toJson() + "\n")
                 }
             }
+            runCatching { onCrash?.invoke(error) }
             system?.uncaughtException(thread, error)
         }
     }
@@ -174,6 +183,7 @@ object AppLog {
     private fun add(level: Level, tag: String, event: String, message: String, fields: Map<String, Any?>, error: Throwable?) {
         val entry = make(level, tag, event, message, fields, error)
         recent.add(entry)
+        if (level >= Level.WARN && event != "log") onFailure?.invoke(event, fields, error)
         when (level) {
             Level.ERROR, Level.FATAL -> Log.e("Siansa/$tag", Redactor.text(message), error)
             Level.WARN -> Log.w("Siansa/$tag", Redactor.text(message), error)

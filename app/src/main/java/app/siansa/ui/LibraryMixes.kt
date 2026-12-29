@@ -2,7 +2,7 @@ package app.siansa.ui
 
 import app.siansa.data.LATEST_MIX
 import app.siansa.data.Mix
-import app.siansa.data.cover
+import app.siansa.mix.BeatsToday
 import app.siansa.mix.MixGenerator
 import app.siansa.net.BeatsMixes
 
@@ -12,14 +12,40 @@ internal data class LibraryMix(
     val title: String,
     val songs: Int,
     val route: String,
-    val cover: String?,
+    val face: MixFace?,
     /** What its colours are made from. */
     val colours: String,
     val at: Long,
     val tag: String,
     val today: Boolean,
 ) {
+    val cover: String? get() = face?.covers?.firstOrNull { it.isNotBlank() }
     val subtitle: String get() = "Mix · $tag · $songs songs"
+}
+
+/**
+ * What a mix's picture in Your Library is made of, so it's the one its own page has: the mix's [id] there, its albums'
+ * [covers], and how [home]'s row shows it now, where it's one of Siansa Beats' there. Any other is as its page was last
+ * opened from a card ([MixPictures]), else four of its covers.
+ */
+internal data class MixFace(val id: String, val covers: List<String>, val home: MixPictures.Shown? = null) {
+    val shown: MixPictures.Shown? get() = home ?: MixPictures.of(id)
+
+    /** Its page opens with the picture it has here. */
+    fun noteForPage() { home?.let { MixPictures.note(id, it.style, it.own, it.named) } }
+}
+
+/** How [row] on Home shows a Siansa Beats mix whose own cover is [own]: as [RowChoices] and [BeatsPictures] have it. */
+internal fun shownOnHome(row: app.siansa.mix.CardRow, own: String?): MixPictures.Shown {
+    val style = row.picture.drawn.shown(beats = own != null)
+    return MixPictures.Shown(style, own, named = row.names.shown(row.picture).shown(style) != app.siansa.data.CardNames.UNDER)
+}
+
+/** Home's row for a shelf of Siansa Beats' ([app.siansa.data.HomeSection.shelfOf]). */
+internal fun rowOfShelf(shelf: String): app.siansa.data.HomeSection = when (shelf) {
+    "now" -> app.siansa.data.HomeSection.CAROUSEL
+    "daily" -> app.siansa.data.HomeSection.MADE_FOR_YOU
+    else -> app.siansa.data.HomeSection.MORE_OF_YOU
 }
 
 /** The chips over Your Library's mixes, in their order. */
@@ -29,27 +55,30 @@ internal val LIBRARY_MIX_TAGS = listOf("Today", "For now", "Made for you", "More
  * The mixes Your Library lists, the same ones as Home ("Hide
  * phone mixes when siansa beats is on"):
  * - [beatsOn] (Siansa Beats makes Home's mixes): Siansa Beats' mixes as it has them now ([beats]), opened or not, each
- *   under its row's name, and today's Today's mix, which is still the phone's. The phone's own earlier mixes aren't
+ *   under its row's name, and today's Today's mix: Siansa Beats' when it made one (issue #2025), else the phone's. The phone's own earlier mixes aren't
  *   listed (they're kept, and back when the phone makes them again). While Siansa Beats can't be reached ([beats]
  *   null), the ones of its mixes kept here.
  * - else: the phone's own, the newest of each kind (issue #486), and none of Siansa Beats'.
  *
- * [covers]: a Siansa Beats mix's cover, by its id.
+ * [faces]: what a Siansa Beats mix's picture is made of, by its id.
  */
-internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: Boolean, today: String, covers: Map<String, String?> = emptyMap()): List<LibraryMix> {
+internal fun libraryMixes(kept: List<Mix>, beats: BeatsMixes.Shelves?, beatsOn: Boolean, today: String, faces: Map<String, MixFace> = emptyMap()): List<LibraryMix> {
     val personal = MixGenerator.Personal.entries.map { it.id }.toSet()
     fun ofBeats(m: Mix) = m.selectorId.startsWith("beats-")
-    fun own(m: Mix, tag: String) = LibraryMix("mix-${m.id}", m.title, m.songs.size, "mix/${m.id}", firstCover(m.songs.take(COVER_LOOK).map { it.cover }), m.selectorId, m.createdAt, tag, m.date == today)
+    fun own(m: Mix, tag: String) = LibraryMix("mix-${m.id}", m.title, m.songs.size, "mix/${m.id}", MixFace(m.id, app.siansa.data.albumCovers(m.songs, FACE_COVERS)), m.selectorId, m.createdAt, tag, m.date == today)
     // A shown user's Siansa Beats mixes (issue #1624) are theirs, on Home: not in the user in use's Library.
     val newest = kept.filter { BeatsMixes.madeFor(it.selectorId) == null }.groupBy { it.selectorId }.values.mapNotNull { list -> list.maxByOrNull { it.createdAt } }
     if (!beatsOn) return newest.filterNot(::ofBeats).map { own(it, if (it.selectorId in personal) "Made for you" else "Vibes") }
-    // Today's mix: the day's vibe's, the phone's own beside Siansa Beats'.
-    val todays = newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today }.map { own(it, "Today") }
-    if (beats == null) return todays + newest.filter(::ofBeats).map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
+    // Today's mix: Siansa Beats' own when it made one today, else the day's vibe's, the phone's.
+    // With neither, Siansa Beats' last one, which Home still shows (its Auto update off, or it can't be reached).
+    val todays = (newest.filter { it.selectorId == BeatsToday.KIND && it.date == today }
+        .ifEmpty { newest.filter { !ofBeats(it) && it.selectorId !in personal && it.date == today } }
+        .ifEmpty { newest.filter { it.selectorId == BeatsToday.KIND } }).map { own(it, "Today") }
+    if (beats == null) return todays + newest.filter { ofBeats(it) && it.selectorId != BeatsToday.KIND }.map { own(it, beatsRow(it.selectorId.removePrefix("beats-"))) }
     // As Siansa Beats lists them, the first the newest; Forgotten artists is its artists on Home, not a mix there.
     val theirs = beats.shelves.flatMap { shelf -> shelf.mixes.map { shelf to it } }.filter { it.second.people.isEmpty() }.distinctBy { it.second.id }
     return todays + theirs.mapIndexed { n, (shelf, mix) ->
-        LibraryMix("mix-beats-${mix.id}", mix.name, mix.songIds.size, LATEST_MIX + "beats-${mix.id}", covers[mix.id], "beats-${mix.id}",
+        LibraryMix("mix-beats-${mix.id}", mix.name, mix.songIds.size, LATEST_MIX + "beats-${mix.id}", faces[mix.id], "beats-${mix.id}",
             beats.askedAt - n, BeatsMixes.title(shelf), today = true)
     }
 }
@@ -61,13 +90,8 @@ internal fun beatsRow(kind: String): String = when {
     else -> "More of you"
 }
 
-/** Songs of a mix looked at for its cover in Your Library. */
-internal const val COVER_LOOK = 12
-
-/**
- * A mix's cover in Your Library: the first of its songs' that has one (its first song alone was looked at, and a song without one, or not in the library yet, left the mix without).
- */
-internal fun firstCover(covers: List<String?>): String? = covers.firstOrNull { !it.isNullOrBlank() }
+/** The most covers a mix's picture is made of, as on its page ([MixPagePicture]). */
+internal const val FACE_COVERS = 6
 
 /** Covers of songs the phone's library doesn't have yet, asked of the server once while the app runs: by song id. */
 private val serverCovers = java.util.concurrent.ConcurrentHashMap<String, String>()

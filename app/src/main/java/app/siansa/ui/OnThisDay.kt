@@ -107,6 +107,13 @@ object OnThisDay {
     /** Whether Siansa Beats made any of [lists]: their row then comes with the covers it drew, as every row it fills. */
     fun byBeats(lists: List<TimeCardList>): Boolean = lists.any { it.cover != null }
 
+    /**
+     * Whether a row Siansa Beats made ([beats]) shows the covers it drew, with [pictures] chosen: not with the artist
+     * played most or the colour alone, which are a picture, or none, of the row's own choosing. A card hands its row
+     * those as nothing chosen ([PictureStyle.drawn]), and that must not be read as the covers the row comes with.
+     */
+    fun drawnByBeats(beats: Boolean, pictures: PictureStyle): Boolean = beats && pictures !in PictureStyle.MEMORIES
+
     /** What [list]'s own page shows at its top: the cover Siansa Beats drew where its row's [pictures] show that, else a few of its albums'. */
     fun pagePictures(list: TimeCardList, pictures: PictureStyle): List<String> =
         list.cover?.takeIf { pictures.shown(beats = true) == PictureStyle.BEATS }?.let { listOf(it) } ?: list.covers.take(PAGE_COVERS)

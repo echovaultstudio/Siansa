@@ -134,21 +134,10 @@ class PictureCardsTest {
 
     @Test fun theSmallWordsOverAName() {
         val old = HomeItem("a", "A", open = {}, kicker = "1 YEAR AGO")
-        assertEquals("1 YEAR AGO", kickerOf(old, null))
-        assertEquals("1 YEAR AGO · RELAXED", kickerOf(old, "Relaxed"))
-        // Where there's little room the mood is first, so it's what stays.
-        assertEquals("RELAXED · 1 YEAR AGO", kickerOf(old, "Relaxed", moodFirst = true))
-        assertEquals("NEW · 1 YEAR AGO", kickerOf(old.copy(fresh = true), null))
+        assertEquals("1 YEAR AGO", kickerOf(old))
+        assertEquals("NEW · 1 YEAR AGO", kickerOf(old.copy(fresh = true)))
         // Another row's things have none of their own.
-        assertEquals("", kickerOf(HomeItem("b", "B", open = {}), null))
-        assertEquals("RELAXED", kickerOf(HomeItem("b", "B", open = {}), "Relaxed"))
-    }
-
-    /** The mood a card says is the one whose colour it's painted in, however bright that was made. */
-    @Test fun aCardsMoodIsNamedByItsColour() {
-        for (mood in MOODS) {
-            val songs = listOf(TrackFeatures("s", "a", null, null, null, moods = mapOf(mood.keys.first() to 0.9), genres = emptyMap()))
-            assertEquals(mood.label, moodName(moodPaint(songs)!!))
-        }
+        assertEquals("", kickerOf(HomeItem("b", "B", open = {})))
+        assertEquals("", kickerOf(HomeItem("b", "B", open = {}, fresh = true)))
     }
 }

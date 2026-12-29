@@ -196,14 +196,14 @@ class SpacingLibraryTest : SpacingCheck() {
                     app.siansa.ui.PlayDock(
                         onPlus = {},
                         heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
-                        play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                        play = { app.siansa.ui.GenrePlayButton(app.siansa.ui.Accent, enabled = true) {} },
                     )
                 }
             }
         }
         val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()
         val heart = compose.onNodeWithTag("heart").getBoundsInRoot()
-        val play = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
+        val play = compose.onNodeWithTag("genrePlayButton").getBoundsInRoot()
         val dock = compose.onNodeWithTag("playDock").getBoundsInRoot()
         val middle = (play.left + play.right) / 2
         assertEven("Play in the middle", middle, 180.dp, 1.dp)
@@ -251,7 +251,7 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue and Add to playlist first, in that
+     * The +'s sheet (style kit › Page buttons): Add to Shortcuts, Pin as a card, Download, Add to queue and Add to playlist first, in that
      * order, with no gaps between lines; an album's own lines (Play next, its rating) after them.
      */
     @Test fun pageSheetLinesUp() {
@@ -262,17 +262,17 @@ class SpacingLibraryTest : SpacingCheck() {
                         app.siansa.data.Album("al1", "Glass Rivers", "Halden Vale", year = 2021), 12, stars = 3,
                         download = app.siansa.ui.AlbumDownload(false, 0, 12),
                         onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {},
-                        pinned = false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
                     )
                 }
             }
         }
-        val lines = listOf("pagePin", "pageDownload", "pageQueue", "pagePlaylist", "albumPlayNext").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        val lines = listOf("pagePin", "pageCard", "pageDownload", "pageQueue", "pagePlaylist", "albumPlayNext").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         lines.zipWithNext().forEach { (a, b) -> assertEven("No gap between lines", b.top, a.bottom, 1.dp) }
-        // The one-line lines are all as tall; Pin and Download have a note under them, so they're taller.
-        val height = lines[2].bottom - lines[2].top
-        lines.drop(3).forEach { assertEven("The sheet's one-line lines as tall", it.bottom - it.top, height, 1.dp) }
-        lines.take(2).forEach { assertTrue("A line with a note at least as tall", it.bottom - it.top >= height - 0.5.dp) }
+        // The one-line lines are all as tall; the pins and Download have a note under them, so they're taller.
+        val height = lines[3].bottom - lines[3].top
+        lines.drop(4).forEach { assertEven("The sheet's one-line lines as tall", it.bottom - it.top, height, 1.dp) }
+        lines.take(3).forEach { assertTrue("A line with a note at least as tall", it.bottom - it.top >= height - 0.5.dp) }
         val stars = compose.onNodeWithTag("albumStars").getBoundsInRoot()
         val row = compose.onNodeWithTag("albumRating").getBoundsInRoot()
         assertEven("The stars in the middle of their line", (stars.top + stars.bottom) / 2, (row.top + row.bottom) / 2, 1.dp)
@@ -317,6 +317,23 @@ class SpacingLibraryTest : SpacingCheck() {
         val stop = compose.onNodeWithTag("stopAllDownloads").getBoundsInRoot()
         assertEven("Stop all and the progress line, vertical centre", (bar.top + bar.bottom) / 2, (stop.top + stop.bottom) / 2, 1.dp)
         assertTrue("Stop all is right of the line", stop.left >= bar.right - 0.5.dp)
+    }
+
+    /** Downloading now: a download's line keeps the page's margins, and the next download follows evenly. */
+    @Test fun aDownloadsLineKeepsThePageMargins() {
+        fun row(key: String) = app.siansa.ui.ComingRow(key, "Song $key", "Artist", null, 5_000_000, 10_000_000, 0.5f, 1_000_000)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column(Modifier.testTag("page")) {
+                    for (key in listOf("a", "b", "c")) app.siansa.ui.ComingItem(row(key), onClick = null, picture = {})
+                }
+            }
+        }
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        val lines = compose.onAllNodesWithTag("comingLine")
+        val first = lines[0].getBoundsInRoot()
+        assertEven("Left and right of a download's line", first.left - page.left, page.right - first.right, 1.dp)
+        assertEven("From one line to the next", lines[1].getBoundsInRoot().top - first.top, lines[2].getBoundsInRoot().top - lines[1].getBoundsInRoot().top, 1.dp)
     }
 
     /**
@@ -896,7 +913,7 @@ class SpacingLibraryTest : SpacingCheck() {
                         header = { app.siansa.ui.CollectionByline(null, null, null, "2,000 songs") },
                         showTitle = false,
                         playAs = { },
-                        radioColour = androidx.compose.ui.graphics.Color(0xFFE53935),
+                        playColour = androidx.compose.ui.graphics.Color(0xFFE53935),
                         rowExtras = { Box(Modifier.size(Space.Section).testTag("pageHeartStandIn")) },
                     )
                 }
@@ -904,7 +921,7 @@ class SpacingLibraryTest : SpacingCheck() {
         }
         compose.waitForIdle()
         val cover = compose.onNodeWithTag("genreCover").getBoundsInRoot()
-        val radio = compose.onNodeWithTag("genreRadioButton").getBoundsInRoot()
+        val radio = compose.onNodeWithTag("genrePlayButton").getBoundsInRoot()
         val heart = compose.onNodeWithTag("pageHeartStandIn").getBoundsInRoot()
         val screen = compose.onRoot().getBoundsInRoot()
         val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()

@@ -75,7 +75,8 @@ class CarButtonsDeviceTest {
                     press(CarButtons.REPEAT)
                     waitFor(10_000, seen) { names().getOrNull(2) == name }
                 }
-                assertEquals(androidx.media3.common.Player.REPEAT_MODE_OFF, graph.player.state.value.repeatMode)
+                // The app hears of it apart from the car, a moment sooner or later.
+                waitFor(10_000, { "the app's repeat to be off, now ${graph.player.state.value.repeatMode}" }) { graph.player.state.value.repeatMode == androidx.media3.common.Player.REPEAT_MODE_OFF }
             }
         } finally {
             instrumentation.runOnMainSync { graph.player.stop() }

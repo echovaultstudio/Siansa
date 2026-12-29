@@ -52,11 +52,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.AmpStories
+import androidx.compose.material.icons.rounded.AutoAwesomeMosaic
 import androidx.compose.material.icons.rounded.CropLandscape
 import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewDay
+import androidx.compose.material.icons.rounded.CropSquare
+import androidx.compose.material.icons.rounded.ViewArray
+import androidx.compose.material.icons.rounded.ViewSidebar
+import androidx.compose.material.icons.rounded.ViewWeek
 import app.siansa.mix.CardKind
 import app.siansa.mix.CustomCard
 import app.siansa.mix.cardProblem
@@ -200,6 +205,11 @@ internal fun lookIcon(look: app.siansa.data.HomeLook) = when (look.now) {
     app.siansa.data.HomeLook.LIST -> Icons.Rounded.FormatListBulleted
     app.siansa.data.HomeLook.GRID -> Icons.Rounded.ViewAgenda
     app.siansa.data.HomeLook.COVER_GRID -> Icons.Rounded.GridView
+    app.siansa.data.HomeLook.BROWSE -> Icons.Rounded.ViewWeek
+    app.siansa.data.HomeLook.STRIP -> Icons.Rounded.ViewArray
+    app.siansa.data.HomeLook.CENTRE -> Icons.Rounded.ViewSidebar
+    app.siansa.data.HomeLook.LEAD -> Icons.Rounded.AutoAwesomeMosaic
+    app.siansa.data.HomeLook.PLAIN -> Icons.Rounded.CropSquare
     else -> Icons.Rounded.ViewColumn
 }
 

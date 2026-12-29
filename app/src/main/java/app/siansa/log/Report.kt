@@ -30,8 +30,8 @@ enum class ReportKind(
 
 /**
  * A report sent from the app (issue #414): a bug, a feature request or feedback ([ReportKind]). A bug carries the whole
- * diagnostics archive. It goes to the Siansa server, which keeps the log privately and opens an issue in
- * the Siansa repository with the words and a report id. The app never holds a GitHub key.
+ * diagnostics archive. It goes to the Siansa server, which keeps it privately under this phone's random key
+ * ([MyReports]); the Siansa team may open an issue with the words and a report id. The app never holds a GitHub key.
  *
  * The request is the archive (a ZIP) as the body, empty without a log, and the words, app and phone details in one
  * header, [header], as base64 JSON: nothing in the URL, and the archive is streamed from disk.
@@ -73,7 +73,7 @@ object Report {
     }
 
     /** The words and details the server needs, as base64 (URL-safe) JSON for one HTTP header. */
-    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG): String {
+    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG, name: String = ""): String {
         val json = JsonObject(
             linkedMapOf(
                 "kind" to JsonPrimitive(kind.wire),
@@ -84,6 +84,7 @@ object Report {
                 "android" to JsonPrimitive(about["android"]?.toString().orEmpty()),
                 "device" to JsonPrimitive(about["device"]?.toString().orEmpty()),
                 "source" to JsonPrimitive(source),
+                "name" to JsonPrimitive(MyReports.cleanName(name)),
                 "session" to JsonPrimitive(about["session_id"]?.toString().orEmpty()),
             ),
         )

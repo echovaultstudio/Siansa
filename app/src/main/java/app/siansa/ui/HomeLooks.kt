@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -100,10 +101,10 @@ val LocalTapPlays = androidx.compose.runtime.staticCompositionLocalOf { false }
  * card is one card whatever's in the row, and a Spotlight or a Wide card alone is as wide as the page.
  */
 internal fun standsAlone(look: HomeLook, count: Int, slim: Boolean = false): Boolean =
-    count == 1 && !slim && look in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.COVER_GRID, HomeLook.GRID)
+    count == 1 && !slim && look in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.COVER_GRID, HomeLook.GRID) + HomeLook.MATERIAL
 
 /** Whether a row in [look] is swiped through, so it can have any number of cards. */
-internal fun swiped(look: HomeLook): Boolean = look.now in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST)
+internal fun swiped(look: HomeLook): Boolean = look.now in setOf(HomeLook.TILES, HomeLook.CAROUSEL, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST) + HomeLook.MATERIAL
 
 /** How many cards the row being drawn has at most where it's swiped: its cog's How many. Its title still opens all of them. */
 val LocalRowMost = androidx.compose.runtime.compositionLocalOf { HomeLook.MOST }
@@ -118,8 +119,8 @@ internal fun RowTitle(title: String, openAll: (() -> Unit)?, top: androidx.compo
     SectionTitle(title, if (openAll != null && LocalSectionTitleShown.current) Modifier.clickable(onClickLabel = "Show all", onClick = openAll) else Modifier, top)
 
 /**
- * A row of Home in one of the nine card types (issue #655, [HomeLook]): a hero, a carousel, tiles, stories, spotlight,
- * wide cards, a grid, a list or shortcuts. [play] plays the row's music; [songs] (when known) lets Play show ⏸ while they play. The row's title opens
+ * A row of Home in one of its card types (issue #655, [HomeLook]): a hero, a carousel, tiles, stories, spotlight,
+ * wide cards, a grid, a list or shortcuts, or one of Material's own (Browse, Strip, Centre, Lead, Plain). [play] plays the row's music; [songs] (when known) lets Play show ⏸ while they play. The row's title opens
  * its own page ([openAll]), else a list of what's in it; with neither, the first item stands in for the row. [extra] is
  * one more button on a hero, beside Play.
  */
@@ -139,7 +140,8 @@ fun HomeLookRow(
     // The row's title opens a list of what's in it: the row's own page where it has one ([openAll]), else every item listed. It
     // used to open the row's first item. A row of one thing (Today's mix) opens that: it is the list.
     val openRow = LocalOpenRow.current
-    val given = items
+    // Each thing once: a card is told apart by its key, and two with one key on the screen stop Home as it draws them.
+    val given = androidx.compose.runtime.remember(items) { items.distinctBy { it.key } }
     val all: (() -> Unit)? = openAll ?: openRow?.takeIf { given.size > 1 }?.let { show -> { show(title, given) } }
     // Play on tap: each card as a tap does it.
     val tapPlays = LocalTapPlays.current
@@ -147,9 +149,9 @@ fun HomeLookRow(
     val lines = LocalCardLines.current
     val most = LocalRowMost.current
     @Suppress("NAME_SHADOWING")
-    val items = androidx.compose.runtime.remember(items, tapPlays, lines, most, look) {
+    val items = androidx.compose.runtime.remember(given, tapPlays, lines, most, look) {
         // A type with a number of its own (a hero, a grid, shortcuts) takes what it shows from all of them.
-        (if (swiped(look)) items.take(most) else items).map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
+        (if (swiped(look)) given.take(most) else given).map { it.tapped(tapPlays).let { item -> if (lines) item else item.copy(subtitle = "", meta = "") } }
     }
     if (items.isEmpty()) return
     val open = all ?: items.first().open
@@ -169,6 +171,11 @@ fun HomeLookRow(
         HomeLook.LIST -> HomeList(title, items, open)
         HomeLook.CAROUSEL -> HomeCarouselLook(title, items, all)
         HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE -> PictureCards(look, title, items, all)
+        HomeLook.BROWSE -> BrowseCarousel(title, items, all)
+        HomeLook.STRIP -> StripCarousel(title, items, all)
+        HomeLook.CENTRE -> CentreCarousel(title, items, all)
+        HomeLook.LEAD -> LeadCarousel(title, items, all)
+        HomeLook.PLAIN -> PlainCards(title, items, all)
         HomeLook.COVER_GRID -> if (variant == LookVariant.FEATURED) HomeFeaturedGrid(title, items, all)
             else HomeCoverGrid(title, items, LocalCoverGridSize.current, all)
         else -> if (slim) HomeSlim(id, title, items, open, play, songs)
@@ -199,7 +206,8 @@ fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.Co
     val columns = size.onPhone.columns
     val shown = items.take(size.onPhone.count)
     if (shown.isEmpty()) return
-    val named = LocalCardNames.current != app.siansa.data.CardNames.ON
+    // A round photo has its name under it wherever the row's names go, so a row of them is spaced as one with names under.
+    val named = LocalCardNames.current != app.siansa.data.CardNames.ON || shown.all { it.round }
     Column(Modifier.testTag("homeCoverGrid")) {
         RowTitle(title, onOpenAll)
         // Pictures with their names on them stand one gap apart both ways; a name under one needs more room below it.
@@ -288,11 +296,11 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
                 verticalArrangement = Arrangement.spacedBy(Space.Tight),
             ) {
                 WholeWordsText(item.title, (if (featured) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
-                    color = Color.White, maxLines = if (featured) 2 else 3)
+                    color = nameInk(), maxLines = if (featured) 2 else 3)
                 val line = item.subtitle.ifBlank { item.meta }
                 // No line on Siansa Beats' covers: the ones with their name written on them have no room for it.
                 if (featured && line.isNotBlank() && !beatsDraws(item.own)) {
-                    Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(line, style = TextStyles.Small, color = nameInk().copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -302,6 +310,9 @@ private fun NamedSquare(item: HomeItem, featured: Boolean, modifier: Modifier) {
 @Composable
 private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
     val shape = if (item.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(Corner.Piece)
+    // A round photo has no name on it: an artist's is under it wherever the row's names go.
+    @Suppress("NAME_SHADOWING")
+    val named = named || item.round
     Column(
         modifier
             .holdClickable(onClickLabel = "Open ${item.title}", onClick = item.open, onLongClick = item.hold)
@@ -311,7 +322,7 @@ private fun CoverGridCell(item: HomeItem, named: Boolean, modifier: Modifier) {
         val square = Modifier.fillMaxWidth().aspectRatio(1f).clip(shape)
         when {
             // An artist keeps its round photo whatever the row's pictures.
-            item.round && item.coverArt != null -> Cover(item.coverArt, 300, square, shape)
+            item.round && item.coverArt != null -> LocalCoverDraw.current(item.coverArt, 300, square, shape, null)
             item.round -> Box(square.background(Brush.linearGradient(listOf(item.colors.first, item.colors.second))))
             else -> CardPicture(item.mosaic, item.coverArt, item.colors, item.title, square, shape, 300, showName = !named, songIds = item.songIds, artists = item.artists, own = item.own,
                 // Under it, it's not on it as well.
@@ -335,12 +346,13 @@ private fun HomeCarouselLook(title: String, items: List<HomeItem>, openAll: (() 
     RecordCrate(items.map(::crateRecordOf), Modifier.testTag("homeLookCarousel"))
 }
 
-/** A Home item as a carousel's sleeve: its cover, else its colours; under it the small line, else the third. */
+/** A Home item as a carousel's sleeve: a mix's covers or its one cover, else its colours; under it the small line, else the third. */
 internal fun crateRecordOf(item: HomeItem): CrateRecord = CrateRecord(
     key = item.key,
     name = item.title,
     caption = item.subtitle.ifBlank { item.meta },
-    covers = listOf(item.coverArt),
+    // All of a mix's covers, so that the row's Pictures can show four of them, as its tiles do.
+    covers = item.mosaic.ifEmpty { listOf(item.coverArt) },
     songs = emptyList(),
     onOpen = item.open,
     colors = item.colors,
@@ -498,7 +510,7 @@ object HomeRowList {
 fun HomeRowListScreen(nav: androidx.navigation.NavController) {
     val row = HomeRowList.shown
     if (row == null) {
-        androidx.compose.runtime.LaunchedEffect(Unit) { nav.popBackStack() }
+        androidx.compose.runtime.LaunchedEffect(Unit) { nav.back() }
         return
     }
     val (title, items) = row
@@ -543,11 +555,11 @@ internal fun SlimCard(
             .holdClickable(onClickLabel = "Open $opens", onLongClick = item.hold, onClick = item.open).testTag("slimCard"),
     ) {
         CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides paint.text) {
-            Row(Modifier.heightIn(min = QUICK_TILE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+            // Large text makes the card taller than its square: without a cover the square's colour goes all the way down.
+            val tall = if (cover == null) Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min) else Modifier
+            Row(tall.heightIn(min = QUICK_TILE_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
                 if (cover != null) ItemArt(item, Modifier.size(QUICK_TILE_HEIGHT), onCard = true)
-                else Box(Modifier.size(QUICK_TILE_HEIGHT).background(NO_COVER), contentAlignment = Alignment.Center) {
-                    if (icon != null) Icon(icon, null, tint = paint.text, modifier = Modifier.size(IconSize.Normal))
-                }
+                else NoCoverSquare(item.colors, paint, icon, Modifier.fillMaxHeight())
                 Column(Modifier.weight(1f).padding(horizontal = Space.Medium, vertical = Space.Small)) {
                     Text(item.title, style = TextStyles.Detail.copy(fontWeight = FontWeight.SemiBold), color = paint.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (item.subtitle.isNotBlank()) Text(item.subtitle, style = TextStyles.Small, color = paint.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -604,7 +616,7 @@ internal fun SlimShortcuts(items: List<HomeItem>, icons: List<androidx.compose.u
 internal fun GridTile.asItem(): HomeItem = HomeItem(key, title, subtitle, coverArt, colors ?: tileColors(title), open = onClick, play = play,
     mosaic = covers, own = own, songs = songs, songIdList = songIds, page = page)
 
-/** Shortcuts in the row's layout: small tiles two a row, or a slim card for each with its Play. */
+/** Shortcuts in the row's layout: small tiles two a row (their pictures filling their end, or small on it), or a slim card for each with its Play. */
 @Composable
 fun ShortcutTiles(tiles: List<GridTile>, variant: LookVariant?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -614,11 +626,12 @@ fun ShortcutTiles(tiles: List<GridTile>, variant: LookVariant?, modifier: Modifi
             SlimShortcuts(items, tiles.map { it.icon }, rememberRowPlayback(items))
             return@Column
         }
+        val inset = LookVariant.shown(HomeLook.GRID, variant) == LookVariant.INSET
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 row.forEach { t ->
                     QuickTile(t.title, t.coverArt, t.colors, t.onClick, Modifier.weight(1f).testTag("tileGridTile"), icon = t.icon,
-                        songIds = t.songIds, covers = t.covers, own = t.own)
+                        songIds = t.songIds, covers = t.covers, own = t.own, inset = inset)
                 }
                 repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
             }

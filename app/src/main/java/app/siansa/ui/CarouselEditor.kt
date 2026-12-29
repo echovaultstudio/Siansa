@@ -128,7 +128,7 @@ fun CarouselEditor(nav: NavController, id: String) {
                 return@launch
             }
             graph.carousels.save(changed)
-            nav.popBackStack()
+            nav.back()
         }
     }
 

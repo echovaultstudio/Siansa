@@ -2,6 +2,7 @@ package app.siansa.servers
 
 import app.siansa.data.AppSettings
 import app.siansa.data.Song
+import app.siansa.net.ApiException
 import app.siansa.net.EmbyApi
 import app.siansa.net.MusicSource
 import app.siansa.net.SourceKind
@@ -89,6 +90,16 @@ class RealServersTest(private val server: String) {
     @Test fun answers() = runBlocking {
         source().ping()
         assertTrue("$server lists its music folders", source().musicFolders().isNotEmpty())
+    }
+
+    /** Emby and Jellyfin accounts can have no password: an empty one signs them in, and only them. */
+    @Test fun anAccountWithoutAPasswordSignsIn() = runBlocking {
+        val kind = source().kind
+        assumeTrue("$server accounts always have a password", kind.embyLike)
+        fun login(user: String) = EmbyApi(http, { AppSettings(navidromeUrl = addresses[server]!!, navidromeUser = user, sourceKind = kind) }, jellyfin = kind == SourceKind.JELLYFIN)
+        login("guest").ping()
+        val refused = runCatching { login("max").ping() }.exceptionOrNull()
+        assertTrue("$server: an account with a password isn't signed in without it: $refused", refused is ApiException)
     }
 
     @Test fun everySongIsInTheLibraryWithItsTags() = runBlocking {
@@ -274,7 +285,9 @@ class RealServersTest(private val server: String) {
         val before = source().playlist(id).songs.map { it.id }
         assertEquals("$server: in it once, but it holds $before", 1, app.siansa.data.PlaylistDuplicates.count(before, adding))
         source().addToPlaylist(id, listOf(a.id))
-        val after = source().playlist(id).songs.map { it.id }
+        var after = source().playlist(id).songs.map { it.id }
+        // Emby can answer before its list has the song: asked again for a moment, as with a new name above.
+        if (server != "jellyfin") repeat(20) { if (after.size < 2) { Thread.sleep(500); after = source().playlist(id).songs.map { it.id } } }
         println("$server: after adding the song again, the playlist holds $after")
         // Navidrome and Emby keep it twice; an older Jellyfin (10.10) keeps each song once, and the app says so after
         // Add again. Either way the badge counts what the server lists.

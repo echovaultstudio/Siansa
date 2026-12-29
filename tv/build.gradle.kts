@@ -31,7 +31,7 @@ android {
         versionCode = TV_CODES + buildNumber
         versionName = appVersion
         // Its own name in stores that list both builds of app.siansa together (the F-Droid repo), so the TV build of a
-        // version isn't taken for the phone's (issue #1811). The update check and What's new read only the numbers.
+        // version isn't taken for the phone's (issue #1811). What's new reads only the numbers.
         versionNameSuffix = "-tv"
         // The TV app plays through the new audio engine (issue #826), the engine v1.0 brings to everyone.
         buildConfigField("boolean", "MIXER_ENGINE", "true")
@@ -113,11 +113,7 @@ android {
     }
 }
 
-// Material 3 stays on 1.3.1 for now, in every configuration: 1.4 (which the Compose BOM would bring) changes how
-// buttons, the nav bar and swipes look and behave, and is a step of its own (echovaultstudio/siansa-dev#110).
-configurations.all {
-    resolutionStrategy.force("androidx.compose.material3:material3:1.3.1", "androidx.compose.material3:material3-android:1.3.1")
-}
+// Material 3 is the Compose BOM's own (1.4), no longer held at 1.3.1.
 
 dependencies {
     // The phone app's dependencies, at the same versions (see app/build.gradle.kts and issue #23).
@@ -146,6 +142,13 @@ dependencies {
     implementation("androidx.media3:media3-cast:1.9.0")
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    // Guava comes in with Media3, at a version with a known fault (GHSA-xxph-c9ww-hj94, issue #1994). This asks for
+    // the first release without it, until a Media3 that brings it by itself.
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") {
+            because("GHSA-xxph-c9ww-hj94 is fixed in 33.7.2")
+        }
+    }
 
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")

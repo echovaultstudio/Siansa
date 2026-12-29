@@ -46,6 +46,8 @@ import app.siansa.ui.recordOf
 import app.siansa.ui.RowSheet
 import app.siansa.ui.Space
 import app.siansa.ui.cameAs
+import app.siansa.ui.LocalBlackWhite
+import app.siansa.ui.pictureFilter
 
 /*
  * What the scenes of Home's rows and their cogs have in common ([ScreenshotTest]): four covers, On this day's lists,
@@ -65,7 +67,8 @@ internal fun WithCovers(scale: Float = 1f, content: @Composable () -> Unit) {
     COVERS.forEach { (id, c) -> CoverToneStore.put(id, CoverTones(c, c)) }
     val draw: CoverDraw = { id, _, modifier, shape, filter ->
         val c = COVERS[id] ?: Color.DarkGray
-        Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = filter) })
+        val seen = pictureFilter(filter)
+        Box(modifier.clip(shape).drawBehind { drawRect(Brush.linearGradient(listOf(c, Color.Black)), colorFilter = seen) })
     }
     val density = LocalDensity.current
     CompositionLocalProvider(LocalCoverDraw provides draw, LocalDensity provides Density(density.density * scale, density.fontScale), content = content)
@@ -74,7 +77,7 @@ internal fun WithCovers(scale: Float = 1f, content: @Composable () -> Unit) {
 /** A row of Home as its cog has it; what Siansa Beats drew covers for ([HomeItem.own]) comes with them. */
 @Composable
 internal fun RowScene(title: String, items: List<HomeItem>, row: CardRow, play: (() -> Unit)? = {}) {
-    CompositionLocalProvider(LocalPictureStyle provides row.picture, LocalLookVariant provides row.variant, LocalPictureColours provides (row.ownColour ?: PictureColours.COVERS)) {
+    CompositionLocalProvider(LocalPictureStyle provides row.picture, LocalLookVariant provides row.variant, LocalPictureColours provides (row.ownColour ?: PictureColours.COVERS), LocalBlackWhite provides row.blackWhite) {
         BeatsPictures(drawn = items.any { it.own != null }) { HomeLookRow(row.look, title, title, items, play = play) }
     }
 }
@@ -128,16 +131,179 @@ internal fun AnyRowScene(look: HomeLook, scale: Float) = WithCovers(scale) {
     }
 }
 
+/**
+ * Colour None, where a card has no colour of its cover's, on a page with a colour at its top: Shortcuts as the page's
+ * boxes are, glass and then solid, their pictures filling their end or small on it (and small in each other Colour, on
+ * the cover's light); names on their pictures, which go out into the page, a carousel's too; and a hero and stories
+ * without a box (a wide card without one is in `on_this_day_layouts_wide`). The page's colour shows through the glass and under every name. With long names.
+ */
+@Composable
+internal fun NoColourScene(scale: Float) = WithCovers(scale) {
+    val top = androidx.compose.material3.MaterialTheme.colorScheme.primary
+    val albums = listOf("Around the Fur" to "Deftones", "An Extraordinarily Long Album Name (Deluxe Edition)" to "Neo-Classical Downtempo Orchestra", "III" to "Moderat", "White Pony" to "Deftones")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "a", "b", "c")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    val none = CardRow(HomeLook.GRID).withColour(PictureColours.NONE)
+    Column(Modifier.drawBehind { drawRect(Brush.verticalGradient(listOf(top.copy(alpha = 0.5f), top.copy(alpha = 0.12f)))) }) {
+        RowScene("Shortcuts, None, on glass", albums, none)
+        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook(pills = app.siansa.data.PillStyle.SOLID)) {
+            RowScene("Shortcuts, None, solid", albums.take(2), none)
+        }
+        RowScene("Small picture, None", albums, none.copy(variant = LookVariant.INSET))
+        RowScene("Small picture, From the cover", albums, CardRow(HomeLook.GRID, LookVariant.INSET))
+        RowScene("Small picture, Glow", albums, CardRow(HomeLook.GRID, LookVariant.INSET).withColour(PictureColours.GLOW))
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.ON, app.siansa.ui.LocalCrateNamesOnCover provides true) {
+            RowScene("Names on the picture, None", albums, none.copy(look = HomeLook.TILES))
+            RowScene("Carousel, names on the picture, None", albums, none.copy(look = HomeLook.CAROUSEL))
+        }
+        RowScene("Hero, None", albums.take(1), none.copy(look = HomeLook.BANNER, variant = LookVariant.HERO))
+        RowScene("Stories, None", albums, none.copy(look = HomeLook.STORIES))
+    }
+}
+
+/**
+ * A row's pictures in black and white: albums as they are and then without their colour, on every kind of card (a hero,
+ * tiles, a list, shortcuts), round photos, and a mix's four covers. The cards keep their colour; with Colour None there's none left.
+ */
+@Composable
+internal fun BlackWhiteScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf("Around the Fur" to "Deftones", "An Extraordinarily Long Album Name (Deluxe Edition)" to "Neo-Classical Downtempo Orchestra", "III" to "Moderat", "White Pony" to "Deftones")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "a", "b", "c")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    val artists = listOf("Björk radio", "Loathe radio").mapIndexed { i, name -> HomeItem("ar$i", name, "With similar artists", listOf("a", "d")[i], round = true, open = {}) }
+    val mixes = listOf(HomeItem("m", "Daily mix", "50 songs", "a", open = {}, mosaic = listOf("a", "b", "c", "d")))
+    fun plain(look: HomeLook, variant: LookVariant? = null) = CardRow(look, variant, blackWhite = true)
+    Column {
+        RowScene("Tiles as they are", albums, CardRow(HomeLook.TILES))
+        RowScene("Tiles", albums, plain(HomeLook.TILES))
+        RowScene("Hero", albums.take(1), plain(HomeLook.BANNER, LookVariant.HERO))
+        RowScene("Hero, None", albums.take(1), plain(HomeLook.BANNER, LookVariant.HERO).withColour(PictureColours.NONE))
+        RowScene("List", albums, plain(HomeLook.LIST))
+        RowScene("Shortcuts", albums, plain(HomeLook.GRID))
+        RowScene("Artist radios", artists, plain(HomeLook.TILES), play = null)
+        RowScene("Mosaic", mixes, plain(HomeLook.TILES).copy(picture = PictureStyle.MOSAIC))
+    }
+}
+
+/**
+ * The Design lab's Corners at its two ends, nearly square on the left and round on the right: every card, tile and cover
+ * of Home follows it, Material's own card too. With a hero, shortcuts, tiles, stories and Material's types.
+ */
+@Composable
+internal fun CornersScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf("Around the Fur" to "Deftones", "III" to "Moderat", "White Pony" to "Deftones", "Koi No Yokan" to "Deftones")
+        .mapIndexed { i, (name, artist) -> HomeItem("al$i", name, artist, listOf("d", "b", "c", "a")[i], open = {}, play = {}, meta = "11 songs · 1997") }
+    androidx.compose.foundation.layout.Row {
+        for (corner in listOf(0, 100)) CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook(corner = corner)) {
+            androidx.compose.material3.MaterialTheme(shapes = app.siansa.ui.lookShapes()) {
+                Column(Modifier.weight(1f)) {
+                    RowScene("Corners at $corner", albums.take(1), CardRow(HomeLook.BANNER, LookVariant.HERO))
+                    RowScene("Shortcuts", albums, CardRow(HomeLook.GRID))
+                    RowScene("Tiles", albums, CardRow(HomeLook.TILES))
+                    RowScene("Stories", albums, CardRow(HomeLook.STORIES))
+                    RowScene("Browse", albums, CardRow(HomeLook.BROWSE))
+                    RowScene("Plain", albums, CardRow(HomeLook.PLAIN))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Browse, Strip and Plain with a row's choices: as they come, their names under the pictures with a line, Colour None
+ * (a carousel's pictures go out into the page under their names; a Plain card is a box of the page's), Glow, a Plain
+ * card with its name on it, and a row of mixes in four covers. With long names, a radio with no cover and a line that
+ * doesn't fit.
+ */
+@Composable
+internal fun MaterialTypesScene(scale: Float) = WithCovers(scale) {
+    val albums = listOf(
+        HomeItem("a1", "Around the Fur", "Deftones", "d", open = {}), HomeItem("a2", "III", "Moderat", "b", open = {}),
+        HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "c", open = {}),
+        HomeItem("a4", "Melancholy radio", colors = Color(0xFF4B2BD6) to Color(0xFF2A1470), open = {}), HomeItem("a5", "Koi No Yokan", "Deftones", "a", open = {}),
+    )
+    val mixes = listOf("Daily mix" to listOf("a", "b", "c", "d"), "Deep cuts" to listOf("d", "c", "b", "a"), "On repeat" to listOf("b", "a", "d", "c"))
+        .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
+    @Composable fun row(title: String, items: List<HomeItem>, row: CardRow) =
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides row.names) { RowScene(title, items, row) }
+    Column {
+        row("Browse", albums, CardRow(HomeLook.BROWSE))
+        row("Strip, None", albums, CardRow(HomeLook.STRIP).withColour(PictureColours.NONE))
+        row("Strip, names under", albums, CardRow(HomeLook.STRIP, names = app.siansa.data.CardNames.UNDER))
+        row("Browse of mixes, four covers", mixes, CardRow(HomeLook.BROWSE, picture = PictureStyle.MOSAIC, names = app.siansa.data.CardNames.UNDER))
+        row("Plain", albums, CardRow(HomeLook.PLAIN))
+        row("Plain, None", albums, CardRow(HomeLook.PLAIN).withColour(PictureColours.NONE))
+        row("Plain, Glow", albums, CardRow(HomeLook.PLAIN).withColour(PictureColours.GLOW))
+        row("Plain, names on the picture", albums, CardRow(HomeLook.PLAIN, names = app.siansa.data.CardNames.ON))
+    }
+}
+
+/**
+ * Centre, the carousel with one large picture in the middle. As a phone has it: as it comes (the first one large at the
+ * page's edge, the ones beside it peeking in) and with its names under the pictures with a line; with a long name and
+ * a line that doesn't fit. [wide], as a screen 900 dp wide has it, where there are two large ones: as it comes, with
+ * Colour None and a radio with no cover, and a row of mixes in four covers.
+ */
+@Composable
+internal fun CentreCarouselScene(scale: Float, wide: Boolean = false) = HeroCarouselScene(HomeLook.CENTRE, scale, wide)
+
+/**
+ * Lead, the carousel with one large picture from the page's edge and a small one after it, in the rows Centre has: a
+ * phone's, and [wide], a wide screen's, where there are two large ones.
+ */
+@Composable
+internal fun LeadCarouselScene(scale: Float, wide: Boolean = false) = HeroCarouselScene(HomeLook.LEAD, scale, wide)
+
+/** The rows of a carousel with one large picture ([look]), as a phone has them or a [wide] screen. */
+@Composable
+private fun HeroCarouselScene(look: HomeLook, scale: Float, wide: Boolean) = WithCovers(scale) {
+    val name = look.label
+    val albums = listOf(
+        HomeItem("a3", "Neo-Classical Downtempo With Field Recordings", "Strings, soft beats and field recordings drifting by", "c", open = {}),
+        HomeItem("a1", "Around the Fur", "Deftones", "d", open = {}), HomeItem("a2", "III", "Moderat", "b", open = {}),
+        HomeItem("a4", "Melancholy radio", colors = Color(0xFF4B2BD6) to Color(0xFF2A1470), open = {}), HomeItem("a5", "Koi No Yokan", "Deftones", "a", open = {}),
+    )
+    val mixes = listOf("Daily mix" to listOf("a", "b", "c", "d"), "Deep cuts" to listOf("d", "c", "b", "a"), "On repeat" to listOf("b", "a", "d", "c"))
+        .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
+    @Composable fun row(title: String, items: List<HomeItem>, row: CardRow) =
+        CompositionLocalProvider(app.siansa.ui.LocalCardNames provides row.names) { RowScene(title, items, row) }
+    Column {
+        if (wide) {
+            row("$name on a wide screen", albums, CardRow(look))
+            row("$name, None", albums.drop(2), CardRow(look).withColour(PictureColours.NONE))
+            row("$name of mixes, four covers", mixes, CardRow(look, picture = PictureStyle.MOSAIC, names = app.siansa.data.CardNames.UNDER))
+        } else {
+            row("$name", albums, CardRow(look))
+            row("$name, names under", albums, CardRow(look, names = app.siansa.data.CardNames.UNDER))
+        }
+    }
+}
+
 /** One of On this day's card types in each Colour, and with no pictures, top to bottom. */
 @Composable
 internal fun MemoryColoursScene(look: HomeLook, scale: Float) = WithCovers(scale) {
-    // The day's mood is known, and it's a sea green; the others' aren't, so they keep their own colours.
-    app.siansa.ui.MoodColourStore.put(songs(12), app.siansa.ui.PicturePaint(Color(0xFF5FE0C4), Color(0xFF6FA8FF), Color(0xFF12403A)))
     Column {
         RowScene("On this day", memories(), CardRow(look))
-        RowScene("By mood, its colour alone", memories(PictureStyle.PLAIN), CardRow(look, picture = PictureStyle.PLAIN).withColour(PictureColours.MOOD))
+        RowScene("None", memories(), CardRow(look).withColour(PictureColours.NONE))
         RowScene("Glow", memories(), CardRow(look).withColour(PictureColours.GLOW))
         RowScene("Its colour alone, without Play", memories(PictureStyle.PLAIN), CardRow(look, LookVariant.NO_PLAY.takeIf { look == HomeLook.WIDE }, picture = PictureStyle.PLAIN))
+    }
+}
+
+/**
+ * A row's own pictures where Siansa Beats fills it, drawn as Home draws a row ([RowChoices]): On this day's artists and
+ * its colour alone in place of the covers Siansa Beats drew; and a carousel of mixes with four covers each, then one.
+ */
+@Composable
+internal fun RowsOwnPicturesScene(scale: Float) = WithCovers(scale) {
+    val mixes = listOf("Daily mix" to listOf("a", "b", "c", "d"), "Deep cuts with a long name to fit" to listOf("d", "c", "b", "a"), "On repeat" to listOf("b", "a", "d", "c"))
+        .mapIndexed { i, (name, covers) -> HomeItem("m$i", name, "50 songs", covers.first(), open = {}, mosaic = covers) }
+    @Composable fun row(row: CardRow, content: @Composable () -> Unit) = app.siansa.ui.RowChoices(row, PictureColours.COVERS) { Column { content() } }
+    Column {
+        for (pictures in listOf(PictureStyle.ARTISTS, PictureStyle.PLAIN)) CardRow(HomeLook.STORIES, picture = pictures).let { stories ->
+            row(stories) { app.siansa.ui.MemoryCards(pictures.label, memories(pictures, kinds = OnThisDay.KINDS, beats = true), stories, beats = true) }
+        }
+        for (pictures in listOf(PictureStyle.MOSAIC, PictureStyle.COVER)) CardRow(HomeLook.CAROUSEL, picture = pictures).let { carousel ->
+            row(carousel) { HomeLookRow(carousel.look, pictures.label, "Carousel, ${pictures.label}", mixes) }
+        }
     }
 }
 

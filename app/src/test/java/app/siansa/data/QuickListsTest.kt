@@ -92,6 +92,10 @@ class QuickListsTest {
         library.downloadedOnly = { OfflineShelf(songs = setOf("b"), albums = setOf("2"), artists = setOf("off"), playlists = emptySet()) }
         assertEquals("Only downloaded music", listOf("b"), library.search("same").songs.map { it.id })
         assertEquals(listOf("b"), library.songRows().map { it.id })
+        // What's chosen for download, or kept for later, is read whole all the same.
+        assertEquals(setOf("a", "b"), library.whole { library.keepSyncedSongs(listOf(song("a", "Same"), song("b", "Same")), "Test") }.map { it.id }.toSet())
+        assertEquals(listOf("a"), library.whole { library.songsOf(library.album("1")!!) }.map { it.id })
+        assertEquals("And only the downloaded ones again after", emptyList<Song>(), library.songsOf(library.album("1")!!))
     }
 
     @Test fun anArtistWithNoAlbumOfTheirOwnShowsWithTheirSongs() = runBlocking {

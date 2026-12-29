@@ -75,6 +75,10 @@ class BeatsMixSettings(
                 ).joinToString(" · ").ifEmpty { "Nothing" }
                 "around" -> listOfNotNull("Time of day".takeIf { on("time_of_day") }, "weekends".takeIf { on("weekend_apart") },
                     "daylight".takeIf { on("daylight") }, "season".takeIf { on("season") }, "skips".takeIf { on("skips") }).joinToString(" · ").ifEmpty { "Your listening alone" }
+                "often" -> listOfNotNull(
+                    count(n("renew_hours"), "hour", "hours").takeIf { n("renew_hours") > 0 }?.let { "At most every $it" },
+                    (if (n("renew_hours") > 0) "after a break" else "When you're back after a break").takeIf { on("renew_listening") },
+                ).joinToString(" · ").ifEmpty { "At each part of the day" }
                 "siansa" -> (if (on("together")) "One row of ${n("together_count")}" else "Each group its own row") +
                     " · " + (if (on("ai_names")) "names from AI" else "Siansa Beats' own names")
                 else -> count(line.more.size, "setting", "settings")
@@ -133,6 +137,8 @@ class BeatsMixSettings(
                 Line("in", "What's in a mix", null, listOf("size", "familiar", "per_artist")),
                 Line("out", "Leave out", null, listOf("fresh_days", "leave_genres", "leave_artists")),
                 Line("around", "Made around", null, listOf("time_of_day", "weekend_apart", "daylight", "season", "skips", "half_life")),
+                // How often new ones come (Siansa Beats 0.86): they were under More (issue #2022).
+                Line("often", "How often", null, listOf("renew_hours", "renew_listening")),
                 Line("siansa", "In Siansa", null, listOf("together", "together_count", "ai_names")),
             )),
         )
@@ -145,6 +151,8 @@ class BeatsMixSettings(
             "leave_genres" to "Genres", "leave_artists" to "Artists", "time_of_day" to "The part of the day you listen in",
             "weekend_apart" to "Weekends apart from weekdays", "daylight" to "Calmer when it's dark outside",
             "season" to "This time of year counts more", "skips" to "Songs you skip count for less", "half_life" to "Listening counts half after … days",
+            "renew_hours" to "At most every … hours (0: each part of the day)",
+            "renew_listening" to "Only when you're back after a break",
             "together" to "All in one row on Home", "together_count" to "Cards in that row, at most",
             "ai_names" to "Names and lines from the AI service",
         )

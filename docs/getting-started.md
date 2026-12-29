@@ -32,12 +32,30 @@ On a TV: see [Siansa on your TV](tv.md#getting-the-tv-app).
 1. **Where's your music?** Pick your server type: OpenSubsonic (Navidrome and others), Jellyfin or Emby. Each shows
    its logo and name; the **i** beside it says what it covers. Until a server is set, there's only this setup: the bar
    with Home, Search and the rest comes once you're connected.
-2. **Smart extras.** Choose **Add Siansa Beats** if you have it, or **Not now**. You can add it later in
-   Settings › Services.
+2. **Your mixes.** Pick how you want Siansa. You can change it later in Settings.
+   - **Just my music**: a player for your library, with Today's mix, On repeat and the genre radios from your songs'
+     tags and what you play. Nothing more to set up. Once the first sync is done, Home also has a few ready-made cards:
+     **Rediscover** (albums you played a lot, but not in the last two months), **Recently added**, and the one or two
+     decades your library has most of ("Your 90s"). They're cards like any other (**Settings › Mixes › Your cards**).
+   - **Smart**: mixes by how your music sounds, song radios, Wind down and the rest. Needs Siansa Beats next to your
+     music server.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), user name and
-   password. Tap **Test**, then **Save**. If you added Siansa Beats, enter its address too (and its key, if
-   it asks for one). AudioMuse-AI's address and login are optional, below it.
-4. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
+   password. An Emby or Jellyfin account without a password: leave it empty. **Test** checks them, and so does
+   **Save**: a wrong address or password, or something you left out, is said on the page.
+4. **Siansa Beats** (after Smart). Enter its address, then tap **Add** to add this phone on its page, or type its key
+   if it asks for one. **Not now** leaves it for Settings › Services, and **I use AudioMuse-AI** opens that service's
+   page instead; saved, the setup goes on from there.
+5. **Use the moment** (after Siansa Beats or AudioMuse-AI). Switch on what your mixes may use: weather and movement,
+   which ask for Android's permission, and light, charging and the listening device, which are on already. It steers
+   which songs Today's mix and your vibes pick, and with Siansa Beats 1.7 which songs its mixes of now take from the
+   weather, movement and light: brighter on a sunny morning, calmer in a dark room, livelier on a run.
+   Pick **Just my music** and this page doesn't come: it's in **Settings › Mixes › Use the moment**.
+   **Names by AI** sets up an AI service for mix titles, where Siansa Beats has no AI of its
+   own. See [Situation](ai.md#situation).
+6. **Help fix problems.** Siansa asks whether it may tell its team when it crashes or something fails, and says what is
+   sent. Nothing is sent unless you pick **Send crashes**; you can change it in **Settings › Help**. See
+   [Crashes](privacy-and-logs.md#crashes).
+7. **Library sync.** Siansa copies your library's list of artists, albums and songs to the phone, so browsing
    and search are instant and mixes build quickly. The first sync of a large library takes a few minutes. Only
    the list is copied, never the music files.
 
@@ -57,14 +75,13 @@ library to the phone. The list is of whoever listens most on that Siansa Beats: 
 on your music server under it.
 
 A backup file brings everything but your passwords and keys, so set your server up first, then restore it under
-**Settings › Backup**.
+**Settings › Backup**. Your sign-in stays when the backup has the same server address; with another one you sign in
+again. AudioMuse-AI's address isn't brought back either: set it up under **Settings › Services**.
 
 ## Updating
 
-Google Play and F-Droid update Siansa by themselves. When a newer version is out, a notice at the top of Home says so
-("Siansa 1.6.0 is out"); a tap opens the store you installed it from. The first time you open Siansa after an update,
-**What's new** comes up over Home: the biggest changes and fixes in a few lines, with a link to every version's
-changes. It shows once per update, never after a fresh install. **Settings › About › What's new** shows what
+Google Play and F-Droid update Siansa by themselves. The first time you open Siansa after an update, **What's new**
+comes up over Home: the biggest changes and fixes in a few lines, with a link to every version's changes. It shows once per update, never after a fresh install. **Settings › About › What's new** shows what
 changed in the version you have; tap it to see every version's changes. Update Siansa Beats with `docker compose pull`
 and `docker compose up -d` in its folder.
 

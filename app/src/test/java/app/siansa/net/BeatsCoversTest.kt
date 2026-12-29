@@ -100,7 +100,7 @@ class BeatsCoversTest {
         assertTrue(PictureStyle.BEATS in beats)
         assertFalse(PictureStyle.BEATS in phone)
         assertTrue(PictureStyle.MOSAIC in beats && PictureStyle.MOSAIC in phone)
-        // Every type shows it, so every type offers it.
+        // Every type shows it, so each offers it.
         for (look in HomeLook.OFFERED) assertTrue("$look", PictureStyle.BEATS in pictures(look, beats = true))
         // It comes with it, so there's no Auto there: the card's colour is round it from the start.
         for (picture in listOf(PictureStyle.BEATS, PictureStyle.AUTO)) for (look in HomeLook.OFFERED) assertNull("$look $picture", colour(CardRow(look, picture = picture)))

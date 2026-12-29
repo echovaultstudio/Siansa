@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,14 +57,16 @@ import app.siansa.net.ApiException
 import app.siansa.net.AudioMuseApi
 import app.siansa.net.AudiobookshelfApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 import app.siansa.net.SourceKind
 
 @Composable
-fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Boolean = true) {
+fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: SetupMixes? = null) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val firstRun = !graph.settings.current.navidromeReady
@@ -74,6 +77,9 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
     var draft by remember { mutableStateOf(graph.settings.current) }
     var showProxy by remember { mutableStateOf(graph.settings.current.proxyUser.isNotBlank()) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    // How often Save was tapped: what's wrong is scrolled to each time, as the tick at the top saves too.
+    var saves by remember { mutableIntStateOf(0) }
     var navidromeTest by remember { mutableStateOf<String?>(null) }
     var audioMuseTest by remember { mutableStateOf<String?>(null) }
 
@@ -93,10 +99,10 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
         }
     }
 
-    fun saveNow() {
+    /** Saves [d], the login as it was checked: the boxes can be typed in while the server is asked. */
+    fun saveNow(d: AppSettings) {
         try {
             // Only the connection fields come from this page; everything else keeps its current value.
-            val d = draft
             graph.settings.save(graph.settings.current.withConnectionsFrom(d, kind))
             if (d.booksReady) AppLog.i("Settings", "Audiobookshelf saved: ${AppLog.redact(d.audiobookshelfUrl)}")
         } catch (e: Exception) {
@@ -107,24 +113,40 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
         val ready = graph.settings.current.navidromeReady
         when {
             firstRun && ready -> {
-                // First setup: start the library sync and show its progress, with Home underneath.
+                // First setup: start the library sync, with Home underneath; a smart setup's own pages come before
+                // the sync's, which runs on behind them.
                 graph.sync.start()
-                nav.homeAfterSetup()
+                // A player alone starts with cards made from its tags and plays (issue #1981).
+                if (mixes == SetupMixes.PLAYER && !app.siansa.BuildConfig.TV_APP) graph.scope.launch { runCatching { graph.cards.addStartersAfterSync() } }
+                if (mixes == SetupMixes.SMART) nav.homeThenSetupBeats() else nav.homeAfterSetup(asksAboutCrashes(graph.settings.current))
             }
-            !firstRun -> nav.popBackStack()
+            !firstRun -> nav.back()
         }
     }
 
     fun save() {
         // An API key is checked with the server first (issue #493).
+        if (saving) return
+        saves++
+        if (firstRun) draft.copy(sourceKind = kind).withPasswordAsTyped().loginMissing?.let { problem = it; return }
+        saving = true
         scope.launch {
+            val checked: AppSettings
             try {
-                draft = keyChecked(graph, draft, kind, graph.settings.current.takeIf { !firstRun })
-            } catch (e: ApiException) {
-                problem = e.message
+                checked = keyChecked(graph, draft, kind, graph.settings.current.takeIf { !firstRun })
+                // The first server is asked before it's kept: a mistyped address or password stays on this page with
+                // the reason, and doesn't end the setup on a sync that can't work. (Without a password, it was just asked.)
+                if (firstRun && !checked.navidromeNoPassword) firstLoginProblem(checked.copy(sourceKind = kind)) { testServer(graph, graph.settings.clean(it), kind) }?.let { throw ApiException(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { problem = e.message ?: "That address can't be used" }
                 return@launch
+            } finally {
+                saving = false
             }
-            saveNow()
+            // The server's answer can come back on another thread; the page changes on the main one.
+            withContext(Dispatchers.Main) { saveNow(checked) }
         }
     }
 
@@ -180,8 +202,10 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
             TestRow(navidromeTest) {
                 runTest({ navidromeTest = it }) { s -> testServer(graph, s, kind) }
             }
-            // Smart extras turned down on the first run (issue #113): only the server. They're here later in Settings.
-            if (extras || !firstRun) {
+            // From the setup (issue #113) only the server: a player needs no more, and a smart setup's Siansa Beats
+            // has the page after this one. Every box otherwise.
+            val everything = !firstRun || mixes == null
+            if (everything) {
                 if (BEATS_OFFERED) {
                     HorizontalDivider()
                     Heading("Siansa Beats")
@@ -207,9 +231,25 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, extras: Bo
                 AiFields(graph, draft) { draft = it }
             }
 
-            problem?.let { ErrorText(it, Modifier) }
-            Button(onClick = { save() }, modifier = Modifier.focusRing().fillMaxWidth()) { Text("Save") }
+            problem?.let { SaveProblem(it, saves) }
+            Button(onClick = { save() }, enabled = !saving, modifier = Modifier.focusRing().fillMaxWidth()) { Text(if (saving) "Checking…" else "Save") }
         }
+    }
+}
+
+/**
+ * Why the first server's login in [draft] can't be kept, in words, or null when [ask] (the page's Test) gets an answer
+ * from it. A login with nothing to ask with yet isn't asked about: the form says what's missing before it comes here.
+ */
+internal suspend fun firstLoginProblem(draft: AppSettings, ask: suspend (AppSettings) -> String): String? {
+    if (!draft.navidromeReady) return null
+    return try {
+        ask(draft)
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        "Siansa couldn't sign in: " + (e.message ?: e.javaClass.simpleName)
     }
 }
 
@@ -295,7 +335,7 @@ internal fun NoServerYetScreen(nav: NavController) {
         ) {
             NoServerYetRows { kind ->
                 AppLog.i("Settings", "Server to add picked: ${kind.name}")
-                nav.navigate(connectionsRoute(kind, extras = true))
+                nav.navigate(connectionsRoute(kind, null))
             }
         }
     }

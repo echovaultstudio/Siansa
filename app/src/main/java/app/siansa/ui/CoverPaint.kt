@@ -10,7 +10,7 @@ import com.materialkolor.score.Score
 /**
  * How strong a card is painted: how much colour it has ([chroma]) and how bright it is at its [top] left and its [foot]
  * (tones, 0 black to 100 white). [FULL] is the strongest white words still read on (4.5 to 1), and what every card
- * outside Home has; Home's Intensity takes its cards down from it ([of]).
+ * outside Home and the Portal's Your Sound has; Home's Intensity takes its cards down from it ([of]).
  */
 @androidx.compose.runtime.Immutable
 data class CardStrength(val chroma: Double, val top: Double, val foot: Double) {
@@ -51,6 +51,8 @@ object CoverPaint {
      * The colours of a picture's [pixels] (ARGB): its own ([CoverTones.seed]) and up to two more unlike it. Parts nearly
      * black, white or grey don't count, as their tint can't be seen. A picture with hardly any colour (a black and white
      * photo, a face on a grey one) is grey, as bright as it is on average; a small lively title on black still counts.
+     * A dull colour seen most is still the picture's own where a lively one beside it shows it isn't a grey picture (a
+     * dark teal cover with bright yellow); one too faint to see leaves it to the lively one.
      */
     fun read(pixels: IntArray): CoverTones {
         var r = 0L; var g = 0L; var b = 0L; var n = 0
@@ -68,14 +70,18 @@ object CoverPaint {
         val grey = CoverTones(grey(toneOf(average)), average)
         if (seen.isEmpty()) return grey
         val ranked = Score.score(groups.filterKeys { it in seen }, RANKED, GREY_ARGB, true).filter { it in seen }
-        val main = ranked.firstOrNull() ?: return grey
+        val most = ranked.firstOrNull() ?: return grey
         // How much of the picture a colour is, its near shades with it, and that with the lively ones counting for more.
         fun near(argb: Int): Map<Int, Hct> = seen.getValue(argb).hue.let { hue -> seen.filterValues { hueApart(it.hue, hue) <= SAME_HUE } }
         fun share(shades: Map<Int, Hct>): Double = shades.keys.sumOf { groups.getValue(it) }.toDouble() / n
-        val shades = near(main)
-        val amount = shades.entries.sumOf { (argb, h) -> groups.getValue(argb).toDouble() / n * (h.chroma / LIVELY).let { it * it * it } }
-        if (amount < ENOUGH && share(shades) < ALL_OVER) return grey
-        val others = ranked.drop(1).filter { share(near(it)) >= OTHER_SHARE }.take(CoverTones.OTHERS)
+        fun amount(shades: Map<Int, Hct>): Double =
+            shades.entries.sumOf { (argb, h) -> groups.getValue(argb).toDouble() / n * (h.chroma / LIVELY).let { it * it * it } }
+        val shades = near(most)
+        val main = if (amount(shades) >= ENOUGH || share(shades) >= ALL_OVER) most else {
+            val lively = ranked.drop(1).firstOrNull { c -> near(c).let { share(it) >= LIVELY_SHARE && amount(it) >= ENOUGH } } ?: return grey
+            if (seen.getValue(most).chroma >= FAINT) most else lively
+        }
+        val others = ranked.filter { it != main }.filter { share(near(it)) >= OTHER_SHARE }.take(CoverTones.OTHERS)
         return CoverTones(Color(main), average, others.map { Color(it) })
     }
 
@@ -106,6 +112,10 @@ object CoverPaint {
     private const val ENOUGH = 0.036
     private const val ALL_OVER = 0.6
     private const val OTHER_SHARE = 0.03
+    /** How much of a dull picture a lively colour needs to be for the picture not to be a grey one: more than a logo. */
+    private const val LIVELY_SHARE = 0.05
+    /** Below this chroma a dull colour looks like a grey beside a lively one. */
+    private const val FAINT = 12.0
 
     // ---- paint ----
 

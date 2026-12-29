@@ -16,7 +16,7 @@ class DockHeartPolicyTest {
     private val drawn = setOf(
         "PlayDock.kt",  // the dock's heart
         "NowPlayingParts.kt", "PlayerControls.kt", "Root.kt", "SongCard.kt",  // a song's heart: now playing, the mini player, a song card
-        "StyleScreens.kt",  // the Design lab's picture of the mini player's buttons
+        "StyleScreens.kt",  // the Design Lab's picture of the mini player's buttons
     )
 
     @Test fun onlyTheDockDrawsAPagesHeart() {

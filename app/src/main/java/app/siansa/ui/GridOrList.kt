@@ -117,7 +117,7 @@ fun MediaRow(
     ) {
         val shape = if (round) CircleShape else RoundedCornerShape(Corner.Piece)
         if (coverArt != null || colors == null) {
-            Cover(coverArt, 150, Modifier.size(56.dp), shape)
+            LocalCoverDraw.current(coverArt, 150, Modifier.size(56.dp), shape, null)
         } else {
             Box(Modifier.size(56.dp).clip(shape).background(Brush.linearGradient(listOf(colors.first, colors.second))))
         }

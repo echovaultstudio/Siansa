@@ -2,6 +2,7 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
@@ -58,6 +59,7 @@ import app.siansa.mix.MixShape
 import app.siansa.mix.RuleField
 import app.siansa.mix.RuleOp
 import app.siansa.playback.dlna.DlnaDevice
+import app.siansa.ui.PlaylistActionLines
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.BottomTabs
 import app.siansa.ui.ChromecastSettingsContent
@@ -134,10 +136,9 @@ import org.robolectric.annotation.GraphicsMode
 class ScreenshotTest(private val scene: Scene, private val dark: Boolean, private val fontScale: Float) {
     @get:Rule val compose = createComposeRule()
 
-    /** Each scene says which covers and moods have been read; none are left from the one before. Only [PRETEND_COVERS] always are. */
+    /** Each scene says which covers have been read; none are left from the one before. Only [PRETEND_COVERS] always are. */
     @org.junit.Before fun nothingReadYet() {
         app.siansa.ui.CoverToneStore.clear()
-        app.siansa.ui.MoodColourStore.clear()
         coversRead(mapOf("sea" to Color(0xFF1F6F78), "city" to Color(0xFFD6453A), "pale" to Color(0xFFF6F4EE)))
     }
 
@@ -290,6 +291,17 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Browse, Strip and Plain with a row's choices of pictures, names and colour.
+            Scene("home_material_types") { MaterialTypesScene(0.33f) },
+            // Centre, the carousel with one large picture in the middle: two rows as a phone has them, and three as a
+            // screen 900 dp wide has them.
+            Scene("home_centre_carousel") { CentreCarouselScene(1f) },
+            Scene("home_centre_carousel_wide") { CentreCarouselScene(0.4f, wide = true) },
+            // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
+            Scene("home_lead_carousel") { LeadCarouselScene(1f) },
+            Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
+            // Every card type as its cog lists them, three across, Centre chosen.
+            Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -321,6 +333,26 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
                 }
             },
+            // The same with Home's Colour on None and its Spacing as it comes: a box, the pin in the theme's ink, the sides in their own colours.
+            Scene("portal_your_sound_none") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    app.siansa.ui.AsHomeIs(app.siansa.data.AppSettings(homeColour = app.siansa.data.PictureColours.NONE)) {
+                        app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
+                    }
+                }
+            },
+            // Where you're heading on Home with Colour None: a box of the page's in the theme's inks, with one cover and with the
+            // artists Siansa Beats drew.
+            Scene("home_heading_none") {
+                val heading = PRETEND_PORTAL.heading!!
+                val mix = app.siansa.ui.CrateRecord(heading.mix.id, heading.mix.name, heading.mix.caption, listOf("sea"), emptyList(), onOpen = {}, onPlay = {})
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS, app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.NONE) {
+                    Column(Modifier.padding(bottom = Space.Page)) {
+                        app.siansa.ui.HeadingCard("Where you're heading", heading, mix, pin = null)
+                        app.siansa.ui.HeadingCard("Where you're heading", heading, mix.copy(own = "beats-cover:api/mixes/cover/2026-12-23-heading?v=1#named"), pin = null)
+                    }
+                }
+            },
             // Its sound map: five circles by their share, none over another, long names under them; the picked one's songs; the charts.
             Scene("portal_sound_map") {
                 val songs = listOf("Night Runner" to "Dorp", "An unbelievably long song title for a rainy evening drive" to "Sunshine Stereo", "Skyline Drive" to "Various Artists")
@@ -349,6 +381,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 ) {
                     app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {})
                     app.siansa.ui.FloatingTabs(NavTab.default, "home", labels = false, onTab = {})
+                }
+            },
+            // The Floating bar with the open tab's name in each of Navigation's three colours: the theme's, the accent, plain.
+            Scene("floating_tabs_name_colours") {
+                Column(
+                    Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface)).padding(Space.Medium),
+                    verticalArrangement = Arrangement.spacedBy(Space.Small),
+                ) {
+                    for (colour in app.siansa.data.TabNameColour.entries) app.siansa.ui.FloatingTabs(NavTab.default, "library", labels = true, onTab = {}, name = colour)
                 }
             },
             // The floating bar's glass at 70 % over a busy page (the blur needs a phone: here, see-through only).
@@ -419,6 +460,39 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.DatabaseHolds(databaseScene().copy(parts = emptyMap()))
                 }
             },
+            // Settings › Storage › Downloads › Downloading now: a book and songs on their way, then what waits.
+            Scene("downloading_now") {
+                val picture = @Composable { Box(Modifier.size(52.dp).background(Color(0xFF1F6F78))) }
+                val mb = 1L shl 20
+                Column {
+                    app.siansa.ui.DownloadingTotal(11 * mb, books = 1, songs = 2, note = null, covers = false, waiting = 14) {
+                        app.siansa.ui.DownloadControl(Icons.Rounded.Pause, "Pause songs") {}
+                    }
+                    app.siansa.ui.ComingItem(app.siansa.ui.ComingRow("b", "Realizing the Tide: a Book With a Very Long Name", "Ada Quill", null, 120 * mb, 887 * mb, 0.14f, 5 * mb), onClick = {}, picture = picture)
+                    app.siansa.ui.ComingItem(app.siansa.ui.ComingRow("s1", "Salt", "The Lanterns", null, 20 * mb, 58 * mb, 0.34f, 4 * mb), onClick = null, picture = picture)
+                    app.siansa.ui.ComingItem(app.siansa.ui.ComingRow("s2", "Harbour", "The Lanterns", null, 2 * mb, 4 * mb, 0.5f, 640L * 1024), onClick = null, picture = picture)
+                    app.siansa.ui.SectionTitle("Waiting")
+                    app.siansa.ui.SavedRow("Low Water", "The Lanterns", null, picture = picture)
+                }
+            },
+            // Nothing on its way, and songs that wait for Wi-Fi.
+            Scene("downloading_nothing") {
+                Column {
+                    app.siansa.ui.DownloadingTotal(null, books = 0, songs = 0, note = null, covers = false, waiting = 0) {}
+                    app.siansa.ui.DownloadingTotal(null, books = 0, songs = 0, note = "Waiting for Wi-Fi without a VPN", covers = false, waiting = 14) {
+                        app.siansa.ui.DownloadControl(Icons.Rounded.PlayArrow, "Resume") {}
+                    }
+                }
+            },
+            // The Downloads page's audiobooks, one downloaded before its title was kept.
+            Scene("downloaded_books") {
+                val picture = @Composable { Box(Modifier.size(52.dp).background(Color(0xFF1F6F78))) }
+                Column {
+                    app.siansa.ui.SectionTitle("Audiobooks")
+                    app.siansa.ui.DownloadedBookRow(app.siansa.offline.DownloadedBook("b", app.siansa.data.Book("b", "Realizing the Tide: a Book With a Very Long Name", authors = listOf("Ada Quill")), emptyList(), 887L shl 20, 0), picture, {}) {}
+                    app.siansa.ui.DownloadedBookRow(app.siansa.offline.DownloadedBook("c", null, emptyList(), 415L shl 20, 0), picture, {}) {}
+                }
+            },
             // Its three ways to clean up: after compacting it, with a long history beside Siansa Beats' own.
             Scene("database_clean_up") {
                 Column(Modifier.padding(Space.Page)) {
@@ -441,7 +515,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Settings › Navigation's Bar: Floating chosen, with its three switches.
+            // The Classic bar with the open tab's name in each of Navigation's three colours: the theme's, the accent, plain.
+            Scene("bottom_tabs_name_colours") {
+                Column(Modifier.background(app.siansa.ui.bottomBarFill(MaterialTheme.colorScheme.surface))) {
+                    for (colour in app.siansa.data.TabNameColour.entries) BottomTabs(NavTab.default, "library", colour) {}
+                }
+            },
+            // Settings › Navigation's Bar: Floating chosen, with its switches and the open tab's name's colour.
             Scene("nav_bar_choice") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
@@ -450,7 +530,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     )
                 }
             },
-            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style.
+            // Settings › Navigation's Bar with Classic chosen: its Opacity under the style, then the open tab's name's colour.
             Scene("nav_bar_choice_classic") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
@@ -682,7 +762,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Shortcut tiles in each Colour, two a row and wide: from the cover (their own colours where they have none),
-            // Glow and Mood.
+            // Glow and Fade.
             Scene("shortcut_colours") {
                 val tiles = listOf(
                     app.siansa.ui.GridTile("s1", "On repeat", null, app.siansa.ui.tileColors("s1"), null, {}, subtitle = "Mix"),
@@ -694,6 +774,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     for (colour in app.siansa.data.PictureColours.OFFERED) CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides colour) {
                         app.siansa.ui.ShortcutTiles(tiles, null, Modifier.padding(horizontal = Space.Page))
                         app.siansa.ui.ShortcutTiles(tiles.takeLast(1), app.siansa.data.LookVariant.WIDE, Modifier.padding(horizontal = Space.Page))
+                    }
+                }
+            },
+            // Shortcuts without a cover in a row with no colour, two a row and slim: each square keeps its own colours, and is
+            // plain in black and white.
+            Scene("shortcut_no_colour") {
+                val tiles = listOf(
+                    app.siansa.ui.GridTile("s1", "Heavy Metal", null, app.siansa.ui.tileColors("s1"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
+                    app.siansa.ui.GridTile("s2", "Neo-Classical Downtempo With Field Recordings", null, app.siansa.ui.tileColors("s2"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
+                    app.siansa.ui.GridTile("s3", "Folk", null, app.siansa.ui.tileColors("s3"), Icons.Rounded.Radio, {}, subtitle = "Radio"),
+                    app.siansa.ui.GridTile("s4", "Liked songs", null, androidx.compose.ui.graphics.Color(0xFF4B2BD6) to androidx.compose.ui.graphics.Color(0xFF8FD3C8), Icons.Rounded.Favorite, {}, subtitle = "Your hearts"),
+                )
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (grey in listOf(false, true)) CompositionLocalProvider(
+                        app.siansa.ui.LocalPictureColours provides app.siansa.data.PictureColours.NONE, app.siansa.ui.LocalBlackWhite provides grey,
+                    ) {
+                        app.siansa.ui.ShortcutTiles(tiles, null, Modifier.padding(horizontal = Space.Page))
+                        app.siansa.ui.ShortcutTiles(tiles.take(1), app.siansa.data.LookVariant.WIDE, Modifier.padding(horizontal = Space.Page))
                     }
                 }
             },
@@ -852,8 +950,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // As Siansa Beats makes it, with the covers it drew: its own three card types and the Portal's tiles, then the others.
             Scene("on_this_day_beats") { BeatsMemoriesScene(listOf(HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE), 0.5f, portal = true) },
+            // The row's own Pictures where Siansa Beats made it, and a carousel's four covers.
+            Scene("home_rows_own_pictures") { RowsOwnPicturesScene(0.55f) },
             Scene("on_this_day_beats_any_type") { BeatsMemoriesScene(listOf(HomeLook.BANNER, HomeLook.CAROUSEL, HomeLook.TILES, HomeLook.COVER_GRID, HomeLook.LIST, HomeLook.GRID), 0.33f) },
             // Each of its three in each Colour, top to bottom, and with its colour alone.
+            Scene("home_colour_none") { NoColourScene(0.38f) },
+            Scene("home_black_white") { BlackWhiteScene(0.36f) },
+            Scene("home_corners") { CornersScene(0.42f) },
             Scene("on_this_day_layouts_stories") { MemoryColoursScene(HomeLook.STORIES, 0.65f) },
             Scene("on_this_day_layouts_spotlight") { MemoryColoursScene(HomeLook.SPOTLIGHT, 0.47f) },
             Scene("on_this_day_layouts_wide") { MemoryColoursScene(HomeLook.WIDE, 0.8f) },
@@ -876,7 +979,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                        for (set in app.siansa.data.PictureColours.OFFERED - app.siansa.data.PictureColours.MOOD) {
+                        for (set in app.siansa.data.PictureColours.OFFERED) {
                             androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalPictureColours provides set) {
                                 Column(Modifier.width(104.dp), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                                     app.siansa.ui.CardPicture(listOf("b", "a", "c", "d"), null, Color(0xFF6B5E4E) to Color(0xFF3B3328), "Dusty Roads",
@@ -889,7 +992,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // Holding an album's cover: its card, with a long name.
-            // The album's + (issue #1331): Pin to Home, its download, the queue, playlists, then Play next, your rating and its
+            // The album's + (issue #1331): the shortcut, the card on Home, its download, the queue, playlists, then Play next, your rating and its
             // images, with a long name.
             Scene("album_actions") {
                 Column {
@@ -898,7 +1001,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF0E7490)))
                     }) {
                         app.siansa.ui.AlbumActions(album, 24, stars = 4, download = app.siansa.ui.AlbumDownload(true, 9, 24),
-                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {}, pinned = false)
+                            onRate = {}, onPlayNext = {}, onQueue = {}, onPlaylist = {}, onDownload = {}, onClearImages = {},
+                            shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(true) {})
                     }
                 }
             },
@@ -1090,7 +1194,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) { Column { app.siansa.ui.ListeningCard(card, app.siansa.mix.ListenRange.WEEK, actions) } }
             },
             Scene("listening_colours") {
-                Column(Modifier.padding(Space.Section)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.GLOW, moodKnown = false) {} }
+                Column(Modifier.padding(Space.Section)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.GLOW) {} }
             },
             Scene("arrange_home_time_machine") {
                 app.siansa.ui.ArrangeHomeSheet(
@@ -1102,6 +1206,37 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Create a card's kinds.
             Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
+            // Create a card › Something from your library: your favourites, a playlist with a long name, and one that's there already.
+            Scene("card_pages") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
+                    androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF0E7490)))
+                }) {
+                    app.siansa.ui.CardPageChoices("", {}, app.siansa.ui.firstChoices(listOf(
+                        app.siansa.data.Playlist("p1", "Sunday mornings, slow coffee and records nobody else likes", 48),
+                        app.siansa.data.Playlist("p2", "Gym", 1),
+                    )), onHome = { it == "playlist/p2" }) {}
+                }
+            },
+            // Pages pinned to Home as cards: a playlist with a long name and its first songs, and a genre in its own colours.
+            Scene("pinned_pages") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                    val songs = listOf("Harbour Lights (Extended Night Mix, Remastered)" to "Glass Harbour", "Low Tide" to "Halden Vale", "Home" to "Thornhill")
+                        .mapIndexed { i, (title, artist) -> app.siansa.data.Song("s$i", title, artist = artist) }
+                    val content = app.siansa.mix.CardContent(songs, emptyList(), cover = "sea")
+                    val playlist = app.siansa.mix.PinnedCard.ofPage("playlist/p1", "Sunday mornings, slow coffee and records nobody else likes", null)!!.copy(id = "c1")
+                    val genre = app.siansa.mix.PinnedCard.ofPage("radio/genre/Jazz", "Jazz", null)!!.copy(id = "c2")
+                    Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                        app.siansa.ui.HomeHero("Playlist", app.siansa.ui.cardItself(playlist, content, null) {}, {},
+                            under = app.siansa.ui.pinnedItems(playlist, content, {}) {}.map { it.copy(coverArt = "city", play = {}) })
+                        app.siansa.ui.HomeHero("Radio", app.siansa.ui.cardItself(genre, content, null) {}, {})
+                    }
+                }
+            },
+            // A pinned page's cog: with a way to take it off Home.
+            Scene("pinned_page_cog") {
+                val card = app.siansa.mix.PinnedCard.ofPage("playlist/p1", "Sunday mornings, slow coffee and records", null)!!.copy(id = "c1")
+                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = {}, sheet = false)
+            },
             // A card's cog: the sheet every row has, with its name open under This row.
             Scene("card_cog") {
                 val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
@@ -1127,9 +1262,22 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
                     holds = app.siansa.ui.beatsRows(true),
                     rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.QUICK }) },
-                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.MOOD),
+                    cardColours = mapOf("c1" to app.siansa.data.PictureColours.NONE),
                 )
             },
+            // What was pinned or made can be taken off Home from its row, shown or hidden: cards, and a part of the Portal.
+            Scene("arrange_home_pinned") {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK),
+                        app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES), app.siansa.data.HomeRow.card("c2"), app.siansa.data.HomeRow.card("c3")),
+                    cardTitles = mapOf("c1" to "Sunday mornings, slow coffee and records nobody else likes", "c2" to "Your Sound", "c3" to "Gym"),
+                    hiddenCards = setOf("c3"), pinned = (listOf("c1", "c2", "c3").map(app.siansa.data.HomeRow::card) + app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES)).toSet(),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                )
+            },
+            Scene("take_off_home") { app.siansa.ui.TakeOffHomeDialog("Sunday mornings, slow coffee and records nobody else likes", app.siansa.ui.TakeOff.PAGE, {}) {} },
+            Scene("take_off_home_card") { app.siansa.ui.TakeOffHomeDialog("Your Sound", app.siansa.ui.TakeOff.CARD, {}) {} },
+            Scene("take_off_home_portal") { app.siansa.ui.TakeOffHomeDialog("Forgotten favourites", app.siansa.ui.TakeOff.PORTAL, {}) {} },
             // The colour of Home's cards, open: three cards as Home draws them now, the swatches, how strong it is, and the
             // rows that have their own.
             Scene("arrange_home_colour") {
@@ -1154,7 +1302,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     for (colour in app.siansa.data.PictureColours.OFFERED) app.siansa.ui.ColourSamples(emptyList(), colour, app.siansa.ui.CardStrength.FULL)
                     for (intensity in listOf(50, 0)) app.siansa.ui.ColourSamples(emptyList(), app.siansa.data.PictureColours.COVERS, app.siansa.ui.CardStrength.of(intensity))
-                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.MOOD, 0, {}, {}, apart = 1, moodKnown = false, opened = true)
+                    app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.NONE, 0, {}, {}, apart = 1, opened = true)
                 }
             },
             // A row as a grid (#1263): 3 columns with names (round artists among them, a long name), then 2.
@@ -1445,12 +1593,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     MenuRow(Icons.Rounded.Bedtime, "Sleep at the end of the chapter, uncharacteristically", badge = "on") {}
                 }
             },
-            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save. The
+            // A music server being added (issue #828): its type, then Save or Cancel; nothing is added before Save, which
+            // says what's missing right above it. The
             // types a row each in their own colours, OpenSubsonic on one line (issue #1678).
             Scene("new_server") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     ServerKindChips(SourceKind.JELLYFIN) {}
-                    NewServerButtons(onSave = {}, onCancel = {})
+                    NewServerButtons(onSave = {}, onCancel = {}) { app.siansa.ui.SaveProblem("New server: Enter the server address first") }
                 }
             },
             // Each kind of server in its own colour (issue #1678) and with its logo: Settings › Your server's rows, each with
@@ -1469,8 +1618,88 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     SourceKind.entries.forEach { app.siansa.ui.SourceRow(it) {} }
                 }
             },
+            // Settings › Mixes for a player alone (no sound service): what it makes, and the way to the rest.
+            Scene("mixes_without_sound") {
+                Column(Modifier.width(360.dp).padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Home's mixes", tag = "homesMixes") {
+                        app.siansa.ui.MixesWithoutSound(beats = true) {}
+                        app.siansa.ui.PhoneTodaysMix(autoUpdate = true, moment = "3 on", onMoment = {}, onVibes = {})
+                        app.siansa.ui.StarterCardsLink {}
+                    }
+                }
+            },
             // Setup's first page: the servers, then the backup on Siansa Beats, its S in amber.
             Scene("setup_first_page") { app.siansa.ui.SetupRows({}, onRestore = {}) },
+            // Its second: a player or smart, each with its line under its name.
+            Scene("setup_mixes") { app.siansa.ui.SetupMixesRows(SourceKind.OPENSUBSONIC, beats = true) {} },
+            // Settings › Mixes › Home's mixes: the panel of who makes them, Siansa Beats' over this phone's.
+            Scene("mixes_panels") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (beats in listOf(true, false)) app.siansa.ui.SettingsGroup(if (beats) "Home's mixes, by Siansa Beats" else "Home's mixes, by this phone") {
+                        app.siansa.ui.HomesMixesPanel(beats, autoUpdate = true, smoothRun = true, moment = "3 on", onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // The same while Siansa Beats makes Today's mix too (issue #2025).
+            Scene("homes_mixes_today_by_beats") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.SettingsGroup("Home's mixes") {
+                        app.siansa.ui.HomesMixesPanel(true, autoUpdate = true, smoothRun = true, moment = "3 on", todayByBeats = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // This phone, chosen with Siansa Beats connected: what the phone makes without it.
+            Scene("homes_mixes_phone_alone") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.SettingsGroup("Home's mixes") {
+                        app.siansa.ui.HomesMixesPanel(false, autoUpdate = true, smoothRun = true, moment = "3 on", alone = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                    }
+                }
+            },
+            // Today's mix's own page while Siansa Beats makes it: no vibes to set.
+            Scene("todays_mix_by_beats") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.BeatsTodayParts(autoUpdate = false, onAutoUpdate = {}, onMixSettings = {}, onMoment = {})
+                }
+            },
+            // Use the moment's own page while Siansa Beats makes Home's mixes: each switch with what Siansa Beats does with it.
+            Scene("moment_page") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.MomentParts(app.siansa.situation.SituationOptions(weather = true, light = true), beats = true, note = null) {}
+                }
+            },
+            // Weather and movement on, but Android doesn't allow what they need: each says so, with a button.
+            Scene("moment_page_permissions") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.MomentParts(
+                        app.siansa.situation.SituationOptions(weather = true, movement = true), beats = false, note = null,
+                        missing = app.siansa.ui.MomentPermission.entries,
+                    ) {}
+                }
+            },
+            // Its last group, past a phone's screen in the picture above: who takes the moment, with Siansa Beats making the mixes and with the phone.
+            Scene("moment_page_who") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    for (beats in listOf(true, false)) app.siansa.ui.MomentWho(beats)
+                    app.siansa.ui.MomentWho(beats = true, today = true)
+                }
+            },
+            // A smart setup's own pages: Siansa Beats, here not answering, then the moment with one switch on.
+            Scene("setup_beats") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.SetupBeatsParts(asking = false, problem = "Siansa Beats didn't answer: no route to 192.168.1.10", ready = true, onNext = {}, onAudioMuse = {}, onSkip = {}) {
+                        app.siansa.ui.Field("Server address", "192.168.1.10:8090") {}
+                    }
+                }
+            },
+            Scene("setup_moment") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.SetupMomentParts(app.siansa.situation.SituationOptions(weather = true), note = null, onChange = {}, onAi = {}) {}
+                }
+            },
+            Scene("setup_crashes") {
+                Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) { app.siansa.ui.SetupCrashesParts {} }
+            },
             // Everything back from Siansa Beats at setup, first where it is: here it asked for a key.
             Scene("setup_restore_connect") {
                 Column(Modifier.width(360.dp).padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
@@ -1512,6 +1741,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Siansa Beats added by the phone.
             Scene("tv_setup_from_phone") {
                 Column {
+                    app.siansa.ui.TvSetupIntro("192.168.100.142")
                     app.siansa.ui.PanelLabel("SERVERS")
                     app.siansa.ui.TvSetupServerRow("max", "OpenSubsonic · Home · In use on this phone", picked = true,
                         libraries = listOf("Music" to true, "Two-hour mixes and continuous DJ sets" to false, "Kids" to true), onToggle = {}, onLibrary = {})
@@ -1571,6 +1801,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     TuningRow("Leave out most played", null, DailyMix.LEAVE_OUT, { if (it == 0) "None" else "Top $it" }, "dailyLeaveOut") {}
                 }
             },
+            // Home with no vibe to make Today's mix from: all of them off, only the hour's (a long name), and none set.
+            Scene("home_no_vibe") {
+                fun vibe(name: String) = app.siansa.data.Selector(name, name, 11, 17, guidance = "", baseQuery = "", enabled = false)
+                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(vibe("Daytime"), allOff = true), {}, {})
+                    app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(vibe("Long Sunday afternoons in the garden"), allOff = false), {}, {})
+                    app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(null, allOff = false), {}, {})
+                }
+            },
             // The notices row at the top of Home (issue #784), with a long book title cut off.
             // What's new after an update: the sheet's rows with long headlines and more changes left,
             // and a small update with nothing left over.
@@ -1603,6 +1842,21 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     onOpen = {},
                 ) {
                     app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = false, onPick = {})
+                }
+            },
+            // Only downloaded music on: its pill stands in the notices' place, in line with the menu button, lit by the
+            // filter; the row above it is the same without it, so what is below doesn't move.
+            Scene("home_only_downloaded") {
+                Column {
+                    for (on in listOf(false, true)) {
+                        app.siansa.ui.HomeTopBar(
+                            listOf(app.siansa.mix.Notices.liked(), app.siansa.mix.Notices.newAlbums(23, "a")!!), onOpen = {},
+                            onDownloadedOnly = if (on) ({}) else null,
+                        ) {
+                            app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = on, onPick = {})
+                        }
+                        app.siansa.ui.SectionTitle("On this day")
+                    }
                 }
             },
             // Home's notices and its menu button on the wash at the page's top (the Design lab's Page tops), from a red cover
@@ -1737,15 +1991,24 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("row_settings_your_listening") { CogScene(app.siansa.data.HomeSection.TIME_MACHINE, opened = setOf("layout", "range")) },
             // A row of mixes: everything at a glance, each choice a line with what's chosen; then with parts opened.
             Scene("row_settings") {
-                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.MOOD))
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.NONE))
             },
             Scene("row_settings_open") {
-                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.MOOD),
+                CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.NONE),
                     opened = setOf("look", "layout", "pictures"))
             },
             // One colour list whatever the card type; As Home shows Home's own, Glow here.
             Scene("row_settings_colours_all") {
                 CogScene(app.siansa.data.HomeSection.RADIOS, app.siansa.mix.CardRow(HomeLook.CAROUSEL), opened = setOf("colour"), homeColour = app.siansa.data.PictureColours.GLOW)
+            },
+            // Colour alone has no None: a row saved with both says the colour it's drawn in, and the list is the other three.
+            Scene("row_settings_colour_alone") {
+                CogScene(app.siansa.data.HomeSection.ON_THIS_DAY,
+                    app.siansa.mix.CardRow(HomeLook.STORIES, picture = app.siansa.data.PictureStyle.PLAIN).withColour(app.siansa.data.PictureColours.NONE), opened = setOf("colour"))
+            },
+            // Covers that fill their cards (Browse) leave no room for Glow's lights: the list is the other three.
+            Scene("row_settings_colours_filled") {
+                CogScene(app.siansa.data.HomeSection.RECENT, app.siansa.mix.CardRow(HomeLook.BROWSE), opened = setOf("colour"))
             },
             // Siansa Beats' own covers (1.4) in every card type: the name written on the cover by Siansa Beats (here a stand-in
             // for its picture), its line alone under it, and no name on the pictures that have it beside them. The last
@@ -1778,7 +2041,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // Radios' tiles in every colour (in Mood each is the mood nearest its own colour), and pictures without a cover.
+            // Radios' tiles in every colour, and pictures without a cover.
             Scene("colours_on_every_card") {
                 val radios = app.siansa.mix.moodRadios.take(4).map { r -> app.siansa.ui.HomeItem(r.id, r.name, colors = Color(r.colors.first) to Color(r.colors.second), open = {}) }
                 Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
@@ -2025,7 +2288,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                 app.siansa.ui.PlayDock(
                                     onPlus = {},
                                     heart = { app.siansa.ui.DockHeart(on, "Favourite", "heart") {} },
-                                    play = { app.siansa.ui.BigRadioButton(app.siansa.ui.Accent, enabled = true) {} },
+                                    play = { app.siansa.ui.GenrePlayButton(app.siansa.ui.Accent, enabled = true) {} },
                                 )
                             }
                         }
@@ -2054,8 +2317,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // The +'s sheet (style kit › Page buttons): Pin to Home, Download, Add to queue, Add to playlist on every page,
-            // here a mix's, pinned, with its own Save as playlist, and a long name.
+            // The +'s sheet (style kit › Page buttons): Add to Shortcuts, Pin as a card, Download, Add to queue, Add to playlist on every page,
+            // here a mix's, in Shortcuts, with its own Save as playlist, and a long name.
             Scene("page_actions") {
                 Column {
                     CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
@@ -2063,12 +2326,34 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }) {
                         app.siansa.ui.PageActions(
                             "Late Night Drive: Deep Cuts, Slow Burners and Everything In Between", "42 songs", null, false,
-                            pinned = true, download = app.siansa.ui.AlbumDownload(false, 0, 42),
-                            onPin = {}, onDownload = {}, onQueue = {}, onPlaylist = {},
+                            shortcut = app.siansa.ui.PinToggle(true) {}, card = app.siansa.ui.PinToggle(false) {},
+                            download = app.siansa.ui.AlbumDownload(false, 0, 42), onDownload = {}, onQueue = {}, onPlaylist = {},
                         ) {
                             app.siansa.ui.ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") {}
                         }
                     }
+                }
+            },
+            // A playlist's + sheet: every page's lines, then its own, all of them (one on this phone, with a sound service).
+            Scene("playlist_actions") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    app.siansa.ui.PageActions(
+                        "Sunday mornings, slow coffee and records nobody else likes", "1204 songs", null, false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
+                        download = app.siansa.ui.AlbumDownload(false, 0, 42), onDownload = {}, onQueue = {}, onPlaylist = {},
+                    ) {
+                        PlaylistActionLines(onPhone = true, onRename = {}, onPicture = {}, onNoPicture = {}, onSend = {}, onMoreLike = {}, onDelete = {})
+                    }
+                }
+            },
+            // A genre's + sheet: the two pins and Shuffle.
+            Scene("genre_actions") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    app.siansa.ui.PageActions(
+                        "Neo-Classical Downtempo With Field Recordings", "2000 songs", null, false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
+                        download = null, onDownload = {}, onQueue = {}, onPlaylist = {}, wholeList = false,
+                    ) { app.siansa.ui.GenreShuffleLine {} }
                 }
             },
             // Now playing's dynamic colours (issue #970): a seek bar and Play in each cover's colour, on its backdrop; a cool
@@ -2126,6 +2411,28 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.ReportBody(
                         app.siansa.ui.ReportForm(app.siansa.log.ReportKind.FEEDBACK, "The new album pages look great, and the DJ mixes are the best part of the app", "", logging = true, repeated = true),
                         app.siansa.ui.ReportActions(),
+                    )
+                }
+            },
+            // Help's first group, with Send crashes switched on.
+            Scene("help_reports") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Something wrong, or an idea?") { app.siansa.ui.HelpReports(sendCrashes = true) }
+                }
+            },
+            // Your reports: fixed with a note, taken up with long words, not planned, and just in.
+            Scene("my_reports") {
+                fun report(id: String, kind: app.siansa.log.ReportKind, text: String, status: app.siansa.log.ReportStatus, version: String = "", note: String = "", url: String? = null) =
+                    app.siansa.log.MyReport(id, kind, text, 1_766_600_000_000, status, version, note, url)
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    app.siansa.ui.MyReportsBody(
+                        listOf(
+                            report("312f919c", app.siansa.log.ReportKind.BUG, "The seek bar stops after going back a song", app.siansa.log.ReportStatus.FIXED, "9.1.0", "Thank you for the log, it showed the cause.", "https://github.com/echovaultstudio/Siansa/issues/1"),
+                            report("77aa0001", app.siansa.log.ReportKind.IDEA, "A sleep timer that fades the music out slowly over the last few songs. ".repeat(6), app.siansa.log.ReportStatus.OPEN),
+                            report("77aa0002", app.siansa.log.ReportKind.IDEA, "A second equaliser", app.siansa.log.ReportStatus.DECLINED),
+                            report("77aa0003", app.siansa.log.ReportKind.FEEDBACK, "The album pages look great", app.siansa.log.ReportStatus.RECEIVED),
+                        ),
+                        app.siansa.ui.MyReportsState.IDLE, installed = "2.0.1",
                     )
                 }
             },
@@ -2273,6 +2580,8 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.LibraryStationRowForTest("Rocket Hour", "Podcast · Ada Lovelace · 479 episodes", "pod-3", podcast = true)
                 }
             },
+            // Siansa Beats' mixes in Your Library, as a list and as a grid: the covers of their own pages.
+            Scene("library_mixes") { LibraryMixesScene() },
             // A podcast's page (issue #353): its header and episodes, one playing, a long title on two lines.
             Scene("podcast_page") {
                 Column {
@@ -2339,7 +2648,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.ui.PlayDock(
                             onPlus = {},
                             heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
-                            play = { app.siansa.ui.BigRadioButton(Color(0xFFB0203A), enabled = true) {} },
+                            play = { app.siansa.ui.GenrePlayButton(Color(0xFFB0203A), enabled = true) {} },
                         )
                     }
                 }
@@ -2674,6 +2983,8 @@ private fun mixSettingsScene(): app.siansa.net.BeatsMixSettings.Settings {
         number("per_artist", 1, 5, 2), number("fresh_days", 0, 180, 45), words("leave_genres"), words("leave_artists"),
         on("time_of_day"), on("weekend_apart"), on("daylight"), on("season"), on("skips"), number("half_life", 14, 730, 120),
         number("repeat_days", 7, 90, 30), number("forgotten_days", 30, 730, 180), on("ai_names"),
+        // How often new mixes come: as it comes, at each part of the day.
+        number("renew_hours", 0, 168, 0), on("renew_listening", false),
     )
     val values = settings.associate { it.name to it.default } + mapOf(
         "now_count" to app.siansa.net.BeatsMixSettings.Value(number = 3), "daily" to app.siansa.net.BeatsMixSettings.Value(on = false),
@@ -2745,6 +3056,27 @@ private fun MixPageCoversScene() {
                 app.siansa.ui.MixPictures.note("page-$i", app.siansa.data.PictureStyle.BEATS, own[i], named = page.on)
                 app.siansa.ui.MixPagePicture(app.siansa.data.Mix("page-$i", "beats-now", "2026-12-23", page.name, "", "", emptyList(), 0L, false),
                     Modifier.size(158.dp).clip(app.siansa.ui.glassCardShape))
+            }
+        }
+    }
+}
+
+/** Mixes in Your Library: a group of artists, one with a long name, and one its pictures fill. */
+@androidx.compose.runtime.Composable
+private fun LibraryMixesScene() {
+    class Listed(val name: String, val cover: String, val colour: Color)
+    val mixes = listOf(Listed("Rediscover", "rediscover", Color(0xFF4C5AA8)), Listed("Neo-Classical Downtempo Undertow Orchestra", "flow-1", Color(0xFF8C5040)),
+        Listed("Ballads From The Icehouse", "daily-1", Color(0xFF1F6F78)))
+    val own = mixes.map { app.siansa.net.BeatsCovers.idOf("api/mixes/cover/${it.cover}?user=max&v=1", named = true)!! }
+    coversRead(own.zip(mixes.map { it.colour }).toMap())
+    val draw: app.siansa.ui.CoverDraw = { id, px, modifier, shape, filter ->
+        if ("daily" in id.orEmpty()) PRETEND_COVERS("sea", px, modifier, shape, filter) else BeatsDiscsCover(mixes[own.indexOf(id).coerceAtLeast(0)].colour, modifier.clip(shape))
+    }
+    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
+        Column {
+            mixes.forEachIndexed { i, mix -> app.siansa.ui.LibraryMixForTest(mix.name, own[i], listOf("c$i"), grid = false) }
+            Row(Modifier.padding(horizontal = Space.Small)) {
+                mixes.forEachIndexed { i, mix -> Box(Modifier.weight(1f)) { app.siansa.ui.LibraryMixForTest(mix.name, own[i], listOf("c$i"), grid = true) } }
             }
         }
     }

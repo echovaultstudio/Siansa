@@ -96,7 +96,7 @@ a row with an arrow, and a box of text behind an **i**.
 |---|---|---|
 | No music server yet | Settings' top card, Home empty | The empty page piece |
 | Offline | The offline prompt on Home | Kept |
-| Only downloaded music, or users or libraries hidden | The round button's ring, the source chips | Kept |
+| Only downloaded music, or users or libraries hidden | The round button's ring; an Only downloaded pill in the notices' place | Kept |
 | Syncing, sync done, sync failed | The round button, a line under a source | Kept |
 | No Siansa Beats | No On this day, no beats or key in About this song, no Siansa Beats tag, no DJ mixes | Every piece without them leaves no hole |
 | No AI | Mix names are plain | Kept |
@@ -132,8 +132,8 @@ moves to the first one listed.
 | **Pictures** | Auto, Mosaic, One cover, Siansa Beats | Glow, Frost | The card already is the cover on its own colour |
 | | | Aura, Poster | They paint the whole card in colours of their own, with their own lettering |
 | | | Stickers, Taped, Cut-outs | Paper and tape, a different material from glass |
-| **Colour** (Home's) | From the cover, Glow, Mood | | One choice for all of Home, with its Intensity |
-| **Colour** (a row's) | As Home, From the cover, Glow, Mood | Plain, Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono | A fixed fill hides what the card is of |
+| **Colour** (Home's) | None, From the cover, Glow | Fade | One choice for all of Home, with its Intensity |
+| **Colour** (a row's) | As Home, None, From the cover, Glow | Fade, Plain, Vivid, Teal, Plum, Ink, Ember, Moss, Siansa, Mono, Mood | A fixed fill hides what the card is of |
 | **Pictures**, On this day's own | Artists, Colour alone | Collage | Siansa Beats draws covers of several pictures |
 
 - A card with no picture at all (a radio, a genre, an empty mix) takes its own colour, as Aura did, without the

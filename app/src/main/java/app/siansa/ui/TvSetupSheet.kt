@@ -16,10 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,8 +58,8 @@ private sealed interface TvSending {
 
 /**
  * Set up your TV (issue #1710): every server
- * and user on this phone with a switch and its libraries to tick, then each service it has with a switch. Set up TV
- * sends what's on, sealed with the TV's code, and with Siansa Beats on opens Siansa Beats' Add this TV page for it.
+ * and user on this phone with a switch and its libraries to tick, then each service it has with a switch. All start
+ * off: a web page or another app can open this too, so each login sent is one switched on here. Set up TV sends what's on, sealed with the TV's code, and with Siansa Beats on opens Siansa Beats' Add this TV page for it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,24 +71,18 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
     val users = remember { Users.all(context).filter { it.connected } }
     val shownOnPhone = remember { Users.shown(context) }
     fun settingsOf(id: Int) = if (id == Users.active) graph.settings.current else graph.guests.settingsOf(id).current
-    // Every server on (one step); each one's libraries as they're chosen on the phone (none: all of them).
-    var on by remember { mutableStateOf(users.map { it.id }.toSet()) }
+    // No server on at first ([PhonePairing]); each one's libraries as they're chosen on the phone (none: all of them).
+    var on by remember { mutableStateOf(emptySet<Int>()) }
     var libraries by remember { mutableStateOf(users.associate { it.id to settingsOf(it.id).syncFolders }) }
-    // The services any picked server has, each on until switched off.
+    // The services any picked server has, each off until switched on.
     val offered = remember(on) { tvSetupParts(users.filter { it.id in on }.map { Pairing.Services.of(settingsOf(it.id)) }) }
-    var partsOff by remember { mutableStateOf(emptySet<Pairing.Part>()) }
+    var partsOn by remember { mutableStateOf(emptySet<Pairing.Part>()) }
     var sending by remember { mutableStateOf<TvSending>(TvSending.Not) }
 
-    ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    SiansaSheet(onDismiss = onDone) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = Space.Page).testTag("tvSetup")) {
             Column(Modifier.padding(horizontal = Space.Page)) {
                 Text("Set up your TV", style = TextStyles.Title, fontWeight = FontWeight.Bold)
-                Text(
-                    "Siansa on the TV at ${link.host} gets what's switched on, with the logins from this phone. " +
-                        "It goes straight to the TV on your home network, locked with the TV's code.",
-                    style = TextStyles.Small,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
             when (val now = sending) {
                 is TvSending.Done -> {
@@ -99,6 +91,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
                 }
                 else -> Unit
             }
+            TvSetupIntro(link.host)
             Spacer(Modifier.height(Space.Small))
             PanelLabel("SERVERS")
             for (u in users) {
@@ -125,7 +118,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
             if (offered.isNotEmpty()) {
                 PanelLabel("SERVICES")
                 for (part in offered) {
-                    TvSetupServiceRow(part, picked = part !in partsOff) { now -> partsOff = if (now) partsOff - part else partsOff + part }
+                    TvSetupServiceRow(part, picked = part in partsOn) { now -> partsOn = if (now) partsOn + part else partsOn - part }
                 }
             }
             if (sending == TvSending.Failed) {
@@ -146,7 +139,7 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
                     enabled = on.isNotEmpty() && sending != TvSending.Busy,
                     modifier = Modifier.testTag("tvSetupSend"),
                     onClick = {
-                        val parts = offered.toSet() - partsOff
+                        val parts = offered.toSet() intersect partsOn
                         val setup = PhonePairing.setupOf(users, on.associateWith { libraries[it].orEmpty() }, parts, Users.active, shownOnPhone, ::settingsOf)
                             ?: return@Button
                         sending = TvSending.Busy
@@ -165,6 +158,23 @@ internal fun TvSetupSheet(link: Pairing.Link, onDone: () -> Unit) {
                 ) { Text(if (sending == TvSending.Busy) "Setting up…" else "Set up TV") }
             }
         }
+    }
+}
+
+/** What Set up your TV sends and where, and when to stop: a link opens it as well as the TV's code does. */
+@Composable
+internal fun TvSetupIntro(host: String) {
+    Column(Modifier.padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        Text(
+            "Switch on what your TV should get. It's sent with its passwords and keys to the device at $host.",
+            style = TextStyles.Small,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "Only go on if you just scanned the code on your own TV. If a web page or a message opened this, tap Cancel.",
+            style = TextStyles.Small,
+            modifier = Modifier.testTag("tvSetupWarning"),
+        )
     }
 }
 
@@ -239,6 +249,10 @@ internal fun beatsDoneLine(reply: Pairing.Reply, beats: PhonePairing.BeatsAdd?):
 }
 
 private fun openBeats(links: androidx.compose.ui.platform.UriHandler, page: String) {
+    if (!PhonePairing.isWebPage(page)) {
+        AppLog.w("Pairing", "Siansa Beats' page in the TV's answer isn't a web page: not opened")
+        return
+    }
     runCatching { links.openUri(page) }.onFailure { AppLog.w("Pairing", "No browser to open Siansa Beats' page: ${it.message}") }
 }
 

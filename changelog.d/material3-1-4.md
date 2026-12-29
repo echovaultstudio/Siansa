@@ -1,0 +1,2 @@
+### Changed
+- **Material Design's newer pieces (Material 3 1.4).** The few parts of Siansa that are Material's own look a little different: in the Classic bar the chosen tab's pill is narrower and its name takes a colour of the theme, the words on outlined buttons (Cancel, Create a card) are a quiet grey, and sliders sit a few pixels differently. Siansa's own pills, switches, pick bars and cards are as they were.

@@ -7,7 +7,7 @@ each (green when it answers, red when it doesn't), then twelve pages in four gro
 |---|---|
 | Audio | [Playback](#playback) · [Mixes](#mixes) · [Discovery](#discovery) · [Scrobbling](#scrobbling) |
 | Phone | [Storage](#storage) · [Backup](#backup) |
-| Look | [Design lab](#design-lab) · [Home](#home) · [Player](#player) · [Navigation](#navigation) |
+| Look | [Design Lab](#design-lab) · [Home](#home) · [Player](#player) · [Navigation](#navigation) |
 | Support | [Help](#help) · [About](#about) |
 
 Above the groups: tap your name to open [Your server](#your-server) (your servers and logins), tap a service to go
@@ -74,7 +74,7 @@ its own page. A service's page has its switch (off: left alone and shown nowhere
 - **Audiobookshelf**: address, API token or user name and password, and **Scan for new books**. See
   [Audiobooks and podcasts](books.md).
 - **Last.fm** and **ListenBrainz / Koito**: set on [Scrobbling](#scrobbling).
-- **AI** (optional): which service writes Today's mix, Flow's words and the mood radios (OpenRouter, OpenAI,
+- **AI** (optional): which service writes Today's mix, Create a Vibe and the mood radios (OpenRouter, OpenAI,
   Anthropic, Google Gemini, Mistral, Groq, Ollama or another, such as Hetzner), its key and its model. Not listed while Siansa Beats'
   own AI does this (Siansa Beats 0.57 or newer, with AI set up on its page). See [AI features](ai.md).
 
@@ -91,7 +91,7 @@ How music sounds and plays.
 | **Untouched playback** | Plays each song at its own sample rate and bit depth, straight to the phone's sound output. Crossfades and the equaliser are off while it's on. A DJ mix asks to pause it for the mix, then blends as set under Crossfade & DJ blends, which can be changed either way. See [Playback](playback.md#untouched-playback). |
 | **Equaliser** | Ten bands, presets and a pre-amp, on its own page. |
 | **Loudness** | **Levelling**: Smart, Track, Album or Off; the **Target** (−18 or −14 LUFS); and **Measured by**: the songs' tags, or Siansa Beats (the Siansa plugin on AudioMuse-AI before it). |
-| **Fades** | A short fade in (when you press play, and after you seek or skip) and fade out (when you pause or stop, and before you seek or skip): a slider each, Off to 600 ms; 250 ms in and 150 ms out unless you change them. Only for what you start and stop yourself; with Untouched playback too. See [Playback](playback.md#fades). |
+| **Fades** | A short fade in (when you press play, and after you seek or skip) and fade out (when you pause or stop, and before you seek or skip): a slider each, Off to 600 ms; 150 ms in and 175 ms out on a new install. Only for what you start and stop yourself; with Untouched playback too. See [Playback](playback.md#fades). |
 | **Crossfade & DJ blends** | Off, Fixed or Smart, and **DJ blends** on Siansa Beats' beat grids. Smart has nothing to set: the phone decides every change. Fixed has its length (1–30 s) and, with Siansa Beats, the blend length in bars for DJ radio and DJ mixes. At the bottom, **How mixing works** opens these docs on crossfades and blends. **Bad blend button** shows a **Bad blend** button over the cover on now playing during a DJ blend and for a minute after it; tap it when a change between two songs sounded wrong, and it's written to the log and sent to Siansa Beats' list of bad blends. Off unless you turn it on (on in Siansa Dev). |
 | **When the queue ends** | **Keep playing**: Off, Steady or DJ, when the queue is about to end. A DJ mix's shape and surprises are set in the queue while a DJ radio plays (see [Discovery](discovery.md#shape-the-mix)). |
 | **Books** | How far the book player's ↺ and ↻ skip, 10–90 s each. |
@@ -103,10 +103,17 @@ See [Playback](playback.md).
 
 | Setting | What it does |
 |---|---|
-| **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (your vibes and Today's mix). While Siansa Beats makes them, the phone makes none of its own. With Siansa Beats: **Mix settings** (what goes into them). With this phone: **Today's mix and vibes**. See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
-| **Your cards** | Opens the cards' page: **Made for you** (cards of your own on Home's Made for you; each gets new songs every day; tap a name to change it) and **Custom cards** (cards pinned to Home's **Your cards** section, each with a name, a look and its songs, from your library by tags or by a sound described to AudioMuse-AI; the switch takes it off Home without removing it). See [Your cards](home-and-mixes.md#your-cards). |
+| **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (what it can make without Siansa Beats, from your songs' tags and what you play: Today's mix, On repeat and the genre radios). While Siansa Beats makes them, the phone makes none of its own. Under it, the settings of who makes them, one panel at a time. With Siansa Beats: **Mix settings** (what goes into its mixes), **Use the moment** and **Today's mix** (from Siansa Beats 1.8 it makes that too, and your vibes wait, kept as they are; with an older one it's **Today's mix and vibes**, made on this phone). With this phone: **Today's mix and vibes** and **Use the moment** (and **Smooth run in More of you** with AudioMuse-AI and no Siansa Beats). **Use the moment** is a page of its own, the same switches for both (weather, movement, light, charging, the listening device), its line saying how many are on; see [Situation](ai.md#situation). See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
+| **Your cards** | Opens the cards' page: **Made for you** (cards of your own on Home's Made for you; each gets new songs every day; tap a name to change it) and **Custom cards** (cards pinned to Home's **Your cards** section, each with a name, a look and its songs, from your library by tags or by a sound described in words; the switch takes it off Home without removing it). See [Your cards](home-and-mixes.md#your-cards). |
 | **Radios** | **Radio wandering**: how far a song radio may wander: Stay close, A little, Wander. |
 | **Wind down** | How many calm songs Wind down plays without a sleep timer: 10, 20 or 30. |
+
+Without Siansa Beats or AudioMuse-AI, Siansa is a player: **Home's mixes** says what it makes from your songs' tags
+and what you play (Today's mix, On repeat and the genre radios) and has **Set up Siansa Beats**, **Today's mix and vibes**, **Use the moment**, and **Add ready-made cards**
+while Home has no card like them: Rediscover, Recently added and your biggest decades, each a card under **Your
+cards** afterwards; the settings for mixes by sound,
+and **Radios** and **Wind down**, show once one of them is set up. The AI's page under Services says the same: it
+names mixes made by sound, so it does nothing before.
 
 What plays when the queue ends is under [Playback](#playback).
 
@@ -117,7 +124,7 @@ Search's box is gone. **Artists like yours**, **New releases**, **Missing albums
 **Previews** each turn only that part off.
 
 With Siansa Beats set up: **Genres** by sound (off: your songs' tags), **Similar music & search by words**, and
-**Moods in Flow** (vocals, a woman's or a man's voice, how songs feel). Without it, what AudioMuse-AI does.
+**Moods in Create a Vibe** (vocals, a woman's or a man's voice, how songs feel). Without it, what AudioMuse-AI does.
 
 ## Storage
 
@@ -126,7 +133,7 @@ songs load ahead are under [Playback](#playback).
 
 | Setting | What it does |
 |---|---|
-| **Downloads** | **Your downloads** (what's on the phone, opening the list to add or remove music), **Download on Wi-Fi only**, the download quality, the storage limit and **Remove all downloads**. See [Playback](playback.md#downloads). |
+| **Downloads** | **Your downloads** (the music and audiobooks on the phone, with how much room they take, opening the list to add or remove them), **Downloading now** (what's on its way and how fast), **Download on Wi-Fi only**, the download quality, the storage limit and **Remove all downloads**. See [Playback](playback.md#downloads). |
 | **Song cache** | Keeps songs as they play, up to the size chosen, with **Clear song cache**. **Off** keeps no song once it has played (from the next song); then up to 3 songs are loaded ahead, each held only until it plays. A new size applies after a restart. |
 | **Covers** | Covers and artist photos are kept on the phone as you see them, and when Siansa finds new albums on your server it fetches their covers, their songs' covers and their artists' photos (only those; where covers may not be downloaded then, they come when you see them). **Download all covers** fetches every one now, when you press it: every album, artist, playlist, song and disc cover, at the small size lists use and the big one now playing shows, and albums' animated covers whole while **Animated covers** is on, which can be 100 MB each; it looks each artist up first, also artists who are only credited on songs (a compilation, a featured singer), and at the end asks again every half minute, for up to ten minutes, for photos the server is still fetching (Navidrome gets them from Apple Music or Deezer a few at a time; those it has none for yet are counted apart, and pressing it again asks again), so their photo is downloaded even when Navidrome found it after your library was last read; with a limit on the image cache, give it room for them all. Two switches say where it may run: on Wi-Fi only, and on any Wi-Fi or only at home. And the **Image cache** (its size on a slider, 100 MB to 5 GB or no limit, and **Clear image cache**; a new size applies after a restart). |
 | **Library** | **Database**: what Siansa keeps of your music and your plays, and how much room that takes. It opens a page of its own, below. The log is under [Help](#help). |
@@ -155,7 +162,7 @@ What Siansa knows of your music and what you played is in a database on the phon
 The source filter (whose music shows, and **Only downloaded music**) is in the menu behind the round button at the
 top of Home.
 
-- **Top of Home**: how many shortcuts the top of Home shows, 2 to 8 (8 from the start; they're what you played last,
+- **Top of Home**: how many shortcuts the top of Home shows, 2 to 8 (6 on a new install; they're what you played last,
   newest first); **Notices**, the row of chips at the top of Home, shown or not, and each kind **Pinned** (always
   first, in the order you pin them), **Automatic** (the default: ordered by what needs you and what you tap) or
   **Off**, with the colour of its icon under it; and **Your own notices**. See [Notices](home-and-mixes.md#notices).
@@ -165,9 +172,31 @@ top of Home.
   on…, Sources, Arrange Home): hold a row and drag it.
 - **Related**: **Your cards** and **Home's mixes** are under [Mixes](#mixes).
 
-## Design lab
+## What a new install starts with
 
-Everything about how Siansa looks is in the Design lab, by what it changes. A row with much to set opens its own page;
+A phone where Siansa is new, and a login you add later, starts with the values below. A phone that had Siansa before this
+version keeps what it had, its untouched settings included, and so does a backup made there; the TV app has starts of its
+own. Where these pages say how something is "at first" or what it's "by default" and it's in this list, this list is what a
+new install has.
+
+| Where | Starts as |
+|---|---|
+| **Home** | On this day first, then Shortcuts (6, one cover each), Today's mix, For now, Your cards, Your listening (last 7 days), Made for you, More of you, Rediscover, Recently played and Artist radios, with Your podcasts between them. Your books, Radios, Your playlists, Recently added, Your genres and Random picks are hidden: show them in Arrange Home. New in your library and Liked songs are pinned notices. |
+| **Colours** | Dark, on Pure black, with grey boxes at 80 %. |
+| **Text and icons, shapes** | What's set now and icons in the accent; Tip and Done green, Warning orange, Problem red; Solid surfaces, corners 80 %, edge 15 %; a Glass Play button at 25 %. |
+| **Player** | The Glow background at 75 %, star ratings on. |
+| **Navigation** | The Floating bar at 80 % opacity, its chosen tab Plain, with the mini player at 20 %. |
+| **Playback** | −14 LUFS, measured by Siansa Beats (the songs' tags without it); fades of 150 ms in and 175 ms out; Crossfade Smart; Keep playing on Steady. |
+| **Mixes** | Use the moment has Light and Charging on; Weather and Movement wait until you switch them on. |
+| **Storage** | No song cache, and up to 1 GB of covers and artist photos. |
+| **Scrobbling** | A song counts after 40 %; plays go to Siansa Beats once it's set up. |
+| **Help** | Debug logs on (they stay on the phone unless you send a report or share them); Send crashes off until you say yes, in the setup or here. |
+
+**Reset**, wherever a page has one, goes back to what that phone started with.
+
+## Design Lab
+
+Everything about how Siansa looks is in the Design Lab, by what it changes. A row with much to set opens its own page;
 one with a single choice is set right there.
 
 | Section | Rows |
@@ -185,7 +214,7 @@ each with one plain choice:
 |---|---|---|
 | **Colour scheme** | Sets every part below at once | A scheme, **Your colour** (pick one colour and Siansa makes the rest, in light and dark; the picker's buttons change to it as you pick; white, black or a grey makes white, black or grey buttons, as near to it as can still be seen on each page), or colours from your wallpaper. Siansa starts on its own **Siansa** colours. **Back to the scheme's own** undoes what you changed under Boxes and under Text (in Text and icons): they're as they came again. |
 | **Background** | The page behind everything | **Grey** to start with, **Warm grey**, **Blue grey**, or **Match theme** for the scheme's own tint. **Pure black** when dark (saves battery on OLED screens): on from the start on a phone where Siansa is new; a phone that had it before keeps what it had. |
-| **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** (where a new install starts) to **Bright**; a phone that had Siansa before starts at 20 %. On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
+| **Boxes** | Cards, sheets, menus and the bars | **Colour**: the same as the background, grey, warm grey, blue grey, or a touch of the accent. **Brightness**: how far the boxes stand out from the background, from **Barely** to **Bright**. A new install starts grey, at 80 %; a phone that had Siansa before keeps what it had. On Pure black the boxes are nearly black too: raise it to bring them back. **Outline**: a thin line around the boxes on the settings pages. |
 | **Accent** | Buttons, switches, group headings, the playing song, anything that's on | A colour, or **Match theme** (Siansa's amber at first). |
 
 - **Light or dark**: Auto (follows your phone, including its dark-mode schedule), Light or Dark. Album, artist and
@@ -218,7 +247,7 @@ each with one plain choice:
 
 One card as Siansa draws them, with what's playing on it (a sample picture when nothing plays), and what shapes it.
 **Surfaces**: **Glass** (see-through with a thin edge, at first) or **Solid** (the theme's own box colours) for every
-box, tile, pill and chip on every page. **Corners** (from nearly square to round, 50 % at first; covers follow it too)
+box, tile, pill and chip on every page. **Corners** (from nearly square to round, 50 % at first; every card, cover, tile, badge, small button and box to type several lines in follows it, on every page; pills, the search bars and sheets keep their shape)
 and **Edge** (the thin line around a card, down to none; 45 % at first). How strong Home's cards are is set in
 [Arrange Home](home-and-mixes.md#arrange-home). What's set is kept with this login's settings, so a backup brings it
 back.
@@ -255,13 +284,23 @@ back.
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page
 with a one-line mini player (the progress line along its bottom) floating just above it.
 
-Classic has one setting, **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
-the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page
-shows through it, as it is, not blurred. The bar always fades out softly at its top edge.
+Classic has two settings. **Opacity** (90 % at first): how solid the bar is, from **Solid** (100 %), where nothing of
+the page shows behind the tabs, down to 0 %, where a thin tint stays so the tabs still read. Lower, and the page shows
+through it, as it is, not blurred. The bar always fades out softly at its top edge. Classic is Material Design's own
+navigation bar: the chosen tab stands on a small pill.
+
+**Chosen tab's name** (Theme at first) is the colour of the chosen tab's name: **Theme** (a colour of the theme, violet
+in Siansa's own), **Accent** (your accent) or **Plain** (the colour of the page's words). Each bar keeps its own
+choice.
+
+In both, a change of tab moves the same way: the pill grows from its middle on the tab you chose and shrinks away on
+the one you left, and the icons and names change colour with it.
 
 Floating has these settings:
 
 - **Names under the icons** (on at first): off shows the icons alone.
+- **Chosen tab's name** (Accent at first; shown while the names are on): the colour of the chosen tab's name, the same
+  three as on the Classic bar: **Theme**, **Accent** or **Plain**. Its icon stays your accent.
 - **Shrink while scrolling** (on at first): scrolling down a page hides the tabs and the mini player slides down into
   their place, looking just as it did; scrolling up brings the tabs back.
 - **Opacity** (70 % at first): how solid the bar is, from **Solid** (100 %, black in the dark theme) down to 0 %, the
@@ -298,7 +337,9 @@ in your library now (the same switch is on the Time Machine page).
 A backup file holds your settings, vibes, mixes, play history, Home and library layout and more, **without passwords,
 tokens or API keys**. **Save backup** writes a file you pick; **Restore** brings one back (Siansa then restarts). The
 plays in it are added to the ones on your phone, so an older backup takes none away; those that came from Siansa Beats
-aren't in it, as they come back from there.
+aren't in it, as they come back from there. The passwords and keys on your phone stay where the backup has the same
+address for them. Where it has another address, Siansa forgets that login and you sign in again, so a backup someone else
+made can't send your passwords to their server. AudioMuse-AI's address and login stay as they are on the phone.
 
 Each group's notes are behind the **i** beside its title.
 
@@ -319,7 +360,7 @@ first page: see [Bring a backup back](getting-started.md#bring-a-backup-back).
 
 ## Help
 
-**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. Under **Logs**: **Debug logs** on or off, **Full requests** (every
+**Report or suggest**: a bug (with the steps to a useful report), a feature request or feedback. **Your reports**: what you sent and what became of it. **Send crashes** (off unless you turn it on, here or when the setup asks): if Siansa crashes or freezes, or a song, sync or download fails, the Siansa team is told what broke, see [Crashes](privacy-and-logs.md#crashes). Under **Logs**: **Debug logs** on or off, **Full requests** (every
 request written in full, for a network problem; off unless you turn it on) and **Show the log** (with its size). See [Privacy, logs and reporting problems](privacy-and-logs.md).
 
 The **Bad blend button** is under [Playback](#playback), with the blends it's about.

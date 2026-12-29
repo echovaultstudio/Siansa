@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.siansa.data.Mix
+import app.siansa.data.NoVibe
+import app.siansa.data.Selector
 import app.siansa.data.cover
 import app.siansa.log.AppLog
 import kotlinx.coroutines.CancellationException
@@ -48,17 +50,54 @@ internal fun NewMixButton(busy: Boolean, onClick: () -> Unit) {
     else IconButton(onClick = onClick, modifier = Modifier.testTag("newMix")) { Icon(Icons.Rounded.Refresh, "Make a new mix", tint = ink) }
 }
 
+/** The settings page of Today's mix: the vibes are on it only while this phone makes the mix from them. */
+internal fun todaysMixPage(byBeats: Boolean): String = if (byBeats) "Today's mix" else "Today's mix and vibes"
+
 /** Today's mix with Auto update off (issue #776): nothing is made until you ask. */
 @Composable
-internal fun MakeTodayCard(onMake: () -> Unit) {
+internal fun MakeTodayCard(byBeats: Boolean = false, onMake: () -> Unit) {
     Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("makeToday")) {
         Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Today's mix", style = TextStyles.Heading, fontWeight = FontWeight.SemiBold)
-                Text("None made yet. Auto update is off in Settings › Mixes › Today's mix and vibes, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("None made yet. Auto update is off in Settings › Mixes › ${todaysMixPage(byBeats)}, so it's made when you ask.", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(Space.Page))
             FilledTonalButton(onClick = onMake) { Text("Make it") }
+        }
+    }
+}
+
+/**
+ * Today's mix with no vibe to make it from: the hour's vibe is off, which [onTurnOn] turns on, or none is set for the
+ * hour, and [onVibes] opens their page.
+ */
+@Composable
+internal fun NoVibeCard(none: NoVibe, onTurnOn: (Selector) -> Unit, onVibes: () -> Unit) {
+    val off = none.off
+    Card(colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = glassBoxFill), modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = bareGap()).testTag("noVibe")) {
+        Row(Modifier.padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        none.allOff -> "Your vibes are off"
+                        off != null -> "${off.name} is off"
+                        else -> "No vibe for this hour"
+                    },
+                    style = TextStyles.Heading, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    when {
+                        off == null -> "Today's mix is made from the vibe set for the time of day, and none is on for now."
+                        none.allOff -> "Turn on ${off.name}, the one for now, to get Today's mix. The others are in Settings › Mixes › Today's mix and vibes."
+                        else -> "Turn it on to get Today's mix now."
+                    },
+                    style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(Space.Page))
+            if (off != null) FilledTonalButton(onClick = { onTurnOn(off) }) { Text("Turn on") }
+            else FilledTonalButton(onClick = onVibes) { Text("Open vibes") }
         }
     }
 }
@@ -74,9 +113,6 @@ internal fun BuildingCard() {
     }
 }
 
-@Composable
-fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.siansa.data.albumCovers(mix.songs), modifier)
-
 /**
  * A mix's picture on its own page: the one its card had on Home when it was opened ([MixPictures]: its row's Pictures
  * look, with the cover Siansa Beats drew where that's the look, its name on it as there: [mixPageNamed]), else four of its
@@ -85,13 +121,19 @@ fun CoverMosaic(mix: Mix, modifier: Modifier = Modifier) = CoverMosaic(app.sians
 @Composable
 fun MixPagePicture(mix: Mix, modifier: Modifier = Modifier) {
     val shown = MixPictures.of(mix.id)
-    if (shown == null) {
-        CoverMosaic(mix, modifier)
-        return
-    }
-    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, 6) }
-    CardPicture(covers, null, tileColors(mix.id), mix.title, modifier, RoundedCornerShape(Corner.Piece), 600, names = mixPageNamed(shown), style = shown.style.now,
-        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) }, own = shown.own)
+    val covers = remember(mix.songs) { app.siansa.data.albumCovers(mix.songs, FACE_COVERS) }
+    MixPicture(mix.id, mix.title, covers, shown, modifier, RoundedCornerShape(Corner.Piece), px = 600, named = mixPageNamed(shown),
+        songIds = remember(mix.songs) { mix.songs.map { it.id } }, artists = remember(mix.songs) { artistLine(mix.songs) })
+}
+
+/** The picture of the mix [id] wherever it's not a card of Home's: its page's, and Your Library's. [shown] null: four of its [covers]. */
+@Composable
+internal fun MixPicture(
+    id: String, title: String, covers: List<String?>, shown: MixPictures.Shown?, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, px: Int, named: Boolean,
+    songIds: List<String> = emptyList(), artists: String = "",
+) {
+    if (shown == null) CoverMosaic(covers, modifier)
+    else CardPicture(covers, null, tileColors(id), title, modifier, shape, px, names = named, style = shown.style.now, songIds = songIds, artists = artists, own = shown.own)
 }
 
 /**
@@ -115,7 +157,7 @@ internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean
  */
 internal fun mixPageCovers(mix: Mix, mosaic: Boolean): List<String> =
     if (mosaic) app.siansa.data.albumCovers(mix.songs).distinct().let { if (it.size < 4) it.take(1) else it.take(4) }
-    else app.siansa.data.albumCovers(mix.songs, 6)
+    else app.siansa.data.albumCovers(mix.songs, FACE_COVERS)
 
 /**
  * The cover a mix's page takes its colour from (issue #1597, the page had the wrong colour): the

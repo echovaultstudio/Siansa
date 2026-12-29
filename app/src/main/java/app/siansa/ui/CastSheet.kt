@@ -30,8 +30,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -236,7 +236,7 @@ internal fun CastSheet(onDismiss: () -> Unit) {
         onDispose { router.removeCallback(callback) }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    SiansaSheet(onDismiss = onDismiss, state = rememberModalBottomSheetState()) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Page)) {
             // The title and one line under it, as the Sources sheet.
             Column(Modifier.padding(start = Space.Page, end = Space.Page, bottom = Space.Small)) {

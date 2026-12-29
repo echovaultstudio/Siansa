@@ -1,6 +1,7 @@
 package app.siansa.net
 
 import app.siansa.data.AppSettings
+import app.siansa.data.BeatsUse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,6 +92,23 @@ object BeatsSound {
         hasMixes.value = has
     }
 
+    /** Whether Siansa Beats makes Today's mix too, choosing its sound itself (1.8, issue #2025), as its capabilities last said; kept as [traits] is. */
+    private val hasToday = MutableStateFlow(false)
+    val today: StateFlow<Boolean> = hasToday.asStateFlow()
+
+    @Volatile
+    var onToday: ((Boolean) -> Unit)? = null
+
+    fun today(has: Boolean) {
+        if (hasToday.value == has) return
+        hasToday.value = has
+        onToday?.invoke(has)
+    }
+
+    fun restoreToday(has: Boolean) {
+        hasToday.value = has
+    }
+
     /** Whether Siansa Beats makes the Portal's Your Sound (1.3, `GET /api/v1/portal`), as its capabilities last said; kept as [traits] is. */
     private val hasPortal = MutableStateFlow(false)
     val portal: StateFlow<Boolean> = hasPortal.asStateFlow()
@@ -171,11 +189,30 @@ object BeatsSound {
 val AppSettings.soundReady: Boolean get() = audioMuseReady || (beatsSoundReady && BeatsSound.available)
 
 /**
+ * A service that works out what songs sound like is set up, whether or not it has heard the library yet: Siansa is
+ * smart, not a player alone. Settings show what needs one only then ([soundReady] is whether it can answer now).
+ */
+val AppSettings.soundSetUp: Boolean get() = audioMuseReady || beatsReady
+
+/**
  * Whether music can be found by describing it in words (mixes from a description, the mood radios, vibes and their
  * sliders, cards made from a sound, the sound search): AudioMuse-AI does it, and Siansa Beats from 0.26, with the
  * same models, once it has the songs' vectors for it.
  */
 val AppSettings.wordsReady: Boolean get() = audioMuseReady || (beatsSoundReady && BeatsSound.answers(BeatsSound.WORDS))
+
+/**
+ * Home's mixes are set to **This phone** with Siansa Beats connected: the phone makes only what it can without it, from
+ * the songs' tags and what you play. What isn't one of Home's mixes (search by sound, radios, vibes made on the spot)
+ * still asks Siansa Beats.
+ */
+val AppSettings.phoneAlone: Boolean get() = beatsReady && !beatsFor(BeatsUse.MIXES)
+
+/** Whether the phone's own mixes on Home may go by how songs sound: [soundReady], and not [phoneAlone]. */
+val AppSettings.mixSoundReady: Boolean get() = soundReady && !phoneAlone
+
+/** Whether the phone's own mixes on Home may be found by describing them in words: [wordsReady], and not [phoneAlone]. */
+val AppSettings.mixWordsReady: Boolean get() = wordsReady && !phoneAlone
 
 /**
  * Whether the playlists' plans (the title and sound search of a vibe, Today's mix, Flow's words and the mood radios)

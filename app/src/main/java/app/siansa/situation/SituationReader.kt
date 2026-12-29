@@ -76,6 +76,7 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
 
     private suspend fun weather(): Weather? {
         weatherCache?.let { (at, w) -> if (System.currentTimeMillis() - at < WEATHER_FRESH_MS) return w }
+        if (!granted(Manifest.permission.ACCESS_COARSE_LOCATION)) return null.also { AppLog.i("Situation", "Weather is on, but Android doesn't allow the location: no weather") }
         val place = location() ?: return null.also { AppLog.i("Situation", "No position known yet: no weather this time") }
         val answer = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(OpenMeteo.url(place.latitude, place.longitude)).build()).execute().use { r ->
@@ -122,6 +123,16 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
         } ?: known
     }
 
+    /**
+     * What the listener is doing and the light they're in, for Siansa Beats' mixes of now (Beats 1.7, issue #1982), as
+     * the words of its ask: each only when its switch is on under Use the moment and it could be read. Charging and the
+     * listening device aren't sent: they say nothing about what music fits. Nothing here is a place.
+     */
+    suspend fun momentForMixes(options: SituationOptions): List<Pair<String, String>> = listOfNotNull(
+        (if (options.movement) safely("movement") { movement() } else null)?.let { "movement" to it.forBeats },
+        (if (options.light) safely("light") { sensorValue(Sensor.TYPE_LIGHT)?.let { Light.ofLux(it) } } else null)?.let { "room" to it.forBeats },
+    )
+
     // ---- Movement ----
 
     /** Takes a step count to compare with later (the app coming to the front). Cheap: one reading. */
@@ -134,12 +145,17 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
     private suspend fun movement(): Movement? {
         if (!stepsAllowed()) return null
         val now = sensorValue(Sensor.TYPE_STEP_COUNTER) ?: return null
+        val time = System.currentTimeMillis()
+        // Asked again at once, for another user's mixes: the same answer, as two counts this close say nothing.
+        lastMovement?.let { (movement, at) -> if (time - at in 0 until SAME_MOMENT_MS) return movement }
         val before = prefs.getFloat(KEY_STEPS, -1f)
         val at = prefs.getLong(KEY_STEPS_AT, 0L)
-        val time = System.currentTimeMillis()
         prefs.edit().putFloat(KEY_STEPS, now).putLong(KEY_STEPS_AT, time).apply()
-        return if (before < 0) null else movementOf(before, at, now, time)
+        return (if (before < 0) null else movementOf(before, at, now, time))?.also { lastMovement = it to time }
     }
+
+    /** What [movement] last found, and when. */
+    @Volatile private var lastMovement: Pair<Movement, Long>? = null
 
     // ---- Sensors and battery ----
 
@@ -177,6 +193,8 @@ class SituationReader(private val context: Context, private val http: OkHttpClie
     private companion object {
         const val WEATHER_FRESH_MS = 30 * 60_000L
         const val LOCATION_FRESH_MS = 6 * 60 * 60_000L
+        /** How long what the listener is doing counts as the same. */
+        const val SAME_MOMENT_MS = 60_000L
         const val KEY_STEPS = "steps"
         const val KEY_STEPS_AT = "steps_at"
     }

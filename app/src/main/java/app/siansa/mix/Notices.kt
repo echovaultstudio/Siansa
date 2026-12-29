@@ -1,5 +1,8 @@
 package app.siansa.mix
 
+import app.siansa.log.MyReport
+import app.siansa.log.ReportKind
+import app.siansa.log.ReportStatus
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
@@ -17,7 +20,7 @@ enum class NoticeKind(
     val defaultMode: NoticeMode = NoticeMode.AUTO,
 ) {
     NEEDS_YOU("needs", "Needs you", "When the library sync failed", 0),
-    UPDATE("update", "Update ready", "When a newer Siansa is out", 0),
+    REPORTS("reports", "Your reports", "When something you reported is fixed or decided", 0),
     CARRY_ON("carry_on", "Carry on", "A book or episode you're partway through", 1),
     NEW_ALBUMS("new_albums", "New in your library", "Albums added in the last 30 days", 2),
     YOUR_MONTH("month", "Your month", "Last month's listening, in the first week", 2),
@@ -93,7 +96,7 @@ data class NoticeIconColours(val picked: Map<NoticeKind, String> = emptyMap()) {
     fun with(kind: NoticeKind, colour: String): NoticeIconColours =
         NoticeIconColours(if (colour.isBlank()) picked - kind else picked + (kind to colour.trim()))
 
-    /** "liked:PINK,update:QUIET", in the kinds' order. */
+    /** "carry_on:QUIET,liked:PINK", in the kinds' order. */
     fun format(): String = NoticeKind.entries.mapNotNull { k -> picked[k]?.let { "${k.id}:$it" } }.joinToString(",")
 
     companion object {
@@ -139,11 +142,14 @@ object Notices {
 
     fun needsYou(): Notice = Notice(NoticeKind.NEEDS_YOU, "needs:sync:${LocalDate.now()}", "Library sync failed", "settings/connections")
 
-    /** A newer Siansa is out ([app.siansa.update.UpdateCheck]): opens the store the app came from. */
-    fun update(version: String): Notice = Notice(NoticeKind.UPDATE, "update:$version", "Siansa $version is out", UPDATE_ROUTE)
-
-    /** Not a page: the notice's tap opens the store ([app.siansa.update.UpdateCheck.openStore]). */
-    const val UPDATE_ROUTE = "siansa:update"
+    /** What the person reported and is finished ([news]); null when there's none. Its page says the rest. */
+    fun reports(news: List<MyReport>): Notice? = when {
+        news.isEmpty() -> null
+        news.size > 1 -> "News on ${news.size} of your reports"
+        news[0].status == ReportStatus.FIXED && news[0].kind == ReportKind.BUG -> "A problem you reported is fixed"
+        news[0].status == ReportStatus.FIXED && news[0].kind == ReportKind.IDEA -> "A feature you asked for is here"
+        else -> "News on your report"
+    }?.let { Notice(NoticeKind.REPORTS, "reports:" + news.joinToString("+") { it.id }, it, "settings/my-reports") }
 
     fun carryOn(bookId: String, title: String): Notice =
         Notice(NoticeKind.CARRY_ON, "carry_on:$bookId", "Carry on: $title", "book/$bookId")

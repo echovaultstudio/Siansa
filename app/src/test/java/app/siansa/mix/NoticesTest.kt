@@ -2,7 +2,6 @@ package app.siansa.mix
 
 import app.siansa.data.HomeSection
 import app.siansa.data.NoticeStore
-import app.siansa.ui.noticesLine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -95,6 +94,14 @@ class NoticesTest {
         assertTrue(prefs.pinned.isEmpty())
     }
 
+    /** Issue #1945: "Update ready" is gone. What was set for it is dropped, and the other kinds keep theirs. */
+    @Test fun whatWasSetForUpdateReadyIsDropped() {
+        assertNull(NoticeKind.byId("update"))
+        assertEquals("carry_on:pinned,month:off", NoticePrefs.parse("update:pinned,carry_on:pinned,month:off").format())
+        assertEquals("liked:PINK", NoticeIconColours.parse("update:QUIET,liked:PINK").format())
+        assertEquals(mapOf(NoticeKind.CARRY_ON to 5), NoticeStore.parseTaps("update:3,carry_on:5"))
+    }
+
     @Test fun yourMonthShowsInTheFirstWeekOnly() {
         val notice = Notices.yourMonth(LocalDate.of(2026, 1, 3))
         assertNotNull(notice)
@@ -141,13 +148,6 @@ class NoticesTest {
         assertEquals(HomeSection.NOTICES, HomeSection.parse("quick,today").first())
     }
 
-    @Test fun settingsLineSaysWhatsSet() {
-        assertEquals("Hidden", noticesLine(false, NoticePrefs()))
-        assertEquals("Shown", noticesLine(true, NoticePrefs()))
-        val prefs = NoticePrefs().with(NoticeKind.CARRY_ON, NoticeMode.PINNED).with(NoticeKind.YOUR_MONTH, NoticeMode.OFF).with(NoticeKind.NEW_ARTISTS, NoticeMode.OFF)
-        assertEquals("Shown · 1 pinned · 2 off", noticesLine(true, prefs))
-    }
-
     @Test fun likedSongsIsOffUntilAdded() {
         // Issue #935: Liked songs is a notice you add yourself.
         assertEquals(NoticeMode.OFF, NoticePrefs().modeOf(NoticeKind.LIKED))
@@ -163,8 +163,6 @@ class NoticesTest {
         // Pinned, it comes first.
         val pinned = NoticePrefs().with(NoticeKind.LIKED, NoticeMode.PINNED)
         assertEquals(NoticeKind.LIKED, Notices.order(listOf(sync, Notices.liked()), pinned, emptyMap()).first().kind)
-        // It isn't counted as turned off while it's simply not added.
-        assertEquals("Shown", noticesLine(true, NoticePrefs()))
     }
 
     @Test fun aNoticeOfYourOwnSaysHowManyItFoundAndOpensThem() {

@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
@@ -30,8 +32,13 @@ import androidx.compose.ui.unit.dp
  *   thin bars and progress lines, round buttons.
  */
 object Corner {
-    val Piece = 8.dp
-    val Card = 16.dp
+    /**
+     * [Piece] and [Card] are the look's (Settings › Design lab › Shapes and surfaces › Corners): 8 and 16 dp as they
+     * come, both moved by that one slider, from nearly square to round, a piece's always half a card's. They can only be
+     * read where something is drawn, so nothing can keep a corner of its own by mistake.
+     */
+    val Piece: Dp @Composable @ReadOnlyComposable get() = LocalGlassLook.current.pieceCornerDp.dp
+    val Card: Dp @Composable @ReadOnlyComposable get() = LocalGlassLook.current.cardCornerDp.dp
     val Sheet = 24.dp
 
     /** Fully round ends, whatever the size. */
@@ -46,7 +53,7 @@ object Corner {
  */
 object FieldShape {
     val Line = Corner.Round
-    val Block = RoundedCornerShape(Corner.Card)
+    val Block: Shape @Composable @ReadOnlyComposable get() = RoundedCornerShape(Corner.Card)
 }
 
 /**

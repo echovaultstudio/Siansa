@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
@@ -35,7 +37,6 @@ import app.siansa.net.SourceKind
 import app.siansa.playback.EqPreset
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.EqPresetRow
-import app.siansa.ui.HubRow
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.Space
 import app.siansa.ui.endBehindBars
@@ -124,7 +125,7 @@ class SpacingSettingsTest : SpacingCheck() {
     @Test fun crossfadeChipsAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(app.siansa.ui.CROSSFADE_GAP)) {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
                     app.siansa.ui.LoudnessSourceRow(app.siansa.playback.LoudnessSource.TAGS) { }
                     app.siansa.ui.CrossfadeModeRow(app.siansa.playback.CrossfadeMode.OFF) { }
                 }
@@ -150,6 +151,45 @@ class SpacingSettingsTest : SpacingCheck() {
         val end = compose.onNodeWithTag("end").getBoundsInRoot()
         assertEven("Tuning rows", surprise.top - songs.bottom, end.top - surprise.bottom)
         assertTrue(songs.bottom - songs.top >= 44.dp)
+    }
+
+    /** Home's mixes made by this phone alone: the words, then its two rows, at the same edges. */
+    @Test fun thePhonesOwnMixesPanelLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.HomesMixesPanel(false, autoUpdate = true, smoothRun = true, moment = "3 on", alone = true, onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                }
+            }
+        }
+        val vibes = compose.onNodeWithTag("radiosVibes").getBoundsInRoot()
+        val moment = compose.onNodeWithTag("radiosMoment").getBoundsInRoot()
+        assertEven("The two rows start at the same edge", vibes.left, moment.left, 1.dp)
+        assertEven("The two rows end at the same edge", vibes.right, moment.right, 1.dp)
+        assertTrue("A row is lower than a touch", vibes.bottom - vibes.top >= 44.dp && moment.bottom - moment.top >= 44.dp)
+    }
+
+    /** Issue #1981: the row that adds the ready-made cards sits under the one that sets a sound service up, as its twin. */
+    @Test fun theReadyMadeCardsRowIsEvenWithTheRowAboveIt() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.MixesWithoutSound(beats = true) { }
+                    app.siansa.ui.StarterCardsLink { }
+                }
+            }
+        }
+        val setUp = compose.onNodeWithTag("mixesSetUpSound").getBoundsInRoot()
+        val cards = compose.onNodeWithTag("mixesStarterCards").getBoundsInRoot()
+        assertEven("The two rows start at the same edge", setUp.left, cards.left, 1.dp)
+        assertEven("The two rows end at the same edge", setUp.right, cards.right, 1.dp)
+        assertEven("The rows follow each other with no gap of their own", cards.top, setUp.bottom, 1.dp)
+        assertTrue("A row is lower than a touch", setUp.bottom - setUp.top >= 44.dp && cards.bottom - cards.top >= 44.dp)
+        // Their names start at the same place too: the words under them wrap, the row's inset doesn't move.
+        val setUpName = compose.onNodeWithText("Set up Siansa Beats", useUnmergedTree = true).getBoundsInRoot()
+        val cardsName = compose.onNodeWithText(app.siansa.ui.STARTER_CARDS, useUnmergedTree = true).getBoundsInRoot()
+        // (Not their height in the row: a row with one line under its name is a touch high and centres its words.)
+        assertEven("The names start at the same edge", setUpName.left, cardsName.left, 1.dp)
     }
 
     /**
@@ -292,6 +332,23 @@ class SpacingSettingsTest : SpacingCheck() {
         assertEven("API key hint", hint.top - password.bottom, key.top - hint.bottom)
     }
 
+    /** Help's first group: Send crashes is a step under Your reports, with the same edges. */
+    @Test fun helpReportsAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    app.siansa.ui.SettingsGroup("Something wrong, or an idea?", tag = "report") { app.siansa.ui.HelpReports(sendCrashes = false) }
+                }
+            }
+        }
+        // Report or suggest's tag is its button alone, so the step is measured between the two rows that are whole.
+        val reports = compose.onNodeWithTag("helpMyReports").getBoundsInRoot()
+        val crashes = compose.onNodeWithTag("helpSendCrashes").getBoundsInRoot()
+        assertEven("Send crashes is a step under Your reports", crashes.top - reports.bottom, Space.Medium, 1.dp)
+        assertEven("They start together", crashes.left, reports.left, 1.dp)
+        assertEven("They end together", crashes.right, reports.right, 1.dp)
+    }
+
     /** Design lab › Status bar (issue #681): its three choices are as wide as each other, a small step under what they're for. */
     @Test fun topBarChipsAreEvenlySpaced() {
         compose.setContent {
@@ -356,6 +413,17 @@ class SpacingSettingsTest : SpacingCheck() {
         compose.onAllNodesWithTag("report-expected").assertCountEquals(1)
         compose.onNodeWithTag("reportKind-feedback").performClick()
         compose.onAllNodesWithTag("report-expected").assertCountEquals(0)
+    }
+
+    /** Your reports: the cards sit one even gap apart, all as wide. */
+    @Test fun myReportsAreEvenlySpaced() {
+        val reports = listOf(app.siansa.log.ReportStatus.FIXED, app.siansa.log.ReportStatus.OPEN, app.siansa.log.ReportStatus.RECEIVED).mapIndexed { i, status ->
+            app.siansa.log.MyReport("r$i", app.siansa.log.ReportKind.IDEA, "Words", 0, status, "2.1.0")
+        }
+        compose.setContent { SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.MyReportsBody(reports, app.siansa.ui.MyReportsState.IDLE) } } }
+        val cards = reports.indices.map { compose.onAllNodesWithTag("myReport")[it].getBoundsInRoot() }
+        assertEven("Gap between reports", cards[1].top - cards[0].bottom, cards[2].top - cards[1].bottom, 1.dp)
+        cards.zipWithNext().forEach { (a, b) -> assertEven("Report card's width", a.right - a.left, b.right - b.left, 1.dp) }
     }
 
     /** Settings › Scrobbling (issue #270): the row says what's picked at its right edge, and opens the list of shares. */
@@ -467,6 +535,28 @@ class SpacingSettingsTest : SpacingCheck() {
         with(compose.density) {
             assertEven("Tag heights", tags[0].height.toDp(), tags[1].height.toDp(), 1.dp)
             assertEven("Whose half", tags[1].height.toDp(), whose.height.toDp(), 1.dp)
+        }
+    }
+
+    /** Arrange Home: a pinned page's button to take it off stands before the eye, so the cogs stay under each other, the three as far apart as any two buttons. */
+    @Test fun arrangeTakeOffLeavesTheEyesAndCogsInLine() {
+        compose.setContent {
+            SiansaTheme {
+                app.siansa.ui.ArrangeHomeSheet(
+                    order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK)),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    cardTitles = mapOf("c1" to "Gym"), pinned = setOf(app.siansa.data.HomeRow.card("c1")),
+                )
+            }
+        }
+        val cogs = compose.onAllNodesWithTag("homeLookCog").fetchSemanticsNodes().map { it.boundsInRoot }
+        val off = compose.onAllNodesWithTag("arrangeTakeOff").fetchSemanticsNodes().single().boundsInRoot
+        assertEquals(2, cogs.size)
+        with(compose.density) {
+            assertEven("The cogs' left edges", cogs[0].left.toDp(), cogs[1].left.toDp(), 1.dp)
+            assertEven("The button's middle and its row's cog's", off.center.y.toDp(), cogs[0].center.y.toDp(), 1.dp)
+            // Each button takes a 48 dp touch area, wider than it's drawn: two of them from this one's middle to the cog's.
+            assertEven("Two buttons' width from it to the cog, the eye between", (cogs[0].center.x - off.center.x).toDp(), 96.dp, 1.dp)
         }
     }
 
@@ -729,7 +819,8 @@ class SpacingSettingsTest : SpacingCheck() {
     @Test fun floatingBarSlidersAreEvenlySpaced() {
         compose.setContent {
             SiansaTheme {
-                Column(Modifier.padding(Space.Page)) {
+                // Scrolled, as the page is: with the bar's rows over it, the mini player's last row is past a phone's screen.
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.Page)) {
                     app.siansa.ui.NavBarChoice(
                         app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
                         onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
@@ -737,12 +828,51 @@ class SpacingSettingsTest : SpacingCheck() {
                 }
             }
         }
+        // The bar's own rows first, at the top of the page.
+        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
+        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+        // Then down to the mini player's last row: what's past the screen has no place to measure.
+        compose.onNodeWithTag("floatingSwipe").performScrollTo()
+        compose.waitForIdle()
         val size = compose.onNodeWithTag("floatingMiniSize").getBoundsInRoot()
         val miniGlass = compose.onNodeWithTag("floatingMiniGlass").getBoundsInRoot()
         val swipe = compose.onNodeWithTag("floatingSwipe").getBoundsInRoot()
+        assertTrue("The mini player's three rows are on the screen together", size.bottom > size.top && swipe.bottom > swipe.top)
         assertEven("Mini player size to opacity to swipes", miniGlass.top - size.bottom, swipe.top - miniGlass.bottom, tolerance = 1.dp)
-        assertSliderRowLinesUp("The bar's opacity", "floatingGlass")
-        assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+    }
+
+    /** Settings › Mixes › Home's mixes: each panel's lines start and end in line, one under the other. */
+    @Test fun homesMixesPanelsLineUp() {
+        val beats = androidx.compose.runtime.mutableStateOf(true)
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.HomesMixesPanel(beats.value, autoUpdate = true, smoothRun = true, moment = "3 on", onMixSettings = {}, onMoment = {}, onVibes = {}, onSmoothRun = {})
+                }
+            }
+        }
+        for ((panel, tags) in listOf(true to listOf("radiosMixSettings", "radiosMoment", "radiosVibes"), false to listOf("radiosVibes", "radiosMoment", "phoneSmoothRun"))) {
+            beats.value = panel
+            compose.waitForIdle()
+            val lines = tags.map { compose.onNodeWithTag(it).getBoundsInRoot() }
+            lines.zipWithNext().forEach { (a, b) ->
+                assertEven("Home's mixes: lines start in line", a.left, b.left, 1.dp)
+                assertEven("Home's mixes: lines end in line", a.right, b.right, 1.dp)
+                assertTrue("Home's mixes: one line under the other", b.top >= a.bottom)
+            }
+        }
+    }
+
+    /** Today's mix's page while Siansa Beats makes it (issue #2025): its lines start and end in line, one under the other. */
+    @Test fun beatsTodaysMixPageLinesUp() {
+        compose.setContent {
+            SiansaTheme { Column(Modifier.padding(Space.Page)) { app.siansa.ui.BeatsTodayParts(autoUpdate = true, onAutoUpdate = {}, onMixSettings = {}, onMoment = {}) } }
+        }
+        val settings = compose.onNodeWithTag("todayMixSettings").getBoundsInRoot()
+        val moment = compose.onNodeWithTag("todayMoment").getBoundsInRoot()
+        assertEven("Today's mix: lines start in line", settings.left, moment.left, 1.dp)
+        assertEven("Today's mix: lines end in line", settings.right, moment.right, 1.dp)
+        assertTrue("Today's mix: one line under the other", moment.top >= settings.bottom)
     }
 
     /** The classic bar's Opacity sits under Style like the floating bar's, as far in from the group's edges. */
@@ -759,5 +889,37 @@ class SpacingSettingsTest : SpacingCheck() {
         }
         assertSliderRowLinesUp("The classic bar's opacity", "classicGlass")
         assertBarIsEven("Bar style", app.siansa.data.NavBarStyle.entries.map { "navBar-${it.name}" })
+        // The open tab's name's colour: a bar like Style's, as wide and as far in.
+        assertBarIsEven("Chosen tab's name", app.siansa.data.TabNameColour.entries.map { "classicTabName-${it.name}" })
+        val style = compose.onNodeWithTag("navBar").getBoundsInRoot()
+        val name = compose.onNodeWithTag("classicTabName").getBoundsInRoot()
+        assertEven("Chosen tab's name starts where Style does", name.left, style.left, 1.dp)
+        assertEven("Chosen tab's name ends where Style does", name.right, style.right, 1.dp)
+        // One bar under its name and hint, as Style: the same room between a bar and the row after it.
+        val opacity = compose.onNodeWithTag("classicGlass").getBoundsInRoot()
+        assertTrue("Chosen tab's name comes after Opacity", name.top > opacity.bottom)
+    }
+
+    /** The floating bar's Chosen tab's name: a bar like Style's, as wide and as far in, under the switch its names are set by. */
+    @Test fun floatingBarTabNameLinesUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.NavBarChoice(
+                        app.siansa.data.NavBarStyle.FLOATING, labels = true, fold = true, swipe = true,
+                        onStyle = {}, onLabels = {}, onFold = {}, onSwipe = {},
+                    )
+                }
+            }
+        }
+        assertBarIsEven("Chosen tab's name", app.siansa.data.TabNameColour.entries.map { "floatingTabName-${it.name}" })
+        val style = compose.onNodeWithTag("navBar").getBoundsInRoot()
+        val name = compose.onNodeWithTag("floatingTabName").getBoundsInRoot()
+        assertEven("Chosen tab's name starts where Style does", name.left, style.left, 1.dp)
+        assertEven("Chosen tab's name ends where Style does", name.right, style.right, 1.dp)
+        val names = compose.onNodeWithTag("floatingLabels").getBoundsInRoot()
+        val shrink = compose.onNodeWithTag("floatingFold").getBoundsInRoot()
+        assertTrue("Chosen tab's name comes after Names under the icons", name.top >= names.bottom)
+        assertTrue("and before Shrink while scrolling", shrink.top >= name.bottom)
     }
 }

@@ -157,6 +157,28 @@ class SteadyHomeTest {
         HomeRowHeights.clear()
     }
 
+    /** Only downloaded music switched on: a row left with nothing goes at once, with no empty room where it was. */
+    @Test fun aRowASwitchEmptiedLeavesNoGap() {
+        HomeRowHeights.clear()
+        var has by mutableStateOf(true)
+        var clock = 1_000L
+        compose.setContent {
+            Column {
+                Column(Modifier.keepRowHeight("switched") { clock }) { if (has) Box(Modifier.fillMaxWidth().height(300.dp)) }
+                Box(Modifier.fillMaxWidth().height(10.dp).testTag("below"))
+            }
+        }
+        assertEquals(300f, below().value, 1f)
+        HomeRowHeights.letGo(now = 1_000)
+        // Its list came back late, from a server that isn't there.
+        clock = 16_000
+        has = false
+        compose.waitForIdle()
+        assertEquals("The row's room stayed", 0f, below().value, 1f)
+        // As it was before, for the other tests.
+        HomeRowHeights.letGo(now = -SWITCH_FREE_MS)
+    }
+
     /** Home comes back with its rows empty for a moment, as they load: it still lands on the row and the offset it left. */
     @Test fun backLandsOnTheSameSpotThoughTheRowsFillInLate() {
         val restore = StateRestorationTester(compose)

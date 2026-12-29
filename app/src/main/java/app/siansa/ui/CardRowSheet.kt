@@ -15,7 +15,8 @@ internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource
 
 /**
  * One of your cards' cog: the sheet every row of Home has ([RowSheet]), with its name and its contents under This row;
- * its contents open the card's page ([onContents]; without it, on that page itself, the part is left out). Each choice is
+ * its contents open the card's page ([onContents]; without it, on that page itself, the part is left out). [onRemove] takes the card off
+ * Home for good, without it there's no line for that. Each choice is
  * given to [onChange] at once, as a row's is; a name when its line is closed or the sheet is.
  */
 @Composable
@@ -24,8 +25,8 @@ internal fun CardRowSheet(
     homeColour: PictureColours,
     onChange: (PinnedCard) -> Unit,
     onDismiss: () -> Unit,
-    moodKnown: Boolean = true,
     onContents: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
     sheet: Boolean = true,
     opened: Set<String> = emptySet(),
 ) {
@@ -38,11 +39,11 @@ internal fun CardRowSheet(
         c.homeRow, onRow = { set(c.copy(row = it)) },
         onDismiss = { named(); onDismiss() },
         onHome = c.shown, onOnHome = { set(c.copy(shown = it)) },
-        homeColour = homeColour, moodKnown = moodKnown,
+        homeColour = homeColour,
         // The look it was made with.
         came = c.copy(row = null).homeRow, onReset = { set(c.copy(row = null)) },
         own = if (onContents == null) null else { open, toggle ->
-            CardLines(name, { name = it }, c.title, c.detail, "name" in open, { toggle("name") }, ::named, onContents)
+            CardLines(name, { name = it }, c.title, c.detail, "name" in open, { toggle("name") }, ::named, onContents, onRemove)
         },
         sheet = sheet, opened = opened,
     )

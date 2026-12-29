@@ -57,11 +57,15 @@ import app.siansa.data.audioMuseUserFor
 import app.siansa.data.mixScopeKey
 import app.siansa.data.HomeStore
 import app.siansa.log.AppLog
+import app.siansa.log.Crashes
+import app.siansa.log.MyReports
 import app.siansa.log.NetLog
 import app.siansa.log.RequestTally
+import app.siansa.net.SoundBy
 import app.siansa.net.BeatsListens
 import app.siansa.net.BeatsDiscover
 import app.siansa.playback.PreviewPlayer
+import app.siansa.mix.BeatsToday
 import app.siansa.mix.BeatsGenres
 import app.siansa.mix.ContinuousPlay
 import app.siansa.mix.Dice
@@ -113,6 +117,7 @@ import app.siansa.net.SourceKind
 import app.siansa.net.SubsonicApi
 import app.siansa.net.WebStationPictures
 import app.siansa.offline.BookDownloads
+import app.siansa.offline.Transfers
 import app.siansa.offline.DownloadExtras
 import app.siansa.offline.Downloads
 import app.siansa.offline.OfflineItem
@@ -123,6 +128,8 @@ import app.siansa.playback.GridReports
 import app.siansa.playback.MeetPoints
 import app.siansa.playback.PlayingFrom
 import app.siansa.playback.ActivePlayer
+import app.siansa.playback.BookPlaces
+import app.siansa.playback.booksLogin
 import app.siansa.playback.BookPlayer
 import app.siansa.playback.MiniFor
 import app.siansa.playback.PlayerConnection
@@ -142,6 +149,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -340,13 +348,7 @@ class AppGraph(val app: Application) {
      * Follows the source in the settings, so picking Emby or Navidrome in setup takes effect at once.
      */
     val source: MusicSource = ActiveSource(
-        pick = {
-            when (settings.current.sourceKind) {
-                SourceKind.EMBY -> emby
-                SourceKind.JELLYFIN -> jellyfin
-                else -> subsonic
-            }
-        },
+        pick = ::ownSource,
         // Another shown user's songs, albums and covers go to their own server, of whatever kind (issue #427);
         // a book's cover ("bk-…") to Audiobookshelf (issue #521), through the same cover cache as everything.
         // A radio station's or podcast episode's id and a web cover (issue #353) to their own addresses.
@@ -378,10 +380,16 @@ class AppGraph(val app: Application) {
     ) { settings.current }
     /** Audiobooks and podcasts (issue #521): one login for the whole app, like AudioMuse. */
     val audiobookshelf = AudiobookshelfApi(http) { settings.current }
-    val books = BookRepository(audiobookshelf) { settings.current }
+    /** Where the listener is in each book, as far as this phone knows; each login's own. */
+    val bookPlaces = BookPlaces(app.getSharedPreferences("book_places", android.content.Context.MODE_PRIVATE)) {
+        booksLogin(settings.current)
+    }
+    val books = BookRepository(audiobookshelf, bookPlaces, onPhone = { bookDownloads.books.value.mapNotNull { it.book } }) { settings.current }
     val bookSpeeds = BookSpeeds(app)
+    /** How fast downloads come, songs and books alike. */
+    val transfers = Transfers()
     /** Whole-book downloads (issue #521). */
-    val bookDownloads: BookDownloads by lazy { BookDownloads(app, streamHttp, audiobookshelf) }
+    val bookDownloads: BookDownloads by lazy { BookDownloads(app, streamHttp, audiobookshelf, transfers) }
     /** Plays books and podcasts, apart from the music player (issue #521). */
     val bookPlayer: BookPlayer by lazy { BookPlayer(this) }
     /** Which mini player shows: the player started last (beta #45). */
@@ -457,6 +465,24 @@ class AppGraph(val app: Application) {
     val mixes = MixStore(app)
     /** Each song's play count per day as seen on the server, for On repeat's last 30 days (issue #495). */
     val playCounts = PlayCountLog(app)
+
+    /**
+     * Who answered [path] (a question about how songs sound, as AudioMuse-AI's API names it) the last time, or who
+     * would be asked now: Siansa Beats, AudioMuse-AI, or nobody ([SoundBy]).
+     */
+    fun soundBy(path: String): SoundBy = audioMuse.answeredBy(path)
+
+    /**
+     * A sentence about whoever answers [path], from [words] given its name ("Siansa Beats found no path between
+     * these"); with nobody to ask, why instead ([SoundBy.nobody]).
+     */
+    fun bySound(path: String, words: (String) -> String): String = SoundBy.said(settings.current, soundBy(path), path, words)
+
+    /** Why nothing about sound can be asked right now: each service as it is, never "set up" what's already there. */
+    fun noSound(path: String? = null): String = SoundBy.nobody(settings.current, path)
+
+    /** "… found nothing [what]" by whoever was asked [path], or why nobody could be. */
+    fun foundNothing(path: String, what: String): String = bySound(path) { "$it found nothing $what" }
 
     /** The source filter's key for mixes ([mixScopeKey]). */
     fun mixScope(): String = mixScopeKey(library.ownHidden.value, guests.others(), settings.current.syncFolders)
@@ -548,11 +574,12 @@ class AppGraph(val app: Application) {
     }
 
     /** Albums, playlists and songs kept on the phone for listening without a connection. */
-    val downloads = Downloads(app, source, library, streamHttp, settings, scope).also { d ->
+    val downloads = Downloads(app, source, library, streamHttp, { settings.current }, scope, transfers = transfers).also { d ->
         // "Only downloaded music": every list in the app shows only what's on the phone.
         library.downloadedOnly = { if (settings.current.downloadedOnly) d.shelf.value else null }
         scope.launch(CoroutineName("downloaded-only")) {
-            combine(settings.state.map { it.downloadedOnly }.distinctUntilChanged(), d.shelf) { on, shelf -> if (on) shelf else null }
+            // The books on the phone too, which Your Library then lists.
+            combine(settings.state.map { it.downloadedOnly }.distinctUntilChanged(), d.shelf, bookDownloads.books) { on, shelf, books -> if (on) shelf to books.map { it.id to it.book?.title } else null }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { library.bump() }
@@ -561,8 +588,21 @@ class AppGraph(val app: Application) {
         scope.launch(CoroutineName("guest-sync")) {
             sync.progress.map { it.phase to it.afresh }.distinctUntilChanged().collect { (phase, afresh) -> if (phase == SyncPhase.DONE) guests.syncAll(force = afresh) }
         }
+        guests.beforeHiding = d::noteOthers
+        guests.afterRemoving = { clearRemovedDownloads(d) }
         guests.start()
     }
+
+    /** The server of the login in use, also for what [source] sends to another shown login's. */
+    private fun ownSource(): MusicSource = when (settings.current.sourceKind) {
+        SourceKind.EMBY -> emby
+        SourceKind.JELLYFIN -> jellyfin
+        else -> subsonic
+    }
+
+    /** Deletes the downloads that came with a removed login, but for what a login shown now has too. */
+    private suspend fun clearRemovedDownloads(downloads: Downloads) =
+        downloads.clearRemoved(Users.ids(app), mapOf<Int?, MusicSource>(null to ownSource()) + guests.others().associateWith { guests.apiOf(it) })
 
     /** What's kept beside downloaded songs, for without a connection: their lyrics, loudness, beats and keys. */
     val downloadExtras: DownloadExtras = DownloadExtras(
@@ -612,6 +652,7 @@ class AppGraph(val app: Application) {
         loadKept = { beatsMixesFile.takeIf { it.exists() }?.readText() },
         saveKept = { text -> beatsMixesFile.writeText(text) },
         weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+        moment = { situation.momentForMixes(settings.current.situation) },
     )
     /** Portal › Your Sound, as Siansa Beats makes it from a stretch of your listening (1.3); each stretch kept on the phone. */
     private val portalPrefs by lazy { app.getSharedPreferences("portal", android.content.Context.MODE_PRIVATE) }
@@ -650,6 +691,7 @@ class AppGraph(val app: Application) {
             loadKept = { file.takeIf { it.exists() }?.readText() },
             saveKept = { text -> file.writeText(text) },
             weather = { situation.weatherForMixes(settings.current.situation)?.forBeats },
+            moment = { situation.momentForMixes(settings.current.situation) },
             isOn = { beatsMixes.on },
         )
     }
@@ -657,6 +699,15 @@ class AppGraph(val app: Application) {
     val beatsMixSettings = BeatsMixSettings({ path -> beats.get(path) }, { path, body -> beats.post(path, body) })
     val taste = Taste(this)
     val generator = MixGenerator(this)
+    /** Today's mix as Siansa Beats makes it (1.8, issue #2025), while it makes Home's mixes. */
+    val beatsToday = BeatsToday(
+        { path, body -> beats.post(path, body) }, { settings.current }, { mixes.all() }, { mixes.save(it) }, { ids -> generator.songsOf(ids) },
+        moment = {
+            val allowed = settings.current.situation
+            listOfNotNull(situation.weatherForMixes(allowed)?.forBeats?.let { "weather" to it }) + situation.momentForMixes(allowed)
+        },
+        scope = { mixScope() },
+    )
     /** The mix Flow is playing, and what's set on the Flow page. */
     val flow: FlowMix by lazy { FlowMix(this) }
     val insights = Insights(this)
@@ -676,9 +727,14 @@ class AppGraph(val app: Application) {
     // Only a loaded book is paused: pausing connects the book's service, which nobody without one needs (Gitar).
     val previews: PreviewPlayer by lazy { PreviewPlayer { player.pause(); if (bookPlayer.state.value.book != null) bookPlayer.pause() } }
     val notices = NoticeStore(app)
+    /** The reports sent from this phone, and what became of them. */
+    val myReports = MyReports(app, http)
+    /** Crashes, sent only while Send crashes is on (Settings › Help). */
+    val crashes = Crashes(app, http, myReports, scope) { settings.current.sourceKind.label }
     /** Whether the server and AudioMuse can be reached, for offline messages and playing only downloads. */
     val connection = Connection(app, http, { settings.current }, scope)
     val player = PlayerConnection(app, source).apply {
+        downloads.playing = { state.value.isPlaying }
         isOffline = { connection.current.offline }
         onlyDownloads = { settings.current.downloadedOnly }
         isDownloaded = { downloads.isDownloaded(it) }
@@ -689,6 +745,32 @@ class AppGraph(val app: Application) {
 
     /** Why a DJ mix can't run now (a few words for its button), or null when it can. */
     fun djProblem(): String? = DjReady.problem(settings.current, connection.current, djReady.beats.value)
+
+    init {
+        scope.launch(CoroutineName("book-places")) {
+            books.showKeptProgress()
+            if (books.ready) {
+                books.refreshProgress()
+                bookDownloads.fillIn()
+            }
+        }
+        scope.launch(CoroutineName("book-places-back")) {
+            // Books listened to without a connection: where the listener got to is sent once there's one again.
+            connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect {
+                if (!books.ready) return@collect
+                bookPlayer.backOnline()
+                books.refreshProgress(force = true)
+                bookDownloads.fillIn()
+            }
+        }
+        // Back home, or the server is up again: downloads that failed needn't wait out their pause.
+        scope.launch(CoroutineName("downloads-server-back")) {
+            connection.state.map { it.offline }.distinctUntilChanged().drop(1).filter { offline -> !offline }.collect {
+                downloads.serverBack()
+                clearRemovedDownloads(downloads)
+            }
+        }
+    }
 
     init {
         // DJ mixes need Siansa Beats' beat grids (directly, or through its plugin on AudioMuse): checked at the start,
@@ -784,6 +866,8 @@ class AppGraph(val app: Application) {
         BeatsSound.onTraits = { has -> QuietWrites.save(prefs) { putBoolean("traits", has) } }
         BeatsSound.restoreMixes(prefs.getBoolean("mixes", false))
         BeatsSound.onMixes = { has -> QuietWrites.save(prefs) { putBoolean("mixes", has) } }
+        BeatsSound.restoreToday(prefs.getBoolean("today", false))
+        BeatsSound.onToday = { has -> QuietWrites.save(prefs) { putBoolean("today", has) } }
         BeatsSound.restorePortal(prefs.getBoolean("portal", false))
         BeatsSound.onPortal = { has -> QuietWrites.save(prefs) { putBoolean("portal", has) } }
         BeatsSound.restoreOnThisDay(prefs.getBoolean("on_this_day", false))
@@ -802,7 +886,7 @@ class AppGraph(val app: Application) {
         // Asked at the start and whenever Siansa Beats' address or key changes, so what the app offers is current.
         scope.launch(CoroutineName("beats-sound")) {
             settings.state.map { it.beatsUrl to it.beatsKey }.distinctUntilChanged().collectLatest { (url, _) ->
-                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.portal(false); BeatsSound.onThisDay(false) }
+                if (url.isBlank()) { BeatsSound.heard(emptySet()); BeatsSound.traits(false); BeatsSound.mixes(false); BeatsSound.today(false); BeatsSound.portal(false); BeatsSound.onThisDay(false) }
                 else runCatching { beats.capabilities() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     AppLog.d("Beats", "Siansa Beats' capabilities weren't read: ${it.message}")
@@ -880,7 +964,7 @@ class AppGraph(val app: Application) {
     }
     /** Roll the dice on Home (issue #347). */
     val dice = Dice(this)
-    /** Your sonic fingerprint on Home (issue #216). */
+    /** Your sound on Home (issue #216). */
     val fingerprint = SonicFingerprint(this)
     val songRadio = SongRadio(this)
     /** Today's mixes carry on where you left them (issue #269). */

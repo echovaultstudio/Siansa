@@ -88,6 +88,13 @@ internal fun sliderKeyed(value: Float, range: ClosedFloatingPointRange<Float>, s
     return (if (right) value + jump else value - jump).coerceIn(range.start, range.endInclusive)
 }
 
+/** Which way [key] on the remote leaves a slider: up and down; null for any other key, left and right with them. */
+internal fun sliderExit(key: Key): androidx.compose.ui.focus.FocusDirection? = when (key) {
+    Key.DirectionUp -> androidx.compose.ui.focus.FocusDirection.Up
+    Key.DirectionDown -> androidx.compose.ui.focus.FocusDirection.Down
+    else -> null
+}
+
 /**
  * How far one press moves a slider: one place, or a few on a long one, so end to end is never more than
  * [REMOTE_PRESSES] presses.
@@ -102,10 +109,10 @@ internal fun remoteStep(range: ClosedFloatingPointRange<Float>, step: Float): Fl
 internal const val REMOTE_PRESSES = 25
 
 /**
- * On the TV app, left and right on the remote move a slider at once (issue #1707): Material's slider here doesn't take
- * them, so they moved the focus away, and only after OK did they move the value. Each press goes [sliderKeyed]'s way,
- * through [onStep]; letting the key go is [onDone], as letting the finger go is. [value] is read as each key comes.
- * On a phone it does nothing.
+ * On the TV app, left and right on the remote move a slider at once (issue #1707), [sliderKeyed]'s way, through
+ * [onStep]; letting the key go is [onDone], as letting the finger go is. [value] is read as each key comes. Up and down
+ * go on to the control above or below: Material's slider (from 1.4) takes all four arrows to change its value, so the
+ * remote could never leave it. On a phone it does nothing.
  */
 @Composable
 fun Modifier.tvSliderKeys(
@@ -114,20 +121,42 @@ fun Modifier.tvSliderKeys(
     step: Float,
     onStep: (Float) -> Unit,
     onDone: () -> Unit,
+    tv: Boolean = app.siansa.BuildConfig.TV_APP,
 ): Modifier {
-    if (!app.siansa.BuildConfig.TV_APP) return this
+    if (!tv) return this
     val now by androidx.compose.runtime.rememberUpdatedState(value)
     val stepTo by androidx.compose.runtime.rememberUpdatedState(onStep)
     val done by androidx.compose.runtime.rememberUpdatedState(onDone)
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    // Moved by a key that is still down: left before it goes up, the release comes to another control.
+    val held = androidx.compose.runtime.remember { booleanArrayOf(false) }
     return onPreviewKeyEvent { e ->
+        val leaves = sliderExit(e.key)
+        if (leaves != null) {
+            // The release is taken too: Material's slider would act on it.
+            if (e.type == KeyEventType.KeyDown) {
+                if (held[0]) {
+                    held[0] = false
+                    done()
+                }
+                focus.moveFocus(leaves)
+            }
+            return@onPreviewKeyEvent true
+        }
         val right = when (e.key) {
             Key.DirectionRight -> true
             Key.DirectionLeft -> false
             else -> return@onPreviewKeyEvent false
         }
         when (e.type) {
-            KeyEventType.KeyDown -> stepTo(sliderKeyed(now, range, step, right))
-            KeyEventType.KeyUp -> done()
+            KeyEventType.KeyDown -> {
+                held[0] = true
+                stepTo(sliderKeyed(now, range, step, right))
+            }
+            KeyEventType.KeyUp -> {
+                held[0] = false
+                done()
+            }
         }
         true
     }

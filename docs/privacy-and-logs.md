@@ -3,7 +3,7 @@
 ## Privacy in short
 
 Siansa has no account with us, no ads, no analytics and no tracking. We don't run a server that receives your
-data. Everything Siansa sends goes to services **you** set up or switch on: your music server, Siansa Beats or
+data, except the [reports](#report-a-problem) you choose to send us, and [crashes](#crashes) if you switch that on. Everything else Siansa sends goes to services **you** set up or switch on: your music server, Siansa Beats or
 AudioMuse-AI, and optionally Audiobookshelf, the AI service you pick (OpenRouter, OpenAI, Anthropic, Google Gemini, Mistral, Groq, or Ollama
 or another on your own network), Last.fm, ListenBrainz or Koito, Open-Meteo (weather), Deezer (Discover's pictures and 30-second previews; Siansa Beats asks Deezer for the rest), and the radio
 stations and podcast feeds you add in [Your Stations](stations.md). For a radio station's logo, Siansa asks
@@ -24,12 +24,12 @@ The full privacy policy: <https://siansa.app/privacy.html>
 
 ## The log
 
-**Settings › Help › Debug logs**. The log helps find problems. While it's on, it writes
+**Settings › Help › Debug logs**, on from the start on a new install. The log helps find problems. While it's on, it writes
 what Siansa does, with one short line for each request to your servers (the server and what was asked; covers are
 counted, not listed). **Full requests**, a second switch under it, writes every request in full: whole addresses,
 server IPs, headers and how it answered. It's off unless you turn it on, as the log fills up fast with it.
 
-- It **never** holds passwords, tokens or API keys. They're replaced with `•••`.
+- It **never** holds passwords, tokens or API keys, nor your location. They're replaced with `•••`.
 - It **does** hold your servers' addresses and what you played.
 - It stays on the phone unless you send a report. **Show the log** (in Help) has **Save logs**, which writes a text file you can upload anywhere; **Share** and **Copy** do what
   they say; **Problems** shows only errors and warnings.
@@ -47,12 +47,13 @@ The log always goes with a bug report: it can't be sent while debug logs are off
 
 What happens next:
 
-- Your words, the app version and your phone model are posted as an issue in the public
-  [Siansa repository](https://github.com/echovaultstudio/Siansa/issues), with a report id.
-  **The log isn't public.**
+- Your report goes to the Siansa team, privately, with the app version, your phone model and your name if you typed one.
+- If we take it up, your words, the app version and the phone model are posted as an issue in the public
+  [Siansa repository](https://github.com/echovaultstudio/Siansa/issues), with a report id. **Your name and the log are never
+  posted there.**
 - The log is kept privately, on our server and in a private repository only the Siansa team can open. It may be
   read with the help of AI tools to find the problem, is used only to fix it, and is deleted afterwards.
-- When a fix is released, the issue is closed with the version that has it.
+- When it's fixed, [Your reports](#your-reports) and a notice on Home say in which version.
 
 Before you send, try to make the problem happen once more with the log on, so the log shows it.
 
@@ -60,12 +61,49 @@ Before you send, try to make the problem happen once more with the log on, so th
 
 The same page takes a **Feature request** (what you'd like, and why it would help) and **Feedback** (anything you want to
 tell us). Neither needs debug logs, and **no log is sent**: only your words, the app version, your device's model and
-Android version, and the kind of music server you use. They become an issue in the same public repository.
+Android version, the kind of music server you use, and your name if you typed one. They go the same way as a bug report.
+
+## Crashes
+
+**Settings › Help › Send crashes** is off unless you turn it on, there or when the setup asks. While it's off, nothing about a crash leaves your phone, and
+switching it off forgets one that's still waiting to be sent.
+
+While it's on, Siansa tells our own error tracker, errors.siansa.app, when:
+
+- it crashes or freezes, the next time it opens (freezes and crashes in the audio decoder on Android 11 and newer)
+- a song doesn't play, or a library sync or a download fails, but not when your server just can't be reached; each kind of
+  failure once until Siansa is closed
+
+It sends:
+
+- what kind of error it was and where in Siansa's code it happened, with the error's message only when Android
+  wrote it (such as "index out of bounds"), never your server's words
+- the app version, whether it's the phone or the TV app, your Android version, your device's make and model, and the
+  kind of music server you use (OpenSubsonic, Jellyfin or Emby)
+- the same random ID as [your reports](#your-reports), so we can tell one phone crashing ten times from ten phones
+
+It **never** sends your name, your music, your server's address, your passwords or the log, and the tracker doesn't keep your
+internet address. Crashes are deleted after 90 days. **Delete my reports** makes a new random ID, so older crashes aren't tied
+to your phone any more.
+
+## Your reports
+
+**Settings › Help › Your reports** lists what you sent from this phone and what became of it: received, taken up, fixed or
+done (and in which version), or not planned. When something is fixed or decided, a notice on Home says so once.
+
+Siansa has no accounts, so your phone makes a random ID with your first report (or crash, if you send those), which ties your reports together. It says
+nothing about you or your phone, and isn't in backups. Once you've sent something, Siansa asks siansa.app now and then
+(at most every six hours) for news about it; before that it asks nothing.
+
+**Delete my reports** deletes everything you sent from our server, with its logs, and the ID. What was already posted on
+GitHub stays there: write to help@siansa.app to have it removed. Finished reports are deleted after a year anyway.
+If you uninstall Siansa, the ID is gone, and the reports can't be found from the app any more.
 
 ## Backups
 
 A backup file (**Settings › Backup**) is yours to save and keep. It never holds passwords, tokens or API keys, so after
-restoring on a new phone you sign in to your servers again.
+restoring on a new phone you sign in to your servers again. Restoring one with another server address than your phone has
+means signing in there again too: your password is never sent to an address that came from a file.
 
 A backup to Siansa Beats, if you turn it on, holds those too. It is locked on the phone with your backup password before
 it goes to your own server, so Siansa Beats can't read it. See [Settings › Backup](settings.md#backup).

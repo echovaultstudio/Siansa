@@ -115,6 +115,17 @@ class BeatsSoundTest {
         assertTrue(beatsOnly.soundReady)
     }
 
+    /** This phone, chosen over a connected Siansa Beats: Home's mixes ask nobody how songs sound; everything else still does. */
+    @Test fun mixesSetToThisPhoneAreMadeWithoutSiansaBeats() {
+        BeatsSound.heard(everything + setOf("/api/clap/search", "/api/clap/concepts"))
+        assertTrue(!beatsOnly.phoneAlone && beatsOnly.mixSoundReady && beatsOnly.mixWordsReady)
+        val phone = beatsOnly.copy(beatsOff = setOf(app.siansa.data.BeatsUse.MIXES))
+        assertTrue(phone.phoneAlone && !phone.mixSoundReady && !phone.mixWordsReady)
+        assertTrue("radios and the sound search stay", phone.soundReady && phone.wordsReady)
+        // AudioMuse-AI without Siansa Beats: the phone's mixes go by sound as before.
+        assertTrue(!audioMuseOnly.phoneAlone && audioMuseOnly.mixSoundReady && audioMuseOnly.mixWordsReady)
+    }
+
     @Test fun audioMuseIsAskedWhenSiansaBeatsCant() = runBlocking {
         BeatsSound.heard(everything)
         beatsFails = true
@@ -221,17 +232,26 @@ class BeatsSoundTest {
     /** From the same log: with AudioMuse-AI's address cleared, Song path and the mix slides said "not available". */
     @Test fun theSoundFeaturesArentHeldBackByAudioMuseBeingOff() {
         val connection = ConnectionState(network = true, server = true, audioMuse = null)
-        assertEquals("Siansa Beats or AudioMuse-AI isn't set up. Add it in Settings › Services.", connection.soundProblem(beatsOnly))
+        // Siansa Beats is set up but hasn't the songs' sound yet, and there's no AudioMuse-AI: said as that.
+        assertEquals("Siansa Beats doesn't have the songs' sound yet.", connection.soundProblem(beatsOnly))
+        assertEquals("Neither Siansa Beats nor AudioMuse-AI is set up (Settings › Services).", connection.soundProblem(AppSettings()))
         BeatsSound.heard(everything)
         assertEquals(null, connection.soundProblem(beatsOnly))
         assertEquals(null, ConnectionState(audioMuse = false).soundProblem(both))  // AudioMuse-AI down: Siansa Beats answers
         assertEquals("You're offline.", ConnectionState(network = false).soundProblem(beatsOnly))
         assertEquals("Only downloaded music is on.", connection.soundProblem(beatsOnly.copy(downloadedOnly = true)))
-        // The search by words is still AudioMuse-AI's, and says so plainly.
-        assertEquals("Describing music in words needs Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services).", connection.aiProblem(beatsOnly))
+        // A Siansa Beats before 0.26 has the sound but doesn't search by words, and there's no AudioMuse-AI: said as that.
+        assertEquals("Siansa Beats doesn't search by words yet (that needs 0.26 or newer).", connection.aiProblem(beatsOnly))
         assertEquals(null, connection.aiProblem(both))
         // Without Siansa Beats, as before.
         assertEquals("AudioMuse-AI isn't answering.", ConnectionState(audioMuse = false).soundProblem(audioMuseOnly))
+    }
+
+    /** Siansa Beats makes its own Today's mix: AudioMuse-AI being away is no reason not to ask it. */
+    @Test fun siansaBeatsOwnMixesNeedOnlyAConnection() {
+        assertEquals(null, ConnectionState(audioMuse = false).beatsProblem(both))
+        assertEquals("You're offline.", ConnectionState(network = false).beatsProblem(both))
+        assertEquals("Only downloaded music is on.", ConnectionState().beatsProblem(both.copy(downloadedOnly = true)))
     }
 
     /** a DJ mix's song analysis is Siansa Beats' or none. */

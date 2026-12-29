@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material3.HorizontalDivider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import app.siansa.data.came
 import app.siansa.log.AppLog
 
 /** The gap between the rows of colour swatches, and around them. */
@@ -117,7 +118,7 @@ fun ThemesScreen(nav: NavController) {
                 if (partsChanged(settings)) {
                     ActionRow("Back to the scheme's own", "Reset", "themePartsReset", hint = "The boxes, and the text's strength and What's set now (in Text and icons), as they came.") {
                         AppLog.i("Themes", "Theme parts: reset")
-                        graph.settings.setThemeParts("MATCH", settings.startColours.boxLight, false, "NORMAL", "FROST")
+                        graph.settings.backToOwnParts()
                     }
                 }
             }
@@ -177,7 +178,12 @@ internal fun boxLightLabel(light: Int): String = when {
 
 /** Whether a part of the theme was changed from what it was when Siansa was installed. */
 internal fun partsChanged(s: app.siansa.data.AppSettings): Boolean =
-    s.boxColour != "MATCH" || s.boxLight != s.startColours.boxLight || s.boxOutline || s.textStrength != "NORMAL" || s.valueColour != "FROST"
+    s.came.let { came ->
+        s.boxColour != came.boxColour || s.boxLight != came.boxLight || s.boxOutline != came.boxOutline || s.textStrength != came.textStrength || s.valueColour != came.valueColour
+    }
+
+/** Those parts as this install came with them. */
+internal fun app.siansa.data.SettingsRepository.backToOwnParts() = current.came.let { setThemeParts(it.boxColour, it.boxLight, it.boxOutline, it.textStrength, it.valueColour) }
 
 /** A swatch row's name and what it colours, over the swatches. */
 @Composable
@@ -299,17 +305,6 @@ private fun PreviewTile(name: String, modifier: Modifier, art: Brush, heart: Boo
         }
         Text(name, style = TextStyles.Detail.medium, modifier = Modifier.padding(horizontal = Space.Small))
     }
-}
-
-/** The swatch grid for the spacing check: two rows (Siansa to Rose, Sunset and Mono). */
-@Composable
-internal fun SwatchGridForTest() {
-    SwatchGrid(
-        listOf(ThemeColours.SIANSA, ThemeColours.OCEAN, ThemeColours.FOREST, ThemeColours.ROSE, ThemeColours.SUNSET, ThemeColours.MONO),
-        selected = ThemeColours.SIANSA,
-        dark = false,
-        onPick = {},
-    )
 }
 
 /** The accent colours, as circles four to a row (issues #313, #404); "Match theme" shows the theme's own. */

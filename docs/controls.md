@@ -8,7 +8,7 @@ counts every control in the app, whether made from a piece or by hand with a rol
 |---|---|---|---|
 | A word on a small rounded button: a filter, a tag, a notice, a chip | **Pill** | `SiansaPill`, or `SiansaChip` when it carries an icon of its own | Material's chips |
 | On or off | **Switch** | `SiansaSwitch`, on a row through `SwitchRow` or `SwitchLine` | Material's switch, a checkbox |
-| Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Flow | Material's segmented or radio buttons |
+| Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Create a Vibe | Material's segmented or radio buttons |
 | Pick one of many, or with a line on each | **Pick list** | Rows with `PickMark` | Material's radio button |
 | Pick many rows in a list | **Checkbox** | Material's `Checkbox` | Anywhere but a list |
 | An amount | **Slider** | `SliderRow`, or `SheetSlider` on one line of a sheet | |
@@ -19,7 +19,7 @@ The same on every page: Home's notices, Your Library's filters, an album's genre
 chip in Settings.
 
 - One line of Detail text in the middle weight, 16 dp at its sides and 8 dp above and below, fully round.
-- Not chosen: filled and edged as the Design lab's Surfaces says (Glass or Solid). Chosen: the theme's chosen colour,
+- Not chosen: filled and edged as the Design Lab's Surfaces says (Glass or Solid). Chosen: the theme's chosen colour,
   or the page's Play colour on an artist's page.
 - Outlined, with the edge alone, for a tag a step below the filters.
 

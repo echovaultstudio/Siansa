@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.keep
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +45,14 @@ fun TimeListScreen(nav: NavController, kind: String) {
         val card by graph.timeCards.card.collectAsStateWithLifecycle(initialValue = null)
         // Opened from a place that hasn't read the card yet (after the app was closed): read it.
         LaunchedEffect(Unit) { withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } } }
-        val list = card?.list(kind)
+        val only = rememberOnlyShelf()
+        val whole = remember(card) { card?.list(kind) }
+        val list = remember(whole, only) { whole?.let { only.keep(it) } }
+        // None of it downloaded, while only that shows: the page keeps its name and says so.
+        val noneHere = whole != null && list == null
         val tm by produceState<TimeMachine?>(null, list) {
+            // Not the last list's songs beside this one's count while these are read.
+            value = null
             value = list?.let { timeListAsTimeMachine(it, graph.library.songs(it.songIds)) }
         }
         var creating by rememberSaveable { mutableStateOf(false) }
@@ -59,15 +66,18 @@ fun TimeListScreen(nav: NavController, kind: String) {
                 item {
                     PictureHeader(nav, pictures, timeListColours(kind).second) {
                         HeaderKicker("YOUR LISTENING")
-                        Text(list?.title.orEmpty(), Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight), style = TextStyles.Headline,
+                        Text(whole?.title.orEmpty(), Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight), style = TextStyles.Headline,
                             fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        list?.let {
-                            Text("${it.line} · ${songCount(it.songIds.size)}", Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
+                        whole?.let {
+                            Text("${it.line} · ${songCount(list?.songIds.orEmpty().size)}", Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
                                 style = TextStyles.Detail, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                tm?.let { machine ->
+                if (noneHere) item(key = "none") {
+                    Text("None of these songs are downloaded.", Modifier.padding(Space.Page).testTag("timeListNone"), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                tm?.takeIf { list != null }?.let { machine ->
                     item(key = "songs") {
                         Column {
                             TimeMachineSongs(machine, showMissing = false, onShowMissing = {}, onCreate = { creating = true })

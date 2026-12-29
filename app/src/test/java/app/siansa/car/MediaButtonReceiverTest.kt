@@ -28,7 +28,7 @@ class MediaButtonReceiverTest {
     @Test
     fun theMediaButtonReceiverNeedsSiansasOwnSignaturePermission() {
         val root = manifest()
-        val receiver = root.all("receiver").single { it.getAttributeNS(android, "name") == "androidx.media3.session.MediaButtonReceiver" }
+        val receiver = root.all("receiver").single { it.getAttributeNS(android, "name") == "app.siansa.playback.HeadsetReceiver" }
         assertEquals("true", receiver.getAttributeNS(android, "exported"))
         val needed = receiver.getAttributeNS(android, "permission")
         assertEquals("\${applicationId}.permission.MEDIA_BUTTON", needed)

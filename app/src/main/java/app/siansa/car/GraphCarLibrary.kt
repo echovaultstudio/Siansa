@@ -1,5 +1,8 @@
 package app.siansa.car
 
+import app.siansa.ui.onlyShelf
+import app.siansa.ui.routesOnPhone
+import app.siansa.offline.keep
 import app.siansa.net.soundReady
 import app.siansa.AppGraph
 import app.siansa.data.Album
@@ -15,13 +18,13 @@ import app.siansa.mix.moodRadios
 
 /** The car's browse tree (issue #62) made from the phone's synced library, its mixes and the server's search. */
 class GraphCarLibrary(private val graph: AppGraph) : CarLibrary {
-    override suspend fun mixes(): List<Mix> = latestMixes(graph.mixes.all())
-    override suspend fun mix(id: String): Mix? = graph.mixes.get(id)
-    override fun moods(): List<MoodRadio> = if (graph.settings.current.soundReady) moodRadios else emptyList()
+    override suspend fun mixes(): List<Mix> = latestMixes(graph.mixes.all()).mapNotNull { graph.onlyShelf().keep(it) }
+    override suspend fun mix(id: String): Mix? = graph.mixes.get(id)?.let { graph.onlyShelf().keep(it) }
+    override fun moods(): List<MoodRadio> = if (graph.settings.current.soundReady && graph.onlyShelf() == null) moodRadios else emptyList()
     override suspend fun moodSongs(id: String): List<Song> = moodRadios.firstOrNull { it.id == id }?.let { graph.radios.mood(it) }.orEmpty()
-    override suspend fun recent(): List<RecentPlay> = graph.recentPlays.all()
+    override suspend fun recent(): List<RecentPlay> = graph.recentPlays.all().let { all -> graph.routesOnPhone(all.map { it.route }).let { shown -> all.filter { it.route in shown } } }
     override suspend fun playlists(): List<Playlist> = graph.library.playlists()
-    override suspend fun playlist(id: String): PlaylistDetail? = runCatching { graph.playlistCache.get(id) }.getOrNull()
+    override suspend fun playlist(id: String): PlaylistDetail? = runCatching { graph.playlistCache.get(id) }.getOrNull()?.let { it.copy(songs = graph.onlyShelf().keep(it.songs)) }
     override suspend fun albums(): List<Album> = graph.library.albums("name")
     override suspend fun album(id: String): Album? = graph.library.album(id)
     override suspend fun albumSongs(id: String): List<Song> =
@@ -29,7 +32,9 @@ class GraphCarLibrary(private val graph: AppGraph) : CarLibrary {
     override suspend fun artists(): List<Artist> = graph.library.artists()
     override suspend fun artist(id: String): Artist? = graph.library.artist(id)
     override suspend fun artistSongs(id: String): List<Song> = graph.library.artist(id)?.let { graph.library.allSongsOf(it) }.orEmpty()
-    override suspend fun search(query: String): SearchResults = graph.source.search(query)
+    override suspend fun search(query: String): SearchResults =
+        // Only downloaded shows: found on the phone, so nothing else is played either.
+        if (graph.onlyShelf() != null) graph.library.search(query) else graph.source.search(query)
     override suspend fun anything(): List<Song> = graph.library.randomSongs(100)
 }
 

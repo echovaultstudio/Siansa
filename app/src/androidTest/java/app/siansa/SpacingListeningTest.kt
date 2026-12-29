@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Even spacing, measured on a real screen: Search, Your listening, the sonic fingerprint and the Time machine. Shared setup in [SpacingCheck]. */
+/** Even spacing, measured on a real screen: Search, Your listening, Your sound and the Time machine. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingListeningTest : SpacingCheck() {
     /** Your listening: its Play and Shuffle sit on one line, Shuffle after Play, both inside the card. */
@@ -106,6 +106,31 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("The numbers beside the cover", tempo.top - cover.top, cover.bottom - mood.bottom)
     }
 
+    /** A part of the Portal is laid out as a row of Home: the title, the first tile and the gaps where Home's are, with a pin or without. */
+    @Test fun aPartOfThePortalIsSpacedAsARowOfHome() {
+        val mixes = (1..3).map { app.siansa.ui.CrateRecord("m$it", "Mix $it", "Rolling breaks", listOf("a"), emptyList(), onOpen = {}) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
+                    app.siansa.ui.AsHomeIs(app.siansa.data.AppSettings(homeGap = 4)) {
+                        Column {
+                            Column(Modifier.testTag("home")) { app.siansa.ui.Shelf("Home", mixes, key = { it.key }) { app.siansa.ui.MixMosaicTile(it) } }
+                            Column(Modifier.testTag("portal")) { app.siansa.ui.PartTitle("Portal", app.siansa.ui.PartPin(false, "x") {}); app.siansa.ui.MixTiles(mixes) }
+                        }
+                    }
+                }
+            }
+        }
+        val rows = listOf("home", "portal").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        val tiles = compose.onAllNodesWithTag("mixMosaicTile").let { all -> (0 until all.fetchSemanticsNodes().size).map { all[it].getBoundsInRoot() } }.partition { it.top < rows[1].top }.toList()
+        assertEquals("one height", (rows[0].bottom - rows[0].top).value, (rows[1].bottom - rows[1].top).value, 1f)
+        assertEquals("title to tiles and all over it", (tiles[0][0].top - rows[0].top).value, (tiles[1][0].top - rows[1].top).value, 1f)
+        for (n in 0..1) {
+            assertEquals("tile $n's edge", tiles[0][n].left.value, tiles[1][n].left.value, 0.5f)
+            assertEquals("tile $n's width", (tiles[0][n].right - tiles[0][n].left).value, (tiles[1][n].right - tiles[1][n].left).value, 0.5f)
+        }
+    }
+
     /**
      * Discover (issue #1600): the row of your artists, Map or List and the map are one even gap apart, and every server
      * chip is a finger high.
@@ -171,7 +196,7 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("Words in the row", text.top - dp(row.top), dp(row.bottom) - text.bottom)
     }
 
-    /** Your sonic fingerprint's own page (issue #255): its stat tiles sit the same distance apart. */
+    /** Your sound's own page (issue #255): its stat tiles sit the same distance apart. */
     @Test fun fingerprintStatTilesAreEvenlySpaced() {
         val p = app.siansa.mix.FingerprintProfile("d", listOf("happy" to 0.6), emptyList(), 120, "minor", listOf("1", "2"))
         compose.setContent { SiansaTheme { app.siansa.ui.FingerprintStats(p) } }

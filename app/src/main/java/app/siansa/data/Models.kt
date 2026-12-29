@@ -274,6 +274,19 @@ val DAY_SHORT = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 fun fittingSelector(selectors: List<Selector>, hour: Int, day: Int): Selector? =
     selectors.filter { it.enabled && it.appliesAt(hour, day) }.sortedByDescending { it.specificity }.firstOrNull()
 
+/**
+ * Why there's no vibe to make Today's mix from at an hour: [off] is the one that would fit but is switched off, or null
+ * when none is set for the hour. [allOff]: every vibe there is, is off (they are after restoring a backup that had them so).
+ */
+data class NoVibe(val off: Selector?, val allOff: Boolean)
+
+/** Of [selectors], what's in the way of a mix for [hour] on [day], or null when a vibe that's on covers it. */
+fun noVibe(selectors: List<Selector>, hour: Int, day: Int): NoVibe? {
+    if (fittingSelector(selectors, hour, day) != null) return null
+    val off = fittingSelector(selectors.map { it.copy(enabled = true) }, hour, day)
+    return NoVibe(selectors.firstOrNull { it.id == off?.id }, allOff = selectors.isNotEmpty() && selectors.none { it.enabled })
+}
+
 @Serializable
 data class Mix(
     val id: String,

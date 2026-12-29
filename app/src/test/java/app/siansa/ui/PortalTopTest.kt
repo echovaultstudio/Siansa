@@ -25,6 +25,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
@@ -188,6 +189,42 @@ class PortalTopTest {
             compose.onNodeWithTag("portalRow").performScrollToIndex(i)
             assertEquals("at $i", before, below())
         }
+    }
+
+    /** A part of the Portal is laid out as a row of Home: the title, the first tile and the gaps where Home's are, with a pin or without. */
+    @Test fun aPartIsSpacedAsARowOfHome() {
+        val mixes = (1..3).map { CrateRecord("m$it", "Mix $it", "Rolling breaks", listOf("a"), emptyList(), onOpen = {}) }
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
+                    AsHomeIs(app.siansa.data.AppSettings(homeGap = 4)) {
+                        Column {
+                            Column(Modifier.testTag("home")) { Shelf("Home", mixes, key = { it.key }) { MixMosaicTile(it) } }
+                            Column(Modifier.testTag("portal")) { PartTitle("Portal", PartPin(false, "x") {}); MixTiles(mixes) }
+                        }
+                    }
+                }
+            }
+        }
+        val rows = listOf("home", "portal").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        val tiles = compose.onAllNodesWithTag("mixMosaicTile").let { all -> (0 until all.fetchSemanticsNodes().size).map { all[it].getBoundsInRoot() } }.partition { it.top < rows[1].top }.toList()
+        assertEquals("one height", (rows[0].bottom - rows[0].top).value, (rows[1].bottom - rows[1].top).value, 1f)
+        assertEquals("title to tiles and all over it", (tiles[0][0].top - rows[0].top).value, (tiles[1][0].top - rows[1].top).value, 1f)
+        for (n in 0..1) {
+            assertEquals("tile $n's edge", tiles[0][n].left.value, tiles[1][n].left.value, 0.5f)
+            assertEquals("tile $n's width", (tiles[0][n].right - tiles[0][n].left).value, (tiles[1][n].right - tiles[1][n].left).value, 0.5f)
+        }
+    }
+
+    @Test fun yourSoundTakesHomesColourIntensityAndSpacing() {
+        var seen: Triple<app.siansa.data.PictureColours, CardStrength, androidx.compose.ui.unit.Dp>? = null
+        compose.setContent {
+            AsHomeIs(app.siansa.data.AppSettings(homeColour = app.siansa.data.PictureColours.GLOW, homeIntensity = 40, homeGap = 0)) {
+                seen = Triple(LocalPictureColours.current, LocalCardStrength.current, LocalSectionGap.current)
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(Triple(app.siansa.data.PictureColours.GLOW, CardStrength.of(40), Space.Small), seen)
     }
 
     @Test fun theMarksChangeOverWithTheFinger() {

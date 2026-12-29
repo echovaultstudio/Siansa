@@ -33,6 +33,7 @@ class LicencesTest {
         "io.coil-kt.coil3" to "Coil",
         "com.squareup.okhttp3" to "OkHttp",
         "org.jetbrains.kotlinx" to "kotlinx",
+        "com.google.guava" to "Guava",
     )
 
     @Test fun everyLibraryInTheAppIsOnTheLicencesPage() {

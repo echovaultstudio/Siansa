@@ -1,7 +1,10 @@
 package app.siansa.ui
 
+import app.siansa.offline.shownBooks
+import app.siansa.offline.keep
 import app.siansa.net.soundReady
 import app.siansa.data.cover
+import app.siansa.data.homeRow
 import app.siansa.data.toPlaylist
 import app.siansa.data.db.SongRow
 import androidx.compose.foundation.background
@@ -173,23 +176,33 @@ private suspend fun stationEntries(graph: app.siansa.AppGraph): List<LibraryEntr
 private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): LibraryData {
     val entries = ArrayList<LibraryEntry>()
     val now = LocalDate.now()
-    // Audiobookshelf's books and podcasts (issue #521), live from the server: a server that can't be reached
-    // leaves the rest of the library as it is.
-    if (graph.settings.current.booksReady && !graph.connection.current.offline) {
-        runCatching { graph.books.refreshProgress() }
+    // What's on the phone, while only downloaded music shows; else null.
+    val only = graph.library.onlyDownloaded()
+    val shelf = only?.shelf
+    // Audiobookshelf's books and podcasts (issue #521), live from the server: when it can't be reached, or only
+    // downloaded music shows, the downloaded ones.
+    if (only != null || graph.settings.current.booksReady) {
+        val onPhone = only != null || graph.connection.current.offline
+        if (!onPhone) runCatching { graph.books.refreshProgress() }
         for (podcasts in listOf(false, true)) {
+            val here = graph.bookDownloads.books.value.shownBooks(podcasts)
+            if (onPhone) {
+                here.forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
+                continue
+            }
             runCatching { graph.books.all(podcasts, app.siansa.data.BookSort.TITLE) }
                 .onFailure { AppLog.w("Library", "${if (podcasts) "Podcasts" else "Books"} not loaded: ${it.message}") }
-                .getOrDefault(emptyList())
+                .getOrDefault(here)
                 .forEach { book -> entries += bookEntry(book, graph.books.progress.value[book.id]) }
         }
     }
-    stationEntries(graph).forEach { entries += it }
+    // Stations and podcast feeds are streamed: not there while only downloads show.
+    if (only == null) stationEntries(graph).forEach { entries += it }
 
     // Favourite albums as Navidrome last sent them (refreshed in refreshFromServer), or the phone's copy (issue #275).
-    val favouriteAlbums = graph.favouriteAlbums.albums
+    val favouriteAlbums = graph.favouriteAlbums.albums.let { list -> only?.albums(list) ?: list }
     // And favourite artists the same way (issue #397).
-    val favouriteArtists = graph.favouriteArtists.artists
+    val favouriteArtists = graph.favouriteArtists.artists.let { list -> only?.artists(list) ?: list }
 
     // What you've played: the play history, and Navidrome's recently played albums (other apps too).
     val history = graph.history.bySong()
@@ -242,12 +255,12 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
 
     // The Time Machine is a part of the Portal (the bottom bar), not an entry here.
 
-    // Your sonic fingerprint (issue #255, was on Home): what you play most sounds like, with its numbers.
+    // Your sound (issue #255, was on Home): what you play most sounds like, with its numbers.
     if (graph.settings.current.soundReady) {
         entries += LibraryEntry(
             key = "sonic-fingerprint",
             kind = LibraryKind.LISTENING,
-            title = "Your sonic fingerprint",
+            title = "Your sound",
             subtitle = "Your listening · How your music sounds",
             route = "fingerprint",
             gradient = Brand.VioletDeep to Brand.Plum,
@@ -258,7 +271,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     }
 
     // Playlists kept only on this phone.
-    graph.localPlaylists.all().forEach { local ->
+    graph.localPlaylists.all().map { it.copy(songs = shelf.keep(it.songs)) }.filter { only == null || it.songs.isNotEmpty() }.forEach { local ->
         val p = local.toPlaylist()
         entries += LibraryEntry(
             key = "playlist-${p.id}",
@@ -296,14 +309,15 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     // own, the newest of each kind, whatever the source filter showed when they were made (issue #486).
     val s = graph.settings.current
     val beatsOn = s.beatsReady && s.beatsFor(app.siansa.data.BeatsUse.MIXES) && app.siansa.net.BeatsSound.mixes.value
-    val beats = if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null
-    val beatsCovers = beats?.shelves.orEmpty().flatMap { it.mixes }.distinctBy { it.id }
-        .associate { mix ->
-            val here = firstCover(runCatching { graph.library.songs(mix.songIds.take(COVER_LOOK)) }.getOrNull().orEmpty().map { it.cover })
+    val beats = (if (beatsOn) graph.beatsMixes.state.value ?: runCatching { graph.beatsMixes.refresh() }.getOrNull() else null)?.let { shelf.keep(it) }
+    val beatsFaces = beats?.shelves.orEmpty().flatMap { shelf -> shelf.mixes.map { shelf.key to it } }.distinctBy { it.second.id }
+        .associate { (shelf, mix) ->
+            val here = app.siansa.data.albumCovers(runCatching { graph.library.songs(mix.songIds) }.getOrNull().orEmpty(), FACE_COVERS)
             // None of its songs in the phone's copy yet: its first song asked of the server, once while the app runs.
-            mix.id to (here ?: mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } })
+            val covers = here.ifEmpty { listOfNotNull(mix.songIds.firstOrNull()?.let { id -> serverCover(id, graph.connection.current.offline) { graph.source.song(id).cover } }) }
+            mix.id to MixFace(beatsMixId(mix, now.toString()), covers, shownOnHome(s.homeRow(rowOfShelf(shelf), beats = true), mix.cover))
         }
-    val listed = libraryMixes(graph.mixes.all(), beats, beatsOn, now.toString(), beatsCovers)
+    val listed = libraryMixes(graph.mixes.all().mapNotNull { shelf.keep(it) }, beats, beatsOn, now.toString(), beatsFaces)
     AppLog.i("Library", "Mixes: ${listed.size} listed, " + if (!beatsOn) "the phone's own" else if (beats == null) "Siansa Beats' kept here (it can't be reached)" else "Siansa Beats' ${listed.count { it.route.startsWith(app.siansa.data.LATEST_MIX) }} and today's mix")
     listed.forEach { m ->
         entries += LibraryEntry(
@@ -312,8 +326,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
             title = m.title,
             subtitle = m.subtitle,
             route = m.route,
-            coverArt = m.cover,
+            coverArt = mixPageCover(m.face?.shown) ?: m.cover,
             gradient = tileColors(m.colours),
+            mix = m.face,
             recentAt = m.at,
             addedAt = m.at,
             creator = "Siansa",
@@ -344,7 +359,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         )
     }
     // One card for all favourite albums (issue #289): its page lists them, as a grid or a list.
-    entries += LibraryEntry(
+    if (only == null || favouriteAlbums.isNotEmpty()) entries += LibraryEntry(
         key = "favourite-albums",
         kind = null,
         title = "Favourite albums",
@@ -360,7 +375,7 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
         favourite = true,
     )
     // One card for all favourite artists (issue #397), next to the albums one.
-    entries += LibraryEntry(
+    if (only == null || favouriteArtists.isNotEmpty()) entries += LibraryEntry(
         key = "favourite-artists",
         kind = null,
         title = "Favourite artists",
@@ -378,7 +393,9 @@ private suspend fun buildLibrary(graph: app.siansa.AppGraph, me: String): Librar
     )
 
     // Favourite radios: each its own entry, in its cover's colours, opening its page.
-    graph.favouriteRadios.all.value.forEach { r ->
+    val radios = graph.favouriteRadios.all.value
+    val radiosShown = graph.routesOnPhone(radios.map { it.route })
+    radios.filter { it.route in radiosShown }.forEach { r ->
         entries += LibraryEntry(
             key = "radio-${r.route}",
             kind = null,

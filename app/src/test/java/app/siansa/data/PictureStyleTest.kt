@@ -19,6 +19,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class PictureStyleTest {
+    @org.junit.Before fun before() = installedBefore()
+
     @Test fun keptAndReadBack() {
         val saved = mapOf(HomeSection.QUICK to PictureStyle.AURA, HomeSection.MADE_FOR_YOU to PictureStyle.GLOW)
         assertEquals(saved, PictureStyle.parse(PictureStyle.format(saved)))

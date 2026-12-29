@@ -44,11 +44,14 @@ down behind it, the words and the buttons, then the title, the author, and a lin
 episodes for a podcast). Audiobookshelf's description follows, folded to a few lines: tap it for the rest. Under it,
 how far you are, with a bar and how much is left; on a podcast that's the episode you're on.
 
-The row of buttons is the album page's: **download** (tap again to remove it from the phone) and **✓ mark finished**
+The row of buttons is the album page's: **download** (its ring fills as the book comes; tap again to remove it from the phone) and **✓ mark finished**
 (✕ takes it back; on a podcast it's the episode you're on) on the left, the big round **Play** on the right. It
 continues where you were, and pauses while the book plays. Chapters or episodes follow: chapters you've heard muted,
 the current one highlighted; tap any to play from there. On a podcast, the arrow beside an episode unfolds what that
 episode is about (its guests, a short summary), as Audiobookshelf has it.
+
+Downloaded books are listed with their size in **Settings › Storage › Your downloads**, and one on its way shows its speed
+under **Downloading now** ([Downloads](playback.md#downloads)).
 
 ## The book player
 
@@ -72,4 +75,18 @@ Music and a book never play at once: starting one pauses the other.
 ## Where you are is kept on the server
 
 Siansa tells Audiobookshelf where you are every 15 seconds and when you pause, so its own apps and the web show
-the same place. Opening a book you listened to elsewhere continues from there.
+the same place. Playing a book you listened to elsewhere continues from there, also one that was paused in Siansa for a
+minute or more: it jumps to the newer place as it starts. A chapter or bookmark you tap, or a place you drag to, always
+plays from there.
+
+## Without a connection
+
+A downloaded audiobook opens and plays when Audiobookshelf can't be reached, as in airplane mode, from the last place this
+phone knows of. Offline, **Your books** on Home and **Books** in Your Library show the books you've downloaded. When the
+server is slow to answer, a downloaded book starts by itself after about four seconds.
+
+Where you get to is kept on the phone, also when Siansa is closed, and sent to Audiobookshelf once it can be reached
+again. If you listened on another device after that, or had got further there without this phone knowing, that place
+counts instead. A chapter or bookmark you tapped stays.
+
+A book downloaded with an older Siansa needs one start of the new version with Audiobookshelf in reach first.

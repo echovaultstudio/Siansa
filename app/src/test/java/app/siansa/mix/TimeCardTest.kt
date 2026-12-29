@@ -40,8 +40,6 @@ class TimeCardTest {
     @Test fun monthsAndYearsShareTheTimeMachinesKeys() {
         assertEquals(listOf("2025-11", "2025-11-23", "2026-10", "2025-all", "2024-11", "2021-11"), plans.map { it.key })
         assertEquals(listOf(11, 11, 10, null, 11, 11), plans.map { it.month })
-        assertEquals("timemachine?year=2025&month=11", timeMachineRoute(2025, 11))
-        assertEquals("timemachine?year=2025&month=0", timeMachineRoute(2025, null))
     }
 
     @Test fun januaryLooksBackOverTheYearsEnd() {
@@ -251,12 +249,12 @@ class TimeCardTest {
     }
 
     @Test fun theTimeMachineOpensWhereAsked() {
-        assertEquals(2025 to 11, timeMachineStart(null, null, today))
+        assertEquals(2026 to 11, timeMachineStart(null, null, today))
         assertEquals(2026 to 10, timeMachineStart(2026, 10, today))
         assertEquals(2025 to null, timeMachineStart(2025, 0, today))
         // A month that hasn't come yet is the whole year; a year out of reach is the usual start.
         assertEquals(2026 to null, timeMachineStart(2026, 12, today))
-        assertEquals(2025 to 11, timeMachineStart(2030, 3, today))
+        assertEquals(2026 to 11, timeMachineStart(2030, 3, today))
     }
 
     /** In Arrange Home it's a row like any other, after More of you, named Your listening; it comes as the card made for it. */

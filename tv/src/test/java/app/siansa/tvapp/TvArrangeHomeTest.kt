@@ -44,6 +44,9 @@ class TvArrangeHomeTest {
         assertEquals(HomeLook.TILES, nextLook(TV_LOOKS.last()))
     }
 
+    /** The TV's rows in Home's order. */
+    private fun tvOrder(s: AppSettings) = s.homeOrder.filter { it in TV_SECTIONS }
+
     @Test fun movingARowSkipsTheRowsTheTvDoesntHave() {
         val order = HomeSection.default
         // For now moves up past the phone's rows the TV hasn't (Today's mix is between them), above Shortcuts.
@@ -75,12 +78,9 @@ class TvArrangeHomeTest {
         assertEquals(null, arranged(row, HomeSection.ADDED, own).colour)
         assertEquals("Shown · Tiles · its own colour: Glow", rowSummary(HomeSection.GENRES, own))
         assertEquals("Shown · Tiles", rowSummary(HomeSection.ADDED, own))
-        // Each press is the next one and round again; Mood only where something knows the songs' moods.
-        fun round(moodKnown: Boolean) = generateSequence(RowColour.HOME) { nextColour(it, moodKnown) }.take(5).toList()
-        assertEquals(listOf(RowColour.HOME, RowColour.COVER, RowColour.GLOW, RowColour.MOOD, RowColour.HOME), round(moodKnown = true))
-        assertEquals(listOf(RowColour.HOME, RowColour.COVER, RowColour.GLOW, RowColour.HOME, RowColour.COVER), round(moodKnown = false))
-        // A row on Mood from before nothing knew them goes back to Home's.
-        assertEquals(RowColour.HOME, nextColour(RowColour.MOOD, moodKnown = false))
+        // Each press is the next one and round again.
+        val round = generateSequence(RowColour.HOME) { nextColour(it) }.take(5).toList()
+        assertEquals(listOf(RowColour.HOME, RowColour.NONE, RowColour.COVER, RowColour.GLOW, RowColour.HOME), round)
     }
 
     @Test fun theTvListsTheRowsItDraws() {

@@ -11,7 +11,7 @@ import app.siansa.net.ConnectionState
 import app.siansa.offline.OfflineShelf
 import app.siansa.offline.OnlyDownloaded
 import app.siansa.playback.playLimit
-import app.siansa.ui.sourceChipLabels
+import app.siansa.ui.offersDownloadedOnly
 import app.siansa.ui.sourceFilterActive
 import app.siansa.ui.canToggleUser
 import org.junit.Assert.assertEquals
@@ -41,13 +41,6 @@ class SourcesTest {
     @Test fun switchingWhileSeveralShowKeepsThemAll() {
         assertEquals(setOf(0, 1), UserFiles.shownAfterSwitch(setOf(0, 1), old = 0, new = 1))
         assertEquals(setOf(0, 1, 2), UserFiles.shownAfterSwitch(setOf(0, 2), old = 0, new = 1))
-    }
-
-    @Test fun hidingTheUserInUseSwitchesToAnotherShownOne() {
-        assertEquals(1 to setOf(1), UserFiles.afterHidingActive(setOf(0, 1), active = 0))
-        assertEquals(1 to setOf(1, 2), UserFiles.afterHidingActive(setOf(0, 1, 2), active = 0))
-        // Someone has to stay.
-        assertNull(UserFiles.afterHidingActive(setOf(0), active = 0))
     }
 
     // ---- Another user's music joining the library ----
@@ -121,13 +114,17 @@ class SourcesTest {
     @Test fun aiToolsAreOffWithOnlyDownloadedMusic() {
         val s = AppSettings(audioMuseUrl = "http://am", downloadedOnly = true)
         assertEquals("Only downloaded music is on.", ConnectionState(network = true, audioMuse = true).aiProblem(s))
-        assertEquals(false, ConnectionState(network = true, audioMuse = true).aiAvailable(s))
     }
 
-    @Test fun homeChipsSayWhatIsFiltered() {
-        assertEquals(emptyList<String>(), sourceChipLabels(downloadedOnly = false))
-        assertEquals(listOf("Only downloaded"), sourceChipLabels(downloadedOnly = true))
-        // Two users shown: no chip, but the filter button stays lit (beta report 5737de2e).
+    @Test fun onlyDownloadedIsOfferedOfflineUntilItIsOn() {
+        assertEquals(true, offersDownloadedOnly(offline = true, downloadedOnly = false, hasDownloads = true))
+        assertEquals("On already", false, offersDownloadedOnly(offline = true, downloadedOnly = true, hasDownloads = true))
+        assertEquals("Nothing to show", false, offersDownloadedOnly(offline = true, downloadedOnly = false, hasDownloads = false))
+        assertEquals("Connected", false, offersDownloadedOnly(offline = false, downloadedOnly = false, hasDownloads = true))
+    }
+
+    @Test fun homesMenuButtonIsLitWhileSomethingIsFiltered() {
+        // Two users shown: no pill says so, but the button is lit (beta report 5737de2e).
         assertEquals(false, sourceFilterActive(downloadedOnly = false, shownUsers = 1))
         assertEquals(true, sourceFilterActive(downloadedOnly = false, shownUsers = 2))
         assertEquals(true, sourceFilterActive(downloadedOnly = true, shownUsers = 1))

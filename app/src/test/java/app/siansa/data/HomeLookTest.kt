@@ -27,9 +27,12 @@ class HomeLookTest {
         assertTrue(HomeLook.parse("notices:list").isEmpty())
     }
 
-    /** Nine types, three to a line in the cog, each for a job of its own. */
-    @Test fun aRowCanBeOneOfNineTypes() {
-        assertEquals(listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts"), HomeLook.OFFERED.map { it.label })
+    /** Fourteen types, three to a line in the cog, each for a job of its own: Siansa's nine, then Material's five. */
+    @Test fun aRowCanBeOneOfFourteenTypes() {
+        assertEquals(
+            listOf("Hero", "Carousel", "Tiles", "Stories", "Spotlight", "Wide", "Grid", "List", "Shortcuts", "Browse", "Strip", "Centre", "Lead", "Plain"),
+            HomeLook.OFFERED.map { it.label },
+        )
         assertEquals(HomeLook.OFFERED.toSet(), HomeLook.entries.filter { it.kept }.toSet())
         // Any row can be any of them, and one of your cards too, whatever it holds.
         for (look in HomeLook.OFFERED) {
@@ -68,6 +71,8 @@ class HomeLookTest {
         assertEquals(listOf("al-1"), sleeve.covers)
         assertEquals("11 songs · 2024", sleeve.caption)  // no small line: the third
         assertEquals("Radio", app.siansa.ui.crateRecordOf(item.copy(subtitle = "Radio")).caption)
+        // A mix's sleeve has all its covers, for its row's Pictures to show four of them.
+        assertEquals(listOf("al-1", "al-2", "al-3", "al-4"), app.siansa.ui.crateRecordOf(item.copy(mosaic = listOf("al-1", "al-2", "al-3", "al-4"))).covers)
     }
 
     /** A list on Home (issue #789): a Home item becomes a line, colours standing in where there's no cover. */

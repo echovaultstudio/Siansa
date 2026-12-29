@@ -14,9 +14,9 @@ class SoundSearchLogTest {
     )
 
     @Test fun wordsConceptsAndBestResults() {
-        val line = AudioMuseApi.searchSummary("sad acoustic", listOf(Steer("sad", true), Steer("electronic", false)), hits, emptyList())
+        val line = AudioMuseApi.searchSummary("sad acoustic", listOf(Steer("sad", true), Steer("electronic", false)), hits, emptyList(), SoundBy.AUDIOMUSE)
         assertEquals(
-            "Search \"sad acoustic\" · concepts +sad, −electronic · 2 songs · best: Streets – Doja Cat (0.312); " +
+            "Search \"sad acoustic\" by AudioMuse-AI · concepts +sad, −electronic · 2 songs · best: Streets – Doja Cat (0.312); " +
                 "Space Enough to Grow – Of Mice & Men (0.290)",
             line,
         )
@@ -24,8 +24,11 @@ class SoundSearchLogTest {
 
     @Test fun nothingFoundAndAudioMuseNotes() {
         val root = AppJson.parseToJsonElement("""{"results":[],"steering_warnings":["unknown concept 'acustic' ignored"]}""").jsonObject
-        val line = AudioMuseApi.searchSummary("sad", emptyList(), emptyList(), AudioMuseApi.warningsOf(root))
-        assertEquals("Search \"sad\" · concepts none · 0 songs · AudioMuse-AI: unknown concept 'acustic' ignored", line)
+        val line = AudioMuseApi.searchSummary("sad", emptyList(), emptyList(), AudioMuseApi.warningsOf(root), SoundBy.AUDIOMUSE)
+        assertEquals("Search \"sad\" by AudioMuse-AI · concepts none · 0 songs · AudioMuse-AI: unknown concept 'acustic' ignored", line)
+        // Asked of Siansa Beats, the line and the notes are Siansa Beats'.
+        val beats = AudioMuseApi.searchSummary("sad", emptyList(), emptyList(), AudioMuseApi.warningsOf(root), SoundBy.BEATS)
+        assertEquals("Search \"sad\" by Siansa Beats · concepts none · 0 songs · Siansa Beats: unknown concept 'acustic' ignored", beats)
         assertTrue(AudioMuseApi.warningsOf(AppJson.parseToJsonElement("""{"results":[]}""").jsonObject).isEmpty())
     }
 }

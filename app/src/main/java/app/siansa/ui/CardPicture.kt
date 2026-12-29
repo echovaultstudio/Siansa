@@ -60,6 +60,18 @@ val LocalPictureStyle = compositionLocalOf { PictureStyle.AUTO }
  */
 val LocalCardLines = compositionLocalOf { true }
 
+/** Whether the row's covers and photos show in black and white, from its cog; the colour its cards are painted in stays. */
+val LocalBlackWhite = compositionLocalOf { false }
+
+/**
+ * What a picture is drawn with: a filter of its [own], which already gives it its colours (a Poster's wash), else no colour in a
+ * row in black and white ([LocalBlackWhite]). The row's Colour, Glow too, is painted round the picture and is no filter.
+ */
+@Composable
+internal fun pictureFilter(own: ColorFilter?): ColorFilter? = own ?: BLACK_WHITE.takeIf { LocalBlackWhite.current }
+
+private val BLACK_WHITE = ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+
 /** Draws one cover: its id, size in pixels, where, its shape and an optional colour filter. */
 typealias CoverDraw = @Composable (String?, Int, Modifier, Shape, ColorFilter?) -> Unit
 
@@ -122,9 +134,9 @@ fun CardPicture(
         if (beatsDiscs(own)) BoxWithConstraints(modifier) {
             // A picture that isn't square is a part of a card (a hero's top): the discs stand on that card, painted already.
             val square = small || kotlin.math.abs(maxWidth.value - maxHeight.value) <= 1f
-            val paint = (chosenMood(songIds, colors, pictured = true)?.first ?: main).let { PicturePaint.of(it, it) }
+            val paint = main.let { PicturePaint.of(it, it) }
             // A small picture's one disc is enlarged out of the cover, so the cover is asked for a size up.
-            BeatsDiscs(drawn, cardPaint(colors, drawn, songIds).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
+            BeatsDiscs(drawn, cardPaint(colors, drawn, songIds, melts = names == true || nameOver).takeIf { square && !onCard }, named = names == true || nameOver, if (small) TINY_PICTURE * 2 else px, Modifier.fillMaxSize().clip(shape).testTag("cardPicture-discs"), small) {
                 if (names == true && !written && !nameOver) NameOnPicture(title, line, paint)
                 over(paint)
             }
@@ -138,32 +150,35 @@ fun CardPicture(
     }
     val draw = LocalCoverDraw.current
     val glowing = LocalPictureColours.current == app.siansa.data.PictureColours.GLOW
+    // With no colour nothing here is painted in the cover's: a cover has no light of its own to stand on, and fills its
+    // picture; a photo stands on nothing; and something without a cover is a box of the page's.
+    val none = LocalPictureColours.current == app.siansa.data.PictureColours.NONE
     val ownName = names != false && !nameOver
     val distinct = remember(covers) { covers.filterNotNull().distinct() }
     val top = remember(covers, cover) { topCover(covers, cover) }
     val mix = covers.isNotEmpty()
     // Decided once for these covers, so a card doesn't change while it's on screen.
-    val shown = remember(style, distinct, top, mix) {
+    val shown = remember(style, distinct, top, mix, none) {
         pictureShown(style, distinct.size, top != null, mix) { distinct.take(4).map { CoverToneStore.get(it)?.main } }
+            .let { if (none && it == PictureStyle.GLOW) PictureStyle.COVER else it }
     }
-    // Where its colours come from, by one rule (pictureGround, issue #1672): its songs' moods when that's its Colour, else
-    // the covers it shows.
-    val chosen = chosenMood(songIds, colors, pictured = top != null)
+    // Where its colours come from, by one rule (pictureGround, issue #1672): the covers it shows.
+    val chosen: PicturePaint? = null
     val strength = LocalCardStrength.current
     @Suppress("NAME_SHADOWING")
     val tone = tone ?: top?.let { coverSeed(it) }
     val paint = remember(glowing, chosen, distinct, top, colors, tone, strength) {
-        // Moods not read yet leave the picture its own colour.
         if (tone != null && chosen == null) PicturePaint.of(tone, tone) else pictureGround(chosen, top, distinct, colors)
             // With Glow a name's fade is the cover's colour lit up, not its deep shade.
             .let { if (glowing) it.copy(deep = CoverPaint.card(it.first, strength = strength).first) else it }
     }
     // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
     val lights = remember(glowing, paint, strength) { if (glowing) cardLights(paint.first, listOf(paint.second), strength) else emptyList() }
-    // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too.
-    Box(modifier.clip(shape).graphicsLayer {}.testTag("cardPicture-${shown.id}")) {
+    // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too. With no colour a name's foot is
+    // cut out of it, so the page shows under the name.
+    Box(modifier.clip(shape).meltLayer(LocalPictureColours.current == app.siansa.data.PictureColours.NONE).testTag("cardPicture-${shown.id}")) {
         if (round && top != null) {
-            Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
+            if (!none) Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
             draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(ROUND_PHOTO).aspectRatio(1f).shadow(GLOW_SHADOW, CircleShape).testTag("cardPictureRound"), CircleShape, null)
         } else when (shown) {
             PictureStyle.MOSAIC -> Column(Modifier.fillMaxSize()) {
@@ -173,7 +188,7 @@ fun CardPicture(
             }
             // Siansa Beats' own cover comes here as One cover (above), and On this day's own two as Auto ([PictureStyle.drawn]).
             PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS, PictureStyle.ARTISTS, PictureStyle.PLAIN -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
-            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength)
+            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength, plain = none)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
             PictureStyle.GLOW -> {
@@ -235,8 +250,8 @@ private fun androidx.compose.foundation.layout.BoxScope.NameOnPicture(title: Str
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {
             WholeWordsText(title, (if (wide >= COLOUR_BIG) TextStyles.Heading else TextStyles.Detail.medium).copy(fontWeight = FontWeight.ExtraBold),
-                color = Color.White, maxLines = 3)
-            if (roomy && line.isNotBlank()) Text(line, style = TextStyles.Small, color = Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                color = nameInk(), maxLines = 3)
+            if (roomy && line.isNotBlank()) Text(line, style = TextStyles.Small, color = nameInk().copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -346,14 +361,17 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.grain() {
 /**
  * Aura (after Apple Music's moving mixes): layers of its colours drifting like light through water,
  * slow for a calm mix and quicker for a loud one ([PicturePaint.energy]), fine grain over them, its name big and tight
- * at the foot.
+ * at the foot. [plain]: where its row has no colour, a box of the page's, still, with its name in the theme's ink.
  */
 @Composable
-private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength) {
+private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength, plain: Boolean = false) {
     val period = (AURA_SLOW_MS - (AURA_SLOW_MS - AURA_QUICK_MS) * paint.energy).toInt()
     val drift = rememberDrift(period, title.hashCode())
+    val box = glassBoxFill
+    val ink = if (plain) androidx.compose.material3.MaterialTheme.colorScheme.onSurface else Color.White
     BoxWithConstraints(
         Modifier.fillMaxSize().drawBehind {
+            if (plain) { drawRect(box); return@drawBehind }
             val a = drift.value * 2f * Math.PI.toFloat()
             val w = size.width
             val h = size.height
@@ -371,7 +389,7 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, ligh
         if (named && maxWidth >= COLOUR_SMALLEST) {
             val type = if (maxWidth >= COLOUR_BIG) TextStyles.Headline else if (roomy) TextStyles.Title else TextStyles.Detail.medium
             WholeWordsText(title, type.copy(fontWeight = FontWeight.Black, letterSpacing = androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp), lineHeight = type.fontSize * 1.02f),
-                Modifier.align(Alignment.BottomStart).padding(inset), color = Color.White, maxLines = 3)
+                Modifier.align(Alignment.BottomStart).padding(inset), color = ink, maxLines = 3)
         }
     }
 }

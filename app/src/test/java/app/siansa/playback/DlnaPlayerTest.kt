@@ -85,6 +85,22 @@ class DlnaPlayerTest {
         test(server, TestSpeaker(now, LENGTH))
     }
 
+    /** As on the phone: with no song after it, Next does nothing. */
+    @Test fun nextOnTheLastSongLeavesItPlaying() = onEveryServer { server, speaker ->
+        val player = playing(server, speaker)
+        player.seekToNext()
+        player.seekToNext()
+        pass(4_000)
+        assertEquals("${server.name}: the last song", 2, player.currentMediaItemIndex)
+        val at = player.currentPosition
+        speaker.asked.clear()
+        player.seekToNext()
+        pass(1_000)
+        assertEquals(server.name, 2, player.currentMediaItemIndex)
+        assertTrue("${server.name}: played on from $at, now ${player.currentPosition}", player.currentPosition >= at)
+        assertTrue("${server.name}: ${speaker.asked}", speaker.asked.isEmpty())
+    }
+
     // ---- Songs the server converts as they play ----
 
     @Test fun aConvertedSongStartsFromThePlaceJumpedTo() = onEveryServer { server, speaker ->

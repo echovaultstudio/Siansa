@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.shownBooks
 import app.siansa.log.AppLog
 
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -195,7 +196,9 @@ fun SearchScreen(nav: NavController) {
             // The server's own order isn't by how well a name fits: the best answers first there too.
             results = if (graph.library.isSynced) graph.library.search(q) else graph.source.search(q).bestFirst(q)
             // Books too, after the music so a slow Audiobookshelf never holds the names back.
-            books = if (graph.books.ready) runCatching { graph.books.search(q) }.onFailure { AppLog.w("Search", "Books for \"$q\": ${it.message}") }.getOrDefault(emptyList()) else null
+            // Of the downloaded ones while only those show.
+            books = if (graph.settings.current.downloadedOnly) graph.bookDownloads.books.value.shownBooks(query = q)
+            else if (graph.books.ready) runCatching { graph.books.search(q) }.onFailure { AppLog.w("Search", "Books for \"$q\": ${it.message}") }.getOrDefault(emptyList()) else null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -590,6 +593,8 @@ private fun BrowseGrid(nav: NavController) {
     val genreList by rememberBrowseGenres(ALL_GENRES)
     val allGenres = genreList.orEmpty()
     val genres = allGenres.take(BROWSE_GENRES)
+    // The radios by mood are made by a server from all your music: not there while only downloads show.
+    val moods = if (rememberOnlyShelf() == null) moodRadios else emptyList()
     LazyVerticalGrid(
         columns = GridCells.Adaptive(160.dp),
         contentPadding = PaddingValues(start = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Section)),
@@ -597,10 +602,10 @@ private fun BrowseGrid(nav: NavController) {
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        if (moods.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
             Text("Radios", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
         }
-        items(moodRadios, key = { "mood-" + it.id }) { radio ->
+        items(moods, key = { "mood-" + it.id }) { radio ->
             BrowseTile(radio.name, Color(radio.colors.first) to Color(radio.colors.second)) { nav.openMoodRadio(radio.id) }
         }
         if (genres.isNotEmpty()) {

@@ -2,6 +2,7 @@
 # Starts Navidrome, Emby and Jellyfin with the same test library (scripts/servers/library.py), for the tests that run
 # Siansa's own server code against real servers (app/src/test/java/app/siansa/servers/, issue #903).
 #   Navidrome http://127.0.0.1:4533 · Emby http://127.0.0.1:8096 · Jellyfin http://127.0.0.1:8097 · user max, password sesame
+# (Emby and Jellyfin also have a user guest without a password)
 # Navidrome runs from its release; Emby and Jellyfin in Docker. Versions can be set with ND_VERSION, EMBY_VERSION
 # and JELLYFIN_VERSION (a release, or "latest"; Emby also "beta"). Writes servers.env (what the tests need) next to the library.
 set -euo pipefail

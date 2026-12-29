@@ -23,6 +23,28 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   rule and its tests (`scripts/test_release_notes.py`).
 - When the owner has tried `dev` and it's ready for everyone, `dev` goes to `main` in one pull request, which the owner
   merges. That merge is the release: every note in `changelog.d/` goes into it.
+- **`dev` reaches `main` only through a pull request, every time**, however short the request for a release is: never a
+  direct merge or push. All of it is reviewed once more there before it reaches everyone:
+  1. Open the pull request from `dev` to `main`.
+  2. Label it `ui` and `tv`, and wait for CodeRabbit's review of its latest commit; read any other bot's too. If
+     CodeRabbit hasn't started after some ten minutes, comment `@coderabbitai full review` once. If its limit is used up
+     or it skipped the review, that is no review, and another bot's doesn't stand in for it here: leave the pull request
+     open and tell the owner.
+  3. Fix what it finds in a pull request against `dev`; once that is merged, this one has the fix too. Then wait for
+     the review of the new commit, as under "Pull requests" below.
+  4. Tell the owner when no finding is open and the checks have passed, and stop there. Merge only when the owner says
+     so after that; the request that started the release is not that go-ahead.
+- **Release gate** (`scripts/release_gate.py`) holds that rule for every pull request into `main`: every check green,
+  CodeRabbit's finished review of the latest commit, every review comment closed. CI looks again after the merge, with
+  the emulator tests, before it publishes anything. CodeRabbit's own check also passes when it was skipped, rate limited
+  or had too many files, so read the gate, not that. For up to three hours after a push it notices
+  within five minutes that the last comment was closed; after that, re-run it.
+- **A release too large for one CodeRabbit review is reviewed in parts.** Open a draft pull request into `main` titled
+  "[Do not merge] …", its branch cut from `main` with the changed code of `dev` in commits of at most about 85 files,
+  pushed one at a time: ask `@coderabbitai review` for each and wait for it to finish before the next. (`[skip ci]` in
+  the commit messages saves the checks, "@siansa-review ignore" in the description a review by Mira.) Write
+  `Reviewed in parts: #N` on a line of its own in the release's description: the gate then goes by those reviews. Code
+  changed later, fixes too, goes in one more commit there with a review of its own. Close it unmerged at the end.
 - Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
   itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
   release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled
@@ -35,8 +57,8 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 ## Every change
 
 - **Never write the owner's words into either repository.** No quotes of what the owner said or asked, and no "the
-  owner said / asked / wants" with a date, in code, comments, tests, commit messages, changelog notes, docs, issues,
-  pull requests or the running list. Say what the code does and why, in your own words; point to an issue number
+  owner said / asked / wants" with a date, in code, comments, tests, commit messages, changelog notes, docs, issues
+  or pull requests. Say what the code does and why, in your own words; point to an issue number
   when the reason needs a source. This holds for both repositories (this one and `echovaultstudio/siansa-beats`).
 - Build and test before opening a pull request: `gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
   Lint errors fail the build.
@@ -50,6 +72,10 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   `### Added` / `### Changed`, written for the app's user in plain words. Don't edit `CHANGELOG.md` or
   `version.txt`: the release does that, so pull requests never conflict over them. Use `### Added` only for
   something new to the user: it makes the release a new feature version (0.1.x → 0.2.0).
+- **A note says the finished result, not the steps on the way.** The changelog lists what a release brings, so
+  something no release has yet has one note: a later pull request that reshapes it (a height, a name, a place, one
+  more choice) edits that note instead of adding its own, a fix to it adds none, and taking it out again deletes its
+  note. A change nobody would notice gets no note.
 - Update the user docs for anything a user would notice (every `### Added` or `### Changed` note, a new or renamed
   setting, a changed default, a new requirement or a new service the app talks to). They live in
   `docs/` of this repository (see `docs/MAINTAINING.md` for which page). Change them in the same pull request, and say
@@ -120,14 +146,18 @@ implements them and opens a pull request. Labels show where each one is: `claude
   Read each summary and every inline comment, each one opened, not only the headline, nitpicks and suggestions
   included. A green check or a high score doesn't mean it approved. Fix each finding on the branch, or answer it on the
   pull request saying why not; never resolve or dismiss a finding without a fix or an answer.
-- **Only the latest commit counts.** A fix can bring a new problem, so after each push of fixes, wait for the review of
-  that new commit and deal with it the same way. When no bot has reviewed the latest commit, ask an installed one with
-  the command its own comment or its documentation gives (Greptile `@greptileai review`, Cubic `@cubic-dev-ai review`,
-  CodeRabbit `@coderabbitai review`). A review that was skipped, failed or stopped at the bot's limit is no review: ask
-  another installed bot, else leave the pull request open and tell the owner. A merge of `dev` into the branch that
-  needed no change by hand needs no new review. A pull request is ready to merge (by the owner, or by you where this file
-  lets you) only when the latest commit's reviews have no open findings: each one fixed or answered. Findings dealt with
-  on an older commit don't make a newer one clean. A finding in code already merged gets fixed in a new pull request.
+- **Only the latest commit counts.** A fix can bring a new problem, so after each push of fixes, wait for the review
+  of that new commit and deal with it the same way. A bot that reviews each push by itself needs no asking: Mira
+  rewrites its one walkthrough comment for the new commit within a few minutes, and that is its review. Don't ask by
+  command after a push as a matter of course: it spends the bot's quota on a second review of the same commit. Only
+  when a bot's review still hasn't caught up with the latest commit some ten minutes after the push, ask an installed
+  one, once per commit, with the command its own comment or its documentation gives (Mira `@siansa-review review`,
+  Cubic `@cubic-dev-ai review`, CodeRabbit `@coderabbitai review`). A review that was skipped, failed or stopped at
+  the bot's limit is no review: ask another installed bot, else leave the pull request open and tell the owner. A
+  merge of `dev` into the branch that needed no change by hand needs no new review. A pull request is ready to merge
+  (by the owner, or by you where this file lets you) only when the latest commit's reviews have no open findings: each
+  one fixed or answered. Findings dealt with on an older commit don't make a newer one clean. A finding in code
+  already merged gets fixed in a new pull request.
 - **At most three review rounds for small findings.** When, after three rounds of fixes, the bots still find only
   nitpicks (wording, style, naming, small refactors), stop: list what's left in the pull request comment and leave
   the call to the owner. Bugs, security findings and failed checks are never left this way: they always get fixed.
@@ -139,9 +169,6 @@ implements them and opens a pull request. Labels show where each one is: `claude
   fold away once it's closed, so after each round of fixes post one comment in the pull request's conversation:
   each review bot and Sonar finding (and a failed check), what changed for it with the commit, or why it was left. Update
   that comment, or add another, after the next round.
-- Add every change to the running list, issue 69 in `echovaultstudio/siansa-dev` ("What changed"): one line under
-  today's date (App, TV, Siansa Beats, or Website and server) with the pull request and where it is (`in checks`,
-  `dev`, `main, waiting`, `released` with the version), and correct that as it moves on.
 - Don't merge: the owner reviews, and CI (`.github/workflows/ci.yml`) must pass. Pull requests run the build,
   Lint, unit tests and secret scan, and compile the emulator tests; the emulator tests run on the pull request
   itself for anything a user sees (above), and again after merging to main.
@@ -151,9 +178,8 @@ implements them and opens a pull request. Labels show where each one is: `claude
 - Don't upgrade Android Gradle Plugin, Compose, androidx.core, navigation, Coil or Media3 past what builds against
   Android SDK 36 (see issue #23 and `.github/dependabot.yml`). Compose is at the last release that does (BOM
   2026.06.01, Compose 1.11): 1.12 needs SDK 37 and Android Gradle Plugin 9.1, and the move to those comes first, in a
-  pull request of its own. Material 3 is held at 1.3.1 (`resolutionStrategy.force` in both `build.gradle.kts`): 1.4
-  changes how buttons, the nav bar and swipes look and behave, so it moves in a pull request of its own too. Within the
-  SDK 36 line a library is updated by hand, one per pull request.
+  pull request of its own. Material 3 is the Compose BOM's own (1.4), no longer held back. Within the SDK 36 line a
+  library is updated by hand, one per pull request.
 - The siansa.app server kit (Caddy, the sign-up and report service, emails, F-Droid repo scripts, website pages) and the
   owner's own runbooks are in the private `echovaultstudio/siansa-dev` repository, not here (#634, #636). The licences page stays here as
   `docs/licenses.html`; copy it to siansa-dev's `deploy/site/` when it changes.

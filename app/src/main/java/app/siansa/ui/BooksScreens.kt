@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.offline.shownBooks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.Bookmark
@@ -52,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.data.Book
@@ -59,6 +63,8 @@ import app.siansa.data.BookProgress
 import app.siansa.data.Chapter
 import app.siansa.data.bookLength
 import app.siansa.log.AppLog
+import app.siansa.playback.BookPlayer
+import java.io.IOException
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -80,9 +86,15 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
     // empty for a moment, then grew, pushing the page down). Read again only when a minute old.
     val shelvesAll by graph.books.shelvesState.collectAsStateWithLifecycle()
     LaunchedEffect(podcasts) { graph.books.refreshShelves(podcasts) }
+    FreshBookProgress()
     // Worked out again only when something they say has changed: a library can be thousands of books.
     val shelves = shelvesAll[podcasts].orEmpty()
-    val cards = remember(shelves, progress) { booksForCarousel(shelves.flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress) }
+    // Only downloaded shows: the books on the phone, known without the server.
+    val downloaded by graph.bookDownloads.books.collectAsStateWithLifecycle()
+    val only = rememberOnlyShelf() != null
+    val cards = remember(shelves, progress, downloaded, only) {
+        booksForCarousel(if (only) downloaded.shownBooks(podcasts).map { app.siansa.data.BookShelf.ALL to it } else shelves.flatMap { shelf -> shelf.books.map { shelf.id to it } }, progress)
+    }
     if (cards.isEmpty()) return
     val title = if (podcasts) "Your podcasts" else "Your books"
     // The one playing shows ⏸, wherever it is on the row (#553).
@@ -91,15 +103,25 @@ fun BooksCarousel(nav: NavController, podcasts: Boolean, look: app.siansa.data.H
     val items = remember(cards, playingNow, nav) { cards.map { (label, book) ->
         // Its shelf and who it's by, how long it is and how far you are, with the bar (issue #789).
         val row = app.siansa.mix.CoverRows.book(book, progress[book.id])
-        val at = progress[book.id]?.takeIf { it.started && !it.finished }?.currentSec ?: 0.0
         HomeItem(
             book.id, book.title, label, book.cover, tileColors("book-${book.id}"), open = { nav.navigate("book/${book.id}") },
-            play = { AppLog.i("Books", "Play \"${book.title}\" from Home"); graph.bookPlayer.playOrToggle(book, at) },
+            play = { AppLog.i("Books", "Play \"${book.title}\" from Home"); graph.bookPlayer.playOrToggle(book) },
             meta = listOf(row.small, row.meta).filter { it.isNotBlank() }.joinToString(" · "), progress = row.progress,
             playing = playingNow == book.id,
         )
     } }
     HomeLookRow(look, if (podcasts) "podcasts" else "books", title, items)
+}
+
+/** Reads how far each book is again when the page opens and when the app comes back to it: another device may have listened on. */
+@Composable
+private fun FreshBookProgress() {
+    val graph = LocalGraph.current
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(graph) {
+        val read = scope.launch { if (graph.books.ready) graph.books.refreshProgress() }
+        onPauseOrDispose { read.cancel() }
+    }
 }
 
 /**
@@ -232,8 +254,17 @@ internal fun titleBarAlpha(scrolledPx: Float, coverPx: Float): Float = ((scrolle
 fun BookScreen(nav: NavController, id: String) {
     val graph = LocalGraph.current
     val progressAll by graph.books.progress.collectAsStateWithLifecycle()
-    val page by loadState(id) { graph.books.book(id) }
+    // A downloaded book is there at once, and without a connection too.
+    val page by pageState("book/$id", "book", onPhone = { withContext(Dispatchers.IO) { graph.bookDownloads.book(id) } }) {
+        try {
+            graph.books.book(id)
+        } catch (e: IOException) {
+            AppLog.i("Books", "Book $id couldn't be read: ${e.message}")
+            throw IOException(BookPlayer.UNREACHABLE, e)
+        }
+    }
     val book = page.valueOrNull()
+    FreshBookProgress()
     val progress = progressAll[id]
     val playing by graph.bookPlayer.state.collectAsStateWithLifecycle()
     val color = rememberCoverColor(book?.cover)
@@ -261,7 +292,9 @@ fun BookScreen(nav: NavController, id: String) {
     val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, there(), statusPx + barPx / 2f, scrolled, density.density, barStep)
     Box(Modifier.fillMaxSize().background(surface).onGloballyPositioned { pageTop = it.positionInRoot().y }) {
         GlassBarFill(color, with(density) { washPx.toDp() }, amount = { barStep })
-        LoadBox(page, Modifier) { b ->
+        // The cover goes up under the status bar; the spinner or a problem starts below the back arrow.
+        val belowBar = Modifier.statusBarsPadding().padding(top = GlassBar.HEIGHT)
+        LoadBox(page, if (page is Load.Ok) Modifier else belowBar) { b ->
             // Loaded here: a list's content block isn't composable (issue #521).
             val episodes by loadState("episodes-${b.id}") { if (b.podcast) graph.audiobookshelf.episodes(b.id) else emptyList() }
             val bookmarks by loadState("bookmarks-${b.id}") { runCatching { graph.audiobookshelf.bookmarks(b.id) }.getOrDefault(emptyList()) }
@@ -337,9 +370,9 @@ fun BookScreen(nav: NavController, id: String) {
             }
         }
         // No Play up here: the bar is the back arrow and the title.
-        GlassTitleBar(pageTitle(book?.title, page, "Book"), onBack = { nav.popBackStack() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
-            // The pin: the book in Home's Shortcuts.
-            book?.let { b -> PinShortcutButton("book/${b.id}", b.title, b.cover) }
+        GlassTitleBar(pageTitle(book?.title, page, "Book"), onBack = { nav.back() }, titleAmount = { GlassBar.barTitle(barStep) }, tag = "fadingTitleBar", arrow = arrow, actions = {
+            // The pin: the book in Home's Shortcuts, or a card of its own there.
+            book?.let { b -> PinButton("book/${b.id}", b.title, b.cover) }
         })
     }
 }
@@ -353,6 +386,7 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
     val graph = LocalGraph.current
     val playing by graph.bookPlayer.state.collectAsStateWithLifecycle()
     val downloads by graph.bookDownloads.state.collectAsStateWithLifecycle()
+    val fetching = downloads.fetching[b.id]
     val scope = rememberCoroutineScope()
     val launch = rememberPlayLauncher()
     var removing by remember { mutableStateOf(false) }
@@ -361,7 +395,7 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
         IconButton(
             onClick = {
                 when {
-                    downloads.fetching == b.id -> Unit
+                    fetching != null -> Unit
                     b.id in downloads.done -> removing = true
                     else -> scope.launch {
                         try { graph.bookDownloads.download(b) } catch (e: Exception) { launch.notify(e.message ?: "Couldn't download the book") }
@@ -371,9 +405,9 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
             modifier = Modifier.testTag(if (b.id in downloads.done) "bookRemoveDownload" else "bookDownload"),
         ) {
             when {
-                downloads.fetching == b.id -> Box(contentAlignment = Alignment.Center) {
+                fetching != null -> Box(contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        progress = { if (downloads.of > 0) downloads.fetched.toFloat() / downloads.of else 0f },
+                        progress = { fetching.part },
                         modifier = Modifier.size(26.dp),
                         color = Accent,
                         strokeWidth = 2.5.dp,
@@ -404,7 +438,7 @@ private fun BookActions(b: Book, progress: BookProgress?, position: BookPosition
         val now = playing.book?.id == b.id && playing.playing
         BigPlayButton(enabled = true, playing = now) {
             val started = position != null && !position.finished
-            graph.bookPlayer.playOrToggle(b, if (started) position.currentSec else 0.0)
+            graph.bookPlayer.playOrToggle(b)
             AppLog.i("Books", "${if (now) "Pause" else if (started) "Continue" else "Play"} \"${b.title}\" from its page")
         }
     }

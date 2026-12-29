@@ -16,6 +16,16 @@ class LanAddressTest {
         assertEquals(true, LanAddress.private(LanAddress.ipv4("10.0.0.5")!!))
     }
 
+    @Test fun anAddressIsWrittenOutPlainly() {
+        assertEquals("192.168.1.23", LanAddress.text(LanAddress.ipv4("192.168.001.23")!!))
+    }
+
+    @Test fun thisDevicesOwnAddressesAreKnown() {
+        assertEquals(true, LanAddress.own(LanAddress.ipv4("127.0.0.1")!!))
+        // Kept for documentation: no device has it.
+        assertEquals(false, LanAddress.own(LanAddress.ipv4("203.0.113.7")!!))
+    }
+
     @Test fun linkLocalAndLoopbackAreNeverUsable() {
         assertEquals(false, LanAddress.usableAddress(LanAddress.ipv4("169.254.3.4")!!))
         assertEquals(false, LanAddress.usableAddress(LanAddress.ipv4("127.0.0.1")!!))

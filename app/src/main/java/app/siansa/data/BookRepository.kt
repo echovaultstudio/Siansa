@@ -2,20 +2,29 @@ package app.siansa.data
 
 import app.siansa.log.AppLog
 import app.siansa.net.AbsLibrary
+import app.siansa.net.ApiException
 import app.siansa.net.AudiobookshelfApi
+import app.siansa.playback.BookPlaces
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
  * Books and podcasts from Audiobookshelf for the screens (issue #521): the libraries, the Books panel's shelves,
  * all books, progress. Read live from the server (no library sync for books), with the last answers kept while
- * the app runs so pages open at once. Progress is the server's record; the player updates it.
+ * the app runs so pages open at once. Progress is the server's record; the player updates it. While the server can't be
+ * reached, the downloaded books ([onPhone]) and the last places known ([places]) are what there is.
  */
-class BookRepository(private val api: AudiobookshelfApi, private val settings: () -> AppSettings) {
+class BookRepository(
+    private val api: AudiobookshelfApi,
+    private val places: BookPlaces = BookPlaces(),
+    private val onPhone: () -> List<Book> = { emptyList() },
+    private val settings: () -> AppSettings,
+) {
     private var libraries: List<AbsLibrary>? = null
     private val booksById = HashMap<String, Book>()
     private val _progress = MutableStateFlow<Map<String, BookProgress>>(emptyMap())
@@ -93,7 +102,15 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
     suspend fun refreshShelves(podcasts: Boolean, force: Boolean = false) = refreshing.withLock {
         val now = System.currentTimeMillis()
         if (!force && isFresh(shelvesAt[podcasts], now)) return@withLock
-        val libs = attempt("Libraries") { libraries() } ?: return@withLock
+        val libs = attempt("Libraries") { libraries() }
+        if (libs == null) {
+            // Siansa was started without a connection: the downloaded books can still be opened from Home.
+            val here = onPhone().filter { it.podcast == podcasts }
+            if (_shelves.value[podcasts].isNullOrEmpty() && here.isNotEmpty()) {
+                _shelves.value = _shelves.value + (podcasts to listOf(BookShelf(BookShelf.ALL, "All", here)))
+            }
+            return@withLock
+        }
         if (libs.none { it.podcasts == podcasts }) {
             shelvesAt[podcasts] = now
             _shelves.value = _shelves.value + (podcasts to emptyList())
@@ -171,9 +188,54 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
 
     private suspend fun refreshProgressLocked(force: Boolean, now: Long) {
         if (!force && isFresh(progressAt, now)) return
-        val all = attempt("Progress") { api.allProgress() } ?: return
-        _progress.value = all
+        for (key in places.waiting().map { BookPlaces.keyOf(it) }) {
+            fun notLoaded() = key != places.loaded // the player sends that one itself
+            val reached = places.sending.withLock { places.waitingFor(key)?.takeIf { notLoaded() }?.let { send(it, ::notLoaded) } ?: true }
+            if (!reached) return
+        }
+        val asked = System.currentTimeMillis()
+        val whose = places.whose()
+        val all = attempt("Progress") { api.progressList() } ?: return
+        if (!places.heard(all, asked, whose)) return
+        val waiting = places.waiting().associateBy { BookPlaces.keyOf(it) }
+        _progress.value = AudiobookshelfApi.latestProgress(all.filter { BookPlaces.keyOf(it) !in waiting } + waiting.values)
         progressAt = now
+    }
+
+    /** The last places known, until the server has answered: right after a start, or without a connection. */
+    fun showKeptProgress() {
+        val kept = AudiobookshelfApi.latestProgress(places.all().filter { it.started })
+        _progress.update { kept + it }
+    }
+
+    /**
+     * Sends a place reached while the server couldn't be, before the server's own is read. When another device has
+     * listened on since, that place counts instead. Nothing changes any more once it isn't [wanted]. False when the
+     * server still can't be reached. Called with [BookPlaces.sending] held.
+     */
+    suspend fun send(place: BookProgress, wanted: () -> Boolean): Boolean {
+        val key = BookPlaces.keyOf(place)
+        try {
+            val there = api.progress(key)
+            if (!wanted()) return true
+            if (there != null && places.newerThere(key, there)) {
+                AppLog.i("Books", "$key went on elsewhere, at ${there.currentSec.toInt()} s: ${place.currentSec.toInt()} s isn't sent")
+                places.take(key, there)
+            } else {
+                places.trying(key, place.currentSec)
+                api.setProgress(key, place.currentSec, place.durationSec, place.finished)
+                places.saved(key, place.currentSec, place.finished)
+                AppLog.i("Books", "Sent the place reached without a connection: $key at ${place.currentSec.toInt()} s")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Books", "Couldn't send the place in $key: ${e.message}")
+            if (e !is ApiException) return false
+            // Gone from the server, it seems for good: a proxy may say so while Audiobookshelf is only down.
+            if (e.code == 404 && System.currentTimeMillis() - place.updatedAt > GONE_MS) places.dropped(key)
+        }
+        return true
     }
 
     /** What the player found out, kept here so the screens follow. */
@@ -208,6 +270,8 @@ class BookRepository(private val api: AudiobookshelfApi, private val settings: (
         const val PAGE = 100
         /** How long Home's shelves and the progress count as fresh: scrolling past doesn't ask the server again (#569). */
         const val FRESH_MS = 60_000L
+        /** How long a place waits for a book the server doesn't have (30 days). */
+        const val GONE_MS = 30 * 24 * 3_600_000L
         /** How long the list of everything does ([shelves]). */
         const val ALL_FRESH_MS = 10 * 60_000L
 

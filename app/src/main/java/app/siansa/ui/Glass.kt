@@ -168,10 +168,6 @@ fun Modifier.glassEdge(shape: Shape): Modifier {
         }
 }
 
-/** A plain pane's fill, for a card with no picture or colour of its own: the theme's box colour under [glassEdge]. */
-@Composable
-fun Modifier.glassPlain(shape: Shape): Modifier = background(MaterialTheme.colorScheme.surfaceContainerHigh, shape).glassEdge(shape)
-
 /** The picture behind a pane is asked for this small: it's only ever seen blurred. */
 private const val GLASS_COVER_PX = 64
 

@@ -71,7 +71,8 @@ class DesignSetPolicyTest {
     }
 
     @Test fun theSetHasItsSizes() {
-        assertTrue(Corner.Piece.value == 8f && Corner.Card.value == 16f && Corner.Sheet.value == 24f)
+        // Piece and Card are the look's, read where something is drawn (CornersTest): 8 and 16 as the look comes.
+        assertTrue(app.siansa.data.GlassLook.Default.pieceCornerDp == 8f && app.siansa.data.GlassLook.Default.cardCornerDp == 16f && Corner.Sheet.value == 24f)
         assertTrue(IconSize.Small.value == 16f && IconSize.Normal.value == 24f && IconSize.Big.value == 32f && IconSize.TapArea.value == 48f)
     }
 

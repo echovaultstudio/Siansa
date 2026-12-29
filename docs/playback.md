@@ -49,14 +49,14 @@ match it; Bluetooth then compresses the sound. A USB DAC or a wired output gets 
 
 ## Song cache and loading ahead
 
-- **Song cache** (**Settings › Storage**, 2 GB by default): songs are kept on the phone as they play, so replays
+- **Song cache** (**Settings › Storage**, off on [a new install](settings.md#what-a-new-install-starts-with)): songs are kept on the phone as they play, so replays
   and skips start at once and survive a bad connection. Only original-quality streams are cached. **Off** keeps
   no song once it has played (the songs already cached are removed); it applies from the next song.
 - **Load songs ahead** (**Settings › Playback › Streaming**): while a song plays, Siansa loads the next ones, one at a time, so
   they start at once and keep playing if the connection drops. 2 on Wi-Fi and 1 on mobile data by default, up to
   5. Only original files are loaded ahead. This works with the song cache off too, for up to 3 songs: each is held
   only until it has played.
-- **Image cache** (500 MB by default): covers and artist photos, so they show at once and offline. **Download all
+- **Image cache** (1 GB on [a new install](settings.md#what-a-new-install-starts-with)): covers and artist photos, so they show at once and offline. **Download all
   covers** fetches every cover in the background (Wi-Fi only by default).
 
 ## Downloads
@@ -67,11 +67,24 @@ saved with it, and so is what Siansa Beats (or the Siansa plugin) knows of its s
 blends work offline too. Songs downloaded before get theirs in the background. To leave the lyrics out, switch off
 **Save lyrics with downloads** under **Settings › Storage › [Database](settings.md#database)**.
 
-- **Download on Wi-Fi only** (on by default).
+- **Your downloads** lists everything on the phone: your audiobooks first, each with its author and size, then your music.
+  **✕** beside one removes it from the phone. **Remove all downloads** removes music and audiobooks.
+- **Downloading now**, under it, shows every song and audiobook on its way with how much is here and how fast it comes,
+  the speed of all of them together, and the songs still waiting. **Pause songs** pauses the songs; an audiobook that has
+  begun goes on to its end.
+- Three songs download at once, or one while music plays, so the music keeps its share of the connection.
+- **Download on Wi-Fi only** (on by default) is for music.
 - **Download quality**: the original file, or Opus to save space.
-- **Storage limit**: downloads stop when it's reached.
-- **Only downloaded music** (in the source filter on Home) hides everything that isn't on the phone. When you're
-  offline, Siansa offers to switch it on.
+- **Storage limit**: music stops downloading when it's reached. Audiobooks don't count.
+- **When a download fails**, because your server can't be reached or your phone is full, Siansa tries again by itself:
+  after a minute, then less and less often, up to once an hour, and soon after your server answers again while Siansa is
+  running. A song your server can't send doesn't hold up the others; after five tries it's left alone until you tap
+  **Resume** on the Downloads page. Only a song your server no longer has is taken off the list.
+- **Only downloaded music** (in the source filter on Home) hides everything that isn't on the phone. Mixes, playlists,
+  On this day and your cards have just their downloaded songs, and one with none isn't shown. Audiobooks are the
+  downloaded ones. Radio stations, podcast feeds and radios by mood need a connection, so they're hidden. While it's
+  on, an **Only downloaded** pill takes the place of the notices at the top of Home: tap it to open the source filter
+  and switch it off. When you're offline, Siansa offers to switch it on.
 
 ## Gapless playback
 
@@ -100,8 +113,8 @@ Details: [How it works › Levelling](how-it-works.md#levelling).
 A short fade for what you start and stop yourself, so music eases in and dips away instead of being cut
 (**Settings › Playback › Fades**):
 
-- **Fade in** when you press play, and after you seek or skip: 250 ms unless you change it.
-- **Fade out** when you pause or stop, and before you seek or skip: 150 ms unless you change it.
+- **Fade in** when you press play, and after you seek or skip: 150 ms on [a new install](settings.md#what-a-new-install-starts-with).
+- **Fade out** when you pause or stop, and before you seek or skip: 175 ms on [a new install](settings.md#what-a-new-install-starts-with).
 
 Each is a slider, from Off up to 600 ms in steps of 25 ms. A skip doesn't take longer for it: the old song fades while the next one loads.
 
@@ -176,7 +189,7 @@ whole DJ set or a live recording in one file): they're mixes themselves. You can
 In DJ playback only: DJ radio, songs Keep playing adds in DJ mode, and a DJ mix started from now playing. An album or
 playlist playing on its own never beat-matches. Needs Siansa Beats, or the Siansa plugin
 on AudioMuse-AI. Two songs that both keep a beat can clash at the changeover when their beats land at different moments,
-like a bad DJ set. The Siansa plugin for AudioMuse measures the beat grid at each end of every song, so Siansa can
+like a bad DJ set. Siansa Beats (or the Siansa plugin on AudioMuse-AI) measures the beat grid at each end of every song, so Siansa can
 blend them the way a DJ mixes:
 
 - A song that keeps a beat blends into the next one the way a DJ mixes. With plugin 0.4.0, which also finds the phrases (the 4 or 8 bars a song is built from), the
@@ -196,7 +209,7 @@ blend them the way a DJ mixes:
   2 % off its own speed eases back to 2 % over about 25 seconds, in small steps, so a long mix never wanders off. A
   song you start yourself plays at its own speed. A shift of more than 4 % is kept to 8 bars, however long the Blend
   length.
-- **Smart picks how to blend (with Siansa Beats' readings at both ends, and the keys from AudioMuse-AI):**
+- **Smart picks how to blend (with Siansa Beats' readings at both ends, and the songs' keys from your sound service):**
   - **Long blend**, 32 bars with the bass swapped in the middle: tempos within 2 %, keys that mix, both ends sure of
     their beat, and 8 bars or more without bass at one end. With Siansa Beats 0.60 or newer, only where the two
     songs' vocals won't meet in it.
@@ -407,7 +420,7 @@ biography, **Open artist**), a thin line, then the song (your rating, how it's p
 the file). It sits on the player's own background, with no boxes, and scrolls when there's more than fits. The name,
 the seek bar and the buttons don't move. Drag right on the name or on the page, or press Back, for the cover again;
 **About this song** in the ⋮ menu opens the page too. A radio station or a podcast has no second page. The cover's
-corners follow **Corners** in the Design lab.
+corners follow **Corners** in the Design Lab.
 
 **Swipe up** on now playing and the queue comes up under your finger, as its button brings it; a short swipe is
 enough, it carries on up when you let go. Swipe the queue down to close it. On the second page a swipe up on the page
@@ -556,7 +569,9 @@ sends that song again as MP3 320, and that device gets MP3 until you restart the
 
 Play and pause on headphones, a car or a watch work like the buttons in the app. Pressing play starts Siansa again
 even when Android has closed it in the background: it picks up the last song where you left it. Headphones that
-start the music by themselves when you put them back on do the same.
+start the music by themselves when you put them back on do the same. When your server can't be reached, Siansa keeps
+trying for a while. If there's no last song (you only played radio or podcasts), pressing play with Siansa closed does
+nothing.
 
 Siansa also shows up in Android's own media card (in the quick settings) after the phone restarts, with the last
 song, so you can carry on from there.
@@ -568,7 +583,7 @@ never turns itself on.
 
 Siansa shows up in Android Auto as a music app. On the car's screen you can browse and play:
 
-- **Home**: your newest mix of each vibe, the mood radios (when AudioMuse-AI is set up) and **Recently played**,
+- **Home**: your newest mix of each vibe, the mood radios (when Siansa Beats or AudioMuse-AI is set up) and **Recently played**,
   the albums, playlists, mixes and artists you last played on the phone.
 - **Playlists** and **Albums**: each opens to its songs; tapping one never starts it by itself.
 - **Artists**: each opens to **Play all** (its songs album by album), **Shuffle**, then its albums, each opening to

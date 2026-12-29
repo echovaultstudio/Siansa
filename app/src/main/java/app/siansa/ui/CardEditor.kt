@@ -1,6 +1,5 @@
 package app.siansa.ui
 
-import app.siansa.data.moodKnown
 import app.siansa.net.wordsReady
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material.icons.rounded.Radio
@@ -98,20 +97,21 @@ fun CardEditorScreen(nav: NavController, id: String) {
     val genres by loadState("card-genres") { if (graph.library.isSynced) graph.library.genres(40).map { it.name } else emptyList() }
     val labels by loadState("card-labels") { if (graph.library.isSynced) graph.library.labels(40) else emptyList() }
 
+    // Once: the page is still there, and its buttons with it, while the card is written and the page fades out.
+    var saving by remember { mutableStateOf(false) }
+
     fun save() {
+        if (saving) return
         val done = card ?: return
         problem = pinnedCardProblem(done, audioMuseReady, booksReady = graph.settings.current.booksReady)
         if (problem != null) return
+        saving = true
         scope.launch {
-            if (isNew) graph.pinnedCards.add(done) else graph.pinnedCards.update(done)
             // A new card is a row of its own, first on Home.
-            if (isNew && !done.notice) {
-                val s = graph.settings.current
-                val others = graph.pinnedCards.all().filter { !it.notice && it.id != done.id }.map { it.id }
-                graph.settings.setHomeRows(app.siansa.data.HomeRow.withFirst(app.siansa.data.HomeRow.of(s.homeOrder, s.homeRows, others), listOf(app.siansa.data.HomeRow.card(done.id))))
-                AppLog.i("Cards", "\"${done.title}\" is first on Home")
+            val saved = cardSaved({ problem = it }) {
+                if (!isNew) graph.pinnedCards.update(done) else if (done.notice) graph.pinnedCards.add(done) else graph.pinnedCards.addFirst(done)
             }
-            nav.popBackStack()
+            if (saved) nav.back() else saving = false
         }
     }
 
@@ -159,9 +159,12 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 ) { change(c.copy(noticeColour = it)) }
             }
 
+            // A pinned page shows what's on that page: there's nothing to set up but its name and its look.
+            val page = c.source == CardSource.PAGE
             EditorHeading("Shows")
+            if (page) Hint("${c.detail}: what's on its page, as it is now.")
             // A notice counts songs or albums from the library: not books, a sound or a radio.
-            ChipRow(if (c.notice) listOf(CardContents.SONGS, CardContents.ALBUMS) else CardContents.entries, c.contents, { it.label }, "contents") { contents ->
+            if (!page) ChipRow(if (c.notice) listOf(CardContents.SONGS, CardContents.ALBUMS) else CardContents.entries, c.contents, { it.label }, "contents") { contents ->
                 // Albums come from the library, and only by rules that albums have. Books and episodes come from
                 // Audiobookshelf, without rules (issue #782).
                 change(
@@ -181,11 +184,11 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     ),
                 )
             }
-            Hint(c.contents.hint)
+            if (!page) Hint(c.contents.hint)
 
-            if (c.contents == CardContents.SONGS && !c.notice) {
+            if (c.contents == CardContents.SONGS && !c.notice && !page) {
                 EditorHeading("Comes from")
-                ChipRow(CardSource.entries, c.source, { it.label }, "source") { source ->
+                ChipRow(CardSource.OFFERED, c.source, { it.label }, "source") { source ->
                     // A Siansa Beats card starts with your own sound's mixes, as a carousel.
                     change(if (source == CardSource.BEATS && c.source != CardSource.BEATS) c.copy(source = source, look = CardLook.CAROUSEL,
                         beats = c.beats.ifEmpty { BeatsKind.FIRST.map { it.id } }) else c.copy(source = source, look = if (c.look == CardLook.CAROUSEL) CardLook.TILES else c.look))
@@ -193,7 +196,9 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 Hint(c.source.hint)
             }
 
-            if (c.contents.fromBooks) {
+            if (page) {
+                // Its order and how many are the page's own.
+            } else if (c.contents.fromBooks) {
                 if (!graph.settings.current.booksReady) Hint("Needs Audiobookshelf, set up in Settings › Services.")
                 EditorHeading("Order")
                 ChipRow(BOOK_SORTS, c.sort, { it.label }, "sort") { change(c.copy(sort = it)) }
@@ -229,7 +234,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     }
                 }
             } else if (c.source == CardSource.SOUND && c.contents == CardContents.SONGS) {
-                if (!audioMuseReady) Hint("Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services.")
+                if (!audioMuseReady) Hint("Needs the search by words: Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services).")
                 OutlinedTextField(c.sound, { change(c.copy(sound = it)) }, label = { Text("The sound") }, placeholder = { Text("rainy jazz piano") }, modifier = Modifier.fillMaxWidth().testTag("pinnedSound"), shape = FieldShape.Block)
             } else {
                 EditorHeading("Rules")
@@ -270,7 +275,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 EditorHeading("On Home")
                 val r = c.homeRow
                 ValueLine("Look", rowSummary(r.look, r.picture), false, "cardLookLine") { looking = true }
-                if (looking) CardRowSheet(c, graph.settings.current.homeColour, onChange = { change(it) }, onDismiss = { looking = false }, moodKnown = graph.settings.current.moodKnown)
+                if (looking) CardRowSheet(c, graph.settings.current.homeColour, onChange = { change(it) }, onDismiss = { looking = false })
             }
 
             problem?.let { ErrorText(it, Modifier.testTag("cardProblem")) }

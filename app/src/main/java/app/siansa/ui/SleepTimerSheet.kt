@@ -19,11 +19,9 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -129,9 +127,8 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    SiansaSheet(
+        onDismiss = onDismiss,
         containerColor = DarkColours.surfaceContainer,
         contentColor = SheetText,
     ) {
@@ -189,7 +186,7 @@ fun SleepTimerSheet(hasSong: Boolean, onDismiss: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("Wind down", style = TextStyles.Body, color = if (audioMuse) SheetText else SheetSubtle)
                     Text(
-                        if (audioMuse) "From this song toward calmer, quieter ones. Without a time, the music stops after them" else "Needs ${app.siansa.data.Offered.soundServices}, set up in Settings › Services",
+                        if (audioMuse) "From this song toward calmer, quieter ones. Without a time, the music stops after them" else "Needs Siansa Beats (with the songs' sound) or AudioMuse-AI (Settings › Services)",
                         style = TextStyles.Small,
                         color = SheetSubtle,
                     )

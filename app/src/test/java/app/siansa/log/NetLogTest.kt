@@ -1,5 +1,6 @@
 package app.siansa.log
 
+import app.siansa.situation.OpenMeteo
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -16,6 +17,8 @@ class NetLogTest {
     private val request = Request.Builder()
         .url("http://192.168.1.20:4533/rest/stream?id=59oa&u=max&t=abc123token&s=salt99&v=1.16.1&c=Siansa&f=json&maxBitRate=0")
         .header("Authorization", "Basic bWF4OnNlY3JldA==")
+        .header("X-Reporter", "reporterkey123")
+        .header("X-Report", "reportwords456")
         .header("Range", "bytes=0-")
         .header("Cookie", "audiomuse_jwt=eyJhbGciOi")
         .header("X-Siansa-Animation", "1")
@@ -43,7 +46,7 @@ class NetLogTest {
 
     @Test fun leavesOutSecrets() {
         val text = NetLog.describe(request, response(), "192.168.1.20:4533", null, 1)
-        for (secret in listOf("abc123token", "salt99", "bWF4OnNlY3JldA", "eyJhbGciOi", "u=max")) {
+        for (secret in listOf("abc123token", "salt99", "bWF4OnNlY3JldA", "eyJhbGciOi", "reporterkey123", "reportwords456", "u=max")) {
             assertFalse("$secret in: $text", text.contains(secret))
         }
         assertTrue(text, text.contains("Authorization: •••") && text.contains("Cookie: •••"))
@@ -72,6 +75,15 @@ class NetLogTest {
         val text = AppLog.redact("https://ws.audioscrobbler.com/2.0/?method=track.scrobble&sk=SESSION&api_sig=SIG&api_key=KEY")
         assertFalse(text, text.contains("SESSION") || text.contains("SIG") || text.contains("KEY"))
         assertTrue(text, text.contains("method=track.scrobble"))
+    }
+
+    @Test fun hidesWhereThePhoneIs() {
+        val address = OpenMeteo.url(52.52, -13.41)
+        val redacted = AppLog.redact("GET $address failed: SocketTimeoutException: timeout")
+        assertFalse(redacted, redacted.contains("52.5") || redacted.contains("13.4"))
+        assertTrue(redacted, redacted.startsWith("GET https://api.open-meteo.com/v1/forecast?latitude=•••&longitude=•••&current="))
+        val full = NetLog.sent(Request.Builder().url(address).build(), "10.0.0.5:443", "h2")
+        assertFalse(full, full.contains("52.5") || full.contains("13.4"))
     }
 
     @Test fun hidesOpenSubsonicApiKeys() {

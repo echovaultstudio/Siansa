@@ -1,21 +1,5 @@
 package app.siansa.playback
 
-import android.app.ActivityManager
-
-/**
- * Whether the media notification may ask Android to start the playback service in the foreground (issue #602).
- * Android 12+ refuses that from the background unless the sound is playing, and Media3 doesn't catch the refusal
- * on every path, so a song waiting for data in the background (a slow network) crashed the app.
- */
-internal fun mayStartForeground(startInForegroundRequired: Boolean, playing: Boolean, importance: Int): Boolean =
-    !startInForegroundRequired ||
-        importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
-        // Playing may always ask: a resume from the notification or headphones after a long pause comes from the
-        // background, and without the foreground Android cut the app's network while the screen was off, so the next
-        // song couldn't load and the music stopped. Android's refusal (0.52.0-dev, a cast update)
-        // is caught now (PlaybackService.onUpdateNotification, SafeNotificationProvider), so asking no longer crashes.
-        playing
-
 /** Network errors worth trying again for a while: the connection may come back (a stalled tunnel, a blocked app). */
 internal fun keepsTryingAfter(errorCode: Int): Boolean =
     errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||

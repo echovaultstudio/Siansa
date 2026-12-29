@@ -1,7 +1,12 @@
 package app.siansa.ui
 
+import app.siansa.data.CardNames
+import app.siansa.data.HomeSection
 import app.siansa.data.Mix
+import app.siansa.data.PictureStyle
 import app.siansa.data.Song
+import app.siansa.mix.CardRow
+import app.siansa.net.BeatsCovers
 import app.siansa.net.BeatsMixes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,7 +37,7 @@ class LibraryMixesTest {
     ))
 
     @Test fun withSiansaBeatsItsMixesAsItHasThemAndTodaysMix() {
-        val got = libraryMixes(phone, answer, beatsOn = true, today = today, covers = mapOf("now-1" to "cover-now"))
+        val got = libraryMixes(phone, answer, beatsOn = true, today = today, faces = mapOf("now-1" to MixFace("beats-now-1", listOf("cover-now"))))
         // Today's mix is still the phone's; the phone's own others and its earlier vibes aren't listed.
         assertEquals(listOf("Morning mix", "Static hum", "Loud ones", "On repeat", "Rediscover", "Your sound"), got.map { it.title })
         // Each under its row on Home, and said so; not "Vibe".
@@ -45,6 +50,26 @@ class LibraryMixesTest {
         // Under Recents, in Siansa Beats' order.
         assertEquals(got.drop(1), got.drop(1).sortedByDescending { it.at })
         assertTrue(got.all { it.today })
+    }
+
+    /** Siansa Beats' own Today's mix (issue #2025) is today's, in place of the one a vibe made earlier that day. */
+    @Test fun siansaBeatsTodaysMixIsUnderToday() {
+        val kept = phone + kept("beats-today-1", "beats-today", at = 5, title = "Rainy Tuesday evening") + kept("beats-today-0", "beats-today", "2026-11-30", at = 1, title = "Monday evening")
+        for (shelves in listOf(answer, null)) {
+            val got = libraryMixes(kept, shelves, beatsOn = true, today = today)
+            assertEquals(listOf("Rainy Tuesday evening"), got.filter { it.tag == "Today" }.map { it.title })
+            assertEquals(0, got.count { it.title == "Monday evening" })
+        }
+        assertEquals(0, libraryMixes(kept, answer, beatsOn = false, today = today).count { it.title == "Rainy Tuesday evening" })
+    }
+
+    /** With Auto update off, or Siansa Beats away, Home still shows the last one: so does Your Library, under Earlier too. */
+    @Test fun siansaBeatsLastTodaysMixStaysWhileNoneIsMadeToday() {
+        val kept = listOf(kept("beats-today-0", "beats-today", "2026-11-30", title = "Monday evening"), kept("cooking-old", "cooking", "2026-11-25", title = "Cooking"))
+        for (shelves in listOf(answer, null)) {
+            val got = libraryMixes(kept, shelves, beatsOn = true, today = today)
+            assertEquals(listOf("Monday evening" to false), got.filter { it.tag == "Today" }.map { it.title to it.today })
+        }
     }
 
     @Test fun whileSiansaBeatsCantBeReachedItsMixesKeptHere() {
@@ -61,10 +86,43 @@ class LibraryMixesTest {
     }
 
     @Test fun aMixsCoverIsTheFirstOfItsSongsThatHasOne() {
-        assertEquals("c3", firstCover(listOf(null, "", "c3", "c4")))
-        assertEquals(null, firstCover(listOf(null, null)))
         val mix = Mix("m", "morning", today, "Morning mix", "", "", listOf(Song("a", "A"), Song("b", "B", coverArt = "cb")), 10, aiNamed = false)
         assertEquals("cb", libraryMixes(listOf(mix), null, beatsOn = false, today = today).single().cover)
+    }
+
+    private val drawn = BeatsCovers.idOf("api/mixes/cover/rediscover?user=max&v=1", named = true)!!
+
+    /** Rediscover showed its first album here, and three artists on its page. */
+    @Test fun aSiansaBeatsMixHasTheCoverSiansaBeatsDrew() {
+        val shown = shownOnHome(CardRow(), drawn)
+        assertEquals(MixPictures.Shown(PictureStyle.BEATS, drawn, named = true), shown)
+        assertEquals(drawn, mixPageCover(MixFace("face-1", listOf("c1"), shown).shown))
+        // An older Siansa Beats draws none.
+        assertEquals(PictureStyle.AUTO, shownOnHome(CardRow(), null).style)
+    }
+
+    @Test fun aPictureChosenForItsRowOnHomeIsTheOneHereToo() {
+        assertEquals(PictureStyle.MOSAIC, shownOnHome(CardRow(picture = PictureStyle.MOSAIC), drawn).style)
+        assertEquals(false, shownOnHome(CardRow(names = CardNames.UNDER), drawn).named)
+    }
+
+    @Test fun eachShelfIsItsRowOnHome() {
+        for (shelf in listOf("now", "daily", "more")) assertEquals(shelf, HomeSection.shelfOf(rowOfShelf(shelf)))
+    }
+
+    /** Opened from here, a mix never opened from Home had four covers on its page. */
+    @Test fun itsPageOpensWithThePictureItHasHere() {
+        val face = MixFace("face-2", listOf("c1"), shownOnHome(CardRow(), drawn))
+        assertEquals(null, MixPictures.of("face-2"))
+        face.noteForPage()
+        assertEquals(face.shown, MixPictures.of("face-2"))
+    }
+
+    @Test fun aMixOfThePhonesIsAsItsPageWasLastOpened() {
+        val face = MixFace("face-3", listOf("c1"))
+        assertEquals(null, face.shown)
+        MixPictures.note("face-3", PictureStyle.COVER, null, named = false)
+        assertEquals(PictureStyle.COVER, face.shown?.style)
     }
 
     /** None of a mix's songs in the phone's copy: its first song's cover from the server, asked once, not offline. */

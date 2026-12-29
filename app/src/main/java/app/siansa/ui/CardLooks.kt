@@ -19,7 +19,7 @@ import app.siansa.data.PictureColours
  * and how strong it is Home's Intensity ([LocalCardStrength]).
  */
 
-/** How strong the cards being drawn are: Home's Intensity on Home, [CardStrength.FULL] everywhere else. */
+/** How strong the cards being drawn are: Home's Intensity on Home and the Portal's Your Sound, [CardStrength.FULL] everywhere else. */
 val LocalCardStrength = compositionLocalOf { CardStrength.FULL }
 
 /** How to fill a card: a solid under a wash (either may be all there is), and what its words are drawn in. */
@@ -27,20 +27,47 @@ class CardPaint(
     val base: Color, val wash: Brush?, val text: Color, val faint: Color,
     /** A glow's three lights over [base] ([glowCardPaint]); none for any other paint. */
     val lights: List<Color> = emptyList(),
+    /** Without a colour ([PictureColours.NONE]): a box as the page's other boxes are, its words in the theme's inks. */
+    val plain: Boolean = false,
+    /** Without a box as well: nothing is filled, and the picture on it goes out into whatever is behind the card. */
+    val open: Boolean = false,
 )
 
 /**
  * The paint of a card on Home: the colour of the [picture] on it, or its [own] two with none (a radio, a genre). Its
- * Colour ([LocalPictureColours]) may say otherwise: Glow, its picture's colours as soft lights, or Mood, from its songs
- * ([songIds]; [chosenMood]).
+ * Colour ([LocalPictureColours]) may say otherwise: Glow, its picture's colours as soft lights, or None, no colour
+ * ([plainCardPaint]; [melts]: its words stand on its picture's fade). A card drawn for white words all over (Your
+ * listening) isn't [plainable]: with None it keeps its cover's colour. [songIds] aren't read: a card's
+ * colour is its picture's alone.
  */
 @Composable
-fun cardPaint(own: Pair<Color, Color>, picture: String? = null, songIds: List<String> = emptyList()): CardPaint {
+fun cardPaint(own: Pair<Color, Color>, picture: String? = null, songIds: List<String> = emptyList(), melts: Boolean = false, plainable: Boolean = true): CardPaint {
+    if (LocalPictureColours.current == PictureColours.NONE && plainable) return plainCardPaint(open = melts && picture != null)
     if (LocalPictureColours.current == PictureColours.GLOW) return glowCardPaint(own, picture)
-    val mood = chosenMood(songIds, own, pictured = picture != null)
-    return if (mood != null) coverCardPaint(mood.first, mood.second, LocalCardStrength.current)
-    else coverCardPaint(if (picture != null) coverSeed(picture) else own.first, strength = LocalCardStrength.current)
+    return coverCardPaint(if (picture != null) coverSeed(picture) else own.first, strength = LocalCardStrength.current)
 }
+
+/**
+ * A card without a colour: a box as every other box on the page is, glass or solid as the Design lab's Surfaces says
+ * ([glassBoxFill], edged by [cardFill]), its words in the theme's inks. [open]: its words stand on its picture's fade,
+ * so there's no box and nothing is filled: the picture goes out into the page behind it, whatever colour that is there.
+ */
+@Composable
+internal fun plainCardPaint(open: Boolean): CardPaint {
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val box = glassBoxFill
+    return remember(scheme, box, open) {
+        if (open) CardPaint(Color.Transparent, null, scheme.onBackground, scheme.onSurfaceVariant, plain = true, open = true)
+        else CardPaint(box, null, scheme.onSurface, scheme.onSurfaceVariant, plain = true)
+    }
+}
+
+/** Whether the picture going out into this card is made a little darker first, for white words: not under dark words. */
+internal fun CardPaint.shadesPicture(): Boolean = !plain || text.luminance() > 0.5f
+
+/** The ink of a name on a picture: white on the picture's own colour, the theme's where the picture goes out into the page. */
+@Composable
+internal fun nameInk(): Color = if (LocalPictureColours.current == PictureColours.NONE) androidx.compose.material3.MaterialTheme.colorScheme.onBackground else Color.White
 
 /**
  * A card whose Colour is Glow: its [picture]'s main colour and two more of its own as soft lights, as now playing's
@@ -48,7 +75,7 @@ fun cardPaint(own: Pair<Color, Color>, picture: String? = null, songIds: List<St
  * ([cardLights]).
  */
 @Composable
-private fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint {
+internal fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint {
     // A picture not read yet is a quiet grey, as on every card ([coverSeed]).
     val main = if (picture != null) coverSeed(picture) else own.first
     val others = if (picture != null) rememberCardTones(picture)?.others.orEmpty() else listOf(own.second)
@@ -77,9 +104,16 @@ internal fun whiteContrast(fill: Color): Float = 1.05f / (fill.luminance() + 0.0
 /** Where a card's glow stands: it doesn't drift as now playing's does. */
 internal const val GLOW_STILL = 0.3f
 
-/** Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light. */
+/**
+ * Fills a card with [paint] in [shape] as a pane of glass: the solid, the wash over it, then the edge and top light.
+ * One without a colour is a box of the page's, with a box's own edge ([glassBoxEdge]); one without a box isn't filled.
+ */
 @Composable
-fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier = cardColour(paint, shape).glassEdge(shape)
+fun Modifier.cardFill(paint: CardPaint, shape: Shape): Modifier = when {
+    paint.open -> this
+    paint.plain -> background(paint.base, shape).glassBoxEdge(shape)
+    else -> cardColour(paint, shape).glassEdge(shape)
+}
 
 /** [paint] alone in [shape], without the pane's edge: for a picture on a card. */
 internal fun Modifier.cardColour(paint: CardPaint, shape: Shape): Modifier {

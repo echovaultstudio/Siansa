@@ -339,6 +339,3 @@ const val TIME_CARD_COVERS = 6
 
 /** The page of one of the card's lists ([TimeListKind.id]): its songs, Play and Create memory. */
 fun timeListRoute(kind: String): String = "timelist/$kind"
-
-/** The Time Machine's page at a list's month or year: month 0 is the whole year. */
-fun timeMachineRoute(year: Int, month: Int?): String = "timemachine?year=$year&month=${month ?: 0}"

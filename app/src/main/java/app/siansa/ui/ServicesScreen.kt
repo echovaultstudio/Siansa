@@ -26,8 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -156,13 +154,6 @@ internal fun bestLines(s: AppSettings, health: Map<String, ServiceCheck>): List<
     return out
 }
 
-/**
- * The green of "working", in a shade that can be seen on [background]: the light green of the dark themes is
- * 1.7 to 1 on a light page, so a light page gets a dark green (5 to 1).
- */
-internal fun okGreen(background: Color): Color =
-    if (background.luminance() > 0.5f) Color(0xFF1E7A46) else Color(0xFF7FD1A0)
-
 /** A dot: green when a check passed, red when it failed, grey while unchecked or off. */
 @Composable
 internal fun ServiceDot(ok: Boolean?, modifier: Modifier = Modifier) {
@@ -204,7 +195,7 @@ fun ServicesScreen(nav: NavController) {
                 SettingsCard(tag = "doneByBeats") {
                     HubGroupLabel("DONE BY SIANSA BEATS")
                     Hint("AudioMuse-AI isn't listed while Siansa Beats is on: Beats does all it did. Switch Siansa Beats off and it comes back here.")
-                    if (settings.beatsPlansReady) Hint("AI isn't listed either: Siansa Beats' AI names Today's mix, the vibes, Flow's words and the mood radios, so the phone's AI is off. Turn AI off on Siansa Beats and the phone's comes back.")
+                    if (settings.beatsPlansReady) Hint("AI isn't listed either: Siansa Beats' AI names the vibes' mixes, Create a Vibe's words and the mood radios, so the phone's AI is off. Turn AI off on Siansa Beats and the phone's comes back.")
                 }
             }
             SettingsCard(tag = "bestSiansa") {

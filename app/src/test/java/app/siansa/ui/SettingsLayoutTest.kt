@@ -27,7 +27,7 @@ class SettingsLayoutTest {
             listOf(
                 "Playback" to "settings/sound", "Mixes" to "settings/radios", "Discovery" to "settings/discovery", "Scrobbling" to "settings/scrobbling",
                 "Storage" to "settings/streaming", "Backup" to "settings/backup",
-                "Design lab" to "settings/design-lab", "Home" to "settings/home", "Player" to "settings/now-playing", "Navigation" to "settings/bottom-bar",
+                "Design Lab" to "settings/design-lab", "Home" to "settings/home", "Player" to "settings/now-playing", "Navigation" to "settings/bottom-bar",
                 "Help" to "settings/help", "About" to "settings/about",
             ),
             with(SettingsTiles) { listOf(PLAYBACK, MIXES, DISCOVERY, SCROBBLING, STORAGE, BACKUP, DESIGN_LAB, HOME, PLAYER, NAVIGATION, HELP, ABOUT) }.map { it.title to it.route },
@@ -45,8 +45,8 @@ class SettingsLayoutTest {
         assertTrue(source("SettingsHub.kt").contains("Screen(title = \"Storage\""))
         assertFalse("Audiobooks & podcasts is gone: its skips are in Playback", source("SettingsHub.kt").contains("Screen(title = \"Audiobooks & podcasts\""))
         assertTrue(source("SettingsPages.kt").contains("Screen(title = \"Home\""))
-        assertTrue(source("DesignLabScreen.kt").contains("LabPage(\"Design lab\""))
-        assertTrue("Colours is the Design lab's page of them", source("ThemesScreen.kt").contains("Screen(title = \"Colours\""))
+        assertTrue(source("DesignLabScreen.kt").contains("LabPage(\"Design Lab\""))
+        assertTrue("Colours is the Design Lab's page of them", source("ThemesScreen.kt").contains("Screen(title = \"Colours\""))
         assertTrue(source("StyleScreens.kt").contains("Screen(title = \"Player\""))
         assertTrue(source("StyleScreens.kt").contains("title = \"Navigation\""))
         assertTrue(source("ScrobblingScreen.kt").contains("Screen(title = \"Scrobbling\""))
@@ -127,9 +127,9 @@ class SettingsLayoutTest {
         assertEquals(listOf("Whole app", "Pages", "Advanced"), groups("DesignLabScreen.kt", "fun DesignLabScreen(", "private fun LabPreview("))
         val lab = source("DesignLabScreen.kt").substringAfter("fun DesignLabScreen(").substringBefore("private fun LabPreview(")
         for (route in listOf("settings/themes", "settings/design-lab/text", "settings/design-lab/shapes", "settings/design-lab/play", "settings/design-lab/now-playing", "settings/home/arrange")) {
-            assertTrue("The Design lab doesn't open $route", lab.contains("nav.navigate(\"$route\")"))
+            assertTrue("The Design Lab doesn't open $route", lab.contains("nav.navigate(\"$route\")"))
         }
-        for (set in listOf("labArtistCarry", "labPageTop", "TopBarChoice(")) assertTrue("The Design lab doesn't set $set", lab.contains(set))
+        for (set in listOf("labArtistCarry", "labPageTop", "TopBarChoice(")) assertTrue("The Design Lab doesn't set $set", lab.contains(set))
         assertEquals(listOf("Bar", "Tabs", "Mini player", "Taps and holds"), groups("StyleScreens.kt", "fun NavBarStyleScreen(", "internal fun NavBarRows("))
         val navigation = source("StyleScreens.kt").substringAfter("fun NavBarStyleScreen(").substringBefore("internal fun NavBarRows(")
         assertTrue("The mini player's buttons aren't under Navigation", navigation.contains("graph.settings.setMiniButtons("))
@@ -176,7 +176,7 @@ class SettingsLayoutTest {
         assertTrue(SettingsIndex.find("loud").take(3).any { it.name == "Levelling" })
         assertTrue(SettingsIndex.find("crossfade").first().let { it.route == "settings/sound" && it.section == "crossfade-dj-blends" })
         // The old page name finds the Design lab, where its settings went.
-        assertTrue(SettingsIndex.find("Theme").any { it.page == "Design lab" })
+        assertTrue(SettingsIndex.find("Theme").any { it.page == "Design Lab" })
         assertEquals("Player", SettingsIndex.find("Animated covers").first().page)
         // What moved on 6 Dec is found on its new page.
         assertEquals("Playback", SettingsIndex.find("Bad blend button").first().page)

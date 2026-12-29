@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,25 @@ import org.junit.runner.RunWith
 /** Even spacing, measured on a real screen: Home, its cards and rows, the source filter, mixes, vibes and discovery. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingHomeTest : SpacingCheck() {
+    /** Home with the hour's vibe off: the card a page margin from both edges, its words as far in as its button, and Turn on gives that vibe. */
+    @Test fun theVibeOffCardIsEvenAndTurnsItOn() {
+        val vibe = app.siansa.data.Selector("day", "Daytime", 11, 17, guidance = "", baseQuery = "", enabled = false)
+        var turnedOn: app.siansa.data.Selector? = null
+        compose.setContent {
+            SiansaTheme { Column(Modifier.fillMaxWidth()) { app.siansa.ui.NoVibeCard(app.siansa.data.NoVibe(vibe, allOff = true), onTurnOn = { turnedOn = it }, onVibes = {}) } }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val card = compose.onNodeWithTag("noVibe").getBoundsInRoot()
+        assertEven("The card's margins", card.left - screen.left, screen.right - card.right)
+        val title = compose.onNodeWithText("Your vibes are off").getBoundsInRoot()
+        val button = compose.onNodeWithText("Turn on").getBoundsInRoot()
+        assertEven("In from the card's left edge", title.left - card.left, Space.Page)
+        assertEven("The words and the button, as far in", title.left - card.left, card.right - button.right)
+        assertEven("Above and below the button", button.top - card.top, card.bottom - button.bottom)
+        compose.onNodeWithText("Turn on").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.runOnIdle { assertEquals(vibe, turnedOn) }
+    }
+
     /** Home's menu button with the login's picture: the picture fills the circle exactly, so the rings sit round it. */
     @Test fun thePictureFillsTheMenuButton() {
         compose.setContent {
@@ -95,6 +115,34 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
+    /** Only downloaded music on or off: its pill takes the notices' place and size, and what is below doesn't move. */
+    @Test fun onlyDownloadedPillMovesNothing() {
+        var on by mutableStateOf(false)
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.HomeTopBar(listOf(app.siansa.mix.Notices.liked()), onOpen = {}, onDownloadedOnly = if (on) ({}) else null) {
+                        app.siansa.ui.HomeMenuButton(app.siansa.ui.rememberHomeMenuState(), casting = false, filterActive = on, onPick = {})
+                    }
+                    Box(Modifier.size(20.dp).testTag("below"))
+                }
+            }
+        }
+        val notice = compose.onNodeWithTag("notice-liked").getBoundsInRoot()
+        val before = compose.onNodeWithTag("below").getBoundsInRoot().top
+        on = true
+        compose.waitForIdle()
+        val pill = compose.onNodeWithTag("downloadedOnlyPill").getBoundsInRoot()
+        assertEquals("The notices give way", 0, compose.onAllNodesWithTag("notice-liked").fetchSemanticsNodes().size)
+        assertEven("Pill: where the notices start", pill.left, notice.left, 0.5.dp)
+        assertEven("Pill: a notice's top", pill.top, notice.top, 0.5.dp)
+        assertEven("Pill: a notice's height", pill.bottom - pill.top, notice.bottom - notice.top, 0.5.dp)
+        assertEven("Below, switched on", compose.onNodeWithTag("below").getBoundsInRoot().top, before, 0.5.dp)
+        on = false
+        compose.waitForIdle()
+        assertEven("Below, switched off again", compose.onNodeWithTag("below").getBoundsInRoot().top, before, 0.5.dp)
+    }
+
     /** What's new after an update: the title and the headlines start a page margin in, the two buttons end the same room from the edges. */
     @Test fun whatsNewSheetIsEvenlySpaced() {
         compose.setContent {
@@ -145,6 +193,93 @@ class SpacingHomeTest : SpacingCheck() {
             assertEven("$one, the gap between cards", cards[1].left - cards[0].right, Space.Medium, tolerance = 1.dp)
             names.zip(cards).forEach { (name, card) -> assertEven("$one, its name's room in", name.left - card.left, inside, tolerance = 1.dp) }
         }
+    }
+
+    /**
+     * The pieces tagged [tag] that are on the page, as they sit from the left. Material lists a carousel's pictures in
+     * an order of its own (since Material 3 1.4, ones waiting beyond the screen come first, without a size), so the
+     * first listed isn't the first seen. [merged] for a piece that is a whole card found by its own tag (a picture that
+     * takes the tap); otherwise the piece is looked for inside a card, among its parts.
+     */
+    private fun fromTheLeft(tag: String, merged: Boolean = false): List<androidx.compose.ui.unit.DpRect> {
+        val all = compose.onAllNodesWithTag(tag, useUnmergedTree = !merged)
+        return (0 until all.fetchSemanticsNodes().size).map { all[it].getBoundsInRoot() }
+            .filter { it.right > it.left && it.bottom > it.top }
+            .sortedBy { it.left }
+    }
+
+    /** Material's own card types: the first at the page's edge, one height, the same gap between them. */
+    @Test fun materialTypesSitEvenly() {
+        val items = (1..5).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
+        var look by androidx.compose.runtime.mutableStateOf(app.siansa.data.HomeLook.BROWSE)
+        compose.setContent { SiansaTheme { Box(Modifier.fillMaxWidth()) { app.siansa.ui.HomeLookRow(look, "row", "Recently added", items) } } }
+        for ((one, row, piece, gap) in listOf(
+            listOf(app.siansa.data.HomeLook.BROWSE, "browseCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.STRIP, "stripCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.CENTRE, "centreCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.LEAD, "leadCarousel", "carouselPicture", Space.Small),
+            listOf(app.siansa.data.HomeLook.PLAIN, "plainCards", "plainCard", Space.Medium),
+        )) {
+            look = one as app.siansa.data.HomeLook
+            compose.waitForIdle()
+            val whole = compose.onNodeWithTag(row as String).getBoundsInRoot()
+            val pieces = fromTheLeft(piece as String, merged = true)
+            assertTrue("$one, two at least: ${pieces.size}", pieces.size >= 2)
+            // What's seen of a carousel's picture is cut by its mask, a little inside its bounds: its name starts where
+            // the mask does.
+            val seenFrom = if (one == app.siansa.data.HomeLook.PLAIN) pieces[0].left else fromTheLeft("carouselName")[0].left
+            assertEven("$one, the first at the page's edge", seenFrom - whole.left, Space.Page, tolerance = 1.dp)
+            assertEven("$one, one height", pieces[0].bottom - pieces[0].top, pieces[1].bottom - pieces[1].top, tolerance = 1.dp)
+            // A carousel's pictures are as wide as their largest: what's seen of one is cut by its mask, so only a Plain
+            // card's gap is its bounds'.
+            if (one == app.siansa.data.HomeLook.PLAIN) assertEven("$one, the gap between cards", pieces[1].left - pieces[0].right, gap as androidx.compose.ui.unit.Dp, tolerance = 1.dp)
+        }
+    }
+
+    /**
+     * A carousel's names under its pictures: they start where the picture is seen from, at the page's edge for the
+     * first, one small step under the picture, and the row is as high as its picture and words, with nothing left over.
+     */
+    @Test fun aCarouselsWordsUnderItsPicturesSitEvenly() {
+        val items = (1..5).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist $it", open = {}) }
+        var look by androidx.compose.runtime.mutableStateOf(app.siansa.data.HomeLook.BROWSE)
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCardNames provides app.siansa.data.CardNames.UNDER) {
+                    Box(Modifier.fillMaxWidth()) { app.siansa.ui.HomeLookRow(look, "row", "Recently added", items) }
+                }
+            }
+        }
+        for ((one, row) in listOf(app.siansa.data.HomeLook.BROWSE to "browseCarousel", app.siansa.data.HomeLook.STRIP to "stripCarousel", app.siansa.data.HomeLook.CENTRE to "centreCarousel", app.siansa.data.HomeLook.LEAD to "leadCarousel")) {
+            look = one
+            compose.waitForIdle()
+            val whole = compose.onNodeWithTag(row).getBoundsInRoot()
+            val picture = fromTheLeft("carouselPicture")[0]
+            val words = fromTheLeft("carouselWords")[0]
+            assertEven("$one, the first words at the page's edge", words.left - whole.left, Space.Page, tolerance = 1.dp)
+            assertEven("$one, the words under their picture", words.top - picture.bottom, Space.Small, tolerance = 1.dp)
+            assertEven("$one, nothing under the words", whole.bottom - words.bottom, 0.dp, tolerance = 1.dp)
+            assertTrue("$one, no name on the picture", compose.onAllNodesWithTag("carouselName", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    /** A shortcut's small picture has the same room on every side of it, in its square at the tile's start. */
+    @Test fun aShortcutsSmallPictureSitsInTheMiddle() {
+        compose.setContent {
+            SiansaTheme {
+                // A cover drawn here: there's no server to ask for one.
+                val cover: app.siansa.ui.CoverDraw = { _, _, modifier, _, _ -> Box(modifier) }
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalLookVariant provides app.siansa.data.LookVariant.INSET, app.siansa.ui.LocalCoverDraw provides cover) {
+                    app.siansa.ui.HomeLookRow(app.siansa.data.HomeLook.GRID, "row", "Shortcuts", (1..2).map { app.siansa.ui.HomeItem("a$it", "Album $it", "Artist", "cover", open = {}) })
+                }
+            }
+        }
+        // One thing alone would be a hero: two, and the first of them measured.
+        val square = compose.onAllNodesWithTag("quickTileInset", useUnmergedTree = true)[0].getBoundsInRoot()
+        val picture = compose.onAllNodesWithTag("quickTileInsetPicture", useUnmergedTree = true)[0].getBoundsInRoot()
+        assertEven("left and right of the small picture", picture.left - square.left, square.right - picture.right, tolerance = 1.dp)
+        assertEven("above and below the small picture", picture.top - square.top, square.bottom - picture.bottom, tolerance = 1.dp)
+        assertEven("beside it as above it", picture.left - square.left, picture.top - square.top, tolerance = 1.dp)
     }
 
     /** Home's notice chips are Your Library's pills (issue #794): the same height, so Home and the library match. */
@@ -442,7 +577,7 @@ class SpacingHomeTest : SpacingCheck() {
             SiansaTheme { Column(Modifier.padding(horizontal = Space.Page)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.COVERS) {} } }
         }
         val all = compose.onNodeWithTag("rowColours").getBoundsInRoot()
-        val cells = listOf("home", "cover", "glow", "mood").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
+        val cells = listOf("home", "none", "cover", "glow").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
         assertEvenSwatches("Row colours", cells, all.left, all.right)
         cells.forEach { assertEven("Row colours: on one line", it.top, cells[0].top, 0.5.dp) }
     }
@@ -493,7 +628,7 @@ class SpacingHomeTest : SpacingCheck() {
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowBlackWhite", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         val first = lines()
         for (one in rows) {
             row = one
@@ -622,6 +757,38 @@ class SpacingHomeTest : SpacingCheck() {
         // The tag sits inside each row's padding, so the gaps are the padding: the same between every pair of rows.
         val gaps = rows.zipWithNext().map { (a, b) -> b.top - a.bottom }
         gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between switch rows", a, b, 1.dp) }
+    }
+
+    /** Use the moment's page with Siansa Beats' words on each switch: the rows are still the same distance apart, and as wide. */
+    @Test fun situationSwitchesWithSiansaBeatsWordsAreEvenlySpaced() {
+        compose.setContent {
+            SiansaTheme { app.siansa.ui.SituationSwitches(app.siansa.situation.SituationOptions(weather = true), beats = true) { } }
+        }
+        val rows = listOf("Weather", "Movement", "Light", "Charging", "Listening device").map { compose.onNodeWithTag("situation-$it").getBoundsInRoot() }
+        val gaps = rows.zipWithNext().map { (a, b) -> b.top - a.bottom }
+        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between switch rows", a, b, 1.dp) }
+        rows.zipWithNext().forEach { (a, b) ->
+            assertEven("Switch rows start in line", a.left, b.left, 1.dp)
+            assertEven("Switch rows end in line", a.right, b.right, 1.dp)
+        }
+    }
+
+    /** Use the moment's page with permissions missing: the rows that allow them line up, one under the other, above the switches. */
+    @Test fun missingPermissionsLineUpAboveTheSwitches() {
+        compose.setContent {
+            SiansaTheme {
+                androidx.compose.foundation.layout.Column {
+                    app.siansa.ui.MomentParts(
+                        app.siansa.situation.SituationOptions(weather = true, movement = true), beats = true, note = null,
+                        missing = app.siansa.ui.MomentPermission.entries,
+                    ) { }
+                }
+            }
+        }
+        val switches = compose.onNodeWithTag("situationSwitches").getBoundsInRoot()
+        val (weather, movement) = listOf("WEATHER", "MOVEMENT").map { compose.onNodeWithTag("momentAllow-$it").getBoundsInRoot() }
+        assertEven("Allow buttons end in line", weather.right, movement.right, 1.dp)
+        assertTrue("One under the other, above the switches", movement.top >= weather.bottom && switches.top >= movement.bottom)
     }
 
     /** Daily vibes (issue #348): the day chips sit one even gap apart. */

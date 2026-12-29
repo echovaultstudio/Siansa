@@ -41,15 +41,15 @@ a server name is set. See [AudioMuse-AI](audiomuse.md#several-music-servers-in-o
 
 | Call | Used for |
 |---|---|
-| `POST /api/clap/search` | Search by sound, vibes, mood radios, Flow |
-| `GET /api/clap/concepts` | The sound concepts for steering and Flow's list of sounds |
+| `POST /api/clap/search` | Search by sound, vibes, mood radios, Create a Vibe |
+| `GET /api/clap/concepts` | The sound concepts for steering and Create a Vibe's list of sounds |
 | `GET /api/similar_tracks?item_id=…` | Song radio, similar songs, Keep playing |
 | `GET /api/similar_tracks?mood=…&centroid_index=…` | Mood radios around AudioMuse-AI's mood centres |
 | `GET /api/mood_centroids` | The mood centres |
 | `GET /api/find_path` | Song path |
 | `POST /api/alchemy` | The surprise part of mixes |
-| `POST /api/sonic_fingerprint/generate` | Your sound, sonic fingerprint |
-| `GET /api/sync?ids=…` | Each song's tempo, key, energy, moods and genres (DJ order, Flow sliders) |
+| `POST /api/sonic_fingerprint/generate` | Your sound |
+| `GET /api/sync?ids=…` | Each song's tempo, key, energy, moods and genres (DJ order, Create a Vibe's mood pad) |
 
 ## The Siansa Analysis plugin
 
@@ -79,10 +79,13 @@ its own server.
 | Last.fm | Connected | Plays, now playing, loved tracks; top artists and songs this month for your taste (nothing else is read back) |
 | ListenBrainz / Koito | Connected | Plays, now playing; top artists and songs |
 | Open-Meteo | Weather in Use the moment on | Your location rounded to about 10 km |
+| Siansa Beats | Weather, Movement or Light in Use the moment on, with its mixes on Home | One word each: the weather (rain, clear…), what you're doing (still, walking, running) and the room's light (dark, dim, bright). Never where you are |
+| Siansa Beats | Today's mix, with its mixes on Home (1.8) | Your listener name, your time zone and, where switched on in Use the moment, those same words (`POST /api/v1/mixes/pick`); on refresh also the ids of the last mix's songs, to leave them out |
 | Siansa Beats | Discover: artists like yours, new releases, missing albums, previews | Your listener name; Siansa Beats asks Deezer (`api.deezer.com`) with artist names only |
 | Siansa Beats | Every request to it | The app's name and version and your phone's model (`Siansa/1.4.2 (Pixel 8)`), and a short id for the request, for Siansa Beats' log; the same id is in the app's log |
 | Deezer's pictures (`*.dzcdn.net`) | Discover's artist photos and album covers | Nothing of yours |
 | Deezer's preview files (`*.dzcdn.net`) | Discover's 30-second previews | Nothing of yours: the file is fetched when you tap Preview |
+| Siansa's error tracker (`errors.siansa.app`) | Only with Send crashes on (Settings › Help) | What broke and where in the code, the app version, your device's model, the kind of music server and a random ID, after a crash, a freeze or a failed song, sync or download |
 | Radio stations and podcast feeds you add, and your server's radio stations | You add a link, open a podcast, or play a station or episode | A normal web request to that address (your IP address and "Siansa (Android)" as the app); nothing about you or your music |
 | Radio Browser (`all.api.radio-browser.info`, or one of its servers) | Once for each radio station without a picture | The station's stream address, then its name if that finds nothing ("Siansa/" and the app's version as the app) |
 | A radio station's website | Once for each radio station without a picture, when its address is known | A normal request for the page, and for the logo it names, to check it's a picture |

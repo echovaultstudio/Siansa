@@ -27,13 +27,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -77,7 +75,7 @@ internal val QUICK_COLOURS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun YourColourSheet(start: Int, onDismiss: () -> Unit, onUse: (Int) -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    SiansaSheet(onDismiss = onDismiss) {
         YourColourPicker(start, onCancel = onDismiss, onUse = onUse, modifier = Modifier.padding(horizontal = Space.Page).padding(bottom = Space.Section))
     }
 }

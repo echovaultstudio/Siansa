@@ -10,6 +10,7 @@ import app.siansa.data.Album
 import app.siansa.data.Artist
 import app.siansa.data.PlayEvent
 import app.siansa.data.Song
+import app.siansa.data.creditedNames
 import app.siansa.data.normalizeKey
 import app.siansa.log.AppLog
 import app.siansa.net.HistoryApi
@@ -25,13 +26,79 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** An album worth coming back to, and when it was last played. */
-data class Rediscovery(val album: Album, val lastPlayed: LocalDate?, val plays: Long)
+/** An album worth coming back to, and when it was last played; [parts]: all its albums on a server that split it. */
+data class Rediscovery(val album: Album, val lastPlayed: LocalDate?, val plays: Long, val parts: List<Album> = emptyList())
+
+/** Those [here] while only downloaded music shows: a split album as the part of it that is. */
+internal fun List<Rediscovery>.onPhone(here: (Album) -> Boolean): List<Rediscovery> =
+    mapNotNull { r -> if (here(r.album)) r else r.parts.firstOrNull(here)?.let { r.copy(album = it) } }
 
 /** A [Rediscovery] as Home keeps it on the phone ([app.siansa.data.HomeStore]): its day as text. */
 @kotlinx.serialization.Serializable
 data class RediscoveryKept(val album: Album, val lastPlayed: String?, val plays: Long) {
     fun rediscovery() = Rediscovery(album, lastPlayed?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, plays)
+}
+
+/**
+ * [found] (each with its album's songs) with an album the server split in two there once: songs of "Alien" tagged with
+ * the album artist "A feat. B" are an album of their own beside A's "Alien". [others] are the library's other albums of
+ * the same names: they join the album they're a part of, and add none of their own. An album keeps the place of the
+ * first of its parts and shows the one with the most songs, with the songs of them all, the most plays and the last day.
+ */
+internal fun eachAlbumOnce(
+    found: List<Pair<Rediscovery, List<Song>>>,
+    others: List<Pair<Album, List<Song>>> = emptyList(),
+): List<Pair<Rediscovery, List<Song>>> {
+    class Entry(var best: Rediscovery, val parts: MutableList<AlbumPart>)
+    val byName = LinkedHashMap<String, MutableList<Entry>>()
+    val entries = ArrayList<Entry>()
+    /** What [part] is a part of. When it ties two together (theirs is "A" and "B", its own "A & B"), they're one from here on. */
+    fun partOf(part: AlbumPart): Entry? {
+        val named = byName[normalizeKey(part.album.name)] ?: return null
+        val same = named.filter { e -> e.parts.any { it.sameAlbumAs(part) } }
+        val first = same.firstOrNull() ?: return null
+        for (more in same.drop(1)) {
+            first.parts += more.parts
+            first.best = Rediscovery(first.best.album, listOfNotNull(first.best.lastPlayed, more.best.lastPlayed).maxOrNull(), maxOf(first.best.plays, more.best.plays), first.parts.map { it.album })
+            named -= more
+            entries -= more
+        }
+        return first
+    }
+    fun join(entry: Entry, part: AlbumPart, plays: Long, last: LocalDate?) {
+        AppLog.d("Rediscover", "\"${part.album.name}\" is there more than once on the server (${entry.best.album.artist}, ${part.album.artist}): shown once")
+        entry.parts += part
+        entry.best = Rediscovery(entry.parts.maxBy { it.size }.album, listOfNotNull(entry.best.lastPlayed, last).maxOrNull(), maxOf(entry.best.plays, plays), entry.parts.map { it.album })
+    }
+    for ((r, songs) in found) {
+        val part = AlbumPart(r.album, songs)
+        val same = partOf(part)
+        if (same != null) join(same, part, r.plays, r.lastPlayed)
+        else Entry(r, mutableListOf(part)).also { entries += it; byName.getOrPut(normalizeKey(r.album.name)) { ArrayList() } += it }
+    }
+    for ((album, songs) in others) {
+        val part = AlbumPart(album, songs)
+        partOf(part)?.let { join(it, part, 0, null) }
+    }
+    return entries.map { e -> e.best to e.parts.flatMap { it.songs } }
+}
+
+/** An album as the server has it, to see whether it's a part of another one of the same name. */
+private class AlbumPart(val album: Album, val songs: List<Song>) {
+    val size = maxOf(album.songCount, songs.size)
+    private val owners = creditedNames(album.artist)
+    private val credited = owners + songs.flatMap { creditedNames(it.artist) }
+    private val places = songs.mapNotNull { s -> s.track?.let { (s.disc ?: 1) to it } }
+
+    /**
+     * By an artist both albums are by; or by one's artist being on the other's songs when their track numbers fit
+     * together, as the parts of one album do. Two "Greatest Hits" that share a duet each have a track 1.
+     */
+    fun sameAlbumAs(other: AlbumPart): Boolean = when {
+        owners.any { it in other.owners } -> true
+        owners.none { it in other.credited } && other.owners.none { it in credited } -> false
+        else -> places.isNotEmpty() && other.places.isNotEmpty() && places.none { it in other.places }
+    }
 }
 
 /** One period of listening, as a year in review shows it. */
@@ -163,14 +230,14 @@ class Insights(private val graph: AppGraph) {
     private var rediscoverCache: Pair<Long, List<Rediscovery>>? = null
 
     suspend fun rediscover(limit: Int = 20): List<Rediscovery> {
+        // Found and kept whole, then only the albums on the phone while only downloaded music shows.
         val cached = rediscoverCache?.takeIf { (at, _) -> System.currentTimeMillis() - at < 6 * 3_600_000L }?.second
-        val list = cached ?: findRediscoveries(limit).also { rediscoverCache = System.currentTimeMillis() to it }
-        // With "Only downloaded music" on, only albums on the phone.
-        val only = graph.library.onlyDownloaded() ?: return list
-        return list.filter { only.albums(listOf(it.album)).isNotEmpty() }
+        val list = cached ?: graph.library.whole { findRediscoveries() }.also { rediscoverCache = System.currentTimeMillis() to it }
+        val only = graph.library.onlyDownloaded() ?: return list.take(limit)
+        return list.onPhone { only.albums(listOf(it)).isNotEmpty() }.take(limit)
     }
 
-    private suspend fun findRediscoveries(limit: Int): List<Rediscovery> = coroutineScope {
+    private suspend fun findRediscoveries(): List<Rediscovery> = coroutineScope {
         val s = graph.settings.current
         val now = Instant.now()
         val cutoff = now.minus(150, ChronoUnit.DAYS)
@@ -223,10 +290,18 @@ class Insights(private val graph: AppGraph) {
             val album = albums.find(played) ?: return@forEach
             found[k] = Rediscovery(album, null, played.count)
         }
-        // Not if you've played any of it lately in Siansa.
-        val result = found.values.filter { r ->
-            runCatching { graph.library.songsOf(r.album) }.getOrDefault(emptyList()).none { it.id in recentlyPlayedIds }
-        }.take(limit)
+        // Each album once: the history can name one album under several artists ("A" for songs on an album by "A & B"), and
+        // a server can keep a few of an album's songs as an album of their own. Not if you've played any of it lately in
+        // Siansa.
+        val candidates = found.values.distinctBy { it.album.id }
+        val candidateIds = candidates.mapTo(HashSet()) { it.album.id }
+        suspend fun songsOf(album: Album) = runCatching { graph.library.songsOf(album) }.getOrDefault(emptyList())
+        val result = eachAlbumOnce(
+            candidates.map { it to songsOf(it.album) },
+            // The rest of an album whose few split-off songs were found (the whole one was played lately, or too little).
+            runCatching { graph.library.albumsNamed(candidates.map { it.album.name }) }.getOrDefault(emptyList())
+                .filter { it.id !in candidateIds }.map { it to songsOf(it) },
+        ).filter { (_, songs) -> songs.none { it.id in recentlyPlayedIds } }.map { it.first }
         AppLog.i("Rediscover", "${result.size} albums (Navidrome ${navidrome.await().size} checked, $historyFrom ${koito.await()?.size ?: "off"})")
         result
     }
@@ -466,10 +541,11 @@ class Insights(private val graph: AppGraph) {
      * Your most played songs in [window], once, for Home's Time Machine card (issue #1341): from Siansa Beats' history
      * alone when that's set up, else Koito,
      * else Siansa's own history. [period] is the key its plays are kept under; [lasting] false keeps a finished
-     * period's plays for a quarter of an hour only (a single day: a new one every day would fill the phone).
+     * period's plays for a quarter of an hour only (a single day: a new one every day would fill the phone). Every song,
+     * also while only downloaded music shows: the card is kept, and narrowed where it's shown.
      */
     suspend fun topOnce(window: TimeWindow, period: String, limit: Int = 50, lasting: Boolean = true): TimeMachine =
-        topUpdates(window, period, limit, lasting, beatsAlone = true).last()
+        topUpdates(window, period, limit, lasting, beatsAlone = true, whole = true).last()
 
     /**
      * Your most played artists in [window], once, for Your listening's card (issue #1343): from Siansa Beats' history
@@ -496,7 +572,7 @@ class Insights(private val graph: AppGraph) {
         return plays.filter { it.artist.isNotBlank() }.take(limit).map { RankedArtist(it.artist, it.count, findArtist(it.artist)) }
     }
 
-    private fun topUpdates(window: TimeWindow, period: String, limit: Int, lasting: Boolean, beatsAlone: Boolean): Flow<TimeMachine> = channelFlow {
+    private fun topUpdates(window: TimeWindow, period: String, limit: Int, lasting: Boolean, beatsAlone: Boolean, whole: Boolean = false): Flow<TimeMachine> = channelFlow {
         val started = System.currentTimeMillis()
         val s = graph.settings.current
         val fromSec = window.from.atStartOfDay(zone).toEpochSecond()
@@ -509,7 +585,7 @@ class Insights(private val graph: AppGraph) {
         val finished = lasting && periodFinished(window, LocalDate.now())
         val times = java.util.concurrent.ConcurrentHashMap<String, String>()
         if (sources.isEmpty()) {
-            send(fromHistory(window, fromSec, toSec, limit, "Scrobble to Siansa Beats or Koito under Scrobbling & history for your full history", complete = true))
+            send(fromHistory(window, fromSec, toSec, limit, "Scrobble to Siansa Beats or Koito under Scrobbling & history for your full history", complete = true, whole = whole))
             return@channelFlow
         }
         val got = java.util.concurrent.ConcurrentHashMap<String, List<Played>>()
@@ -520,10 +596,10 @@ class Insights(private val graph: AppGraph) {
             val used = sources.filter { got.containsKey(it) }
             val waiting = if (final) emptyList() else sources.filter { !got.containsKey(it) && it !in failed }
             if (used.isEmpty()) {
-                if (final) send(fromHistory(window, fromSec, toSec, limit, "${sources.joinToString(" and ")} couldn't be reached", complete = false))
+                if (final) send(fromHistory(window, fromSec, toSec, limit, "${sources.joinToString(" and ")} couldn't be reached", complete = false, whole = whole))
                 return@withLock
             }
-            send(matched(window, mergePlays(*used.map { got.getValue(it) }.toTypedArray()), limit, timeMachineSource(used, waiting), complete = failed.isEmpty(), pending = waiting))
+            send(matched(window, mergePlays(*used.map { got.getValue(it) }.toTypedArray()), limit, timeMachineSource(used, waiting), complete = failed.isEmpty(), pending = waiting, whole = whole))
         }
         val missing = sources.filter { !got.containsKey(it) }
         if (missing.isNotEmpty()) {
@@ -559,11 +635,11 @@ class Insights(private val graph: AppGraph) {
     }
 
     /** [plays] matched against the library: the songs in it, and the ones not (issue #234). */
-    private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, source: String, complete: Boolean, pending: List<String> = emptyList()): TimeMachine {
+    private suspend fun matched(window: TimeWindow, plays: List<Played>, limit: Int, source: String, complete: Boolean, pending: List<String> = emptyList(), whole: Boolean = false): TimeMachine {
         val started = System.currentTimeMillis()
         // All of them against the songs they may be, then the matched songs in one read.
         val index = songIndex(plays)
-        val only = graph.library.onlyDownloaded()
+        val only = if (whole) null else graph.library.onlyDownloaded()
         val allowed = only?.shelf?.songs
         // With "downloaded only" on, songs in the library but not on the phone are left out, not marked missing.
         val shown = if (allowed == null) plays else plays.filter { p -> index.find(p.artist, p.title.orEmpty())?.let { it in allowed } ?: true }
@@ -584,8 +660,8 @@ class Insights(private val graph: AppGraph) {
      * From the phone's own history, when Siansa Beats and Koito aren't set up or couldn't be reached. It's as full as
      * Siansa Beats' when it's in step with it ([app.siansa.data.PlaysInStep]).
      */
-    private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean): TimeMachine =
-        matched(window, graph.history.mostHeard(fromSec * 1000, toSec * 1000, limit * 3), limit, "${phoneHistory()}. $why", complete)
+    private suspend fun fromHistory(window: TimeWindow, fromSec: Long, toSec: Long, limit: Int, why: String, complete: Boolean, whole: Boolean = false): TimeMachine =
+        matched(window, graph.history.mostHeard(fromSec * 1000, toSec * 1000, limit * 3), limit, "${phoneHistory()}. $why", complete, whole = whole)
 
     /** How the phone's own history is called on a page made from it. */
     private suspend fun phoneHistory(): String = if (graph.history.hasBeats()) "From your history on this phone" else "From Siansa's own history"

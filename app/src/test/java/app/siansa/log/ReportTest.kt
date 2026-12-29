@@ -55,13 +55,14 @@ class ReportTest {
     @Test fun headerCarriesWordsAndDetails() {
         val h = Report.header(
             " It stops ", "It plays",
-            mapOf("app_version" to "0.28.1", "android" to "15", "device" to "Google Pixel 8", "session_id" to "s1"), "EMBY",
+            mapOf("app_version" to "0.28.1", "android" to "15", "device" to "Google Pixel 8", "session_id" to "s1"), "EMBY", name = " Anna  B ",
         )
         assertTrue(!h.contains("=") && !h.contains("+") && !h.contains("/"))
         val json = String(Base64.getUrlDecoder().decode(h))
         assertTrue(json.contains("\"happened\":\"It stops\""))
         assertTrue(json.contains("\"device\":\"Google Pixel 8\""))
         assertTrue(json.contains("\"source\":\"EMBY\""))
+        assertTrue(json.contains("\"name\":\"Anna B\""))
     }
 
     @Test fun parseReadsIdAndIssue() {

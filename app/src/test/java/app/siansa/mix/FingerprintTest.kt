@@ -10,7 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Your sonic fingerprint and the Sound search's concept groups (issue #216). */
+/** Your sound and the Sound search's concept groups (issue #216). */
 class FingerprintTest {
     private fun track(id: String, tempo: Double?, scale: String?, moods: String, genres: String) =
         TrackFeatures(id, "A", tempo, "C", scale, AudioMuseApi.parseScores(moods), AudioMuseApi.parseScores(genres))

@@ -50,6 +50,15 @@ class BackupFormatTest {
         assertFalse(text.contains("sealed-token"))
         assertNull(roundTrip().prefs.getValue("settings")["nd_pass"])
         assertTrue(BackupRules.isSecret("settings", "or_key"))
+        assertTrue("Each login's too", BackupRules.isSecret("settings__u2", "lfm_key"))
+    }
+
+    /** An Emby or Jellyfin account that has no password is signed in after a restore: there's nothing to type again. */
+    @Test fun saysThatAnAccountHasNoPassword() {
+        val text = BackupRules.pack(mapOf("settings" to mapOf<String, Any?>("nd_pass" to "", "nd_no_password" to true)), emptyMap(), 42L, "")
+        val settings = BackupRules.unpack(text).prefs.getValue("settings")
+        assertEquals(true, BackupRules.decodeValue(settings.getValue("nd_no_password")))
+        assertNull(settings["nd_pass"])
     }
 
     @Test fun leavesOutCachesAndLibraryStores() {

@@ -26,7 +26,7 @@ android {
         targetSdk = 36
         versionCode = buildNumber
         versionName = appVersion
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "app.siansa.SiansaTestRunner"
         // The new audio engine (issue #826): one output all players are mixed into. On for everyone from v1.0.
         buildConfigField("boolean", "MIXER_ENGINE", "true")
         // The TV app (issue #860, the tv module) builds the same code with this on; the phone app never does.
@@ -69,6 +69,9 @@ android {
         debug {
             // The same key as the release when there is one, so a debug build installs over a release build.
             signingConfigs.findByName("siansa")?.let { signingConfig = it }
+            // Which lines the unit tests reach (issue #1970): only when asked for with -Pcoverage, as
+            // .github/workflows/coverage.yml does. Every other build and test run is as before.
+            enableUnitTestCoverage = providers.gradleProperty("coverage").isPresent
         }
         // Siansa Dev (issue #824): a release build of a test branch, installed next to Siansa with its own app id,
         // name and purple icon (src/dev/res), so a new audio engine can be tried without touching the app in use.
@@ -87,6 +90,8 @@ android {
         unitTests.isReturnDefaultValues = true
         // The screenshot tests (issue #710) draw with the app's real resources on Robolectric.
         unitTests.isIncludeAndroidResources = true
+        // The usual 512 MB was all but full with every test in one run.
+        unitTests.all { it.maxHeapSize = "1g" }
         // Robolectric fetches Android itself while the tests run: from Google's copy of Maven Central too (issue #749).
         unitTests.all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2") }
         managedDevices {
@@ -131,11 +136,7 @@ android {
     }
 }
 
-// Material 3 stays on 1.3.1 for now, in every configuration: 1.4 (which the Compose BOM would bring) changes how
-// buttons, the nav bar and swipes look and behave, and is a step of its own (echovaultstudio/siansa-dev#110).
-configurations.all {
-    resolutionStrategy.force("androidx.compose.material3:material3:1.3.1", "androidx.compose.material3:material3-android:1.3.1")
-}
+// Material 3 is the Compose BOM's own (1.4), no longer held at 1.3.1.
 
 dependencies {
     // Compose, core, navigation and Coil stay here until the move to Android SDK 37 and Android Gradle
@@ -170,6 +171,13 @@ dependencies {
     implementation("androidx.mediarouter:mediarouter:1.7.0")
     // FFmpeg audio decoders (ALAC, and FLAC/MP3/AAC/AC-3 as backups) for formats the phone can't play itself.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
+    // Guava comes in with Media3, at a version with a known fault (GHSA-xxph-c9ww-hj94, issue #1994). This asks for
+    // the first release without it, until a Media3 that brings it by itself.
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") {
+            because("GHSA-xxph-c9ww-hj94 is fixed in 33.7.2")
+        }
+    }
 
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
@@ -246,4 +254,19 @@ kotlin {
 // Screenshot tests (issue #710): the approved images live next to the tests, so a pull request shows them changing.
 roborazzi {
     outputDir.set(file("src/test/screenshots"))
+}
+
+// With -Pcoverage: count what the tests on Robolectric reach too. It loads the app's classes itself, without the place
+// JaCoCo tells an app's class by, so all of them were left out and the share came out at half of what it is. Set once
+// the plan is ready: the test task has JaCoCo's settings only by then.
+if (providers.gradleProperty("coverage").isPresent) {
+    gradle.taskGraph.whenReady {
+        allTasks.filterIsInstance<Test>().forEach { test ->
+            test.maxHeapSize = "2g"  // it keeps count of far more classes this way
+            test.extensions.findByType<JacocoTaskExtension>()?.apply {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")  // Java's own, which JaCoCo can't read this way
+            }
+        }
+    }
 }

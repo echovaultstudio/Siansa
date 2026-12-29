@@ -3,6 +3,7 @@ package app.siansa.data
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import app.siansa.ui.backToOwnParts
 import app.siansa.ui.partsChanged
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,16 +26,15 @@ class StartColoursTest {
         for (user in 0..1) store(user).edit().clear().commit()
     }
 
-    private fun isBlack(s: AppSettings) = s.pureBlack && s.boxLight == 0
+    private fun isNew(s: AppSettings) = s.pureBlack && s.boxLight == 8 && s.boxColour == "GREY"
     private fun isGrey(s: AppSettings) = !s.pureBlack && s.boxLight == SCHEME_BOX_LIGHT
 
-    @Test fun aNewInstallStartsBlackAndStaysSo() {
-        assertTrue(isBlack(settings().current))
+    @Test fun aNewInstallStartsBlackWithGreyBoxesAndStaysSo() {
+        assertTrue(isNew(settings().current))
         // Set up and opened again, with other settings saved by then.
         settings().setTheme(mode = "DARK")
         store().edit().putString("nd_url", "http://server:4533").commit()
-        assertTrue(isBlack(settings().current))
-        assertEquals("What it starts with is what the app's own defaults say", AppSettings().startColours, settings().current.startColours)
+        assertTrue(isNew(settings().current))
     }
 
     @Test fun aPhoneThatHasSiansaKeepsItsLook() {
@@ -52,17 +52,17 @@ class StartColoursTest {
         store().edit().clear().commit()
         settings().setTheme(pureBlack = false)
         assertFalse("switched off on a new install", settings().current.pureBlack)
-        assertEquals(0, settings().current.boxLight)
+        assertEquals(8, settings().current.boxLight)
     }
 
     /** A restore takes the store's settings out and puts the backup's in ([Backups]). */
     @Test fun aBackupFromBeforeBringsItsOwnLook() {
-        assertTrue(isBlack(settings().current))
+        assertTrue(isNew(settings().current))
         val old = Backups(context, seal = { it }, open = { it }, daily = {})
         store().edit().clear().putString("nd_url", "http://server:4533").commit()
         val text = kotlinx.coroutines.runBlocking { old.create() }
         store().edit().clear().commit()
-        assertTrue(isBlack(settings().current))
+        assertTrue(isNew(settings().current))
         old.restore(text)
         assertTrue(isGrey(settings().current))
     }
@@ -70,7 +70,7 @@ class StartColoursTest {
     @Test fun aLoginAddedStartsAsANewInstall() {
         store().edit().putString("nd_url", "http://server:4533").commit()
         assertTrue(isGrey(settings().current))
-        assertTrue(isBlack(settings(user = 1).current))
+        assertTrue(isNew(settings(user = 1).current))
         assertTrue("the one there was is left alone", isGrey(settings().current))
     }
 
@@ -83,7 +83,7 @@ class StartColoursTest {
             assertFalse("$start", partsChanged(repo.current))
             repo.setThemeParts(boxLight = 5)
             assertTrue("$start", partsChanged(repo.current))
-            repo.setThemeParts("MATCH", repo.current.startColours.boxLight, false, "NORMAL", "FROST")
+            repo.backToOwnParts()
             assertFalse("$start", partsChanged(repo.current))
             assertEquals("$start", start.boxLight, settings().current.boxLight)
         }

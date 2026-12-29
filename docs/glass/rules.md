@@ -1,6 +1,6 @@
 # Glass: the rules
 
-**Status: a proposal. See [Glass](README.md).** Sizes are in dp. Where a number may still change in the Design lab,
+**Status: a proposal. See [Glass](README.md).** Sizes are in dp. Where a number may still change in the Design Lab,
 it says *(lab)*.
 
 ## The idea
@@ -26,7 +26,7 @@ Android 12 there is no blur, so the bars are solid.
 ## Type
 
 One family at a time, in four weights (400, 500, 600, 700): **Original** (the phone's own font) as Siansa's own, or **Rubik**, **Nunito**,
-**Geologica**, **Manrope** or **Poppins** from the Design lab. The sizes are the design set's; only the face and weights change.
+**Geologica**, **Manrope** or **Poppins** from the Design Lab. The sizes are the design set's; only the face and weights change.
 
 | Style | Size / line | Weight | Used for |
 |---|---|---|---|
@@ -48,13 +48,13 @@ listening, On this day.
 
 | Part | Rule |
 |---|---|
-| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or Mood (its songs'). |
+| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or None: a box of the page's, glass or solid as Surfaces says (`glassBoxFill`, `glassBoxEdge`), under the theme's inks, and no box at all where the words stand on the picture's fade (`plainCardPaint`). The square of a shortcut without a cover keeps its own colours there, as a cover would (`NoCoverSquare`). |
 | **How it's found** | `CoverPaint.read`, with Material Color Utilities (the tool behind Android's dynamic colours), for every page of the phone and the TV: the colour seen most, a lively one counting for more. No page reads or mixes a picture's colour itself (`CoverPaintPolicyTest`). |
 | **How it's painted** | The colour's hue at a set brightness and strength: tone 48 at the top left, 24 at the bottom right, chroma 52. Tone is brightness as the eye sees it, so a yellow card is as bright as a blue one. A grey cover gives a grey card, tone 34 at most. |
 | **Glow** | Its lights at the same tone and chroma as any other card, on the card's deep end. |
 | **Home's Intensity** | Home's cards alone go down from there to tone 24 and 8, chroma 16 (`CardStrength`). 100 is the most: any stronger and small white words can't be read. |
 | **Words** | White, on every card, 4.5 to 1 at least. |
-| **The picture's fade** | A hero's, on every card with its picture at its top: into the card's own colour, at the same height over the words (`cardFoot`, `heroFade`). |
+| **The picture's fade** | A hero's, on every card with its picture at its top: into the card's own colour, at the same height over the words (`cardFoot`, `heroFade`). With Colour None into the page: the picture is cut out there, not painted over (`meltLayer`), so the page's top colour shows, and nothing is made darker under dark words. |
 | **Theme** | The same on a light page as on a dark one. |
 
 In code: `CoverPaint`, `CardStrength`, `cardPaint`, `cardFill`.
@@ -63,7 +63,7 @@ In code: `CoverPaint`, `CardStrength`, `cardPaint`, `cardFill`.
 
 | Button | Rule |
 |---|---|
-| **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. On a line of a list it's quiet: the mark alone in the colour of the words, in a list as on a hero's lines, so the one filled Play stands out. The Design lab can draw it Solid (filled with the accent) or Tinted instead. |
+| **Play** | A disc of glass with its mark and its edge in the accent; on now playing and on a page of songs, in the cover's colour (below). 72 on now playing, 56 on a page of songs, 52 on a hero, 44 on a card and the mini player, 32 on a tile. Bottom right of whatever it plays, always. On a line of a list it's quiet: the mark alone in the colour of the words, in a list as on a hero's lines, so the one filled Play stands out. The Design Lab can draw it Solid (filled with the accent) or Tinted instead. |
 | **Second buttons** | Glass: a pill 40 high with icon and word (Shuffle, Artist radio), or an icon alone (like, download, more). |
 | **An icon button** | Its mark alone, with no disc or ring behind it, over a picture too: now playing's close, more, lyrics, where it plays and queue, and back and more over an album's or artist's picture. Play is the only button on a disc. |
 | **Text button** | A word in the accent, no box (See all, Undo, Cancel). |
@@ -125,11 +125,11 @@ the accent, the others softer, changing over with the finger. It's only for whol
 
 | What | Its colour |
 |---|---|
-| The accent | Whatever Settings › Design lab › Colours says. Amber is only the start. |
+| The accent | Whatever Settings › Design Lab › Colours says. Amber is only the start. |
 | Hearts | Red (on now playing, the cover's colour, as above) |
 | Stars | Gold |
 | The downloaded mark, a finished tick | The Done colour |
-| Notices and status | The four status colours of Settings › Design lab › Text and icons |
+| Notices and status | The four status colours of Settings › Design Lab › Text and icons |
 | Siansa Beats' name | Its S in amber |
 | A server's name and logo | Its own: OpenSubsonic yellow, Emby green, Jellyfin purple |
 | The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover, worked out as today. There is no switch for it |
@@ -180,28 +180,31 @@ The six parts are spaced evenly down the screen, whatever its height.
 - Play is in the look's Play style, as now playing's. The second buttons are their marks alone.
 - The glass Play's ring and mark are the accent made light enough to stand out on a dark page (its hue kept), so a
   page whose own colour comes from a dull picture still has a Play that reads as the button.
-- **Surfaces are one choice** (the Design lab's Surfaces, Glass or Solid) for every box, tile, pill and chip: a box is
+- **Surfaces are one choice** (the Design Lab's Surfaces, Glass or Solid) for every box, tile, pill and chip: a box is
   `glassBoxFill` with `glassBoxEdge` (or `Modifier.glassBox`), a pill `glassPillFill`, a chip `SiansaChip`.
   `SurfacePolicyTest` fails on one filled by hand. **The font** is set once, at the app's root.
 - **Every pill that isn't chosen is glass** (`glassPillFill`, `glassPillEdge`): Your Library's filters, Home's notices
-  and source chips. A row with more than fits fades out at its end; there is no arrow.
+  and the Only downloaded pill. A row with more than fits fades out at its end; there is no arrow.
 - **Release types** are a heading, not pills: what shows (**All releases ▾**) in the heading's own words, with the grid
   / list switch at its end; tapped, a pick list of the types with their counts. "Show more" stays a word.
 - **A row of pills that goes on off the right edge** fades itself out there (`fadesOutAtEnd`). Never a strip of the
   page's colour laid over it: the page behind is rarely one colour.
-- **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design lab moves them
+- **Every cover**, in a row, a tile or a list, has a piece's corner from the look: Corners in the Design Lab moves them
   all. A caller that gives a cover its own shape (round for an artist) keeps it.
+- **Every Piece and every Card corner is the look's** (`Corner.Piece`, `Corner.Card`): a card, a tile, a badge, a small
+  button, a box to type several lines in, and what Material draws by itself (`lookShapes`). Pills, the search bars and
+  sheets keep their shape. `CornersTest` keeps it so.
 
 ## Pages with no picture of their own
 
 - **Home, Your Library, Search (Discover too) and every Settings page** have a soft wash at their top (`PageTopWash`): three solid colours,
   strongest at the top, out into the page. Its colour is the playing song's cover's, the theme's accent, or there is
-  none, as the Design lab's Page tops says; one choice for every page.
+  none, as the Design Lab's Page tops says; one choice for every page.
 - **A box on these pages** (a settings group's card, a tile of Settings' first page, the search box) is glass
   (`glassBoxFill`, `glassBoxEdge`): a faint fill in the colour of the words with a thin edge that follows the look's
   Edge. Cards and tiles have a card's corner from the look; the two search boxes keep their own round shape. Search's radio tiles and Your Library's coloured tiles keep their colours under the glass edge.
 - **An artist's page** carries its picture's colour on down the page under it (three solid colours again), fading as the
-  picture scrolls away. The Design lab can turn it off.
+  picture scrolls away. The Design Lab can turn it off.
 - **Now playing's background** is one of three (`PlayingBackdrop`): Glow, Blur or Gradient, with one amount. Each is
   made of the cover's own colours: its main one and up to two more it has a lot of (`CoverTones.others`).
 - **Brightness is set, not mixed down.** Each colour is brought to the brightness the amount asks for
@@ -240,23 +243,23 @@ They keep setting the panes that have no picture: the boxes of the settings page
 3. **Theme › Boxes**: as above.
 4. **Now playing** is the one layout here, with the info page a swipe away. The earlier look of
    Settings › Player › Buttons is retired.
-5. **Dynamic colours are always on.** The switch in Settings › Design lab › Colours goes.
+5. **Dynamic colours are always on.** The switch in Settings › Design Lab › Colours goes.
 
-6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design lab also offers Rubik,
+6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design Lab also offers Rubik,
    Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
    too, and with the others a Greek name shows in the phone's own font. A font's script list is checked before it
    goes in.
 7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
 
-## The Design lab
+## The Design Lab
 
-Settings › Design lab holds every setting of the look, by what it changes: the whole app (Colours; Text and icons;
+Settings › Design Lab holds every setting of the look, by what it changes: the whole app (Colours; Text and icons;
 Shapes and surfaces; Play button), then what belongs to one kind of page (Now playing, Home, an artist's colour, Page
 tops, the status bar). Shapes and surfaces and Play button have a live preview and a few sliders, each held to a range in which text still reads and touch areas stay 48:
 
 | Slider | Sets |
 |---|---|
-| Corner | Card and Piece together, from square to round |
+| Corner | Card and Piece together, from square to round, wherever either is drawn |
 | Edge | The line around a pane, from none to clear |
 | Play size | Play on cards and pages, within its sizes |
 | Play style | Solid or Glass (a choice, not a slider) |

@@ -25,9 +25,11 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     ) { SearchMoreScreen(nav, it.arguments?.getString("kind"), it.arguments?.getString("q").orEmpty()) }
     page("library") { YourLibraryScreen(nav) }
     page("vibes") { VibesScreen(nav) }
+    page(MOMENT_PAGE) { MomentScreen(nav) }
     page("dscvr") { PortalScreen(nav) }
     page("vibe/{id}") { VibeScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("settings/cards") { CardsSettingsScreen(nav) }
+    page(NewCard.PICK_ROUTE) { CardPagePickerScreen(nav) }
     page("settings/cards/edit/{id}") { CardEditorScreen(nav, it.arguments?.getString("id") ?: "new") }
     page("card/{id}") { CardScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("pinned/{id}") { PinnedCardScreen(nav, it.arguments?.getString("id").orEmpty()) }
@@ -43,10 +45,13 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
         // Setting up a server (the first run, or a user being added) is its own form; after that, one page
         // for every server and service (issue #665).
         if (source == null && LocalGraph.current.settings.current.navidromeReady) ConnectionsHub(nav)
-        else ConnectionsScreen(nav, source, it.arguments?.getString("extras") != "false")
+        else ConnectionsScreen(nav, source, SetupMixes.parse(it.arguments?.getString("extras")))
     }
     page(SETUP) { SourcePickerScreen(nav) }
-    page("welcome/extras/{source}") { SmartExtrasScreen(nav, it.arguments?.getString("source").orEmpty()) }
+    page("welcome/mixes/{source}") { SetupMixesScreen(nav, it.arguments?.getString("source").orEmpty()) }
+    page(SETUP_BEATS) { SetupBeatsScreen(nav) }
+    page(SETUP_MOMENT) { SetupMomentScreen(nav) }
+    page(SETUP_CRASHES) { SetupCrashesScreen(nav) }
     page(RESTORE_CONNECT) { RestoreConnectScreen(nav) }
     page(RESTORE_PICK) { RestorePickScreen(nav) }
     page("settings/users") { ConnectionsHub(nav, open = "server") }
@@ -90,11 +95,13 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("settings/home/notices") { HomeSettingsScreen(nav) }
     page("downloads") { DownloadsScreen(nav) }
     page("downloads/add") { DownloadPickerScreen(nav) }
+    page(DOWNLOADING_PAGE) { DownloadingNowScreen(nav) }
     page("downloads/songs") { DownloadedSongsScreen(nav) }
     page("settings/help") { HelpScreen(nav) }
     page("settings/audiobookshelf") { ConnectionsHub(nav, open = "books", only = "books") }
     page("settings/logs") { LogsScreen(nav) }
     page("settings/report") { ProblemReportScreen(nav) }
+    page("settings/my-reports") { MyReportsScreen(nav) }
     page("settings/backup") { BackupScreen(nav) }
     page("settings/scrobbling") { ScrobblingScreen(nav) }
     page("settings/whatsnew") { WhatsNewScreen(nav) }
@@ -135,7 +142,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     // One of Your listening's lists as a page of songs (issue #1343).
     page("timelist/{kind}") { TimeListScreen(nav, it.arguments?.getString("kind").orEmpty()) }
     // A month or a year to open at (Home's Time Machine card, issue #1341): month 0 is the whole year; without them,
-    // this month a year ago.
+    // the current month.
     page(
         "timemachine?year={year}&month={month}",
         arguments = listOf(

@@ -25,13 +25,13 @@ class NoticeIconColoursTest {
     }
 
     @Test fun aPickedColourIsSavedAndReadBack() {
-        val picked = NoticeIconColours().with(NoticeKind.UPDATE, "QUIET").with(NoticeKind.LIKED, "PINK")
-        assertEquals("update:QUIET,liked:PINK", picked.format())
+        val picked = NoticeIconColours().with(NoticeKind.CARRY_ON, "QUIET").with(NoticeKind.LIKED, "PINK")
+        assertEquals("carry_on:QUIET,liked:PINK", picked.format())
         assertEquals(picked, NoticeIconColours.parse(picked.format()))
         assertEquals("PINK", picked.of(NoticeKind.LIKED))
-        assertEquals("", picked.of(NoticeKind.CARRY_ON))
+        assertEquals("", picked.of(NoticeKind.NEW_ALBUMS))
         // Back to Auto: it's left out again.
-        assertEquals("update:QUIET", picked.with(NoticeKind.LIKED, "").format())
+        assertEquals("carry_on:QUIET", picked.with(NoticeKind.LIKED, "").format())
     }
 
     @Test fun whatCantBeReadIsLeftOut() {

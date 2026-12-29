@@ -189,7 +189,7 @@ class BackupRestoreTest {
     @Test fun aFileCantSetAPasswordOrAKey() {
         val made = backupOfA(withSecrets = true)
         wipe()
-        store("settings").edit().putString("nd_pass", "B:mine").commit()
+        store("settings").edit().putString("nd_url", "http://server:4533").putString("nd_pass", "B:mine").commit()
         phone("B").restore(made)
         assertEquals("B:mine", store("settings").getString("nd_pass", null))
         assertFalse(store("connections").contains("beats_key"))
@@ -200,9 +200,10 @@ class BackupRestoreTest {
         val text = backupOfA(withSecrets = false)
         assertFalse(text.contains("hunter2"))
         assertFalse(text.contains("key-of-a"))
-        store("settings").edit().putString("nd_pass", "A:changed since").putString("nd_url", "http://moved").commit()
+        store("settings").edit().putString("nd_pass", "A:changed since").putBoolean("gapless", false).commit()
         phone("A").restore(text)
-        assertEquals("http://server:4533", store("settings").getString("nd_url", null))
+        assertEquals(true, store("settings").getBoolean("gapless", false))
         assertEquals("A:changed since", store("settings").getString("nd_pass", null))
+        // Where the server is another one by now, [BackupFileLoginsTest].
     }
 }

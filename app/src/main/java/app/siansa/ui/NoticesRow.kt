@@ -19,10 +19,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,7 +74,11 @@ internal fun rememberNotices(graph: AppGraph, settings: AppSettings, shown: Bool
     // Worked out again when the library changes (issue #922): on a cold start Home opened before the library had
     // loaded, so New in your library only showed after going to another page and back.
     val library by graph.library.version.collectAsStateWithLifecycle()
-    LaunchedEffect(failed, settings.booksReady, settings.notices, settings.noticeIconColours, shown, library) {
+    // Asked on its own, so a slow answer never holds the other chips back.
+    val reports by graph.myReports.list.collectAsStateWithLifecycle()
+    val wanted = shown && settings.notices.modeOf(NoticeKind.REPORTS) != app.siansa.mix.NoticeMode.OFF
+    LaunchedEffect(wanted) { if (wanted) graph.myReports.check() }
+    LaunchedEffect(failed, settings.booksReady, settings.notices, settings.noticeIconColours, shown, library, reports) {
         val fresh = if (!shown) emptyList() else withContext(Dispatchers.IO) {
             val candidates = noticeCandidates(graph, settings, failed)
             // Each kind's icon in the colour picked for it; a notice of your own came with its card's.
@@ -96,6 +101,9 @@ internal fun rememberNotices(graph: AppGraph, settings: AppSettings, shown: Bool
  * Home's menu opens in this row: [menuBar] is laid over the chips' room, the chips' exact
  * height, from the page's left edge to the room before the button, and [menuOpen] (0 to 1) brings it in while each
  * chip shrinks towards its left end and fades, so the chips give way to the menu's pills. Nothing changes height.
+ *
+ * With [onDownloadedOnly] (while only downloaded music shows) one "Only downloaded" pill stands in place of the notices
+ * and opens what it's given, so nothing below moves as the filter goes on or off.
  */
 @Composable
 internal fun HomeTopBar(
@@ -104,6 +112,7 @@ internal fun HomeTopBar(
     modifier: Modifier = Modifier,
     menuOpen: Float = 0f,
     menuBar: (@Composable () -> Unit)? = null,
+    onDownloadedOnly: (() -> Unit)? = null,
     menuButton: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
@@ -140,11 +149,12 @@ internal fun HomeTopBar(
             ) {
                 // The same pill as Your Library's chips (issue #794), not Material's outlined assist chip. As the menu
                 // opens each chip shrinks towards its left end and fades, the menu's pills taking its place.
-                notices.forEach { notice ->
+                val givesWay = Modifier.graphicsLayer { alpha = chipsAlpha; scaleX = chipShrink(shown); transformOrigin = TransformOrigin(0f, 0.5f) }
+                if (onDownloadedOnly != null) Box(givesWay) {
+                    SiansaPill("Only downloaded", onDownloadedOnly, Modifier.testTag("downloadedOnlyPill"), icon = Icons.Rounded.DownloadForOffline)
+                } else notices.forEach { notice ->
                     androidx.compose.runtime.key(notice.key) {
-                        Box(Modifier.graphicsLayer { alpha = chipsAlpha; scaleX = chipShrink(shown); transformOrigin = TransformOrigin(0f, 0.5f) }) {
-                            NoticePill(notice, onOpen = { onOpen(notice) })
-                        }
+                        Box(givesWay) { NoticePill(notice, onOpen = { onOpen(notice) }) }
                     }
                 }
             }
@@ -220,7 +230,7 @@ internal fun noticeIcon(notice: Notice): ImageVector =
 
 internal fun noticeIcon(kind: NoticeKind): ImageVector = when (kind) {
     NoticeKind.NEEDS_YOU -> Icons.Rounded.Warning
-    NoticeKind.UPDATE -> Icons.Rounded.SystemUpdate
+    NoticeKind.REPORTS -> Icons.Rounded.CheckCircle
     NoticeKind.CARRY_ON -> Icons.Rounded.PlayArrow
     NoticeKind.NEW_ALBUMS -> Icons.Rounded.Album
     NoticeKind.YOUR_MONTH -> Icons.Rounded.BarChart
@@ -233,9 +243,7 @@ internal fun noticeIcon(kind: NoticeKind): ImageVector = when (kind) {
 private suspend fun noticeCandidates(graph: AppGraph, settings: AppSettings, syncFailed: Boolean): List<Notice> = buildList {
     val today = LocalDate.now()
     if (syncFailed) add(Notices.needsYou())
-    if (settings.notices.modeOf(NoticeKind.UPDATE) != app.siansa.mix.NoticeMode.OFF) {
-        app.siansa.update.UpdateCheck.newer(graph.app, graph.http)?.let { add(Notices.update(it)) }
-    }
+    Notices.reports(graph.myReports.list.value.filter { it.news })?.let(::add)
     if (settings.booksReady) {
         try {
             // Progress is only loaded by the Books screens otherwise: without this, Carry on missed on a cold start.

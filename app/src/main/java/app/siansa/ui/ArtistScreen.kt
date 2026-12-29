@@ -208,6 +208,7 @@ private fun ArtistContent(nav: NavController, id: String) {
     val info by pageState(route, "info", onPhone = { graph.kept.artistInfoHere(id) }) { graph.kept.artistInfo(id, graph.source) }
     // Artists that sound alike, from the Siansa plugin (issue #223); nothing when it isn't there. None also means nobody
     // answered: what was kept then stays.
+    val onlyShelf = rememberOnlyShelf()
     val soundsAlike by pageState(route, "alike", onPhone = { graph.kept.read(AnswerKind.ALIKE, id, ALIKE)?.value }) {
         graph.kept.answer(AnswerKind.ALIKE, id, ALIKE, says = { it.isNotEmpty() }) { graph.similar.artists(thePage().artist.name) }
     }
@@ -344,7 +345,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         title = pageTitle(artist?.name, page, "Artist"),
         heroHeight = HERO,
         scrolledPx = scrolled,
-        onBack = { nav.popBackStack() },
+        onBack = { nav.back() },
         color = tint,
         pinned = if (tabsPinned) ({
             ReleaseTypeHeading(
@@ -398,17 +399,18 @@ private fun ArtistContent(nav: NavController, id: String) {
                             .padding(start = Space.Page, end = Space.Page, top = Space.Medium),
                     ) {
                         // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
-                        // Play in the middle; the +'s sheet has Pin to Home, Download, Add to queue and Add to playlist.
+                        // Play in the middle; the +'s sheet has the pins, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)
                         var sheet by remember { mutableStateOf(false) }
                         if (sheet) PageActionsSheet(
+                            wholeSongs = rememberWholeSongs(playable) { library.allSongsOf(p.artist) },
                             title = p.artist.name,
                             details = about,
                             cover = artistCover ?: "ar-${p.artist.id}",
                             pin = PagePin("artist/${p.artist.id}", p.artist.name, p.artist.picture),
                             // An artist with releases downloads as the artist, so a refresh brings new songs. Credited songs alone
-                            // download one by one.
-                            offline = if (p.albums.isEmpty()) null else p.artist.offlineItem().copy(cover = artistCover),
+                            // download one by one. Their releases may just not show, while only downloaded music does.
+                            offline = if (p.albums.isEmpty() && !(onlyShelf != null && p.albumArtist)) null else p.artist.offlineItem().copy(cover = artistCover),
                             songs = playable,
                             onDismiss = { sheet = false },
                             roundCover = true,
@@ -538,7 +540,9 @@ private fun ArtistContent(nav: NavController, id: String) {
 
                 if (everything) artistInfo?.biography?.let { bio -> full { Biography(bio) } }
 
-                val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, soundsAlike.valueOrNull().orEmpty(), artistInfo?.similar.orEmpty())
+                // Those with music on the phone, while only downloaded music shows.
+                fun shown(list: List<SimilarArtist>?) = list.orEmpty().filter { onlyShelf == null || it.id in onlyShelf.artists }
+                val similar = if (!everything) emptyList() else SimilarPlugin.mergeArtists(p.artist.name, shown(soundsAlike.valueOrNull()), shown(artistInfo?.similar))
                 if (similar.isNotEmpty()) {
                     full { SectionTitle("Fans also like") }
                     full { SimilarRow(similar, route, nav) }

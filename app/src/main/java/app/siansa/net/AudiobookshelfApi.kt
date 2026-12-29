@@ -156,6 +156,13 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
     suspend fun book(id: String): Book = parseBook(call("/api/items/$id?expanded=1").jsonObject)
         ?: throw ApiException("Book not found on Audiobookshelf")
 
+    /** [book], with its audio files, for the ones kept on the phone; no files on a podcast. */
+    suspend fun bookWithTracks(id: String): Pair<Book, List<PlayTrack>> {
+        val root = call("/api/items/$id?expanded=1").jsonObject
+        val book = parseBook(root) ?: throw ApiException("Book not found on Audiobookshelf")
+        return book to parseTracks(root.obj("media")?.arr("tracks").orEmpty())
+    }
+
     /** Books and podcasts the user is part-way through, newest first. */
     suspend fun inProgress(): List<Book> = call("/api/me/items-in-progress").jsonObject.arr("libraryItems").mapNotNull { parseBook(it) }
 
@@ -177,8 +184,10 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
     suspend fun setProgress(bookId: String, currentSec: Double, durationSec: Double, finished: Boolean? = null) {
         val body = buildJsonObject {
             put("currentTime", currentSec)
-            put("duration", durationSec)
-            if (durationSec > 0) put("progress", (currentSec / durationSec).coerceIn(0.0, 1.0))
+            if (durationSec > 0) {
+                put("duration", durationSec)
+                put("progress", (currentSec / durationSec).coerceIn(0.0, 1.0))
+            }
             finished?.let { put("isFinished", it) }
         }
         call("/api/me/progress/$bookId", body, method = "PATCH")
@@ -205,9 +214,7 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         }
         val root = call("/api/items/$bookId/play" + (episodeId?.let { "/$it" } ?: ""), body).jsonObject
         val id = root.str("id") ?: throw ApiException("Audiobookshelf opened no playback session")
-        val tracks = root.arr("audioTracks").mapIndexedNotNull { i, t ->
-            PlayTrack(i, t.dbl("startOffset") ?: 0.0, t.dbl("duration") ?: 0.0, t.str("contentUrl") ?: return@mapIndexedNotNull null, t.str("mimeType"))
-        }
+        val tracks = parseTracks(root.arr("audioTracks"))
         if (tracks.isEmpty()) throw ApiException("This book has no audio files Audiobookshelf can send")
         return PlaySession(id, root.dbl("startTime") ?: 0.0, root.dbl("duration") ?: 0.0, tracks)
     }
@@ -220,6 +227,11 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
             put("duration", durationSec)
         }
         call("/api/session/$sessionId/${if (close) "close" else "sync"}", body)
+    }
+
+    /** Ends a session nothing was played in: with no place in it, the listener's progress stays as it is. */
+    suspend fun closeSession(sessionId: String) {
+        call("/api/session/$sessionId/close", JSON_EMPTY)
     }
 
     /** A track's address with the login, for the player ([PlayTrack.contentUrl] is a server path). */
@@ -330,6 +342,10 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
             )
         }
 
+        private fun parseTracks(files: List<JsonObject>): List<PlayTrack> = files.mapIndexedNotNull { i, t ->
+            PlayTrack(i, t.dbl("startOffset") ?: 0.0, t.dbl("duration") ?: 0.0, t.str("contentUrl") ?: return@mapIndexedNotNull null, t.str("mimeType"), t.obj("metadata")?.long("size") ?: 0L)
+        }
+
         fun parseProgress(p: JsonObject, bookId: String): BookProgress = BookProgress(
             bookId = bookId,
             currentSec = p.dbl("currentTime") ?: 0.0,
@@ -379,5 +395,5 @@ data class Episode(
     val number: String?,
 )
 
-/** One of a book's files: where it starts in the whole book and how long it is, in seconds. */
-data class PlayTrack(val index: Int, val startOffsetSec: Double, val durationSec: Double, val contentUrl: String, val mimeType: String?)
+/** One of a book's files: where it starts in the whole book and how long it is, in seconds, and its [bytes] (0 when the server doesn't say). */
+data class PlayTrack(val index: Int, val startOffsetSec: Double, val durationSec: Double, val contentUrl: String, val mimeType: String?, val bytes: Long = 0)

@@ -79,6 +79,7 @@ class AppTourTest {
 
     @Test
     fun tourEveryPage() {
+        waitForServer(url)
         graph.settings.save(graph.settings.current.copy(navidromeUrl = url, navidromeUser = "admin", navidromePassword = "admin"))
         graph.settings.setLogging(true)
         AppLog.init(app, true)
@@ -367,18 +368,22 @@ class AppTourTest {
                 else if (compose.onAllNodesWithText("Radios").fetchSemanticsNodes().isEmpty()) problems += "Back from a search didn't return to the search page"
             }
             step("vibes") {
+                // The tour's server has no Siansa Beats or AudioMuse-AI: Mixes says what needs one and offers to set
+                // it up (issue #1969). The phone makes Today's mix from the songs' tags, so its rows are there too (issue #2025).
                 settingsRow("Mixes")
-                click("Today's mix and vibes")
                 idle(1000)
                 shot("17-vibes")
-                back()
+                if (compose.onAllNodesWithTag("mixesSetUpSound").fetchSemanticsNodes().isEmpty()) problems += "Mixes without a sound service doesn't offer to set one up"
+                for (row in listOf("Today's mix and vibes", "Use the moment")) {
+                    if (!exists(row)) problems += "Mixes without a sound service doesn't list $row"
+                }
             }
             step("settings") {
                 tab("Settings")
                 idle(800)
                 shot("18-settings")
                 // You and the services first, then the tiles; every look setting is behind Design lab.
-                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Design lab", "Home", "Player", "Navigation", "Help").forEachIndexed { i, page ->
+                listOf("Playback", "Mixes", "Discovery", "Scrobbling", "Storage", "Design Lab", "Home", "Player", "Navigation", "Help").forEachIndexed { i, page ->
                     settingsRow(page)
                     idle(1200)
                     shot("19-settings-${i + 1}-" + page.lowercase().replace(Regex("[^a-z0-9]+"), "-"))
@@ -462,7 +467,7 @@ class AppTourTest {
                     graph.settings.setTheme("DARK", "SUNSET", true)
                     idle(1200)
                     shot("19d-home-sunset-pure-black")
-                    settingsRow("Design lab")
+                    settingsRow("Design Lab")
                     click("Colours")
                     waitText("Pure black")
                     idle(800)

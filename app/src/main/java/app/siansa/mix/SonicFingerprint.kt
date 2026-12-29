@@ -3,6 +3,7 @@ package app.siansa.mix
 import app.siansa.net.soundReady
 import app.siansa.AppGraph
 import app.siansa.data.AppJson
+import app.siansa.data.Users
 import app.siansa.log.AppLog
 import app.siansa.net.TrackFeatures
 import kotlinx.serialization.Serializable
@@ -10,7 +11,7 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * Your sonic fingerprint (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
+ * Your sound (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
  * the songs its sonic fingerprint picks (the songs closest to the sound of your most-played ones).
  */
 @Serializable
@@ -51,7 +52,7 @@ data class FingerprintProfile(
 
 /** Today's fingerprint, made once a day and kept on the phone. */
 class SonicFingerprint(private val graph: AppGraph) {
-    private val file get() = File(graph.app.filesDir, "fingerprint.json")
+    private val file get() = File(graph.app.filesDir, Users.scoped("fingerprint.json"))
 
     fun saved(): FingerprintProfile? = runCatching { AppJson.decodeFromString(FingerprintProfile.serializer(), file.readText()) }.getOrNull()
 
@@ -59,9 +60,9 @@ class SonicFingerprint(private val graph: AppGraph) {
         val date = LocalDate.now().toString()
         if (!force) saved()?.takeIf { it.date == date }?.let { return it }
         val s = graph.settings.current
-        if (!s.soundReady) throw MixException("Set up AudioMuse-AI in Settings first")
+        if (!s.soundReady) throw MixException(graph.noSound())
         val hits = graph.audioMuse.sonicFingerprint(FINGERPRINT_SONGS, s.fingerprintUser, s.fingerprintPassword)
-        if (hits.isEmpty()) throw MixException("AudioMuse-AI found no fingerprint yet. Play some more and try again later.")
+        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make your sound yet. Play some more and try again later." })
         val ids = hits.map { it.id }
         val features = runCatching { graph.audioMuse.features(ids) }
             .onFailure { AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${it.message}") }
