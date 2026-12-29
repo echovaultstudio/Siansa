@@ -28,9 +28,10 @@ SINGLES = [
     ("slide-dj", "dj-start"),
     ("dj-bar", "dj-bar"),
     ("services", "services"),
-    # The two bottom bars (1.9.1): Classic is in every picture above; these are the Floating one and its settings.
-    ("home-floating", "floating-bar"),
-    ("library-floating", "floating-library"),
+    # The two bottom bars: the Floating one is in every picture above, as on a new install; these are Classic, the
+    # Floating one made small by scrolling, and its settings.
+    ("home-classic", "classic-bar"),
+    ("home-floating-scrolled", "floating-scrolled"),
     ("navigation-floating", "navigation"),
     # Discover (1.10), with made-up artists and albums.
     ("discover", "discover"),
@@ -48,7 +49,7 @@ TVS = [
 TV_WIDTH = 1280
 # Each in the grid is shown 240 px wide: 540 px stays sharp on high-density screens.
 SINGLE_WIDTH = 540
-HERO = ["listening", "home-floating", "now-playing"]  # left, middle (in front), right
+HERO = ["listening", "home", "now-playing"]  # left, middle (in front), right
 # The theme colours the showcase shows Home in (ShowcaseTest's themeColourNames, theme-NAME.jpg), in order, each with a
 # colour for its dot if it can't be read from the pictures: Siansa's amber and the seed colours of ui/Theme.kt.
 THEMES = [

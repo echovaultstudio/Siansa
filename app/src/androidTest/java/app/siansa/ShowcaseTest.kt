@@ -47,6 +47,7 @@ import app.siansa.mix.MixGenerator
 import app.siansa.mix.NewRelease
 import app.siansa.mix.SuggestedArtist
 import app.siansa.net.BeatsDiscovery
+import app.siansa.net.BeatsListens
 import app.siansa.net.DeezerAlbum
 import app.siansa.net.DiscoverMissing
 import app.siansa.net.DiscoverSeed
@@ -54,11 +55,15 @@ import app.siansa.pairing.Pairing
 import app.siansa.pairing.PhonePairing
 import app.siansa.ui.padAt
 import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -119,7 +124,7 @@ class ShowcaseTest {
         println("Showcase: sync ${graph.sync.progress.value.phase}")
         val songs = runBlocking { graph.library.allSongs() }
         println("Showcase: ${songs.size} songs")
-        seedHistory(songs)
+        seedHistory(songs, beats)
         seedVibes(songs)
         runBlocking {
             runCatching { graph.generator.ensureToday() }.onFailure { println("Showcase: today's mix: $it") }
@@ -154,6 +159,8 @@ class ShowcaseTest {
             step("home") {
                 tab("Home")
                 waitHome(90_000)
+                // Siansa Beats' mixes, made at the first ask, come a little after the rest.
+                runCatching { waitText("For now", 60_000) }.onFailure { println("Showcase: no For now on Home: $it") }
                 idle(5000)
                 shot("home")
                 swipe()
@@ -374,6 +381,8 @@ class ShowcaseTest {
             }
             step("portal") {
                 tab("Portal")
+                // The first look at it is worked out by Siansa Beats there and then.
+                compose.waitUntil(60_000) { exists("Your sides") }
                 idle(3000)
                 shot("portal")
             }
@@ -640,9 +649,10 @@ class ShowcaseTest {
     /**
      * A listening past: this year's plays, most of them the favourite artists, mostly in the evening, and three years
      * before it, each with other favourites and its own time of day, for the time machine. What Your listening, the
-     * listening clock and On repeat are made from.
+     * listening clock and On repeat are made from. Siansa Beats ([beats]) gets the same plays, as a new install reads
+     * them from there.
      */
-    private fun seedHistory(songs: List<Song>) {
+    private fun seedHistory(songs: List<Song>, beats: String) {
         if (songs.isEmpty()) return
         val rnd = Random(741)
         val zone = ZoneId.systemDefault()
@@ -674,7 +684,27 @@ class ShowcaseTest {
                 plays(1300, listOf("Hollow Pines", "Ewan Hale", "Velvet Coast", "Rosa Venn", "Iris Okafor"), mornings, year - 3)
             ).sortedByDescending { it.at }
         runBlocking { graph.history.addAll(events) }
+        scrobble(events, songs.associateBy { it.id }, beats)
         println("Showcase: ${events.size} plays over four years, ${events.count { java.time.Instant.ofEpochMilli(it.at).atZone(zone).year == year }} this year")
+    }
+
+    /** [events] as finished listens to Siansa Beats at [beats], as many at once as it takes. */
+    private fun scrobble(events: List<PlayEvent>, songs: Map<String, Song>, beats: String) {
+        events.chunked(500).forEach { some ->
+            val listens = JSONArray()
+            some.forEach { e ->
+                listens.put(
+                    JSONObject().put("id", e.id).put("at", e.at / 1000).put("artist", e.artist).put("title", e.title)
+                        .put("album", songs[e.id]?.album).put("duration", songs[e.id]?.durationSec),
+                )
+            }
+            val request = URL("$beats${BeatsListens.PATH}").openConnection() as HttpURLConnection
+            request.doOutput = true
+            request.setRequestProperty("Content-Type", "application/json")
+            request.outputStream.use { it.write(JSONObject().put("user", "admin").put("listens", listens).toString().toByteArray()) }
+            println("Showcase: ${some.size} listens to Siansa Beats: ${request.responseCode}")
+            request.disconnect()
+        }
     }
 
     /** A few vibes described in Flow, two of them pinned to Home. */

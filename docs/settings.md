@@ -275,10 +275,10 @@ back.
 - **Taps and holds**: **Play on tap** sets whether a tap on a card on Home plays it (hold to open) or opens it (hold to play).
 
 <p>
-<img src="screenshots/home.png" alt="Home with the Classic bar, fixed along the bottom" width="220">
-<img src="screenshots/floating-bar.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player above it" width="220">
+<img src="screenshots/home.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player above it" width="220">
+<img src="screenshots/classic-bar.png" alt="Home with the Classic bar, fixed along the bottom" width="220">
 <img src="screenshots/navigation.png" alt="Settings, Navigation, with Floating chosen and its settings" width="220">
-<br><sub>Classic, Floating, and the Floating bar's settings</sub>
+<br><sub>Floating, Classic, and the Floating bar's settings</sub>
 </p>
 
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page
