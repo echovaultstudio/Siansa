@@ -103,6 +103,16 @@ class RediscoverOnceTest {
         assertEquals(listOf("full"), eachAlbumOnce(listOf(northlane.played(7), part.played(4))).map { it.first.album.id })
     }
 
+    @Test fun aPartThatTiesTwoOthersTogetherMakesThemOne() {
+        val ana = album("ana", "Together", "Ana", List(3) { "Ana" })
+        val ben = album("ben", "Together", "Ben", List(2) { "Ben" }, firstTrack = 4)
+        val both = album("both", "Together", "Ana & Ben", List(5) { "Ana & Ben" }, firstTrack = 6)
+        assertEquals("Nothing says those two are one", 2, eachAlbumOnce(listOf(ana.played(3), ben.played(8))).size)
+        val once = eachAlbumOnce(listOf(ana.played(3), ben.played(8), both.played(1)))
+        assertEquals(listOf("both" to 8L), once.map { it.first.album.id to it.first.plays })
+        assertEquals("Every part's songs, to see whether any was played lately", 10, once.single().second.size)
+    }
+
     @Test fun twoArtistsAlbumsOfOneNameBothStay() {
         val queen = album("q", "Greatest Hits", "Queen", listOf("Queen", "Queen & David Bowie"))
         val found = listOf(queen, album("l", "Greatest Hits", "Queen Latifah", listOf("Queen Latifah")), album("b", "Greatest Hits", "David Bowie", listOf("David Bowie")))

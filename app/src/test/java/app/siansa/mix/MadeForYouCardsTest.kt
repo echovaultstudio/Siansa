@@ -27,7 +27,7 @@ class MadeForYouCardsTest {
         assertEquals("Pick a genre.", cardProblem(CustomCard.new(CardKind.GENRE)))
         assertEquals("Fill in both years.", cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 1990)))
         assertEquals("The first year comes before the second.", cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2000, toYear = 1990), 2026))
-        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 1800, toYear = 1990), 2026)!!.startsWith("Years run"))
+        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 1800, toYear = 1990), 2026)!!.startsWith("The first year is from"))
     }
 
     @Test fun forgottenMeansPlayedBeforeButNotLately() {
@@ -72,8 +72,8 @@ class MadeForYouCardsTest {
 
     @Test fun aCardOfYearsMayGoToTheEndOfThisDecade() {
         assertNull(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2020, toYear = 2029), 2026))
-        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2020, toYear = 2030), 2026)!!.startsWith("Years run"))
-        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2027, toYear = 2029), 2026)!!.startsWith("Years run"))
+        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2020, toYear = 2030), 2026)!!.startsWith("The second year is from 1900 to 2029"))
+        assertTrue(cardProblem(CustomCard.new(CardKind.YEARS, fromYear = 2027, toYear = 2029), 2026)!!.startsWith("The first year is from 1900 to 2026"))
     }
 
     @Test fun starterCardsAreAddedOnceEach() {

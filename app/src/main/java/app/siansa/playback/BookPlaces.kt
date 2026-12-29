@@ -2,10 +2,19 @@ package app.siansa.playback
 
 import android.content.SharedPreferences
 import app.siansa.data.AppJson
+import app.siansa.data.AppSettings
 import app.siansa.data.BookProgress
+import app.siansa.data.UserFiles
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
+
+/**
+ * Which Audiobookshelf login [BookPlaces] keeps places for: the server and who signs in there. Not the token of someone
+ * with a name, so a new one keeps their places; without a name the token is all there is to tell logins apart by.
+ */
+internal fun booksLogin(s: AppSettings): Int =
+    listOf(UserFiles.serverKey(s.audiobookshelfUrl) ?: s.audiobookshelfUrl.trim(), s.audiobookshelfUser.trim().lowercase().ifEmpty { s.audiobookshelfToken }).hashCode()
 
 /**
  * Where each book or episode was last known to be, on Audiobookshelf and on this phone, to tell which place is the
@@ -53,6 +62,9 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
 
     /** What [key] is kept under for this login. */
     private fun ours(key: String) = "${login()}:$key"
+
+    /** Whose places they are now: said with an answer ([heard]) that was asked for before the login may have changed. */
+    fun whose(): Int = login()
 
     /** The books this login has a place in. */
     private fun keys(): List<String> = ours("").let { mine -> places.keys.filter { it.startsWith(mine) }.map { it.removePrefix(mine) } }
@@ -164,9 +176,11 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
 
     /**
      * What the server says about books that aren't loaded and have nothing waiting: kept for when it can't be asked.
-     * It was [asked] then (epoch ms): a place saved since is newer than its answer.
+     * It was [asked] then (epoch ms): a place saved since is newer than its answer. With another login set up since it
+     * was asked for by [whose], it says nothing about this one. Whether it was this login's.
      */
-    @Synchronized fun heard(all: List<BookProgress>, asked: Long = System.currentTimeMillis()) {
+    @Synchronized fun heard(all: List<BookProgress>, asked: Long = System.currentTimeMillis(), whose: Int = login()): Boolean {
+        if (whose != login()) return false
         val edit = prefs?.edit()
         for (server in all) {
             val key = keyOf(server)
@@ -177,6 +191,7 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
             if (places.put(own, place) != place) edit?.putString(own, AppJson.encodeToString(Place.serializer(), place))
         }
         edit?.apply()
+        return true
     }
 
     /** The server's place is the one that counts now. */

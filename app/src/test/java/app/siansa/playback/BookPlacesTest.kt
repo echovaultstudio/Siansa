@@ -1,5 +1,7 @@
 package app.siansa.playback
 
+import org.junit.Assert.assertNotEquals
+import app.siansa.data.AppSettings
 import android.app.Application
 import android.content.Context
 import app.siansa.data.BookProgress
@@ -130,6 +132,29 @@ class BookPlacesTest {
         kept(login = 2).run { assertEquals(0.0, startHere("b", null), 0.0); reached("b", 60.0, 7200.0) }
         assertEquals("still waits", 5400.0, kept(login = 1).waitingFor("b")?.currentSec)
         assertEquals(60.0, kept(login = 2).waitingFor("b")?.currentSec)
+    }
+
+    @Test fun anAnswerForTheLoginBeforeSaysNothingAboutThisOne() {
+        var login = 1
+        val places = BookPlaces(prefs) { login }
+        val whose = places.whose()
+        login = 2
+        assertFalse(places.heard(listOf(heard(3600.0, at = 5)), whose = whose))
+        assertTrue(places.all().isEmpty())
+        assertTrue(places.heard(listOf(heard(60.0, at = 5)), whose = places.whose()))
+        assertEquals(listOf(60.0), places.all().map { it.currentSec })
+        login = 1
+        assertTrue("nor is it kept as the other's", places.all().isEmpty())
+    }
+
+    @Test fun aLoginIsItsServerAndItsName() {
+        val max = AppSettings(audiobookshelfUrl = "http://books.local:13378", audiobookshelfUser = "max", audiobookshelfToken = "old")
+        assertEquals("a new token keeps the places", booksLogin(max), booksLogin(max.copy(audiobookshelfToken = "new")))
+        assertEquals("the same address in other letters", booksLogin(max), booksLogin(max.copy(audiobookshelfUrl = "HTTP://Books.local:13378/", audiobookshelfUser = "Max")))
+        assertNotEquals("the same name on another server", booksLogin(max), booksLogin(max.copy(audiobookshelfUrl = "http://other.local:13378")))
+        assertNotEquals(booksLogin(max), booksLogin(max.copy(audiobookshelfUser = "kids")))
+        val token = max.copy(audiobookshelfUser = "")
+        assertNotEquals("only tokens tell these apart", booksLogin(token), booksLogin(token.copy(audiobookshelfToken = "new")))
     }
 
     @Test fun anEpisodesPlaceIsItsOwn() {

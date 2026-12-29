@@ -532,8 +532,8 @@ private fun ActionRow(
     val scope = rememberCoroutineScope()
     ActionButtons(
         enabled = songs.isNotEmpty(),
-        // An empty playlist's options are in its +.
-        plusEnabled = songs.isNotEmpty() || sheetExtras != null,
+        // An empty playlist's options are in its +, and what's done with the whole list while none of it is downloaded.
+        plusEnabled = songs.isNotEmpty() || wholeSongs.isNotEmpty() || sheetExtras != null,
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
         onNewPicks = onNewPicks,

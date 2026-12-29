@@ -77,6 +77,24 @@ class UsersRemoveTest {
 
     private fun kept(id: Int) = UserFiles.PREFS.filter { context.getSharedPreferences(UserFiles.scoped(it, id), Context.MODE_PRIVATE).contains("kept") }
 
+    /** A backup brings a removed login back: what it wrote stays, also when a clearing was asked for meanwhile. */
+    @Test fun aClearingWaitsForARestoreAndLeavesWhatItBroughtBack() {
+        Users.init(context)
+        val kids = Users.active + 1
+        val files = fill(kids)
+        lateinit var clearing: Thread
+        Users.withoutClearing {
+            clearing = Thread { Users.clearRemoved(context) }.apply { start() }
+            val until = System.currentTimeMillis() + 5_000
+            while (clearing.state != Thread.State.BLOCKED && System.currentTimeMillis() < until) Thread.sleep(5)
+            assertTrue("Nothing is cleared yet", files.all { it.exists() })
+            users.edit().putString("ids", "${Users.active},$kids").commit()
+        }
+        clearing.join()
+        assertTrue(files.all { it.exists() })
+        assertEquals(UserFiles.PREFS, kept(kids))
+    }
+
     @Test fun everythingKeptForARemovedLoginGoesAndOnlyThat() {
         Users.init(context)
         val own = fill(Users.active)

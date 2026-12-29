@@ -1,5 +1,11 @@
 package app.siansa.mix
 
+import kotlinx.serialization.builtins.ListSerializer
+import app.siansa.ui.latestMixId
+import app.siansa.offline.KeptBook
+import app.siansa.data.Book
+import app.siansa.data.AppJson
+import java.io.File
 import android.app.Application
 import android.os.Looper
 import app.siansa.AppGraph
@@ -61,6 +67,26 @@ class PinnedPagesTest {
         }
         assertEquals("local:1 2+3", PinnedPage.idOf("playlist/local%3A1%202+3"))
         assertEquals("100%", PinnedPage.idOf("playlist/100%"))
+    }
+
+    @Test fun aDownloadedBooksCardNeedsNoServer() {
+        val kept = File(RuntimeEnvironment.getApplication().filesDir, "books/b1").apply { mkdirs() }
+        File(kept, "book.json").writeText(AppJson.encodeToString(KeptBook.serializer(), KeptBook(Book("b1", "Dune"))))
+        File(kept, "done").writeText("")
+        val started = AppGraph(RuntimeEnvironment.getApplication())
+        val card = PinnedCard.ofPage("book/b1", "Pinned", null)!!
+        assertEquals(listOf("Dune"), runBlocking { started.pinnedCards.content(card) }.books.map { it.title })
+        started.history.close()
+    }
+
+    /** Its days are over, but with Siansa Beats away it's the newest there is: opening it mustn't throw it away. */
+    @Test fun openingTheLastKeptMixKeepsIt() {
+        val old = Mix("m1", "beats-side-1", "2020-01-01", "Old", "", "", emptyList(), 1L, aiNamed = false)
+        File(RuntimeEnvironment.getApplication().filesDir, "mixes.json").writeText(AppJson.encodeToString(ListSerializer(Mix.serializer()), listOf(old)))
+        runBlocking {
+            assertEquals("m1", latestMixId(graph, "beats-side-1"))
+            assertEquals(old, graph.mixes.get("m1"))
+        }
     }
 
     @Test fun aPageComesInTheLookThatSuitsIt() {

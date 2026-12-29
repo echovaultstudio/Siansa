@@ -194,8 +194,9 @@ class BookRepository(
             if (!reached) return
         }
         val asked = System.currentTimeMillis()
+        val whose = places.whose()
         val all = attempt("Progress") { api.progressList() } ?: return
-        places.heard(all, asked)
+        if (!places.heard(all, asked, whose)) return
         val waiting = places.waiting().associateBy { BookPlaces.keyOf(it) }
         _progress.value = AudiobookshelfApi.latestProgress(all.filter { BookPlaces.keyOf(it) !in waiting } + waiting.values)
         progressAt = now

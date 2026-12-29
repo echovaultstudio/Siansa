@@ -51,6 +51,8 @@ fun TimeListScreen(nav: NavController, kind: String) {
         // None of it downloaded, while only that shows: the page keeps its name and says so.
         val noneHere = whole != null && list == null
         val tm by produceState<TimeMachine?>(null, list) {
+            // Not the last list's songs beside this one's count while these are read.
+            value = null
             value = list?.let { timeListAsTimeMachine(it, graph.library.songs(it.songIds)) }
         }
         var creating by rememberSaveable { mutableStateOf(false) }

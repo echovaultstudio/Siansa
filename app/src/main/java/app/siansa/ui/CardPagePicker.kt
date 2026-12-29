@@ -1,5 +1,7 @@
 package app.siansa.ui
 
+import kotlinx.coroutines.CancellationException
+import app.siansa.log.AppLog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +64,18 @@ fun CardPagePickerScreen(nav: NavController) {
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.pinnedCards.all() }
     val playlists by loadState("card-page-playlists") {
-        graph.library.playlists().ifEmpty { graph.source.playlists() } + graph.localPlaylists.all().map { it.toPlaylist() }
+        // Without the server the phone's own are still there to pick.
+        val ofServer = graph.library.playlists().ifEmpty {
+            try {
+                graph.source.playlists()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("Cards", "The server's playlists couldn't be read: ${e.message}")
+                emptyList()
+            }
+        }
+        ofServer + graph.localPlaylists.all().map { it.toPlaylist() }
     }
     val choices by loadState(query to playlists) {
         val lists = playlists.valueOrNull().orEmpty()

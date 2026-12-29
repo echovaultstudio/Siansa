@@ -119,7 +119,7 @@ internal suspend fun latestMix(graph: AppGraph, selector: String): Mix? {
 }
 
 /** Whose Siansa Beats mix [selector] is: yours, or a shown user's ("beats-side-1~for:Kids"); null when they aren't shown any more. */
-private fun mixUser(graph: AppGraph, selector: String): Int? {
+internal fun mixUser(graph: AppGraph, selector: String): Int? {
     val whose = BeatsMixes.madeFor(selector) ?: return Users.active
     return (graph.guests.shown.value - Users.active).firstOrNull { BeatsMixes.whoseName(graph.guests.settingsOf(it).current.navidromeUser) == whose }
 }
@@ -135,9 +135,12 @@ internal suspend fun latestMixSongIds(graph: AppGraph, selector: String): List<S
     return graph.mixes.all().filter { it.selectorId == selector }.maxByOrNull { it.createdAt }?.songs.orEmpty().map { it.id }
 }
 
-/** [latestMix]'s id, to open its page: Siansa Beats' is kept on the phone first, as its page reads it from there. */
+/**
+ * [latestMix]'s id, to open its page: Siansa Beats' is kept on the phone first, as its page reads it from there. One
+ * that came from there is left as it is: keeping it again would clear it away when its days are over.
+ */
 internal suspend fun latestMixId(graph: AppGraph, selector: String): String? =
-    latestMix(graph, selector)?.also { if (it.selectorId.startsWith("beats-")) graph.mixes.save(it) }?.id
+    latestMix(graph, selector)?.also { if (it.selectorId.startsWith("beats-") && graph.mixes.get(it.id) != it) graph.mixes.save(it) }?.id
 
 /** Where a pinned mix opens: its newest one's page, in place of this one; a word when there's none yet. */
 @Composable
