@@ -49,6 +49,7 @@ import app.siansa.mix.holdsPage
 import app.siansa.offline.OfflineItem
 import app.siansa.offline.OfflineKind
 import app.siansa.offline.offlineItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -81,17 +82,19 @@ internal fun rememberShortcutPin(pin: PagePin?): PinToggle? {
 @Composable
 internal fun rememberCardPin(pin: PagePin?): PinToggle? {
     val graph = LocalGraph.current
-    val launcher = rememberPlayLauncher()
+    val snack = LocalSnack.current
+    // In the app's own scope, as the save is: a sheet closes as its line is tapped, before the save is done.
+    val say: (String) -> Unit = { message -> graph.scope.launch(Dispatchers.Main) { snack.showSnackbar(message) } }
     val cards by graph.pinnedCards.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { graph.pinnedCards.all() }
     if (pin == null || PinnedPage.of(pin.route) == null) return null
     val on = cards.orEmpty().any { it.holdsPage(pin.route) }
     return PinToggle(on) {
         graph.scope.launch {
-            val done = cardSaved(launcher::notify) {
+            val done = cardSaved(say) {
                 if (on) graph.pinnedCards.removePage(pin.route) else PinnedCard.ofPage(pin.route, pin.title, pin.cover)?.let { graph.pinnedCards.addFirst(it) }
             }
-            if (done) launcher.notify(if (on) "Card taken off Home" else "Pinned to Home as a card")
+            if (done) say(if (on) "Card taken off Home" else "Pinned to Home as a card")
         }
     }
 }

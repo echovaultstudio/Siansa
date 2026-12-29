@@ -87,11 +87,11 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
     }
 }
 
-/** Plays a pinned card's [mix] from where it was left; Siansa Beats' is kept on the phone first, as only a kept one is followed. */
-private fun app.siansa.AppGraph.playPinnedMix(mix: app.siansa.data.Mix) {
+/** Plays a pinned card's [mix] from where it was left; Siansa Beats' is kept on the phone first, [whole], as only a kept one is followed. */
+private fun app.siansa.AppGraph.playPinnedMix(mix: app.siansa.data.Mix, whole: app.siansa.data.Mix) {
     scope.launch {
         if (mix.selectorId.startsWith("beats-") && mixes.get(mix.id) == null) {
-            runCatching { mixes.save(mix) }.onFailure { AppLog.w("Cards", "The mix ${mix.title} wasn't kept: ${it.message}") }
+            runCatching { mixes.save(whole) }.onFailure { AppLog.w("Cards", "The mix ${mix.title} wasn't kept: ${it.message}") }
         }
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { mixResume.play(mix) }
     }
@@ -158,7 +158,7 @@ private fun PinnedCardLook(card: PinnedCard, whole: CardContent, open: () -> Uni
         val under = heroLines(card, content, items.take(variant?.rowsUnder ?: 0), player.current, player.isPlaying, graph.player::togglePlay,
             { album -> scope.launch { graph.player.play(graph.library.songsOf(album)) } }) { i -> play(songs, i, false) }
         val playback = rememberRowPlayback(listOf(itself) + under)
-        val start = if (songs.isEmpty()) null else ({ playback.press(itself) { whole.mix?.let { graph.playPinnedMix(it) } ?: play(songs, 0, false) } })
+        val start = if (songs.isEmpty()) null else ({ playback.press(itself) { whole.mix?.let { graph.playPinnedMix(it, whole.wholeMix ?: it) } ?: play(songs, 0, false) } })
         if (slim) SlimCard(itself, Modifier.padding(start = Space.Page, end = Space.Page, top = bareGap()), start, playback.playing(itself))
         else HomeHero(card.pinnedPage?.label ?: "Your card", itself, start, playback.playing(itself), under, playback, open)
         return

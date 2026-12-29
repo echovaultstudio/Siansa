@@ -2,6 +2,7 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import release_gate as rg  # noqa: E402
@@ -99,6 +100,20 @@ class InParts(unittest.TestCase):
             self.assertTrue(rg.left_out(path, filters), path)
         for path in ("app/src/main/java/A.kt", "scripts/release_gate.py", ".github/workflows/ci.yml"):
             self.assertFalse(rg.left_out(path, filters), path)
+
+    def test_a_list_of_commits_that_is_cut_off_is_no_review(self):
+        """GitHub lists at most 250 commits of a pull request."""
+        repo = {"id": 1}
+        pulls = {5: {"body": "Reviewed in parts: #7", "base": {"repo": repo, "sha": "base"}},
+                 7: {"base": {"ref": "main"}, "head": {"repo": repo, "sha": "head"}, "commits": 3}}
+        with mock.patch.object(rg, "gh", lambda path: pulls[int(path.rsplit("/", 1)[1])]), \
+                mock.patch.object(rg, "pages", lambda path: [{"sha": "a" * 40}, {"sha": "b" * 40}]), \
+                mock.patch.object(rg, "check_runs", lambda sha: [rabbit()]), \
+                mock.patch.object(rg, "open_comments", lambda number: 0), \
+                mock.patch.object(rg, "files", lambda commit: {}):
+            self.assertIn("2 of the 3 commits", rg.in_parts(5, "c" * 40)[0])
+            pulls[7]["commits"] = 2
+            self.assertEqual(rg.in_parts(5, "c" * 40), [])
 
     def test_the_line_in_the_description(self):
         self.assertEqual(rg.PARTS.search("Notes\nReviewed in parts: #2087\nmore").group(1), "2087")

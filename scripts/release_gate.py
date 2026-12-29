@@ -210,6 +210,8 @@ def in_parts(number, commit):
     if other == number or helper["base"]["ref"] != "main" or (helper["head"]["repo"] or {}).get("id") != pull["base"]["repo"]["id"]:
         return [f"#{other} is no pull request of this repository into main, so it can't stand for the review"]
     commits = [(c["sha"], check_runs(c["sha"])) for c in pages(f"repos/{REPO}/pulls/{other}/commits")]
+    if len(commits) != helper["commits"]:
+        return [f"GitHub listed {len(commits)} of the {helper['commits']} commits of #{other}, so they can't all be checked"]
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".coderabbit.yaml")) as settings:
         filters = LEFT_OUT.findall(settings.read())
     return judge_parts(other, commits, open_comments(other),
