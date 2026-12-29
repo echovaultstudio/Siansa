@@ -8,6 +8,10 @@ name: Showcase screenshots
 # docs/screenshots/compose.py makes the README's from them, siansa-dev's deploy/site-shots.py the website's.
 on:
   workflow_dispatch:
+    inputs:
+      beats_ref:
+        description: "Siansa Beats' branch to show (dev before a release that needs it)"
+        default: main
   pull_request:
     types: [labeled, synchronize]
 
@@ -55,6 +59,8 @@ jobs:
           python3 -m pip install --quiet --break-system-packages pillow numpy
 
       - name: Start Navidrome with the showcase library, the stand-ins, and Audiobookshelf
+        env:
+          BEATS_REF: ${{ inputs.beats_ref || 'main' }}
         run: scripts/showcase-server.sh
 
       - name: Enable KVM
@@ -132,6 +138,8 @@ jobs:
           python3 -m pip install --quiet --break-system-packages pillow numpy
 
       - name: Start Navidrome with the showcase library and the stand-ins
+        env:
+          BEATS_REF: ${{ inputs.beats_ref || 'main' }}
         run: scripts/showcase-server.sh
 
       - name: Enable KVM

@@ -110,6 +110,9 @@ class ShowcaseTest {
                 themeMode = "DARK",
             ),
         )
+        // Every page with the Floating bar a new install has, its tabs always there: they fold away only in the bar's own
+        // animation (the "floating bar" step).
+        instrumentation.runOnMainSync { graph.settings.setFloatingFold(false) }
         graph.sync.start(full = true)
         val syncEnd = SystemClock.elapsedRealtime() + 180_000
         while (graph.sync.progress.value.phase !in setOf(SyncPhase.DONE, SyncPhase.FAILED) && SystemClock.elapsedRealtime() < syncEnd) SystemClock.sleep(500)
@@ -150,7 +153,7 @@ class ShowcaseTest {
             runCatching { playHarbourLights(20_000) }.onFailure { println("Showcase: playing: $it") }
             step("home") {
                 tab("Home")
-                waitText(TODAYS_MIX, 90_000)
+                waitHome(90_000)
                 idle(5000)
                 shot("home")
                 swipe()
@@ -159,14 +162,15 @@ class ShowcaseTest {
                 swipe()
                 idle(2500)
                 shot("home-more-2")
-                compose.onRoot().performTouchInput { repeat(3) { swipeDown(startY = top + bottom * 0.2f, endY = bottom * 0.85f) } }
+                // Back up without a finger: a swipe down at the top would load Home again.
+                pageList().performScrollToIndex(0)
                 idle(800)
             }
             // The theme colours: Home in each of them (theme-NAME.jpg), for the README's and website's picture that
             // fades from one to the next. Back to Siansa's own after, for the pictures that follow.
             step("theme colours") {
                 tab("Home")
-                waitText(TODAYS_MIX, 30_000)
+                waitHome(30_000)
                 idle(1500)
                 try {
                     for (colours in themeColourNames) {
@@ -474,9 +478,16 @@ class ShowcaseTest {
                 idle(1500)
                 shot("settings")
             }
-            // The two bottom bars (Settings › Navigation, 1.9.1): Classic, as every picture above, then Floating.
-            step("navigation") {
+            // The two bottom bars (Settings › Navigation, 1.9.1): the Floating one is in every picture above, so here the
+            // Classic one, then the Floating one in its place.
+            step("classic bar") {
                 keepPlaying()
+                instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.CLASSIC) }
+                tab("Home")
+                waitHome(30_000)
+                pageList().performScrollToIndex(0)
+                idle(2000)
+                shot("home-classic")
                 tab("Settings")
                 scrollTo("Navigation")
                 click("Navigation")
@@ -488,22 +499,25 @@ class ShowcaseTest {
             step("floating bar") {
                 keepPlaying()
                 tab("Home")
-                waitText(TODAYS_MIX, 30_000)
+                waitHome(30_000)
                 idle(1500)
                 // The animation: Home with the Classic bar, the Floating bar in its place, then the page scrolling
                 // down (the bar's tabs fold away under the mini player) and back up.
                 frame("navbar", 2000)
-                instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.FLOATING) }
+                instrumentation.runOnMainSync {
+                    graph.settings.setFloatingFold(true)
+                    graph.settings.setNavBarStyle(NavBarStyle.FLOATING)
+                }
                 idle(2500)
                 shot("home-floating")
                 frame("navbar", 2000)
                 val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
                 runCatching {
-                    glideBy("navbar", height * 0.3f, 10, 60, TODAYS_MIX)
+                    glideBy("navbar", height * 0.3f, 10, 60)
                     idle(900)
                     frame("navbar", 1600)
                     shot("home-floating-scrolled")
-                    glideBy("navbar", -height * 0.3f, 10, 60, TODAYS_MIX)
+                    glideBy("navbar", -height * 0.3f, 10, 60)
                     idle(900)
                     frame("navbar", 1400)
                 }.onFailure { println("Showcase: the bar's animation: ${it.message?.lineSequence()?.firstOrNull()}") }
@@ -518,21 +532,14 @@ class ShowcaseTest {
                 idle(1500)
                 shot("navigation-floating")
                 back()
-                // Other pages under the floating bar: the page runs on behind it.
-                libraryAll()
-                chip("Music")
-                chip("Albums")
-                compose.onAllNodesWithContentDescription("Show as grid").onFirst().performClick()
-                idle(2500)
-                shot("library-floating")
-                compose.onAllNodesWithContentDescription("Show as list").onFirst().performClick()
-                tab("Search")
-                waitText("Radios")
-                idle(2000)
-                shot("search-floating")
             }
-            // Always back to the Classic bar, also when the step above stopped halfway.
-            runCatching { instrumentation.runOnMainSync { graph.settings.setNavBarStyle(NavBarStyle.CLASSIC) } }
+            // Always back to the bar the other pictures have, also when a step above stopped halfway.
+            runCatching {
+                instrumentation.runOnMainSync {
+                    graph.settings.setNavBarStyle(NavBarStyle.FLOATING)
+                    graph.settings.setFloatingFold(false)
+                }
+            }
             idle(1500)
             step("theme") {
                 tab("Settings")
@@ -886,22 +893,9 @@ class ShowcaseTest {
         shot("anim-$name-${"%02d".format(n)}-$holdMs", half = true)
     }
 
-    /**
-     * Scrolls the list holding [text] until it's [at] of the way down the screen, in [steps] eased frames of the
-     * animation [name]; gives back how far it really went.
-     */
-    private fun glide(name: String, text: String, at: Float, steps: Int, frameMs: Int): Float {
-        val height = compose.onRoot().fetchSemanticsNode().boundsInRoot.height
-        fun y() = node(text).fetchSemanticsNode().positionInRoot.y
-        val before = y()
-        glideBy(name, before - height * at, steps, frameMs, text)
-        // What it really moved: the list may end before the text gets that far up.
-        return before - y()
-    }
-
-    /** Scrolls the list holding [text] by [total] px in [steps] frames that start and end slowly. */
-    private fun glideBy(name: String, total: Float, steps: Int, frameMs: Int, text: String) {
-        val list = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy) and hasAnyDescendant(onPage(text))).onFirst()
+    /** Scrolls the page by [total] px in [steps] frames of the animation [name] that start and end slowly. */
+    private fun glideBy(name: String, total: Float, steps: Int, frameMs: Int) {
+        val list = pageList()
         var done = 0f
         for (i in 1..steps) {
             val eased = ((1 - kotlin.math.cos(Math.PI * i / steps)) / 2).toFloat() * total
@@ -935,8 +929,9 @@ class ShowcaseTest {
         return lists[shown.indices.maxByOrNull { shown[it] } ?: 0]
     }
 
-    /** Home is there once its hero is: the label over Today's mix, as the card writes it. */
-    private val TODAYS_MIX = "TODAY'S MIX"
+    /** Home is there once one of its first rows is, by its heading (a hero writes its own in capitals). */
+    private fun waitHome(timeoutMs: Long) =
+        compose.waitUntil(timeoutMs) { listOf("On this day", "Today's mix", "TODAY'S MIX", "For now").any(::exists) }
 
     private fun idle(ms: Long = 300) {
         compose.waitForIdle()
