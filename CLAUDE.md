@@ -6,14 +6,15 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 ## Branches: `main` and `dev`
 
 - **Everything goes to `dev` first: features, bug fixes and security fixes**, so the owner can test it before a main
-  release. Branch from
+  release. Only a critical bug may go straight to `main` ("How bad a bug is" below). Branch from
   `dev` and open the pull request against `dev`. Each push to `dev` builds Siansa Dev (`.github/workflows/dev-app.yml`;
   skipped when a push changes only `tv/`) and Siansa TV Dev (`tv-dev.yml`; skipped when a push changes only phone-only
   files). See each one's `paths-ignore`. These are test
   builds installed next to the real apps, for the owner to try before they reach everyone.
   A pull request against `dev` doesn't close its issue on merge (GitHub only does that on `main`): leave the issue
   open with a comment that it's in Siansa Dev; it closes when `dev` reaches `main`.
-- **A pull request against `main` only when the owner asks for one** for that change. The one standing exception is
+- **A pull request against `main` only when the owner asks for one** for that change, or says yes when asked about a
+  critical bug. The one standing exception is
   the screens update, started by the owner from siansa-dev (`.github/workflows/screens-update.yml` there): its pull
   request brings the README's pictures and `docs/` up to date on `main`, with no changelog note, so it makes no release.
 - **What a dev build's notes list** (Siansa Dev and Siansa TV Dev, `scripts/release_notes.py dev`): every change since
@@ -53,6 +54,37 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   both builds (such as the Cast TV screen, `cast-receiver/`) uses main's black, frost and amber colours and icon.
 - The release writes its own commits to `main` with the `RELEASE_DEPLOY_KEY` deploy key, the one thing `main`'s
   rules let past without a pull request.
+
+## How bad a bug is, and how its fix gets out
+
+Sort every bug first, and say which kind it is and why. When it could be either of two, say so and let the owner choose.
+
+| Kind | What it is | What happens |
+|---|---|---|
+| **Critical** | The app won't start or keeps crashing, data is lost, a login leaks, or music doesn't play, for many people. | Tell the owner right away and ask. After a yes: a small pull request to `main` with only the fix. |
+| **Serious** | A crash or lost data in a rare case, or a feature that doesn't work. | Fix it in `dev` straight away, and suggest a release within a few days. |
+| **Small** | Looks, wording, rare oddities. | Fix it in `dev`; it goes out with the next normal release. |
+
+A release from `dev` brings everything in `dev`. When a serious fix is waiting and `dev` holds something that isn't
+ready, say so and offer the critical way below instead; the owner decides.
+
+**A critical fix, step by step:**
+
+1. Ask before opening the pull request to `main`: what is broken, for whom, since which version, and what the fix
+   changes. No yes, no pull request to `main`; meanwhile the fix can be prepared.
+2. Branch from `main`, never from `dev`, so no unfinished work goes out with it. When `dev` already has the fix, bring
+   over only its commits (`git cherry-pick -x`). Only the fix, its test and one `### Fixed` note in `changelog.d/`:
+   nothing tidied on the way, no `### Added`, so the release is the next small number (2.1.0 → 2.1.1).
+3. For the owner's short test, push the same commit to `experiment/<name>` too: `dev-app.yml` builds a Siansa Dev from
+   it, without `dev`'s other work (it replaces the Siansa Dev on the phone until the next one is installed). For a bug on
+   the TV, push it to `claude/tv-<name>`, which `tv-dev.yml` builds. Delete such a branch and its pre-release after the
+   merge.
+4. Label the pull request `ui` and `tv`. The release gate holds as for any release: every check green, CodeRabbit's
+   finished review of the latest commit, every comment closed. Fix findings on this branch, not in `dev`.
+5. Merge only when the owner has tested it and says so after that; the yes to step 1 is not that go-ahead. The merge
+   publishes the release.
+6. Check that `main-into-dev.yml` brought the fix into `dev`; where it opened an issue about a conflict, sort that out
+   straight away, or the next release loses the fix.
 
 ## Every change
 
