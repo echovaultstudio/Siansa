@@ -43,7 +43,8 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    # A new version is offered a week after it comes out, so a bad release is noticed first. Security updates don't wait.
+    # A new version is offered a week after it comes out, so a bad release is noticed first. The actions are pinned to
+    # commits, for which GitHub sends no security alerts: a security fix comes with these weekly updates too.
     cooldown:
       default-days: 7
     groups:
