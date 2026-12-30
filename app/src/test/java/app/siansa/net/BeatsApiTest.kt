@@ -6,7 +6,10 @@ import app.siansa.playback.LoudnessSource
 import app.siansa.playback.PluginProfiles
 import app.siansa.playback.ProfileStore
 import app.siansa.playback.measurer
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -165,6 +168,47 @@ class BeatsApiTest {
         settings = settings.copy(sourceKind = SourceKind.OPENSUBSONIC, navidromeUrl = "http://nas:4533")
         runBlocking { api.get("/api/v1/genres") }
         assertEquals(listOf("/api/v1/capabilities", "/api/v1/genres?server=main"), seen)
+    }
+
+    /** As the app opens, much of it asks Siansa Beats at once: each asked which server is the app's, all at the same time. */
+    @Test fun requestsAtOnceAskWhichServerOnlyOnce() {
+        app.siansa.servers.EveryServer.all.forEach { server ->
+            val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
+            val kind = BeatsApi.kindName(server.kind)
+            val caps = """{"service":"siansa-beats","version":"1.9.0","api":1,"music_server":{"kind":"$kind","set_up":true,"id":"main"},
+                "servers":[{"id":"main","kind":"$kind","name":"Main","url":"${server.settings.navidromeUrl}","user":"max","default":true,"songs":9}],"features":{}}"""
+            var answers = true
+            val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                val u = chain.request().url
+                seen += u.encodedPath + (u.encodedQuery?.let { "?$it" } ?: "")
+                val capabilities = u.encodedPath.endsWith("/capabilities")
+                if (capabilities) Thread.sleep(100)
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(if (capabilities && !answers) 503 else 200).message("x")
+                    .body((if (capabilities) caps else "{}").toResponseBody("application/json".toMediaType())).build()
+            }).build()
+            val settings = server.settings.copy(beatsUrl = "http://beats:8090", navidromeUser = "max")
+            fun opened(first: suspend (BeatsApi) -> Unit): Int {
+                seen.clear()
+                val api = BeatsApi(http) { settings }
+                runBlocking {
+                    launch(start = CoroutineStart.UNDISPATCHED) { first(api) }
+                    repeat(7) { launch { api.get("/api/v1/genres?n=$it") } }
+                }
+                return seen.count { it.endsWith("/capabilities") }
+            }
+            assertEquals("$server", 1, opened { it.get("/api/v1/genres") })
+            assertEquals("$server: each names it", 8, seen.count { "server=main" in it })
+            assertEquals("$server: the app's own ask does for them too", 1, opened { it.capabilities() })
+            assertEquals("$server", 7, seen.count { "server=main" in it })
+            // It can't say: told to all of them as well, not asked for by each in turn.
+            answers = false
+            assertEquals("$server: no answer", 1, opened { it.get("/api/v1/genres") })
+            assertEquals("$server: no answer to the app's own ask", 1, opened { runCatching { it.capabilities() } })
+            // One that's called off leaves the others an answer.
+            answers = true
+            assertEquals("$server: called off", 2, opened { withTimeoutOrNull(20) { it.get("/api/v1/genres") } })
+            assertEquals("$server: called off", 7, seen.count { "server=main" in it })
+        }
     }
 
     /** Kids shown beside the main login, and a Kids album's similar albums were the main login's. */
