@@ -642,7 +642,7 @@ class SpacingHomeTest : SpacingCheck() {
         }
     }
 
-    /** The card types to swipe through: the first a page's margin from the edge, each the same size, the same gap between them, and even inside. */
+    /** The card types to swipe through: the first a page's margin from the edge, each the same size, and the same gap between them. */
     @Test fun theCardTypesExamplesAreEven() {
         compose.setContent {
             SiansaTheme {

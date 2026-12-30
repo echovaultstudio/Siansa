@@ -188,7 +188,7 @@ internal fun NamesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, o
 internal fun ColourLine(of: RowOf, row: CardRow, homeColour: PictureColours, lines: RowLines, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val pictured = lines.blackWhite == null
     val coloured = lines.colour == null
-    val value = listOfNotNull(lines.colour ?: RowColour.of(rowColourShown(row)).label, "B&W".takeIf { pictured && row.blackWhite }).joinToString(" · ")
+    val value = listOfNotNull("B&W".takeIf { pictured && row.blackWhite }, lines.colour ?: RowColour.of(rowColourShown(row)).label).joinToString(" · ")
     ValueLine("Colour", value, open, "rowColour", swatch = if (coloured) ({ ColourDot(row.colourDrawn(homeColour)) }) else null,
         fixed = lines.colour.takeIf { !pictured }, onClick = onToggle)
     if (!open || !coloured && !pictured) return

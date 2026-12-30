@@ -135,7 +135,7 @@ class RowSheetTest {
         compose.onNodeWithTag("rowColour").performScrollTo().performClick()
         compose.onNodeWithTag("rowBlackWhite").performScrollTo().performClick()
         assertEquals(listOf(true to PictureColours.GLOW), given.map { it.blackWhite to it.ownColour })
-        compose.onNodeWithTag("rowColour").assertTextContains("Glow · B&W")
+        compose.onNodeWithTag("rowColour").assertTextContains("B&W · Glow")
         given.clear()
         // A radio is a coloured card, with no picture to take the colour from.
         of = RowOf(HomeSection.RADIOS)
@@ -195,6 +195,13 @@ class RowSheetTest {
         assertEquals(listOf(LookVariant.NO_PLAY to null, LookVariant.NO_PLAY to PictureColours.GLOW), given.map { it.variant to it.ownColour })
         compose.onNodeWithTag("rowLayout").performScrollTo().performClick()
         compose.onNodeWithTag("lookVariant-no_play").assertDoesNotExist()
+    }
+
+    @Test fun resetBringsTheCardTypeItCameWithIntoSight() {
+        row = CardRow(HomeLook.PLAIN)
+        sheet()
+        compose.onNodeWithTag("rowReset").performScrollTo().performClick()
+        compose.onNodeWithTag("homeLook-${cameAs(of).look.id}").performScrollTo().assertIsDisplayed().assertIsSelected()
     }
 
     @Test fun whatOnlyOneRowHasIsInItsLastPart() {

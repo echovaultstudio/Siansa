@@ -250,7 +250,7 @@ fun ArrangeHomeSheet(
     gap: Int = AppSettings.HOME_GAP_DEFAULT,
     onGapChange: (Int) -> Unit = {},
     // How each row is set (issue #655), what its cog does to that, and back to how it came. The same for every row; a
-    // card of yours has the same sheet, opened by [onOpenCard].
+    // card of yours opens its page instead ([onOpenCard]).
     rowOf: (HomeSection) -> CardRow = { cameAs(RowOf(it)) },
     // The settings Home came with, which Reset goes back to.
     came: AppSettings = AppSettings(),

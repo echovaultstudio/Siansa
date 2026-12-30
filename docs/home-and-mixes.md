@@ -538,7 +538,7 @@ Everything about a card is on that one page. **Add** or **Save** is at the top r
   **Playlist** when one of its songs is, and has a **File type** when one of its songs does.
 - **Order** (for what the rules find): random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
   added, most played (a song's own plays first), or A to Z; and **Max**, how many at most (up to 500).
-- **Look**: any of the fourteen [card types](#card-types), drawn with its own covers to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
+- **Look**: any of the fourteen [card types](#card-types), drawn with covers of yours to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
   card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
   an album's opens it.
 

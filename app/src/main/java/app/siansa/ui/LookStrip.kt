@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +38,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -53,6 +56,13 @@ import app.siansa.data.HomeLook
 @Composable
 internal fun LookStrip(chosen: HomeLook, covers: List<String>, blackWhite: Boolean, margin: Dp, modifier: Modifier = Modifier, onPick: (HomeLook) -> Unit) {
     val state = rememberLazyListState(HomeLook.OFFERED.indexOf(chosen).coerceAtLeast(0))
+    // One chosen elsewhere (Reset, a page picked to pin), or at the edge, comes into sight.
+    LaunchedEffect(chosen) {
+        val at = HomeLook.OFFERED.indexOf(chosen)
+        val seen = state.layoutInfo
+        val whole = seen.visibleItemsInfo.any { it.index == at && it.offset >= seen.viewportStartOffset && it.offset + it.size <= seen.viewportEndOffset }
+        if (at >= 0 && !whole && seen.visibleItemsInfo.isNotEmpty()) state.animateScrollToItem(at)
+    }
     CompositionLocalProvider(LocalBlackWhite provides blackWhite) {
         LazyRow(
             modifier.pastMargins(margin).tvFocusGroup().selectableGroup(), state,
@@ -81,9 +91,9 @@ private fun LookExample(look: HomeLook, on: Boolean, covers: List<String>, onPic
             .padding(Space.Small).testTag("homeLook-${look.id}"),
         verticalArrangement = Arrangement.spacedBy(Space.Small),
     ) {
-        // Only to look at: TalkBack reads its name.
+        // Only to look at: TalkBack reads its name and what it is.
         Box(Modifier.fillMaxWidth().height(EXAMPLE_HEIGHT).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { Example(look, covers) }
-        Text(look.label, style = TextStyles.Small.medium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(look.label, Modifier.semantics { contentDescription = "${look.label}. ${look.hint}" }, style = TextStyles.Small.medium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
     }
 }
