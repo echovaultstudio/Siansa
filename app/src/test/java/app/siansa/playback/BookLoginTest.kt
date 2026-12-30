@@ -3,6 +3,7 @@ package app.siansa.playback
 import android.app.Application
 import android.content.Context
 import app.siansa.data.AppSettings
+import app.siansa.data.BookProgress
 import app.siansa.data.BookRepository
 import app.siansa.net.AudiobookshelfApi
 import kotlinx.coroutines.runBlocking
@@ -13,6 +14,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -88,10 +90,61 @@ class BookLoginTest {
         listenOffline()
         val before = places.whose()
         places.learn(settings, "Max")
-        assertEquals(emptyList<Any>(), places.waiting(before))
+        assertTrue("nothing is left under the token", prefs.all.keys.none { it.startsWith("$before:") })
         assertEquals(listOf(600.0), places.waiting(places.whose(login("", "max"))).map { it.currentSec })
         val again = BookPlaces(prefs, BookLogins(prefs)) { BookLogins(prefs).of(settings) }
         assertEquals("also after a restart", 600.0, again.waitingFor("b")?.currentSec)
+    }
+
+    @Test fun aPlaceUnderATokenNextToAnothersNameIsTheTokensUsers() {
+        settings = login("", "max")
+        listenOffline()
+        settings = login("kids-1", "max")
+        assertEquals("it starts where the name was", 600.0, places.startHere("b", null, typed = books.login().typed), 0.0)
+        places.reached("b", 900.0, 7200.0)
+        refresh()
+        assertEquals(listOf("kids-1"), written)
+        assertEquals("the name's own is left alone", 600.0, places.waitingFor("b", places.whose(login("", "max")))?.currentSec)
+        assertNull("once known, the name isn't started from", books.login().typed)
+    }
+
+    @Test fun whatWaitsUnderATokenIsntDroppedForAPlaceTheServerAlreadyHas() {
+        val max = places.whose(login("", "max"))
+        places.heard(listOf(BookProgress("b", currentSec = 0.0, durationSec = 7200.0, updatedAt = Long.MAX_VALUE)), whose = max)
+        places.startHere("b", 600.0)
+        places.learn(settings, "Max")
+        assertEquals(600.0, places.waitingFor("b", max)?.currentSec)
+    }
+
+    @Test fun ofTwoPlacesThatWaitTheLaterIsKept() {
+        val max = places.whose(login("", "max"))
+        places.startHere("b", 600.0)
+        Thread.sleep(5)
+        places.startHere("b", 900.0, max)
+        places.learn(settings, "Max")
+        assertEquals(900.0, places.waitingFor("b")?.currentSec)
+    }
+
+    @Test fun whatBeganBeforeTheTokensUserWasKnownIsKeptAsTheirs() {
+        val began = places.whose()
+        places.learn(settings, "Max")
+        places.startHere("b", 600.0, began)
+        assertEquals(600.0, places.waitingFor("b")?.currentSec)
+        places.reached("b", 900.0, 7200.0, whose = began)
+        assertEquals(900.0, places.waitingFor("b")?.currentSec)
+    }
+
+    @Test fun aBookThatPlaysMovesOnlyToANewTokenOfItsOwnUser() = runBlocking {
+        val before = books.login()
+        books.identify(before)
+        settings = login("kids-1", "max")
+        assertEquals("another's, whatever name is next to it", "max-1", books.stillThe(before).settings.audiobookshelfToken)
+        assertEquals("max-1", books.renewed(before).settings.audiobookshelfToken)
+        settings = login("max-2")
+        down = true
+        assertEquals("not known yet whose it is", "max-1", books.renewed(before).settings.audiobookshelfToken)
+        down = false
+        assertEquals("max-2", books.renewed(before).settings.audiobookshelfToken)
     }
 
     @Test fun whileTheServerCantSayWhoseATokenIsNothingIsSent() {

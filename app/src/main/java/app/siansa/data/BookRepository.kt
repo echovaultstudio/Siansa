@@ -20,6 +20,8 @@ import kotlinx.coroutines.sync.withLock
 class BookLogin(val settings: AppSettings, val api: AudiobookshelfApi, private val places: BookPlaces) {
     /** Whose places are this login's. Read again each time: the server may only just have said whose token it is. */
     val whose: Int get() = places.whose(settings)
+    /** The login of the name typed next to a token nobody has been asked about yet, or null. */
+    val typed: Int? get() = places.typed(settings)
 }
 
 /**
@@ -47,6 +49,25 @@ class BookRepository(
 
     /** [before], as it's set up now when that's still the same user: their token or password may be a new one. */
     fun stillThe(before: BookLogin): BookLogin = login().takeIf { it.whose == before.whose } ?: before
+
+    /**
+     * [stillThe], once the server has said whose the two are: a new token of the same user can't be told from another's
+     * before that. While it can't be asked it stays [before].
+     */
+    suspend fun renewed(before: BookLogin): BookLogin {
+        val now = login()
+        if (now.whose != before.whose) {
+            try {
+                identify(now)
+                identify(before)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.d("Books", "Can't tell yet whether it's the same user: ${e.message}")
+            }
+        }
+        return if (now.whose == before.whose) now else before
+    }
 
     /** Asks the server whose [login] is, unless that's known: once for each token. Throws when it can't be asked. */
     suspend fun identify(login: BookLogin) {

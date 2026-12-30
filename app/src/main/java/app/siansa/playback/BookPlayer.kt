@@ -302,7 +302,7 @@ class BookPlayer(
                 }
                 val tracks = session?.tracks ?: downloaded.orEmpty().map { PlayTrack(it.index, it.startSec, it.durationSec, "", null) }
                 val waiting = places.waitingFor(key, login.whose)?.updatedAt
-                val from = if (session != null) places.start(key, session.startSec, fromSec, login.whose) else places.startHere(key, fromSec, login.whose)
+                val from = if (session != null) places.start(key, session.startSec, fromSec, login.whose) else places.startHere(key, fromSec, login.whose, login.typed)
                 val offline = graph.bookDownloads.isDownloaded(book.id)
                 val items = tracks.map { t ->
                     // From the phone when the whole book is downloaded, else streamed (issue #521).
@@ -505,15 +505,16 @@ class BookPlayer(
         val away = resumedAt
         // Left paused all the while, this phone can't have the newest place unless the server still has it too.
         val leftPaused = pausedAt?.let { SystemClock.elapsedRealtime() - it >= AWAY_MS } == true
-        val login = login
-        val waited = places.unsent(key, login.whose)
+        val listener = login
+        val waited = places.unsent(key, listener.whose)
         val since = waitedSince
         val asOf = moves
-        places.reached(key, sec, book.durationSec.toDouble(), finished, login.whose)
+        places.reached(key, sec, book.durationSec.toDouble(), finished, listener.whose)
         graph.books.noteProgress(progressAt(book, sec, finished, loadedEpisode))
         graph.scope.launch {
             sending.withLock {
                 try {
+                    val login = graph.books.renewed(listener)
                     graph.books.identify(login)
                     if (asOf != moves) {
                         if (close) closeUnsent(id, login)
@@ -587,10 +588,10 @@ class BookPlayer(
     fun bookmark(onDone: (String) -> Unit) {
         val s = _state.value; val book = s.book ?: return
         val title = (s.chapter?.let { "Chapter ${it.index + 1} · " } ?: "") + app.siansa.ui.formatDuration(s.positionSec.toLong())
-        val api = login.api
+        val listener = login
         graph.scope.launch {
             try {
-                api.addBookmark(book.id, s.positionSec, title)
+                graph.books.renewed(listener).api.addBookmark(book.id, s.positionSec, title)
                 AppLog.i("BookPlayer", "Bookmark \"$title\" in \"${book.title}\"")
                 handler.post { onDone("Bookmarked $title") }
             } catch (e: CancellationException) {
@@ -602,15 +603,20 @@ class BookPlayer(
         }
     }
 
-    /** Marks a book finished, or not: on the server and in the screens. */
-    fun markFinished(book: Book, finished: Boolean) {
+    /** [markFinished] for the book that's loaded: for who listens to it, also when another login is set up by now. */
+    fun markLoadedFinished(finished: Boolean) {
+        markFinished(_state.value.book ?: return, finished, login)
+    }
+
+    /** Marks a book finished, or not, for [listener]: on the server and in the screens. */
+    fun markFinished(book: Book, finished: Boolean, listener: BookLogin = graph.books.login()) {
         val now = graph.books.progress.value[book.id]
         val sec = if (finished) book.durationSec.toDouble() else now?.currentSec?.takeIf { !now.finished } ?: 0.0
         graph.books.noteProgress(progressAt(book, sec, finished))
-        val login = graph.books.login()
-        places.marked(book.id, sec, book.durationSec.toDouble(), finished, login.whose)
+        places.marked(book.id, sec, book.durationSec.toDouble(), finished, listener.whose)
         graph.scope.launch {
             try {
+                val login = graph.books.renewed(listener)
                 graph.books.identify(login)
                 login.api.setProgress(book.id, sec, book.durationSec.toDouble(), finished)
                 places.saved(book.id, sec, finished, login.whose)

@@ -12,19 +12,21 @@ import kotlin.math.abs
 private fun serverOf(s: AppSettings) = UserFiles.serverKey(s.audiobookshelfUrl) ?: s.audiobookshelfUrl.trim()
 
 /**
- * Which Audiobookshelf login [BookPlaces] keeps places for: the server and who signs in there. Not the token of someone
- * with a name, so a new one keeps their places; without a name the token is all there is to tell logins apart by.
- * [name] is the token's user as the server says ([BookLogins]): the name typed next to a token may be someone else's.
+ * Which Audiobookshelf login [BookPlaces] keeps places for: the server and who signs in there. A token's user is [name],
+ * as the server says ([BookLogins]), so a new token keeps their places. Until it has said so the token itself is who it
+ * is: the name typed next to it may be someone else's.
  */
-internal fun booksLogin(s: AppSettings, name: String? = null): Int =
-    listOf(serverOf(s), name.orEmpty().ifBlank { s.audiobookshelfUser }.trim().lowercase().ifEmpty { s.audiobookshelfToken }).hashCode()
+internal fun booksLogin(s: AppSettings, name: String? = null): Int {
+    val user = if (s.audiobookshelfToken.isBlank()) s.audiobookshelfUser else name.orEmpty()
+    return listOf(serverOf(s), user.trim().lowercase().ifEmpty { s.audiobookshelfToken }).hashCode()
+}
 
 /** Whose each Audiobookshelf token is, as the server said, kept in [prefs]. */
 class BookLogins(private val prefs: SharedPreferences) {
     private fun keptAs(s: AppSettings) = "name:${listOf(serverOf(s), s.audiobookshelfToken).hashCode()}"
 
     /** [booksLogin], by the user a token turned out to be. */
-    fun of(s: AppSettings): Int = booksLogin(s, if (s.audiobookshelfToken.isBlank()) null else prefs.getString(keptAs(s), null))
+    fun of(s: AppSettings): Int = booksLogin(s, prefs.getString(keptAs(s), null))
 
     /** Whether it's known whose login this is: signing in with a name says so itself. */
     fun known(s: AppSettings): Boolean = s.audiobookshelfToken.isBlank() || prefs.contains(keptAs(s))
@@ -77,8 +79,14 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     /** What the player has loaded: it sends that one's place itself. */
     @Volatile var loaded: String? = null
 
+    /**
+     * Whose the places kept under a token alone are, once the server said so. What began before that still names the
+     * token, and means the user.
+     */
+    private val became = HashMap<Int, Int>()
+
     /** What [key] is kept under for a login. */
-    private fun ours(key: String, whose: Int) = "$whose:$key"
+    private fun ours(key: String, whose: Int) = "${became[whose] ?: whose}:$key"
 
     /** Whose places they are now. */
     fun whose(): Int = login()
@@ -89,22 +97,29 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     /** Whether the server has said whose login [s] is. Until then nothing that waits may be sent with it. */
     fun known(s: AppSettings): Boolean = logins?.known(s) ?: true
 
-    /** The server says [s]'s token is [name]'s. What was kept under the token alone is theirs. */
+    /** The login of the name typed next to [s]'s token, while the server hasn't said whose that is, or null. */
+    fun typed(s: AppSettings): Int? = if (known(s) || s.audiobookshelfUser.isBlank()) null else booksLogin(s.copy(audiobookshelfToken = ""))
+
+    /**
+     * The server says [s]'s token is [name]'s. What was kept under the token alone is theirs. Of two places for one book
+     * the one still waiting to be sent stays, as sending it compares it with the server's; of two that wait, the later.
+     */
     @Synchronized fun learn(s: AppSettings, name: String) {
         val from = whose(s)
         logins?.learn(s, name)
         val to = whose(s)
-        if (to == from || s.audiobookshelfUser.isNotBlank()) return
+        if (to == from) return
         val edit = prefs?.edit()
         for (key in keys(from)) {
             val moved = places.remove(ours(key, from)) ?: continue
             edit?.remove(ours(key, from))
             val there = places[ours(key, to)]
-            if (there != null && (moved.sent || moved.at <= there.at)) continue
+            if (there != null && (moved.sent || (!there.sent && moved.at <= there.at))) continue
             places[ours(key, to)] = moved
             edit?.putString(ours(key, to), AppJson.encodeToString(Place.serializer(), moved))
         }
         edit?.apply()
+        became[from] = to
     }
 
     /** The books a login has a place in. */
@@ -135,9 +150,12 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
         return from
     }
 
-    /** Where to start when the server can't be asked: the place they [chose], or the last one this phone knows of. */
-    @Synchronized fun startHere(key: String, chose: Double?, whose: Int = login()): Double {
-        val known = of(key, whose) ?: Place(onServer = 0.0, here = 0.0)
+    /**
+     * Where to start when the server can't be asked: the place they [chose], or the last one this phone knows of. That
+     * may be one of the name next to their token ([typed]): it's only started from, and stays as it is for that name.
+     */
+    @Synchronized fun startHere(key: String, chose: Double?, whose: Int = login(), typed: Int? = null): Double {
+        val known = of(key, whose) ?: typed?.let { of(key, it) }?.copy(sent = true, before = null) ?: Place(onServer = 0.0, here = 0.0)
         val from = chose ?: known.here
         if (from != known.here) put(key, known.copy(here = from, finished = false, sent = false, at = System.currentTimeMillis(), asked = true), whose)
         else put(key, known.copy(asked = chose != null || (!known.sent && known.asked)), whose)
@@ -231,7 +249,7 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
             if (places.put(own, place) != place) edit?.putString(own, AppJson.encodeToString(Place.serializer(), place))
         }
         edit?.apply()
-        return whose == login()
+        return ours("", whose) == ours("", login())
     }
 
     /** The server's place is the one that counts now. */

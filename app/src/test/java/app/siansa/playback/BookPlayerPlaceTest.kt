@@ -303,6 +303,21 @@ class BookPlayerPlaceTest {
         other.close()
     }
 
+    /** The player's menu marks it for who listens; the book's page for who is set up. */
+    @Test fun markedFinishedFromThePlayerItsForItsLogin() {
+        play()
+        val other = FakeShelf()
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
+        fun marked(shelf: FakeShelf) = shelf.asked.count { it.startsWith("PATCH /api/me/progress/b1") }
+        player.markLoadedFinished(true)
+        until("It's marked where it was started") { marked(server) == 1 }
+        assertEquals(0, marked(other))
+        player.markFinished(book, true)
+        until("The page's goes to the other") { marked(other) == 1 }
+        assertEquals(1, marked(server))
+        other.close()
+    }
+
     @Test fun aSessionTheServerForgotStillSavesThePlace() {
         server.at = 3600.0
         play()
