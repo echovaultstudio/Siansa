@@ -40,10 +40,13 @@ class PageButtonsPolicyTest {
         assertTrue("The dock's side button is as big as its others", "Modifier.size(IconSize.Big)" in dock)
     }
 
+    /** What each CollectionPage in [text] is called with. */
+    private fun calls(text: String): List<String> =
+        text.split(Regex("""(?<!fun )\bCollectionPage\(""")).drop(1).map { it.take(closing(it, '(', ')', 1)) }
+
     /** What [text] hands [name] of each CollectionPage in it: the words between the brackets after "name =". */
     private fun handed(text: String, name: String): List<String> =
-        text.split(Regex("""(?<!fun )\bCollectionPage\(""")).drop(1).mapNotNull { rest ->
-            val call = rest.take(closing(rest, '(', ')', 1))
+        calls(text).mapNotNull { call ->
             Regex("""\b$name = \{""").find(call)?.let { at -> call.substring(at.range.last + 1).let { it.take(closing(it, '{', '}', 1)) } }
         }
 
@@ -59,13 +62,15 @@ class PageButtonsPolicyTest {
     private val button = Regex("""\b(\w*(Button|Pill|Chip|Switch|DropdownMenu)|clickable)\b""")
 
     /** The parts over and around the dock where [text] draws a button of its own. */
-    private fun ownPageButtons(text: String): List<String> =
-        listOf("header", "actions", "aboveList").flatMap { part -> handed(text, part).filter { button.containsMatchIn(it) }.map { "$part: ${button.find(it)?.value}" } }
+    private fun ownPageButtons(text: String): List<String> = listOf("header", "actions", "aboveList").flatMap { part ->
+        handed(text, part).filter { button.containsMatchIn(it) }.map { "$part: ${button.find(it)?.value}" } +
+            // Written any other way ("if (x) ({ … }) else …") it couldn't be read here, so it isn't allowed.
+            calls(text).filter { Regex("""\b$part = (?!\{)""").containsMatchIn(it) }.map { "$part: not in plain braces" }
+    }
 
     @Test fun aPageWithADockHasNoButtonsOfItsOwnAroundIt() {
         val pages = ui.walkTopDown().filter { it.extension == "kt" }.associate { it.name to it.readText() }
-        val calls = pages.values.sumOf { Regex("""(?<!fun )\bCollectionPage\(""").findAll(it).count() }
-        assertEquals("The check reads every page's head", calls, pages.values.sumOf { handed(it, "header").size })
+        assertEquals("The check reads every page's head", pages.values.sumOf { calls(it).size }, pages.values.sumOf { handed(it, "header").size })
         val found = pages.mapValues { ownPageButtons(it.value) }.filterValues { it.isNotEmpty() }
         assertEquals("A page has a button beside its dock: put it in the + (sheetExtras, saveAsPlaylist, homePin) or on the dock (onSimilar, onNewPicks)", emptyMap<String, List<String>>(), found)
     }
@@ -84,6 +89,7 @@ class PageButtonsPolicyTest {
         """
         assertEquals(listOf("header: TextButton"), ownPageButtons(page))
         assertEquals(emptyList<String>(), ownPageButtons(page.replace("TextButton(onClick = { save() }) { Text(\"Save as playlist\") }", "")))
+        assertEquals(listOf("header: TextButton", "actions: not in plain braces"), ownPageButtons(page.replace("actions = { if (checking) CheckingCog() }", "actions = if (own) ({ MoreButton() }) else none")))
     }
 
     @Test fun saveAsPlaylistIsOneLineOfThePlus() {

@@ -462,9 +462,9 @@ fun VibeScreen(nav: NavController, id: String) {
 
     fun retune(with: VibeTuning) {
         val v = vibe ?: return
+        problem = null
         if (with.set == v.tuning.set) return  // the same dials set the same: nothing to search again
         retuning = true
-        problem = null
         scope.launch {
             try {
                 val songs = graph.generator.vibeSongs(v.query, v.steered, with)
