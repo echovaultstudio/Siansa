@@ -106,6 +106,17 @@ Six steps, picked by what the space is for.
 
 The same gap above and below a row of chips, buttons or a badge.
 
+## Wide screens
+
+A tablet, an unfolded phone or a phone on its side is not a bigger phone. `ui/WideScreens.kt` has every size that goes by
+the window; no page sizes a cover by the screen's width alone.
+
+- **A page's cover** is most of an upright phone's width, never more than about a third of the window's height, and at
+  most 360, so on a tablet the title and Play are on the screen with it.
+- **A player** has its cover beside its buttons on a window wider than tall; upright it is at most 560 wide, in the middle.
+  Buttons too tall for a low screen are drawn smaller together, never cut off.
+- **A grid** is three across below 600 wide, then about one tile for every 160.
+
 ## Motion
 
 How the controls move. Every toggle and every pill selector moves the same way. The lengths, curves and springs

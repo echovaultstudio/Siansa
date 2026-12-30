@@ -9,6 +9,8 @@ class UpReachTest {
     @Test
     fun theSeekBarWhenItsInReach() {
         assertEquals(260, upReach(playCentreY = 1700f, trackY = 1440f))
+        // Drawn at four fifths of their size, the same way on the screen is more of the button's own pixels.
+        assertEquals(325, upReach(playCentreY = 1700f, trackY = 1440f, scale = 0.8f))
         // Not known yet: the usual reach.
         assertNull(upReach(null, 1440f))
         assertNull(upReach(1700f, null))

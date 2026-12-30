@@ -94,8 +94,10 @@ fun HeroPage(
     val dp = density.density
     val washFrom = heroPx - (if (carries) HeroWash.START_ABOVE else HeroWash.SHORT_START_ABOVE) * dp
     val washTo = heroPx + (if (carries) HeroWash.END_BELOW * dp else 0f)
-    val pictureFrom = heroPx - (if (light) HeroWash.PICTURE_FROM_LIGHT else HeroWash.PICTURE_FROM) * dp
-    val pictureTo = heroPx - (if (light) HeroWash.PICTURE_TO_LIGHT else HeroWash.PICTURE_TO) * dp
+    // A picture cut lower for a low screen thins out over as much less, so its top is still there.
+    val low = heroFadeShare(heroHeight.value)
+    val pictureFrom = heroPx - (if (light) HeroWash.PICTURE_FROM_LIGHT else HeroWash.PICTURE_FROM) * dp * low
+    val pictureTo = heroPx - (if (light) HeroWash.PICTURE_TO_LIGHT else HeroWash.PICTURE_TO) * dp * low
     // Made once, not on every scrolled pixel: scrolling only moves the layers they're drawn in.
     val wash = remember(tone, surface, washFrom, washTo) { Modifier.heroWash(tone, surface, washFrom, washTo) }
     val thinning = remember(pictureFrom, pictureTo) { Modifier.thinOut(pictureFrom, pictureTo) }

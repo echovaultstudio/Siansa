@@ -183,7 +183,7 @@ fun CollectionPage(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val coverSize = (LocalConfiguration.current.screenWidthDp * 0.62f).dp
+    val coverSize = pageCoverSize()
     val coverPx = with(density) { coverSize.toPx() }
     val scrolled by remember {
         derivedStateOf { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100_000f }
