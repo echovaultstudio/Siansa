@@ -2,20 +2,25 @@ package app.siansa.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -38,6 +43,9 @@ internal val PLAYER_WIDEST = 560.dp
 private const val UPRIGHT = 1.45f
 
 private fun uprightPhone(width: Int, height: Int): Boolean = width < WIDE_SCREEN && height >= width * UPRIGHT
+
+/** The narrowest a player's buttons get beside the cover: the five in the middle row (276 dp) and a little air. */
+private val CONTROLS_LEAST = 288.dp
 
 private const val COVER_OF_WIDTH = 0.62f
 private const val COVER_OF_HEIGHT = 0.36f
@@ -144,6 +152,13 @@ internal fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints
     }
 }
 
+/** The middle of this, from the screen's top, whatever it's drawn at. */
+internal fun LayoutCoordinates.middleInRoot(): Float = localToRoot(Offset(0f, size.height / 2f)).y
+
+/** How many times its own size this is drawn at ([shrinkToFit]). */
+internal fun LayoutCoordinates.scaleInRoot(): Float =
+    if (size.height == 0) 1f else ((localToRoot(Offset(0f, size.height.toFloat())).y - localToRoot(Offset.Zero).y) / size.height).takeIf { it > 0f } ?: 1f
+
 /**
  * A player's page, as an upright phone or a tablet has it: [cover] with the [topRow] over it, and the [controls] under
  * them, no wider than [PLAYER_WIDEST]. With [beside], the top row runs along the top and the cover and the controls stand
@@ -170,16 +185,20 @@ internal fun PlayerPage(
     Column(modifier) {
         Spacer(Modifier.height(topGap))
         topRow()
-        Row(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Space.Large, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // A cover swiped away goes out at the edge of its own half, not across the buttons; its shadow has room there.
-            Box(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).fillMaxHeight().clipAround(Space.Section)) {
-                cover(Modifier.fillMaxHeight().fillMaxWidth(), null)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // Half each, but never so narrow that the five buttons in a row don't fit: then the cover gives way.
+            val half = ((maxWidth - Space.Large) / 2).coerceIn(CONTROLS_LEAST, PLAYER_WIDEST)
+            Row(
+                Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(Space.Large, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // A cover swiped away goes out at the edge of its own half, not across the buttons; its shadow has room there.
+                Box(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).fillMaxHeight().clipAround(Space.Section)) {
+                    cover(Modifier.fillMaxHeight().fillMaxWidth(), null)
+                }
+                Column(Modifier.width(half).shrinkToFit().testTag("playerBeside"), content = controls)
             }
-            Column(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).shrinkToFit().testTag("playerBeside"), content = controls)
         }
     }
 }

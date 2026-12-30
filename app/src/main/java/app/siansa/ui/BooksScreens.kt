@@ -148,7 +148,7 @@ fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, Bo
  * The top of a book's or podcast's page, laid out like an album's (issue #626): the cover's colour fading down
  * behind it all, the cover centred (a portrait for a book, a square for a podcast), then the title, the author in
  * bold, the details, Audiobookshelf's description (folded to a few lines until tapped), where you are, and the
- * album page's row of buttons. The cover doesn't move as the page scrolls.
+ * album page's row of buttons. The title pushes the cover up as the page scrolls ([ScrollingCover]).
  */
 @Composable
 internal fun BookPageHeader(
@@ -161,6 +161,8 @@ internal fun BookPageHeader(
     titleModifier: Modifier = Modifier,
     // How much of the page's colour is left as it scrolls ([pageWash]).
     there: () -> Float = ALL_THERE,
+    // How far the page has scrolled, in pixels.
+    scrolledPx: () -> Float,
     actions: @Composable () -> Unit,
 ) {
     val width = LocalConfiguration.current.run { bookCoverWidthDp(screenWidthDp, screenHeightDp, BOOK_COVER_RATIO) }
@@ -173,10 +175,9 @@ internal fun BookPageHeader(
     ) {
         val coverModifier = if (b.podcast) Modifier.size(pageCoverSize())
         else Modifier.size(width = width.dp, height = (width * BOOK_COVER_RATIO).dp)
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        ScrollingCover(scrolledPx) {
             Cover(b.cover, LARGE_COVER, coverModifier.shadow(18.dp, RoundedCornerShape(Corner.Piece)).testTag("bookCover"), RoundedCornerShape(Corner.Piece))
         }
-        Spacer(Modifier.height(Space.Page))
         Column(Modifier.fillMaxWidth().testTag("bookWords")) {
             Text(b.title, style = TextStyles.Headline, fontWeight = FontWeight.ExtraBold, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = titleModifier)
             b.subtitle?.takeIf { it.isNotBlank() }?.let {
@@ -317,6 +318,7 @@ fun BookScreen(nav: NavController, id: String) {
                                 .graphicsLayer { alpha = GlassBar.pageTitle(barStep) }
                                 .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
                             there = there,
+                            scrolledPx = { scrolled },
                         ) {
                             // Dynamic colours: Play in the cover's colour, as an album's (books and podcasts too).
                             androidx.compose.runtime.CompositionLocalProvider(

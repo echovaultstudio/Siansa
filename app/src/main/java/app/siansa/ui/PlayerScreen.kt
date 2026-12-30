@@ -597,11 +597,12 @@ internal const val SLIDING_OTHERS = 0.3f
 /**
  * How far above the play button's centre its up choice goes (issue #963): to the seek bar's line ([trackY]) when that's
  * where it would land anyway, so the choice sits centred on it; null (its usual reach) when either isn't known or the
- * bar is too close or too far.
+ * bar is too close or too far. Both are places on the screen; the answer is in the button's own pixels, drawn [scale] times
+ * their size.
  */
-internal fun upReach(playCentreY: Float?, trackY: Float?): Int? {
+internal fun upReach(playCentreY: Float?, trackY: Float?, scale: Float = 1f): Int? {
     if (playCentreY == null || trackY == null) return null
-    val reach = playCentreY - trackY
+    val reach = (playCentreY - trackY) / scale
     return reach.takeIf { it in UP_REACH_PX_MIN..UP_REACH_PX_MAX }?.toInt()
 }
 
