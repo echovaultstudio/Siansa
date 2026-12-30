@@ -130,7 +130,7 @@ object SettingsIndex {
         SettingEntry("Send crashes", "Help", "settings/help", "report", "crash reporting automatic errors closed stopped freeze frozen failed privacy"),
         SettingEntry("Your reports", "Help", "settings/help", "report", "sent fixed status answer news delete my reports name"),
         SettingEntry("Bad blend button", "Playback", "settings/sound", "crossfade-dj-blends", "DJ blend wrong report help"),
-        SettingEntry("What's new", "About", "settings/about", "about",  "version changes release"),
+        SettingEntry("What's new", "About", "settings/about", "about",  "version build number changes release"),
         SettingEntry("Open-source licences", "About", "settings/about", "read",  "privacy docs"),
     )
 
