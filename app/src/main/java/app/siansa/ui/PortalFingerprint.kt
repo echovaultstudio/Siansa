@@ -33,21 +33,22 @@ import kotlinx.coroutines.withContext
 internal fun FingerprintPart(nav: NavController, ready: Boolean) {
     val graph = LocalGraph.current
     val only = rememberOnlyShelf()
-    val shown by produceState<Pair<FingerprintProfile, List<Song>>?>(null, ready, only) {
+    val shown by produceState<FingerprintProfile?>(null, ready) {
         if (!ready) { value = null; return@produceState }
-        suspend fun show(p: FingerprintProfile) { value = p to withContext(Dispatchers.IO) { only.keep(graph.generator.resolveSongs(p.songIds)) } }
         try {
-            val kept = withContext(Dispatchers.IO) { graph.fingerprint.saved() }
-            kept?.let { show(it) }
-            val today = withContext(Dispatchers.IO) { graph.fingerprint.today() }
-            if (today != kept) show(today)
+            value = withContext(Dispatchers.IO) { graph.fingerprint.saved() }
+            value = withContext(Dispatchers.IO) { graph.fingerprint.today() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w("Portal", "No sonic fingerprint of today: ${e.message}")
         }
     }
-    val (profile, songs) = shown ?: return
+    val profile = shown ?: return
+    // Its songs come after it: one that isn't in the phone's copy of the library is asked of the server.
+    val songs by produceState(emptyList<Song>(), profile.songIds, only) {
+        value = withContext(Dispatchers.IO) { only.keep(graph.generator.resolveSongs(profile.songIds)) }
+    }
     if (!fingerprintShows(profile, songs, onlyDownloaded = only != null)) return
     Column(Modifier.fillMaxWidth()) {
         PartTitle(FINGERPRINT_NAME, pin = null)
@@ -80,7 +81,7 @@ internal fun FingerprintCard(p: FingerprintProfile, songs: List<Song>, open: () 
 
 /** Whether the card has something to say: the songs' sound is known, and a song of it is there while only downloaded music shows. */
 internal fun fingerprintShows(p: FingerprintProfile, songs: List<Song>, onlyDownloaded: Boolean): Boolean =
-    (p.bpm != null || p.moods.any { it.second > 0 }) && (!onlyDownloaded || songs.isNotEmpty())
+    p.known && (!onlyDownloaded || songs.isNotEmpty())
 
 /** The line under the numbers: the main genres, or what the songs are when none is known. */
 internal fun fingerprintLine(p: FingerprintProfile): String =

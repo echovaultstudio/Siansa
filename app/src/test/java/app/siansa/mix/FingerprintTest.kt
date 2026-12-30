@@ -64,6 +64,9 @@ class FingerprintTest {
         assertTrue(fingerprintShows(known, emptyList(), onlyDownloaded = false))
         assertTrue(fingerprintShows(known, listOf(song), onlyDownloaded = true))
         assertFalse(fingerprintShows(known, emptyList(), onlyDownloaded = true))
+        // A key or genres alone are something to say too.
+        assertTrue(fingerprintShows(FingerprintProfile.of("d", listOf(track("1", null, "minor", "", "")), listOf("1")), listOf(song), onlyDownloaded = false))
+        assertTrue(fingerprintShows(FingerprintProfile.of("d", listOf(track("1", null, null, "", "pop:0.9")), listOf("1")), listOf(song), onlyDownloaded = false))
         assertFalse(fingerprintShows(FingerprintProfile.of("d", emptyList(), listOf("1")), listOf(song), onlyDownloaded = false))
         assertEquals(listOf("BPM", "Key", "Songs"), fingerprintCardStats(known).map { it.second })
         assertEquals("Pop", fingerprintLine(known))

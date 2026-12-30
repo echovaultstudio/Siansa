@@ -6,6 +6,7 @@ import app.siansa.data.AppJson
 import app.siansa.data.Users
 import app.siansa.log.AppLog
 import app.siansa.net.TrackFeatures
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.time.LocalDate
@@ -28,6 +29,9 @@ data class FingerprintProfile(
     /** The songs, to play. */
     val songIds: List<String>,
 ) {
+    /** Whether anything of the songs' sound is known: without their analysis there are only the songs. */
+    val known: Boolean get() = bpm != null || scale != null || genres.isNotEmpty() || moods.any { it.second > 0 }
+
     companion object {
         val MOODS = listOf("danceable", "happy", "party", "relaxed", "sad", "aggressive")
 
@@ -56,17 +60,28 @@ class SonicFingerprint(private val graph: AppGraph) {
 
     fun saved(): FingerprintProfile? = runCatching { AppJson.decodeFromString(FingerprintProfile.serializer(), file.readText()) }.getOrNull()
 
+    /**
+     * Today's, from the phone when it's made already, or made again with [force]. When the songs' analysis can't be read,
+     * an earlier one with it stays: it's given instead, or with [force] the failure is thrown.
+     */
     suspend fun today(force: Boolean = false): FingerprintProfile {
         val date = LocalDate.now().toString()
-        if (!force) saved()?.takeIf { it.date == date }?.let { return it }
+        val kept = saved()
+        if (!force && kept?.date == date) return kept
         val s = graph.settings.current
         if (!s.soundReady) throw MixException(graph.noSound())
         val hits = graph.audioMuse.sonicFingerprint(FINGERPRINT_SONGS, s.fingerprintUser, s.fingerprintPassword)
         if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make your sonic fingerprint yet. Play some more and try again later." })
         val ids = hits.map { it.id }
-        val features = runCatching { graph.audioMuse.features(ids) }
-            .onFailure { AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${it.message}") }
-            .getOrDefault(emptyList())
+        val features = try {
+            graph.audioMuse.features(ids)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${e.message}")
+            if (kept?.known == true) { if (force) throw e else return kept }
+            emptyList()
+        }
         val profile = FingerprintProfile.of(date, features, ids)
         AppLog.i(
             "Fingerprint",
