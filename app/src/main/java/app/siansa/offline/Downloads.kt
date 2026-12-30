@@ -139,6 +139,17 @@ object OfflinePlan {
         return prune(enqueue(asked.copy(items = items, skipped = skipped), kept))
     }
 
+    /** [list] with each of [songs] chosen by itself at [at], as [choose] does for one, all in one go. */
+    fun chooseEach(list: DownloadList, songs: List<Song>, at: Long): DownloadList {
+        val picked = songs.distinctBy { it.id }.associateBy { it.offlineItem().key }
+        fun item(song: Song, since: Long) = song.offlineItem().copy(songIds = listOf(song.id), addedAt = since)
+        val known = list.items.mapTo(HashSet()) { it.key }
+        val items = list.items.map { had -> picked[had.key]?.let { item(it, had.addedAt) } ?: had } +
+            picked.filterKeys { it !in known }.values.map { item(it, at) }
+        val ids = songs.mapTo(HashSet()) { it.id }
+        return enqueue(list.copy(items = items, skipped = list.skipped - ids, tries = list.tries - ids, failedRounds = 0), songs)
+    }
+
     /**
      * [list] without the songs [ids], removed by hand from Downloaded songs: they're taken out of every
      * album, playlist and artist that had them (one left with no songs goes too) and aren't downloaded again
@@ -346,6 +357,16 @@ class Downloads(
         scope.launch {
             change { OfflinePlan.choose(it, item.copy(addedAt = System.currentTimeMillis()), songs) }
             AppLog.i("Downloads", "Chose ${item.kind.name.lowercase()} ${item.id} (${songs.size} songs), ${_list.value.waiting.size} waiting")
+            start("chosen")
+        }
+    }
+
+    /** Keeps each of [songs] on the phone by itself; the list is written once, however many they are. */
+    fun chooseEach(songs: List<Song>) {
+        if (songs.isEmpty()) return
+        scope.launch {
+            change { OfflinePlan.chooseEach(it, songs, System.currentTimeMillis()) }
+            AppLog.i("Downloads", "Chose ${songs.size} songs one by one, ${_list.value.waiting.size} waiting")
             start("chosen")
         }
     }

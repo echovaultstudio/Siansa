@@ -46,7 +46,11 @@ class PlaylistRemoveOnEveryServerTest {
         val ids get() = entries.map { it.second }
 
         private fun navidrome(url: HttpUrl): String {
-            url.queryParameter("songIndexToRemove")?.let { entries.removeAt(it.toInt()); removals++ }
+            // All by their places before any goes, as Navidrome does.
+            url.queryParameterValues("songIndexToRemove").mapNotNull { it?.toInt() }.takeIf { it.isNotEmpty() }?.let { gone ->
+                gone.sortedDescending().forEach { entries.removeAt(it) }
+                removals++
+            }
             val songs = entries.joinToString(",") { (_, id) -> """{"id":"$id","title":"Song $id","duration":200}""" }
             return """{"subsonic-response":{"status":"ok","version":"1.16.1","playlist":{"id":"p1","name":"Mine","entry":[$songs]}}}"""
         }
@@ -114,6 +118,21 @@ class PlaylistRemoveOnEveryServerTest {
             assertTrue(server.name, editor(on).remove("p1", song("a"), 3).isSuccess)
             assertEquals(server.name, listOf("a", "b", "c", "d"), on.ids)
         }
+    }
+
+    /** Several at once (issue #2083), from a page that still shows a and b, which are gone: the first two copies of c, and e. */
+    @Test fun tickedSongsGoTogether() = runBlocking {
+        for (server in EveryServer.all) {
+            val on = Playlisted(server, listOf("c", "d", "c", "e", "c"))
+            val page = listOf("a", "b", "c", "d", "c", "e", "c").map(::song)
+            val gone = editor(on).remove("p1", listOf(song("b") to 1, song("c") to 2, song("c") to 4, song("e") to 5), page)
+            assertEquals("${server.name}: b was gone already", 3, gone.getOrNull())
+            assertEquals("${server.name}: the last c stays, after d", listOf("d", "c"), on.ids)
+            assertEquals(server.name, 1, on.removals)
+        }
+        val id = local.create("Mine", listOf("a", "b", "a", "c").map(::song)).id
+        assertTrue(editor(Playlisted(EveryServer.all.first(), emptyList())).remove(id, listOf(song("a") to 0, song("a") to 2)).isSuccess)
+        assertEquals(listOf("b", "c"), local.get(id)?.songs?.map { it.id })
     }
 
     @Test fun aPlaylistOnThePhoneGoesBySongToo() = runBlocking {

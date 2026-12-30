@@ -133,6 +133,9 @@ fun CollectionPage(
     wholeSongs: List<Song>? = null,
     // Extra items in a song's ⋮ menu, by its position in [songs].
     songMenu: (@Composable (index: Int, song: Song, close: () -> Unit) -> Unit)? = null,
+    // Takes the songs at these positions in [songs] out of the list (your own playlist), false when it can't
+    // just now; null where they can't be.
+    onRemoveSongs: ((places: List<Int>, done: () -> Unit) -> Unit)? = null,
     // The song heard last on an album you stopped part way (issue #367), by position, with its note.
     lastPlayed: Pair<Int, String>? = null,
     /** The album's + (issue #1331): opens its own sheet. Without it the + opens the page's ([PageActionsSheet]). */
@@ -181,6 +184,8 @@ fun CollectionPage(
         graph.scope.launch { graph.recentPlays.note(r, title, cover) }
     }
     val listState = rememberLazyListState()
+    // Its songs can be ticked (issue #2083); a list too long to take whole has no Select all.
+    val tickList = rememberTickList("songs", songs, all = playAs == null, remove = onRemoveSongs)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val coverSize = pageCoverSize()
@@ -359,6 +364,7 @@ fun CollectionPage(
                             ) {
                                 SongRow(
                                     song = song,
+                                    tick = TickSpot(tickList, index),
                                     onClick = { if (playAs != null) playAs(song) else graph.player.play(songs, index); notePlayed() },
                                     leading = if (numbered) song.track?.toString() ?: "${index + 1}" else null,
                                     highlighted = now,

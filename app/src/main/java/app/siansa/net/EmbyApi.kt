@@ -589,8 +589,10 @@ class EmbyApi(
     override suspend fun removeFromPlaylist(playlistId: String, indexes: List<Int>) {
         val entries = entries(playlistId)
         val ids = indexes.mapNotNull { entries.getOrNull(it)?.str("PlaylistItemId") }
-        if (ids.isEmpty()) return
-        call("/Playlists/" + enc(playlistId) + "/Items?" + q("EntryIds" to ids.joinToString(",")), method = "DELETE")
+        // In groups, as adding: the address stays short enough for proxies.
+        ids.chunked(ADD_CHUNK).forEach { group ->
+            call("/Playlists/" + enc(playlistId) + "/Items?" + q("EntryIds" to group.joinToString(",")), method = "DELETE")
+        }
     }
 
     override suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {

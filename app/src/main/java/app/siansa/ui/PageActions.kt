@@ -271,7 +271,7 @@ internal fun PageActionsSheet(
                     if (download.chosen) removing = true else {
                         AppLog.i(logTag, "$title: download chosen from its +")
                         if (offline != null) graph.downloads.choose(offline, wholeSongs)
-                        else wholeSongs.forEach { graph.downloads.choose(it.offlineItem(), listOf(it)) }
+                        else graph.downloads.chooseEach(wholeSongs)
                         onDismiss()
                         say("Downloading $title")
                     }

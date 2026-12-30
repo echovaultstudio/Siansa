@@ -117,6 +117,8 @@ class ControlsPolicyTest {
 
     private val checkboxes = mapOf(
         "DownloadsScreens.kt" to 3,
+        // The mark on each row while songs are ticked, in every song list.
+        "SongTicks.kt" to 1,
         "SyncScreen.kt" to 1,
     )
 
@@ -149,6 +151,8 @@ class ControlsPolicyTest {
         "RowSettingsParts.kt" to 3,
         "SettingsKit.kt" to 2,
         "SettingsPages.kt" to 1,
+        // A song's row while songs are ticked.
+        "SongRows.kt" to 1,
         "ThemesScreen.kt" to 3,
         "TvSetupSheet.kt" to 2,
         "VibesScreens.kt" to 2,
