@@ -52,8 +52,9 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.min
 
 /**
- * A page whose picture fills the top of the screen, up behind the status bar (an artist's page). Scrolling
- * moves the page up over the picture, which stays almost still, zooms gently and fades out. Behind it all is one
+ * A page whose picture fills the top of the screen, up behind the status bar (an artist's page). The picture
+ * moves up with the page as it scrolls and fades out, so the name keeps its place on the picture's foot and never climbs
+ * over it. Behind it all is one
  * gradient from the picture's colour into the page's ([HeroWash]); the picture thins out over it, so there is no line
  * between the two at any scroll.
  * [title] sits large at the foot of the picture and rides up with the page. As it goes under the title bar it fades
@@ -111,8 +112,7 @@ fun HeroPage(
                 .graphicsLayer { translationY = -min(scrolledPx, heroPx); alpha = there }
                 .then(wash).testTag("heroWash"),
         )
-        // The picture's room moves with the page too, and what the picture thins out by; the picture in it is moved back
-        // down again, so it drifts up slowly while the page goes over it, as if it stayed put.
+        // The picture moves with the page too, and what it thins out by: the name stays on the same spot of it.
         Box(
             Modifier
                 .fillMaxWidth()
@@ -125,18 +125,9 @@ fun HeroPage(
                 }
                 .then(thinning),
         ) {
-            Box(
-                Modifier.fillMaxSize().graphicsLayer {
-                    translationY = min(scrolledPx, heroPx) * (1f - HERO_DRIFT)
-                    val scale = 1f + progress * 0.06f
-                    scaleX = scale
-                    scaleY = scale
-                },
-            ) {
-                // The page's colour until the picture is there, and in its place when there is none.
-                Box(Modifier.fillMaxSize().background(color))
-                image(Modifier.fillMaxSize())
-            }
+            // The page's colour until the picture is there, and in its place when there is none.
+            Box(Modifier.fillMaxSize().background(color))
+            image(Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(shade))
         }
         Box(
@@ -239,9 +230,6 @@ internal val BACK_BUTTON = 48.dp
 
 /** How much smaller a long artist name may be set to fit one line before it's cut off with "…". */
 private const val MIN_NAME_FIT = 0.6f
-
-/** How fast the picture drifts up as the page slides over it: slowly, so it seems to stay put. */
-private const val HERO_DRIFT = 0.3f
 
 /**
  * Shade on the picture itself: a little at the top, for the clock and the back arrow, and some behind the name

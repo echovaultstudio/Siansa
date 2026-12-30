@@ -384,8 +384,8 @@ private fun ArtistContent(nav: NavController, id: String) {
             ) {
                 full { HeroSpacer(HERO) }
                 full {
-                    // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
-                    // sliding over it to the top.
+                    // Straight under the picture. As the page scrolls it fades out on its way up, before it gets to the
+                    // title bar.
                     // Gone, it takes no taps: they'd play or open its sheet unseen.
                     var dockHeight by remember { mutableIntStateOf(0) }
                     val dockGone by remember {
@@ -750,7 +750,7 @@ internal fun ArtistButtons(
 
 /**
  * How much of the artist's buttons shows, from where their row's top is ([top], null once scrolled off) and where it
- * rests, under the picture ([restPx]): all of it at rest, less as it goes up into the picture, gone once it has gone up
+ * rests, under the picture ([restPx]): all of it at rest, less as it goes up with the page, gone once it has gone up
  * [DOCK_FADE_SPAN] times its own [height].
  */
 internal fun dockFade(top: Int?, restPx: Float, height: Float): Float {
