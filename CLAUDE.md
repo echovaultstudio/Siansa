@@ -19,8 +19,9 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
 - **What a dev build's notes list** (Siansa Dev and Siansa TV Dev, `scripts/release_notes.py dev`): every change since
   the last release, from the notes in `changelog.d/` that `main` hasn't released, in the order they were added, oldest
   first, the ones added since the previous dev build marked New. A release takes its notes out of `changelog.d/` on
-  `main`, so the first dev build after it lists only what came since. Keep it so: a change to these notes keeps this
-  rule and its tests (`scripts/test_release_notes.py`).
+  `main`, so the first dev build after it lists only what came since. A build of another branch (an experiment) lists
+  what that branch adds first, apart from what it has from `dev`; the fixed text above the list names no feature. Keep
+  it so: a change to these notes keeps this rule and its tests (`scripts/test_release_notes.py`).
 - When the owner has tried `dev` and it's ready for everyone, `dev` goes to `main` in one pull request, which the owner
   merges. That merge is the release: every note in `changelog.d/` goes into it.
 - **`dev` reaches `main` only through a pull request, every time**, however short the request for a release is: never a

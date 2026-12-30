@@ -17,8 +17,9 @@ pull requests never conflict with each other over the changelog or the version n
            lists every change since the last release, the note of each change waiting in changelog.d/ that main
            hasn't released, in the order they were added, oldest first, grouped by day. With --since <commit> (the
            previous build), the notes added after it are marked "New". A release takes its notes out of
-           changelog.d/ on main, so the first build after a release starts again from it. Needs the history of
-           both branches (fetch-depth: 0).
+           changelog.d/ on main, so the first build after a release starts again from it. With --dev <dev's branch>
+           (a build from another branch), what that branch adds itself comes first, apart from what it has from dev.
+           Needs the history of these branches (fetch-depth: 0).
 """
 import datetime
 import glob
@@ -170,6 +171,11 @@ def git(*args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
+def blob(ref, path):
+    """What [path] holds at [ref] (its git id), or None when it isn't there."""
+    return git("rev-parse", "-q", "--verify", f"{ref}:{path}") if ref else None
+
+
 def added_by(path):
     """The commit that added a note and when (a Unix time), from the history of what's checked out."""
     line = git("log", "--diff-filter=A", "--format=%H %ct", "-1", "--", path)
@@ -179,9 +185,18 @@ def added_by(path):
     return sha, int(when)
 
 
+def held(path, *span):
+    """Whether the commits of [span] (as git log takes them) ever had [path] as it is here. The full history, as a
+    change can come in a merge, which git's short history passes over."""
+    here = blob("HEAD", path)
+    commits = (git("log", "--full-history", "--format=%H", *span, "--", path) or "").split()
+    return here is not None and any(blob(commit, path) == here for commit in commits)
+
+
 def released_on(path, main):
-    """Whether [main] has released a note: a release takes its notes out of changelog.d/ on main."""
-    return bool(git("log", main, "--diff-filter=D", "--format=%H", "-1", "--", path))
+    """Whether [main] has released a note: it had it with these words, and a release has taken it out of changelog.d/
+    since. By its words too: a later change can use the name of a released note again, or add to one."""
+    return blob(main, path) is None and held(path, main)
 
 
 def note_lines(path):
@@ -202,28 +217,15 @@ def note_lines(path):
     return out
 
 
-def dev_notes(main="origin/main", since=None, released=None):
-    """The changelog of a dev build: every note changelog.d/ holds that [main] hasn't released, in the order they were
-    added (oldest first), grouped by the day each was added. With [since] (the build before it), the notes added after
-    that build are marked "New". [released] is main's last version, for the heading."""
-    notes = []
-    for path in fragments():
-        if released_on(path, main):
-            continue  # released on main already, and still here until main is merged into dev
-        sha, when = added_by(path)
-        new = since is not None and (sha is None or git("merge-base", "--is-ancestor", sha, since) is None)
-        notes.append((when or float("inf"), path, new))
-    notes.sort(key=lambda n: (n[0], n[1]))
-    after = f" since Siansa {released}" if released else " since the last release"
-    if not notes:
-        return f"## Everything{after}\n\nNothing yet: this build is the same as the last release.\n"
-    fresh = sum(1 for n in notes if n[2])
-    count = f"{len(notes)} change{'s' if len(notes) != 1 else ''}"
-    summary = f"{count}, in the order they were added."
-    if since is not None:
-        summary += f" {fresh} {'is' if fresh == 1 else 'are'} new in this build, marked New." if fresh else " Nothing new since the last build."
-    out = [f"## Everything{after}", "", summary]
-    day = None
+def in_dev(path, base, dev):
+    """Whether what [path] holds here is no change of this branch's: as it was at [base], where the branch left dev, or
+    as dev has had it since (a pull request merged as one commit, its note perhaps reworded there after)."""
+    return blob("HEAD", path) in (blob(base, path), blob(dev, path)) or held(path, f"{base}..{dev}")
+
+
+def by_day(notes):
+    """The lines of [notes] (when added, file, new or not), under the day each was added; "New" on the new ones."""
+    out, day = [], None
     for when, path, new in notes:
         on = datetime.datetime.fromtimestamp(when, datetime.timezone.utc).strftime("%-d %b %Y") if when != float("inf") else "Not yet committed"
         if on != day:
@@ -233,6 +235,66 @@ def dev_notes(main="origin/main", since=None, released=None):
         if new:
             lines = [("- New · " + line[2:]) if line.startswith("- ") else line for line in lines]
         out += lines
+    return out
+
+
+# An experiment without notes lists its commits instead, the newest of them when there are more.
+MAX_COMMITS = 20
+
+
+def experiment_notes(notes, main, dev, after):
+    """The changelog of a build from a branch other than dev: what the branch adds or rewords itself first, then what
+    it has from [dev]. A branch without a note of its own lists its commits, so the build never looks empty."""
+    base = git("merge-base", dev, "HEAD")
+    if base is None:
+        sys.exit(f"No common history with {dev}.")
+    own = [n for n in notes if not in_dev(n[1], base, dev)]
+    shared = [n for n in notes if n not in own]
+    out = ["## Only in this experiment"]
+    changed = (git("diff", "--name-only", "--no-renames", "-z", base, "HEAD") or "").split("\0")
+    commits = []
+    if not all(in_dev(path, base, dev) for path in changed if path):
+        commits = (git("log", "--no-merges", "--format=%s", "HEAD", f"^{dev}", f"^{main}") or "").splitlines()
+    if any(n[2] for n in notes):
+        out += ["", "What came since the build before is marked New."]
+    if own:
+        out += by_day(own)
+    elif commits:
+        out += ["", "No notes of its own yet. Its commits, newest first:", ""]
+        out += [f"- {subject}" for subject in commits[:MAX_COMMITS]]
+        if len(commits) > MAX_COMMITS:
+            out.append(f"- … and {len(commits) - MAX_COMMITS} more")
+    else:
+        out += ["", "Nothing: all of it is on the dev branch already."]
+    if shared:
+        out += ["", f"## Also in it, from the dev branch{after}", *by_day(shared)]
+    return "\n".join(out).strip() + "\n"
+
+
+def dev_notes(main="origin/main", since=None, released=None, dev=None):
+    """The changelog of a dev build: every note changelog.d/ holds that [main] hasn't released, in the order they were
+    added (oldest first), grouped by the day each was added. With [since] (the build before it), the notes added after
+    that build are marked "New". [released] is main's last version, for the heading. With [dev], the build is of another
+    branch: see experiment_notes."""
+    notes = []
+    for path in fragments():
+        if released_on(path, main):
+            continue  # released on main already, and still here until main is merged into dev
+        sha, when = added_by(path)
+        new = since is not None and (sha is None or git("merge-base", "--is-ancestor", sha, since) is None)
+        notes.append((when or float("inf"), path, new))
+    notes.sort(key=lambda n: (n[0], n[1]))
+    after = f" since Siansa {released}" if released else " since the last release"
+    if dev:
+        return experiment_notes(notes, main, dev, after)
+    if not notes:
+        return f"## Everything{after}\n\nNothing yet that you'd notice.\n"
+    fresh = sum(1 for n in notes if n[2])
+    count = f"{len(notes)} change{'s' if len(notes) != 1 else ''}"
+    summary = f"{count}, in the order they were added."
+    if since is not None:
+        summary += f" {fresh} {'is' if fresh == 1 else 'are'} new in this build, marked New." if fresh else " Nothing new since the last build."
+    out = [f"## Everything{after}", "", summary, *by_day(notes)]
     return "\n".join(out).strip() + "\n"
 
 
@@ -246,6 +308,6 @@ if __name__ == "__main__":
         main = args.get("--main", "origin/main")
         since = args.get("--since") or None
         released = (git("show", f"{main}:version.txt") or "").strip() or None
-        sys.stdout.write(dev_notes(main, since, released))
+        sys.stdout.write(dev_notes(main, since, released, args.get("--dev") or None))
     else:
         sys.exit(__doc__)
