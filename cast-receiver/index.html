@@ -399,6 +399,15 @@ function told(url) {
   return path.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, '$1') + (kept.length ? '?' + kept.join('&') : '');
 }
 
+// Forgets the addresses of songs long gone. Those of the song playing and of the queue stay, however old, and so do the
+// newest 500, which may be on their way into the queue.
+function forgetOld() {
+  const queue = player.getQueueManager();
+  const inUse = new Set([player.getMediaInformation(), ...(queue && queue.getItems() || []).map(i => i && i.media)]
+    .map(media => media && media.customData && media.customData.tvSong));
+  [...addresses.keys()].slice(0, -500).filter(song => !inUse.has(song)).forEach(song => addresses.delete(song));
+}
+
 // Takes the addresses the phone sent out of the song, once, and keeps them: the lossy address it came with, the MP3 one,
 // the original's and the cover's.
 function sent(media) {
@@ -419,8 +428,7 @@ function sent(media) {
   media.customData = { tvSong: ++songs };
   ['siansaSongId', 'siansaEntry', 'originalType', 'converted'].forEach(k => { if (c[k] !== undefined) media.customData[k] = c[k]; });
   addresses.set(songs, own);
-  // Far more than a queue has: the oldest are of songs long gone.
-  if (addresses.size > 1000) addresses.delete(addresses.keys().next().value);
+  if (addresses.size > 1000) forgetOld();
   return own;
 }
 
