@@ -295,8 +295,11 @@ class BookPlayerPlaceTest {
         play()
         val other = FakeShelf()
         graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
+        val theirs = BookProgress("b1", currentSec = 60.0, durationSec = LENGTH.toDouble(), updatedAt = 1)
+        graph.books.noteProgress(theirs)
         pauseSaved()
         near("saved", 3600.0, server.writes.last())
+        assertEquals("the screens keep the other's", theirs, graph.books.progress.value["b1"])
         player.stop()
         until("Its session is closed") { server.asked.any { "/api/session/s1/close" in it } }
         assertEquals(emptyList<String>(), other.asked.filter { "GET" !in it })

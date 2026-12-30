@@ -190,7 +190,7 @@ class BookPlayer(
         if (c.playbackState == Player.STATE_ENDED && !_state.value.book?.let { it.id == endedId }.let { it == true }) {
             endedId = book.id
             AppLog.i("BookPlayer", "\"${book.title}\" finished")
-            graph.books.noteProgress(progressAt(book, book.durationSec.toDouble(), finished = true, loadedEpisode))
+            note(login, progressAt(book, book.durationSec.toDouble(), finished = true, loadedEpisode))
             sync(reason = "finished")
         }
     }
@@ -344,7 +344,7 @@ class BookPlayer(
                         lastSynced = SystemClock.elapsedRealtime()
                         listenedSinceSync = 0.0
                         _state.value = _state.value.copy(positionSec = from)
-                        graph.books.noteProgress(progressAt(book, from, episodeId = episodeId))
+                        note(login, progressAt(book, from, episodeId = episodeId))
                     }
                 }
                 AppLog.i("BookPlayer", "${session?.let { "Session ${it.id}" } ?: "Without the server"}: ${items.size} files${if (offline) " from the phone" else ""}, starting in file ${index + 1} at ${inFile.toInt()} s")
@@ -510,7 +510,7 @@ class BookPlayer(
         val since = waitedSince
         val asOf = moves
         places.reached(key, sec, book.durationSec.toDouble(), finished, listener.whose)
-        graph.books.noteProgress(progressAt(book, sec, finished, loadedEpisode))
+        note(listener, progressAt(book, sec, finished, loadedEpisode))
         graph.scope.launch {
             sending.withLock {
                 try {
@@ -581,7 +581,7 @@ class BookPlayer(
         resumedAt = null
         places.take(key, there, login.whose)
         moveTo(there.currentSec)
-        graph.books.noteProgress(progressAt(book, there.currentSec, episodeId = loadedEpisode))
+        note(login, progressAt(book, there.currentSec, episodeId = loadedEpisode))
     }
 
     /** A bookmark at the current time, named for the chapter and time, kept on the server (issue #521). */
@@ -606,6 +606,11 @@ class BookPlayer(
     /** Whether the screens show [listener]'s places: not when another login was set up while their book is loaded. */
     private fun onScreen(listener: BookLogin) = listener.whose == graph.books.login().whose
 
+    /** [progress] for the screens, when they show [listener]'s. */
+    private fun note(listener: BookLogin, progress: BookProgress) {
+        if (onScreen(listener)) graph.books.noteProgress(progress)
+    }
+
     /** How far who listens is in the book that's loaded. */
     fun loadedProgress(): BookProgress? {
         val listener = login
@@ -623,7 +628,7 @@ class BookPlayer(
     /** Marks [book] for [listener], who is at [now] in it. */
     private fun mark(book: Book, finished: Boolean, listener: BookLogin, now: BookProgress?) {
         val sec = if (finished) book.durationSec.toDouble() else now?.currentSec?.takeIf { !now.finished } ?: 0.0
-        if (onScreen(listener)) graph.books.noteProgress(progressAt(book, sec, finished))
+        note(listener, progressAt(book, sec, finished))
         places.marked(book.id, sec, book.durationSec.toDouble(), finished, listener.whose)
         graph.scope.launch {
             try {
