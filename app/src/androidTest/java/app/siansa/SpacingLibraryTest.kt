@@ -970,12 +970,13 @@ class SpacingLibraryTest : SpacingCheck() {
             last = cover.right - cover.left
         }
         // The buttons are still there, so there's no empty place, and fade out as they go under the title bar.
-        val dock = compose.onNodeWithTag("playDock", useUnmergedTree = true).getBoundsInRoot()
+        val dock = compose.onNodeWithTag("playDock").getBoundsInRoot()
         val bar = compose.onNodeWithTag("fadingTitleBar").getBoundsInRoot()
         val under = with(compose.density) { (dock.top - bar.bottom + 50.dp).toPx() }
         list.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, under) }
         compose.waitForIdle()
-        compose.onAllNodesWithTag("playDock", useUnmergedTree = true).assertCountEquals(0)
+        // Gone for a screen reader too: the merged tree is the one it reads (the unmerged one still lists hidden parts).
+        compose.onAllNodesWithTag("playDock").assertCountEquals(0)
     }
 
     /**
