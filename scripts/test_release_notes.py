@@ -173,6 +173,22 @@ class DevBuilds(unittest.TestCase):
         self.add("issue-42.md", "### Fixed\n- **Follow-up.**\n", when=1_763_000_000)
         self.assertIn("**Follow-up.**", rn.dev_notes(main="main", released="1.2.0"))
 
+    def test_a_released_note_stays_released_when_main_uses_its_name_again(self):
+        self.add("issue-42.md", "### Fixed\n- **Released.**\n", when=1_762_900_000)
+        self.run_git("branch", "dev")
+        self.run_git("rm", "-q", "changelog.d/issue-42.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.add("issue-42.md", "### Fixed\n- **Next on main.**\n", when=1_763_000_000)
+        self.run_git("checkout", "-q", "dev")
+        self.assertNotIn("Released.", rn.dev_notes(main="main", released="1.2.0"))
+
+    def test_a_note_main_only_reworded_is_not_released(self):
+        self.add("issue-42.md", "### Fixed\n- **First words.**\n", when=1_762_900_000)
+        self.run_git("branch", "dev")
+        self.add("issue-42.md", "### Fixed\n- **Better words.**\n", when=1_763_000_000)
+        self.run_git("checkout", "-q", "dev")
+        self.assertIn("**First words.**", rn.dev_notes(main="main", released="1.2.0"))
+
     def test_without_notes_or_a_known_last_build(self):
         self.run_git("checkout", "-q", "-b", "dev")
         self.assertIn("Nothing yet", rn.dev_notes(main="main", since=None, released="1.1.0"))

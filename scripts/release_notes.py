@@ -194,9 +194,13 @@ def held(path, *span):
 
 
 def released_on(path, main):
-    """Whether [main] has released a note: it had it with these words, and a release has taken it out of changelog.d/
-    since. By its words too: a later change can use the name of a released note again, or add to one."""
-    return blob(main, path) is None and held(path, main)
+    """Whether [main] has released a note: a commit of its history took it out of changelog.d/ with these very words. By
+    its words, as a later change can use the name of a released note again, here or on [main], or add to one."""
+    here = blob("HEAD", path)
+    if here is None or blob(main, path) == here:
+        return False
+    taken_out = (git("log", "--full-history", "--diff-filter=D", "--format=%H", main, "--", path) or "").split()
+    return any(blob(f"{commit}^", path) == here for commit in taken_out)
 
 
 def note_lines(path):
