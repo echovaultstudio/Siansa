@@ -18,7 +18,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -59,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.zIndex
-import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.HomeRow
 import androidx.compose.material3.OutlinedButton
@@ -71,7 +69,7 @@ import app.siansa.data.movesFirstVisible
 
 /**
  * Home's settings panel with the saved settings, from Home's button or Settings › Home (issue #780): Sources
- * ([startOnSources]) or Arrange. A card's cog closes it and opens the card's own page.
+ * ([startOnSources]) or Arrange. A card's cog opens the card's own page.
  */
 @Composable
 fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Boolean, asPage: Boolean = false, onDismiss: () -> Unit) {
@@ -115,7 +113,9 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     if (cards == null) return
     val rows = HomeRow.of(s.homeOrder, s.homeRows, cards.map { it.id })
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var cardCog by remember { mutableStateOf<String?>(null) }
+    // Not closed first: Home, or the page before this one, would show for a moment. The sheet goes with Home's page, and
+    // Arrange Home as a page is there again on the way back. Once, however often it's tapped until then.
+    fun open(page: String) = nav.navigate(page) { launchSingleTop = true }
     // The row being taken off Home, asked about before it goes.
     var takingOff by remember { mutableStateOf<HomeRow?>(null) }
     takingOff?.let { row ->
@@ -129,18 +129,6 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
                 graph.settings.takeOffHome(row.section)
             }
         }
-    }
-    cards.firstOrNull { it.id == cardCog }?.let { card ->
-        CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
-            onContents = {
-                cardCog = null
-                onDismiss()
-                nav.navigate("settings/cards/edit/${card.id}")
-            },
-            onRemove = {
-                cardCog = null
-                takingOff = HomeRow.card(card.id)
-            })
     }
     // The Portal's parts are rows here only while Siansa Beats makes a Portal: without it they have nothing to show.
     val portalRows = beatsOn && app.siansa.net.BeatsSound.portal.collectAsStateWithLifecycle().value
@@ -156,8 +144,8 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             AppLog.i("Home", "Card \"${card.title}\": ${if (shown) "shown" else "hidden"}")
             scope.launch { graph.pinnedCards.update(card.copy(shown = shown)) }
         },
-        // A card's cog: the same sheet as any row's.
-        onOpenCard = { id -> cardCog = id },
+        // A card's cog: its page, which has all of it, its look too.
+        onOpenCard = { id -> open("settings/cards/edit/$id") },
         // Your cards, and what the Portal has a pin for while there is a Portal to pin it on again.
         pinned = (cards.map { HomeRow.card(it.id) } + if (portalRows) HomeSection.PINNED_ON_PORTAL.map(HomeRow::of) else emptyList()).toSet(),
         onTakeOff = { row -> takingOff = row },
@@ -232,10 +220,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
             graph.settings.resetHomeLooks()
         },
-        onCreateCard = {
-            onDismiss()
-            nav.navigate(NEW_CARD_ROUTE)
-        },
+        onCreateCard = { open(NEW_CARD_ROUTE) },
     )
 }
 
@@ -312,7 +297,7 @@ fun ArrangeHomeSheet(
             onHome = section.id !in hiddenItems,
             onOnHome = { hiddenItems = if (it) hiddenItems - section.id else hiddenItems + section.id; onHiddenChange(hiddenSections()) },
             homeColour = homeColour, onReset = { onResetRow(section) }, needs = own.needsOf(section), own = own.linesOf(section),
-            came = cameAs(of(section), came),
+            came = cameAs(of(section), came), covers = lookCovers(emptyList(), colourSamples),
         )
     }
     // The colour of its own a row or a card of yours has, as its cog says it ([rowColourShown]); null: Home's.
@@ -580,7 +565,8 @@ private const val ABOVE_LIST_MOST = 0.55f
 internal fun colourSamples(recent: List<app.siansa.data.RecentPlay>): List<ColourSample> =
     recent.filter { it.cover != null }.distinctBy { it.cover }.take(COLOUR_SAMPLES).map { ColourSample(it.title, it.cover) }
 
-private const val COLOUR_SAMPLES = 3
+/** Three for Home's Colour, and as many as a card type's example has. */
+private const val COLOUR_SAMPLES = LOOK_COVERS
 
 /** Under a row's name: the colour of its own it has, as a dot and its name. */
 @Composable

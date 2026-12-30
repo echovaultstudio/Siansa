@@ -38,8 +38,9 @@ The knob stretches as it slides and lands round (docs/motion.md). Its colours ch
 
 ## A row's cog
 
-Every row of Home has the same cog: one sheet (`RowSheet`), with the same lines in the same places, built from `SwitchLine`
-and `ValueLine`. `RowSheetTest` measures where each line is for every row and every card type, in large text too.
+Every row of Home has the same cog: one sheet (`RowSheet`), with the same lines in the same places, built from the
+card types' strip (`LookStrip`), `SwitchLine` and `ValueLine`. A card of your own has no sheet: its cog opens its page,
+with the same strip and lines (`CardLookLines`). `RowSheetTest` measures where each line is for every row and every card type, in large text too.
 
 - A new choice is a line for every row. Where a card type settles it, the line stays and says how in a few words, quiet and
   with nothing to press (`rowLines`).

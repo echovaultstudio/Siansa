@@ -272,7 +272,10 @@ fun CardEditorScreen(nav: NavController, id: String) {
             }
             if (!c.notice) {
                 EditorHeading("Look")
-                CardLookLines(c, settings.homeColour, ::change)
+                // Its own covers where they're known, and what you played last.
+                val recent by graph.recentPlays.state.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { graph.recentPlays.all() }
+                CardLookLines(c, settings.homeColour, lookCovers(c.picks.map { it.cover } + c.pageCover, colourSamples(recent.orEmpty())), ::change)
             }
         }
         }

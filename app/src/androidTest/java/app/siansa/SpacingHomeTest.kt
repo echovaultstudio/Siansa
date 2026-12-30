@@ -628,7 +628,7 @@ class SpacingHomeTest : SpacingCheck() {
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        fun lines() = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowBlackWhite", "rowNames", "rowColour").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        fun lines() = listOf("rowOnHome", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour", "homeTitleShown", "homeCardLines").map { compose.onNodeWithTag(it).getBoundsInRoot() }
         val first = lines()
         for (one in rows) {
             row = one
@@ -640,6 +640,22 @@ class SpacingHomeTest : SpacingCheck() {
                 assertEven("$one: a line where the first row's is", line.top, same.top, 1.dp)
             }
         }
+    }
+
+    /** The card types to swipe through: the first a page's margin from the edge, each the same size, the same gap between them, and even inside. */
+    @Test fun theCardTypesExamplesAreEven() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(horizontal = Space.Section)) {
+                    app.siansa.ui.LookStrip(app.siansa.data.HomeLook.BANNER, emptyList(), blackWhite = false, margin = Space.Section) {}
+                }
+            }
+        }
+        val screen = compose.onRoot().getBoundsInRoot()
+        val (first, second) = listOf("banner", "carousel").map { compose.onNodeWithTag("homeLook-$it").getBoundsInRoot() }
+        assertEven("The first example's margin", first.left - screen.left, Space.Section, 1.dp)
+        assertEven("Between two examples", second.left - first.right, Space.Small, 1.dp)
+        assertEven("One height", second.bottom - second.top, first.bottom - first.top, 1.dp)
     }
 
     /** Home's rows as a list (issue #655): a pane of four lines of one height, whatever each says, and the next pane's edge. */

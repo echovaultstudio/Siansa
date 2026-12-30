@@ -77,25 +77,24 @@ A line is a switch, or a choice with what's chosen on it: tap it to open its opt
 line that the row's card type settles by itself stays where it is, quiet, and says how it is ("Names: On the card").
 There's nothing to pick there.
 
-| Part | Line | What it sets |
-|---|---|---|
-| **Show** | **On Home** | Shows or hides the row, as the eye does. |
-| | **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
-| | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so there it says **They have none**. |
-| **Look** | **Card type** | One of fourteen, for every row ([below](#card-types)). |
-| | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play (not for radios, genres and artist radios, where a tap on the card plays it). |
-| | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
-| **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
-| | **Black and white** | Shows the row's covers and artist photos without their colour ([below](#pictures-and-names)). Off as every row comes. |
-| | **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
-| | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. |
-| **This row** | | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time**, Artist radios' **Artists from**, and the **Name** and **Contents** of a card of yours. |
+| Line | What it sets |
+|---|---|
+| **On Home** | Shows or hides the row, as the eye does. |
+| **Look** | The card types, each as a small example with covers of yours: swipe through them and tap one. Fourteen, for every row ([below](#card-types)). |
+| **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play (not for radios, genres and artist radios, where a tap on the card plays it). |
+| **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
+| **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
+| **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
+| **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. **Black and white** is under it too: it shows the row's covers and artist photos without their colour ([below](#pictures-and-names)), whatever colour the cards have. Off as every row comes. |
+| **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
+| **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so there it says **They have none**. |
+| **This row** | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time** and Artist radios' **Artists from**. |
 
 **Reset this row** at its foot puts everything under the cog back as it came. Where the row is on Home, whether it shows and
 what's pinned to Shortcuts stay.
 
 **Your cards** are each a line of their own, by their names, tagged **Your card**: moved, shown and hidden like any row,
-with the same cog. Each has an **×** as well, to take it off Home. So has every row with a pin on the [Portal](discovery.md#your-sound): it leaves the list, and its pin there puts it back. **Contents** there opens the card's page (what it shows, where from, its rules).
+and its cog opens the card's own page, with all of it. Each has an **×** as well, to take it off Home. So has every row with a pin on the [Portal](discovery.md#your-sound): it leaves the list, and its pin there puts it back.
 
 ### Card types
 
@@ -254,7 +253,7 @@ The **+** of a page has two ways to put it on Home, and you can use either or bo
 
 On a book's page, and on the pages of your **Favourite albums** and **Favourite artists**, both are under the pin at the top.
 Tap a line again to take it off. A shortcut can also be removed in Shortcuts' cog, and a card in **Arrange Home**: tap the
-**×** on its row (or **Take off Home** under its cog). Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
+**×** on its row. Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
 
 A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any other of Siansa Beats' or this
 phone's mixes, and its shortcut or card always has the newest one.
@@ -539,7 +538,7 @@ Everything about a card is on that one page. **Add** or **Save** is at the top r
   **Playlist** when one of its songs is, and has a **File type** when one of its songs does.
 - **Order** (for what the rules find): random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
   added, most played (a song's own plays first), or A to Z; and **Max**, how many at most (up to 500).
-- **Look**: any of the fourteen [card types](#card-types), with the other choices of a row's cog under **More**. A **Hero** and a **Slim**
+- **Look**: any of the fourteen [card types](#card-types), drawn with its own covers to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
   card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
   an album's opens it.
 

@@ -203,7 +203,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         /** The other rows Siansa Beats fills when it makes Home's mixes ([beats]): they come as its carousel. */
         private val BEATS_ROWS = setOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
 
-        /** The types a row can be, as its cog lists them, three across: covers to look at, cards to swipe through, and many at once. */
+        /** The types a row can be, in the order to swipe through them: covers to look at, cards to swipe through, and many at once. */
         val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, STORIES, SPOTLIGHT, WIDE, COVER_GRID, LIST, GRID, BROWSE, STRIP, CENTRE, LEAD, PLAIN)
 
         /** Material 3's own types: they take nothing from Home's Colour, its Intensity or a row's picture and names choices. */

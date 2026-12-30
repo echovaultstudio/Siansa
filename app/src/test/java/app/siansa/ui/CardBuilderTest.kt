@@ -1,6 +1,8 @@
 package app.siansa.ui
 
 import android.app.Application
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
@@ -134,7 +136,8 @@ class CardBuilderTest {
         settle("pickedAlbum")
         says("cardCount", "3 albums · 1 picked")
         tap("sort-NAME")
-        tap("cardLook-list")
+        compose.onNodeWithTag("cardLook").performScrollTo().performScrollToNode(hasTestTag("homeLook-list"))
+        tap("homeLook-list")
         tap("cardEditorSave")
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); runBlocking { graph.pinnedCards.all() }.isNotEmpty() }
         val saved = runBlocking { graph.pinnedCards.all() }.single()
@@ -143,6 +146,40 @@ class CardBuilderTest {
         assertEquals(listOf(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz")), saved.rules)
         assertEquals(listOf(RuleGroup(listOf(CardRule(RuleField.YEAR, RuleOp.IS, "2002"), CardRule(RuleField.FILE_TYPE, RuleOp.CONTAINS, "mp3")))), saved.groups)
         assertEquals(setOf("a5", "a2", "a4"), albumsOf(saved).toSet())
+    }
+
+    /** Nothing shows in between: Arrange Home isn't left first, and is there again on the way back. */
+    @Test fun arrangeHomeOpensACardsPageStraightAway() {
+        runBlocking { graph.pinnedCards.add(card(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz"))) }
+        // First, so its cog is the first one on the page.
+        graph.settings.setHomeRows(listOf(app.siansa.data.HomeRow.card("c")) + app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of))
+        lateinit var nav: androidx.navigation.NavHostController
+        val seen = mutableListOf<String?>()
+        compose.setContent {
+            nav = rememberNavController()
+            SiansaTheme {
+                CompositionLocalProvider(LocalGraph provides graph) {
+                    NavHost(nav, "home") {
+                        composable("home") { }
+                        composable("arrange") { ArrangeHomePage(nav) }
+                        composable("settings/cards/edit/{id}") { CardEditorScreen(nav, it.arguments?.getString("id")!!) }
+                    }
+                }
+            }
+        }
+        compose.runOnIdle {
+            nav.navigate("arrange")
+            nav.addOnDestinationChangedListener { _, to, _ -> seen += to.route }
+        }
+        for ((cog, page) in listOf("createCard" to "new", "homeLookCog" to "c")) {
+            seen.clear()
+            tap(cog)
+            settle("cardEditor")
+            assertEquals(listOf("settings/cards/edit/{id}"), seen.filter { it != "arrange" })
+            assertEquals(page, nav.currentBackStackEntry?.arguments?.getString("id"))
+            compose.runOnIdle { nav.popBackStack() }
+            settle("arrangeHomePage")
+        }
     }
 
     @Test fun aRuleLeftWithoutAValueGoes() {

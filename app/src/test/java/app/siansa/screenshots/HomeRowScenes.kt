@@ -25,7 +25,6 @@ import app.siansa.mix.CardRow
 import app.siansa.mix.PinnedCard
 import app.siansa.mix.TimeCardList
 import app.siansa.mix.TimeListKind
-import app.siansa.ui.CardRowSheet
 import app.siansa.ui.CoverDraw
 import app.siansa.ui.CoverToneStore
 import app.siansa.ui.CoverTones
@@ -322,7 +321,7 @@ internal fun CogsBesideEachOther() {
         { CogScene(HomeSection.TIME_MACHINE, own = own) },
         { CogScene(HomeSection.MADE_FOR_YOU, beats = true) },
         { CogScene(HomeSection.RECENT, CardRow(HomeLook.LIST)) },
-        { CardRowSheet(PinnedCard("c1", "Your Sound"), PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, sheet = false) },
+        { CogScene(HomeSection.RADIOS) },
     )
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density / 3, density.fontScale)) {

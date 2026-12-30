@@ -299,8 +299,16 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
-            // Every card type as its cog lists them, three across, Centre chosen.
-            Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
+            // Every card type's example, as a cog has them to swipe through: with covers, and with none yet, in black and white.
+            Scene("home_card_types") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    HomeLook.OFFERED.chunked(2).forEachIndexed { i, two ->
+                        CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+                            app.siansa.ui.LookStrip(two[0], if (i < 5) listOf("sea", "city", "pale") else emptyList(), blackWhite = i == 6, Space.Page) {}
+                        }
+                    }
+                }
+            },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -1229,17 +1237,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // A pinned page's cog: with a way to take it off Home.
-            Scene("pinned_page_cog") {
-                val card = app.siansa.mix.PinnedCard.ofPage("playlist/p1", "Sunday mornings, slow coffee and records", null)!!.copy(id = "c1")
-                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = {}, sheet = false)
-            },
-            // A card's cog: the sheet every row has, with its name open under This row.
-            Scene("card_cog") {
-                val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
-                    row = app.siansa.mix.CardRow(app.siansa.data.HomeLook.CAROUSEL))
-                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, sheet = false, opened = setOf("name"))
-            },
             // A row of one thing: one big card, in place of one tile, or a carousel of one.
             Scene("row_of_one") {
                 val one = listOf(app.siansa.ui.HomeItem("o1", "Deep cuts with a name that runs on", "Unplayed songs from albums you love", open = {}))
@@ -1992,7 +1989,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             Scene("row_settings_open") {
                 CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.NONE),
-                    opened = setOf("look", "layout", "pictures"))
+                    opened = setOf("layout", "pictures", "colour"))
             },
             // One colour list whatever the card type; As Home shows Home's own, Glow here.
             Scene("row_settings_colours_all") {

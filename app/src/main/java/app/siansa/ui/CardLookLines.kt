@@ -12,8 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.testTag
-import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.PictureColours
 import app.siansa.mix.CardRow
@@ -32,30 +32,29 @@ internal fun <T> SwipeChoice(options: List<T>, chosen: T, label: (T) -> String, 
     }
 }
 
+/** What a card's row is made of, for the choices its look has: mixes (several covers each), or a cover each. */
+internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource.BEATS) RowKind.MIXES else RowKind.ALBUMS
+
 /**
- * How a card of your own looks, on its page: its card type, and the rest of what its row's cog has ([RowSheet]) under More,
- * without the lines the card type settles by itself.
+ * How a card of your own looks, on its page: the card types to swipe through, drawn with [covers], and the lines a row's cog
+ * has ([RowSheet]), without those the card type settles by itself.
  */
 @Composable
-internal fun CardLookLines(card: PinnedCard, homeColour: PictureColours, onChange: (PinnedCard) -> Unit) {
+internal fun CardLookLines(card: PinnedCard, homeColour: PictureColours, covers: List<String>, onChange: (PinnedCard) -> Unit) {
     val of = RowOf(HomeSection.CARDS, card.title, cardKind(card), beats = card.source == CardSource.BEATS, key = card.id)
     val row = card.homeRow
-    var more by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf<String?>(null) }
     fun set(new: CardRow) = onChange(card.copy(row = new))
     fun toggle(line: String) { open = if (open == line) null else line }
-    SwipeChoice(HomeLook.OFFERED, row.look, { it.label }, { "cardLook-${it.id}" }) { set(row.withLook(it)) }
-    ValueLine("More", "", more, "cardMoreLook") { more = !more }
-    if (!more) return
+    LookStrip(row.look, covers, row.blackWhite, Space.Page, Modifier.padding(bottom = Space.Small).testTag("cardLook")) { set(row.withLook(it)) }
     val lines = rowLines(of, row)
     Column(Modifier.testTag("cardLookLines")) {
         if (lines.layout == null) LayoutLine(of, row, null, open == "layout", { toggle("layout") }, ::set)
         if (lines.amount == null) AmountLine(row, null, open == "amount", { toggle("amount") }, ::set)
         if (lines.pictures == null) PicturesLine(of, row, null, open == "pictures", { toggle("pictures") }, ::set)
         if (lines.names == null) NamesLine(of, row, null, open == "names", { toggle("names") }, ::set)
-        if (lines.colour == null) ColourLine(of, row, homeColour, null, open == "colour", { toggle("colour") }, ::set)
+        if (lines.colour == null || lines.blackWhite == null) ColourLine(of, row, homeColour, lines, open == "colour", { toggle("colour") }, ::set)
         if (lines.title == null) SwitchLine("Title", "", row.title, "homeTitleShown") { set(row.copy(title = it)) }
         if (lines.descriptions == null) SwitchLine("Descriptions", "", row.lines, "homeCardLines") { set(row.copy(lines = it)) }
-        if (lines.blackWhite == null) SwitchLine("Black and white", "", row.blackWhite, "rowBlackWhite") { set(row.copy(blackWhite = it)) }
     }
 }

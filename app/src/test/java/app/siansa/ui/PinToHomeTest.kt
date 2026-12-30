@@ -76,14 +76,6 @@ class PinToHomeTest {
         assertEquals(true to true, shortcut to card)
     }
 
-    @Test fun aPinnedPagesCogTakesItOffHome() {
-        var removed = 0
-        val pinned = PinnedCard.ofPage("playlist/1", "Gym", null)!!
-        compose.setContent { SiansaTheme { CardRowSheet(pinned, PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = { removed++ }, sheet = false) } }
-        compose.onNodeWithTag("cardRemove").performScrollTo().performClick()
-        assertEquals(1, removed)
-    }
-
     @Test fun aPinnedPageIsTakenOffFromItsRowInArrangeHome() {
         var order by mutableStateOf(listOf(HomeRow.card("c1"), HomeRow.of(HomeSection.QUICK), HomeRow.card("c2")))
         var asked by mutableStateOf<HomeRow?>(null)

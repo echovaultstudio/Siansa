@@ -41,9 +41,9 @@ internal typealias RowOwnLines = @Composable (open: Set<String>, toggle: (String
 internal fun cameAs(of: RowOf, came: AppSettings = AppSettings()): CardRow = came.homeRow(of.section, of.beats)
 
 /**
- * A row's settings under its cog in Arrange Home: one sheet for every row, with the same lines in the same places. **Show**
- * is what's there, **Look** its card type and how that's laid out, **Cards** what's on them; each choice is one line with
- * what's chosen on it, and a tap opens its options under it. A line the row's card type settles by itself says how, and
+ * A row's settings under its cog in Arrange Home: one sheet for every row, with the same things in the same places:
+ * whether it's on Home, and its **Look**, the card types to swipe through ([LookStrip]) and a line for each other choice, as
+ * on a card's own page ([CardLookLines]). A line has what's chosen on it, and a tap opens its options under it. A line the row's card type settles by itself says how, and
  * can't be pressed ([rowLines]). What only this row has comes last, under **This row** ([own]).
  *
  * [row] is how it's set and [onRow] is given each change as it's made. [came] is how it came, for Reset this row
@@ -60,7 +60,8 @@ internal fun RowSheet(
     onHome: Boolean = true,
     onOnHome: (Boolean) -> Unit = {},
     homeColour: PictureColours = PictureColours.COVERS,
-    // Whether there's a service that knows songs' moods.
+    // Covers to draw the card types' examples with.
+    covers: List<String> = emptyList(),
     came: CardRow = cameAs(of),
     onReset: () -> Unit = {},
     needs: String? = null,
@@ -80,33 +81,26 @@ internal fun RowSheet(
             RowSheetHead(of, now, homeColour, onDismiss)
             if (needs != null) Text(needs, style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("rowNeeds"))
 
-            SheetPart("Show")
-            SwitchLine("On Home", "Show this row", home, "rowOnHome") { home = it; onOnHome(it) }
-            SheetRule()
-            // Off leaves only the gap above the row (issue #961), and a hero without the row's name on it.
-            SwitchLine("Title", "The row's name", now.title, "homeTitleShown", lines.title) { set(now.copy(title = it)) }
-            SheetRule()
-            // What's in a mix, an album's artist.
-            SwitchLine("Descriptions", "Each card's small line", now.lines, "homeCardLines", lines.descriptions) { set(now.copy(lines = it)) }
+            SwitchLine("On Home", "", home, "rowOnHome") { home = it; onOnHome(it) }
 
             SheetPart("Look")
             // Every card type for every row (#1261). No "As it is": the one the row comes in is one of them.
-            ValueLine("Card type", now.look.label, "look" in open, "rowLook") { toggle("look") }
-            if ("look" in open) LookCards(now.look, Modifier.padding(bottom = Space.Medium)) { set(now.withLook(it)) }
-            SheetRule()
+            LookStrip(now.look, covers, now.blackWhite, Space.Section, Modifier.padding(bottom = Space.Small).testTag("rowLook")) { set(now.withLook(it)) }
             LayoutLine(of, now, lines.layout, "layout" in open, { toggle("layout") }, ::set)
             SheetRule()
             AmountLine(now, lines.amount, "amount" in open, { toggle("amount") }, ::set)
-
-            SheetPart("Cards")
-            PicturesLine(of, now, lines.pictures, "pictures" in open, { toggle("pictures") }, ::set)
             SheetRule()
-            // The pictures alone: a card's colour is Colour's.
-            SwitchLine("Black and white", "Covers and photos", now.blackWhite, "rowBlackWhite", lines.blackWhite) { set(now.copy(blackWhite = it)) }
+            PicturesLine(of, now, lines.pictures, "pictures" in open, { toggle("pictures") }, ::set)
             SheetRule()
             NamesLine(of, now, lines.names, "names" in open, { toggle("names") }, ::set)
             SheetRule()
-            ColourLine(of, now, homeColour, lines.colour, "colour" in open, { toggle("colour") }, ::set)
+            ColourLine(of, now, homeColour, lines, "colour" in open, { toggle("colour") }, ::set)
+            SheetRule()
+            // Off leaves only the gap above the row (issue #961), and a hero without the row's name on it.
+            SwitchLine("Title", "", now.title, "homeTitleShown", lines.title) { set(now.copy(title = it)) }
+            SheetRule()
+            // What's in a mix, an album's artist.
+            SwitchLine("Descriptions", "", now.lines, "homeCardLines", lines.descriptions) { set(now.copy(lines = it)) }
 
             if (own != null) {
                 SheetPart("This row")
@@ -186,11 +180,20 @@ internal fun NamesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, o
     if (open && fixed == null) SegmentBar(CardNames.forPicture(picture), row.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { onRow(row.copy(names = it)) }
 }
 
-/** Its cards' colour: as Home, or one of its own. */
+/**
+ * Its cards' colour: as Home, or one of its own; and whether their covers and photos are in black and white, which takes
+ * nothing from the card's own colour. A row that has only one of the two to choose opens to that one ([lines]).
+ */
 @Composable
-internal fun ColourLine(of: RowOf, row: CardRow, homeColour: PictureColours, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
-    ValueLine("Colour", RowColour.of(rowColourShown(row)).label, open, "rowColour", swatch = { ColourDot(row.colourDrawn(homeColour)) }, fixed = fixed, onClick = onToggle)
-    if (open && fixed == null) RowColourPicker(rowColourShown(row), homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, row)) { onRow(row.withColour(it)) }
+internal fun ColourLine(of: RowOf, row: CardRow, homeColour: PictureColours, lines: RowLines, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+    val pictured = lines.blackWhite == null
+    val coloured = lines.colour == null
+    val value = listOfNotNull(lines.colour ?: RowColour.of(rowColourShown(row)).label, "B&W".takeIf { pictured && row.blackWhite }).joinToString(" · ")
+    ValueLine("Colour", value, open, "rowColour", swatch = if (coloured) ({ ColourDot(row.colourDrawn(homeColour)) }) else null,
+        fixed = lines.colour.takeIf { !pictured }, onClick = onToggle)
+    if (!open || !coloured && !pictured) return
+    if (coloured) RowColourPicker(rowColourShown(row), homeColour, Modifier.padding(bottom = Space.Small), rowColours(of, row)) { onRow(row.withColour(it)) }
+    if (pictured) SwitchLine("Black and white", "", row.blackWhite, "rowBlackWhite") { onRow(row.copy(blackWhite = it)) }
 }
 
 private val SHEET_SAMPLE = 44.dp

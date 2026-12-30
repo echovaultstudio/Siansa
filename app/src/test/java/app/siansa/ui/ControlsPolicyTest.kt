@@ -58,8 +58,8 @@ class ControlsPolicyTest {
         "BeatsMixSettingsScreen.kt" to 2,
         // Whether a notice says how many.
         "CardEditor.kt" to 1,
-        // A card's own page has what its row's cog has: its title, its descriptions, and black and white.
-        "CardLookLines.kt" to 3,
+        // A card's own page has what its row's cog has: its title and its descriptions.
+        "CardLookLines.kt" to 2,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "ConnectionsHub.kt" to 3,
@@ -144,12 +144,14 @@ class ControlsPolicyTest {
         // The swatches of a colour, in Arrange Home and in every cog.
         "HomeColour.kt" to 1,
         "HomeSources.kt" to 2,
+        // The card types' examples to swipe through, one of them the row's: in place of the cards three across they were.
+        "LookStrip.kt" to 1,
         "Motion.kt" to 1,
         "NoticeColours.kt" to 2,
         "PlaylistEditing.kt" to 1,
         "ProblemReportScreen.kt" to 1,
         "ReleaseTypeFilter.kt" to 1,
-        "RowSettingsParts.kt" to 3,
+        "RowSettingsParts.kt" to 2,
         "SettingsKit.kt" to 2,
         "SettingsPages.kt" to 1,
         "ThemesScreen.kt" to 3,

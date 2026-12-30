@@ -8,7 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,13 +22,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
+import app.siansa.data.CardNames
 import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
 import app.siansa.data.PictureColours
 import app.siansa.mix.ArtistsFrom
 import app.siansa.mix.CardRow
-import app.siansa.mix.PinnedCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,7 +44,7 @@ class RowSheetTest {
     @get:Rule val compose = createComposeRule()
 
     /** What every cog has, top to bottom. */
-    private val lines = listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowBlackWhite", "rowNames", "rowColour")
+    private val lines = listOf("rowOnHome", "rowLook", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour", "homeTitleShown", "homeCardLines")
 
     private var of by mutableStateOf(RowOf(HomeSection.RECENT))
     private var row by mutableStateOf(CardRow())
@@ -115,7 +119,7 @@ class RowSheetTest {
         for ((line, says) in mapOf("rowLayout" to "Up to four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
             compose.onNodeWithTag(line).assertIsNotEnabled().assertTextContains(says)
         }
-        for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowLook", "rowBlackWhite", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()
+        for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()
         // Shortcuts' small tiles have no room for a line: its switch is off, whatever was chosen.
         of = RowOf(HomeSection.QUICK)
         row = CardRow(HomeLook.GRID)
@@ -123,26 +127,54 @@ class RowSheetTest {
         assertTrue(given.isEmpty())
     }
 
-    @Test fun blackAndWhiteIsASwitchWhereThereArePictures() {
+    /** Under Colour, and beside the row's own colour: one takes nothing from the other. */
+    @Test fun blackAndWhiteIsUnderColour() {
+        row = CardRow(HomeLook.CAROUSEL).withColour(PictureColours.GLOW)
         sheet()
-        compose.onNodeWithTag("rowBlackWhite").assertIsEnabled().performClick()
-        assertEquals(listOf(true), given.map { it.blackWhite })
+        compose.onNodeWithTag("rowBlackWhite").assertDoesNotExist()
+        compose.onNodeWithTag("rowColour").performScrollTo().performClick()
+        compose.onNodeWithTag("rowBlackWhite").performScrollTo().performClick()
+        assertEquals(listOf(true to PictureColours.GLOW), given.map { it.blackWhite to it.ownColour })
+        compose.onNodeWithTag("rowColour").assertTextContains("Glow · B&W")
         given.clear()
-        // A radio is a coloured card: its switch is off and can't be pressed.
+        // A radio is a coloured card, with no picture to take the colour from.
         of = RowOf(HomeSection.RADIOS)
-        compose.onNodeWithTag("rowBlackWhite").assertIsNotEnabled().assertTextContains("No pictures")
+        opened = setOf("colour")
+        compose.onNodeWithTag("rowColour-glow").assertExists()
+        compose.onNodeWithTag("rowBlackWhite").assertDoesNotExist()
         assertTrue(given.isEmpty())
     }
 
-    @Test fun allNineCardTypesAreInEveryRowsCog() {
-        opened = setOf("look")
+    /** Covers shown as they are have no colour to choose, and can still be in black and white. */
+    @Test fun aRowWithNoColourOfItsOwnStillHasBlackAndWhite() {
+        row = CardRow(HomeLook.TILES)
+        opened = setOf("colour")
+        for (look in HomeLook.OFFERED) for (names in CardNames.entries) if (rowLines(of, CardRow(look, names = names)).colour != null) row = CardRow(look, names = names)
+        assertTrue("a row without a colour", rowLines(of, row).colour != null)
+        sheet()
+        compose.onNodeWithTag("rowColours").assertDoesNotExist()
+        compose.onNodeWithTag("rowBlackWhite").performScrollTo().performClick()
+        assertEquals(listOf(true), given.map { it.blackWhite })
+    }
+
+    /** The one chosen is in sight as the cog opens, however far along it is. */
+    @Test fun theChosenCardTypeIsInSight() {
+        row = CardRow(HomeLook.LEAD)
+        sheet()
+        compose.onNodeWithTag("homeLook-lead").assertIsDisplayed().assertIsSelected()
+    }
+
+    @Test fun everyCardTypeIsInEveryRowsCog() {
         sheet()
         for (section in listOf(HomeSection.ON_THIS_DAY, HomeSection.QUICK, HomeSection.TIME_MACHINE, HomeSection.PORTAL_MAP, HomeSection.BOOKS, HomeSection.CARDS)) {
             of = RowOf(section)
             row = cameAs(of)
             compose.waitForIdle()
             given.clear()
-            for (look in HomeLook.OFFERED) compose.onNodeWithTag("homeLook-${look.id}").performScrollTo().performClick()
+            for (look in HomeLook.OFFERED) {
+                compose.onNodeWithTag("rowLook").performScrollTo().performScrollToNode(hasTestTag("homeLook-${look.id}"))
+                compose.onNodeWithTag("homeLook-${look.id}").performClick()
+            }
             assertEquals("$section", HomeLook.OFFERED, given.map { it.look })
         }
     }
@@ -174,7 +206,7 @@ class RowSheetTest {
             row = cameAs(of)
             compose.waitForIdle()
             compose.onNodeWithText("THIS ROW").assertExists()
-            for (line in own) assertTrue("$section $line", place(line).top > place("rowColour").bottom && place(line).bottom < place("rowReset").top + 1f)
+            for (line in own) assertTrue("$section $line", place(line).top > place("homeCardLines").bottom && place(line).bottom < place("rowReset").top + 1f)
         }
     }
 
@@ -218,24 +250,5 @@ class RowSheetTest {
             compose.onNodeWithTag("rowSheet").assertDoesNotExist()
         }
         assertEquals(listed, changed)
-    }
-
-    /** One of your cards has the same sheet, with its name and contents under This row. */
-    @Test fun aCardOfYoursHasTheSameSheet() {
-        var kept = PinnedCard("c1", "Mine", row = CardRow(HomeLook.SPOTLIGHT))
-        var contents = 0
-        compose.setContent {
-            SiansaTheme { CardRowSheet(kept, PictureColours.COVERS, onChange = { kept = it }, onDismiss = {}, onContents = { contents++ }, sheet = false, opened = setOf("name")) }
-        }
-        for (line in lines) compose.onNodeWithTag(line).assertExists()
-        compose.onNodeWithTag("rowSummary").assertTextContains("Spotlight")
-        compose.onNodeWithTag("rowOnHome").performClick()
-        assertEquals(false, kept.shown)
-        compose.onNodeWithTag("cardNameField").assertExists()
-        compose.onNodeWithTag("cardContents").performScrollTo().performClick()
-        assertEquals(1, contents)
-        compose.onNodeWithTag("rowReset").performScrollTo().performClick()
-        // As it was made: its card type is its own again, its name and whether it's shown stay.
-        assertEquals(Triple("Mine", false, null), Triple(kept.title, kept.shown, kept.row))
     }
 }
