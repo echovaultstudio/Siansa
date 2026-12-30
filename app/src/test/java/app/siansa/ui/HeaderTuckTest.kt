@@ -119,6 +119,29 @@ class HeaderTuckTest {
         compose.onNodeWithText("The title").assertIsDisplayed()
     }
 
+    /** The scroll bar at the page's edge, taken to its top with the list there already. */
+    @Test fun theScrollBarBringsTheTitleBack() {
+        val list = LazyListState()
+        compose.setContent {
+            Screen("The title", nav = null) { padding ->
+                ListScrollBox(list, Modifier.fillMaxSize().testTag("box"), top = padding.calculateTopPadding()) {
+                    LazyColumn(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page").underHeader(list), list) {
+                        items(60) { Box(Modifier.fillMaxWidth().height(60.dp)) }
+                    }
+                }
+            }
+        }
+        tuckOnly()
+        compose.onNodeWithTag("box").performTouchInput {
+            down(Offset(right - 8.dp.toPx(), centerY))
+            repeat(20) { moveBy(Offset(0f, -15.dp.toPx()), 30) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(0, list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset)
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
     /** A list that gives way to a line of text, as a search that finds nothing. */
     @Test fun theTitleIsBackWhenTheListGoes() {
         var found by mutableStateOf(true)

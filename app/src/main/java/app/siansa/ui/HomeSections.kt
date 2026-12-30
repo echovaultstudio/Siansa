@@ -137,10 +137,11 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             val current by androidx.compose.runtime.remember(letterAt) {
                                 androidx.compose.runtime.derivedStateOf { letterAt.lastOrNull { it.first <= gridState.firstVisibleItemIndex - 1 }?.second }
                             }
+                            val header = LocalHeaderTuck.current
                             AlphabetBar(
                                 present = starts.keys,
                                 current = current,
-                                onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { scope.launch { gridState.scrollToItem(if (it == 0) 0 else it + 1) } } },
+                                onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { if (it == 0) header?.show(); scope.launch { gridState.scrollToItem(if (it == 0) 0 else it + 1) } } },
                                 modifier = Modifier.align(Alignment.TopEnd).padding(bottom = Space.Small),
                             )
                         }
