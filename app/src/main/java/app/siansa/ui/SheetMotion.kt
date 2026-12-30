@@ -152,25 +152,32 @@ const val MINI_LEAVES_AT = 0.1f
 /** How far down a closing sheet is when the mini player sets off back up, to land as the player goes. */
 const val MINI_BACK_AT = 0.3f
 
-/** How far a sheet that never got past [MINI_BACK_AT] has to go down again for the mini player to come back. */
+/**
+ * How far a sheet has to turn back for the mini player to turn with it: down again for one that never got past
+ * [MINI_BACK_AT], and up again once it's on its way back.
+ */
 private const val MINI_TURN = 0.05f
 
 /**
  * Whether the mini player is out with its sheet, told each place the sheet passes ([at]). It leaves as soon as the
- * sheet sets off, and comes back on the way down only, so a finger that stays still near a line never makes it flicker.
+ * sheet sets off, and comes back on the way down only. Once it's coming back it stays, until the sheet is pulled up
+ * again, so neither a sheet going on down nor a finger that stays still near a line makes it flicker.
  */
 internal class MiniOut(progress: Float) {
     private var highest = progress
+    private var lowest = progress
     var out = progress <= MINI_LEAVES_AT
         private set
 
     fun at(progress: Float): Boolean {
         if (out) {
-            out = progress <= MINI_LEAVES_AT
+            lowest = minOf(lowest, progress)
+            out = progress <= maxOf(MINI_LEAVES_AT, lowest + MINI_TURN)
             highest = progress
         } else {
             highest = maxOf(highest, progress)
             out = progress < minOf(MINI_BACK_AT, highest - MINI_TURN)
+            lowest = progress
         }
         return out
     }

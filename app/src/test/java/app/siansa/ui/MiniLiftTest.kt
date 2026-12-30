@@ -115,6 +115,19 @@ class MiniLiftTest {
         assertFalse(mini.at(1f))
         assertFalse(mini.at(0.3f))
         assertTrue("back as the player leaves", mini.at(0.29f))
+        for (progress in listOf(0.27f, 0.25f, 0.2f, 0.15f, 0.11f, 0.05f, 0f)) {
+            assertTrue("and stays as the player goes on down, at $progress", mini.at(progress))
+        }
+    }
+
+    @Test fun pulledUpAgainOnItsWayBackItLeavesAgain() {
+        val mini = MiniOut(1f)
+        assertTrue(mini.at(0.29f))
+        assertTrue(mini.at(0.2f))
+        assertTrue("a finger that trembles sends nothing away", mini.at(0.22f))
+        assertFalse("the player comes up again", mini.at(0.27f))
+        assertFalse(mini.at(0.6f))
+        assertTrue(mini.at(0.29f))
     }
 
     @Test fun aPullThatTurnsBackEarlyBringsItBackToo() {
