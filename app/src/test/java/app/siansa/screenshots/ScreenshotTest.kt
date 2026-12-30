@@ -103,6 +103,7 @@ import app.siansa.data.DailyMix
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.SourceCardForTest
 import app.siansa.ui.Space
+import app.siansa.ui.pageScroll
 import app.siansa.ui.SpacingRow
 import app.siansa.ui.cardFill
 import app.siansa.ui.SyncStrip
@@ -2331,6 +2332,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.ui.ScrollingButtons({ top - toBarPx }, { 1_000f }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
                             app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
                                 heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
+                        }
+                    }
+                }
+            },
+            // A page under its title bar: at its top it's whole, scrolled it fades out before it reaches the bar.
+            Scene("header_fade") {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(0, 90).forEach { scrolled ->
+                        Box(Modifier.fillMaxWidth().height(320.dp)) {
+                            app.siansa.ui.Screen("A page with a very long name that doesn't fit", nav = null) { padding ->
+                                Column(
+                                    Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll(androidx.compose.foundation.ScrollState(scrolled)).padding(Space.Page),
+                                    verticalArrangement = Arrangement.spacedBy(Space.Medium),
+                                ) {
+                                    repeat(8) { i -> Box(Modifier.fillMaxWidth().height(72.dp).clip(app.siansa.ui.glassCardShape).background(if (i % 2 == 0) Color(0xFFD8452E) else Color(0xFF3B5FD0))) }
+                                }
+                            }
                         }
                     }
                 }

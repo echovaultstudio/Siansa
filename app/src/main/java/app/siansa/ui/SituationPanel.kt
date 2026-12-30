@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -68,7 +66,7 @@ fun MomentScreen(nav: androidx.navigation.NavController) {
     }
     Screen(title = USE_THE_MOMENT, nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             MomentParts(shown, beats, note, today = beats && beatsToday, missing = permissions.missing(shown), onAllow = permissions.allow, onChange = change)

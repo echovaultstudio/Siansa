@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Restore
@@ -98,7 +96,7 @@ fun BackupScreen(nav: NavController) {
     }
     Screen(title = "Backup", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Backup file", tag = "backup-file", info = BACKUP_FILE_INFO) {

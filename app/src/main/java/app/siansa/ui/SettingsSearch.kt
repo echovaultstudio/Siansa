@@ -200,7 +200,8 @@ fun SettingsSearchScreen(nav: NavController) {
                     else -> "${hits.size} ${if (hits.size == 1) "setting" else "settings"} · tap one to go straight there"
                 },
             )
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Small))) {
+            val hitsState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().underHeader(hitsState), hitsState, contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Small))) {
                 items(hits, key = { it.name + it.route }) { entry ->
                     Column(
                         Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${entry.name}") {

@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
@@ -159,6 +157,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
 
     Screen(
         title = if (firstRun) "Connect your servers" else "Connections",
+        titleStays = true,
         nav = if (firstRun && !fromPicker) null else nav,
         actions = { IconButton(onClick = { save() }) { Icon(Icons.Rounded.Check, "Save") } },
     ) { padding ->
@@ -167,7 +166,7 @@ fun ConnectionsScreen(nav: NavController, sourceName: String? = null, mixes: Set
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(rememberScrollState()).endBehindBars()
+                .pageScroll()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
@@ -330,7 +329,7 @@ internal fun TestRow(result: String?, onTest: () -> Unit) {
 internal fun NoServerYetScreen(nav: NavController) {
     Screen(title = "Connect your servers", nav = nav) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small)
+            Modifier.padding(padding).fillMaxSize().pageScroll().padding(vertical = Space.Small)
                 .testTag("noServerYet"),
         ) {
             NoServerYetRows { kind ->

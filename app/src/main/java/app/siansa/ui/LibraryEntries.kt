@@ -130,10 +130,11 @@ internal fun LibraryHeader(
     onImportPlaylists: () -> Unit,
     onAddStation: () -> Unit,
     onAddPodcast: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(start = Space.Page, end = Space.Tight, top = Space.Medium, bottom = Space.Small),
+        modifier.fillMaxWidth().statusBarsPadding().padding(start = Space.Page, end = Space.Tight, top = Space.Medium, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // This login's picture (changed in Settings); a tap opens Settings.

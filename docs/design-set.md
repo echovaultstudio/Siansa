@@ -171,6 +171,13 @@ sits on the picture's foot and the two move up together. On every page, a book's
 is until it's near the title bar, so it leaves no empty place, then fades out as it goes under it (`ScrollingButtons`);
 gone, it takes no taps.
 
+Every other page has a title bar that isn't over a picture: Search, Your Library, the Portal, Settings and its pages, the lists.
+What scrolls under it fades out over 36 dp before it reaches the bar, never at a straight line, and is whole with the page at
+its top. The title tucks away as the page scrolls down and is back as soon as it's moved up again; what's used while you
+scroll stays, just under the status bar: Search's box, Your Library's chips, the Portal's marks. A title bar with **Save** in it stays whole. In the phone
+app that's `HeaderTuck` (`ui/HeaderTuck.kt`): a page's scroll is `pageScroll()`, a lazy list's modifier ends with `underHeader(state)`,
+and `HeaderTuckPolicyTest` fails on a page with neither. Home has no title bar, so none of this.
+
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 

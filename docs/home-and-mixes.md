@@ -583,6 +583,9 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   through the bar. The page's own title fades out as the bar's fades in. On the way there the title pushes the cover up,
   which shrinks and fades with the same gap between them all the way (an artist's photo moves up together with the name on it). The row of
   buttons with Play fades out as it reaches the title bar, and is back as you scroll back; the bar has only the back arrow, the title and, while a playlist is brought up to date, a small turning cog.
+- **On the other pages with a title at the top** (Search, Your Library, the Portal, Settings, your favourites, downloads), what you
+  scroll fades out softly under it. The title tucks away as you scroll down and is back as soon as you scroll up a little;
+  Search's box and Your Library's chips stay. Pages with **Save** at the top keep their title.
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
   its Wikipedia article, linked under it. Under that, how many songs it has, then the bar: **+** (**Add to Shortcuts**, **Pin as a card** and **Shuffle**,

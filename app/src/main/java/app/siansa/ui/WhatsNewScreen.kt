@@ -78,8 +78,9 @@ fun WhatsNewScreen(nav: NavController) {
     }
 
     Screen(title = "What's new", nav = nav) { padding ->
+        val newsState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(
-            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).underHeader(newsState), newsState,
             contentPadding = PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "version") { VersionCard(version) { openChangelog() } }

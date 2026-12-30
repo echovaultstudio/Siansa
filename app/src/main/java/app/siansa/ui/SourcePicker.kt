@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.MusicNote
@@ -69,7 +67,7 @@ fun SourcePickerScreen(nav: NavController) {
     val others = remember { Users.all(context).filter { it.id != Users.active && it.connected } }
     Screen(title = "Where's your music?", nav = null) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small),
+            Modifier.padding(padding).fillMaxSize().pageScroll().padding(vertical = Space.Small),
         ) {
             SetupRows(
                 onPick = { kind ->
@@ -201,7 +199,7 @@ fun SetupMixesScreen(nav: NavController, sourceName: String) {
     val kind = SourceKind.parse(sourceName)
     Screen(title = "Your mixes", nav = nav) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(vertical = Space.Small),
+            Modifier.padding(padding).fillMaxSize().pageScroll().padding(vertical = Space.Small),
         ) {
             SetupMixesRows(kind) { mixes ->
                 AppLog.i("Setup", "Mixes picked: ${mixes.name}")
@@ -420,7 +418,7 @@ private fun SetupStepPage(title: String, nav: NavController, content: @Composabl
     Screen(title = title, nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().aboveKeyboard()
-                .verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+                .pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
             content = content,
         )

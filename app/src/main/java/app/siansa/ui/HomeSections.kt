@@ -121,7 +121,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                         LazyVerticalGrid(
                             columns = gridCells(grid),
                             state = gridState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().underHeader(gridState),
                             contentPadding = PaddingValues(
                                 start = if (grid) Space.Small else 0.dp,
                                 end = (if (grid) Space.Small else 0.dp) + (if (fast || starts != null) AlphabetBarWidth else 0.dp),
