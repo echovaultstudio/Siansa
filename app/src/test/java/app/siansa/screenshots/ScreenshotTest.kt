@@ -2,6 +2,11 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -2317,12 +2322,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // A page's buttons as it scrolls: at rest, part of the way and nearly gone.
+            // A page's buttons near the title bar: not there yet, almost under it and nearly gone.
             Scene("buttons_fade") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
-                    listOf(0f, 0.4f, 0.8f).forEach { way ->
-                        val span = with(androidx.compose.ui.platform.LocalDensity.current) { 132.dp.toPx() }
-                        app.siansa.ui.ScrollingButtons({ span * way }) {
+                    listOf(88.dp, 35.dp, (-18).dp).forEach { toBar ->
+                        val toBarPx = with(androidx.compose.ui.platform.LocalDensity.current) { toBar.toPx() }
+                        var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                        app.siansa.ui.ScrollingButtons({ top - toBarPx }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
                             app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
                                 heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
                         }

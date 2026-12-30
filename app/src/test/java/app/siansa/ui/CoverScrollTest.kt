@@ -45,14 +45,16 @@ class CoverScrollTest {
         assertEquals(0f, CoverScroll.progress(100f, 0f), 0f)
     }
 
-    @Test fun thePagesButtonsFadeOnTheirWayUp() {
-        assertEquals(1f, CoverScroll.buttons(0f, 60f), 0f)
-        assertEquals(0.5f, CoverScroll.buttons(45f, 60f), 1e-6f)
-        assertEquals(0f, CoverScroll.buttons(90f, 60f), 0f)
-        // Past the first item the pages say a very long way.
-        assertEquals(0f, CoverScroll.buttons(100_000f, 60f), 0f)
-        // Pulled past the top, or not measured yet.
-        assertEquals(1f, CoverScroll.buttons(-40f, 60f), 0f)
-        assertEquals(1f, CoverScroll.buttons(10f, 0f), 0f)
+    /** The bar ends at 200, the buttons are 60 tall. */
+    @Test fun thePagesButtonsFadeOnlyAtTheTitleBar() {
+        // Down the page, and until they're their own height from the bar: all of them.
+        assertEquals(1f, CoverScroll.buttons(900f, 60f, 200f), 0f)
+        assertEquals(1f, CoverScroll.buttons(260f, 60f, 200f), 0f)
+        assertEquals(0.5f, CoverScroll.buttons(215f, 60f, 200f), 1e-6f)
+        // Half under the bar, and past it: none.
+        assertEquals(0f, CoverScroll.buttons(170f, 60f, 200f), 0f)
+        assertEquals(0f, CoverScroll.buttons(-500f, 60f, 200f), 0f)
+        // Not measured yet.
+        assertEquals(1f, CoverScroll.buttons(Float.MAX_VALUE, 0f, 200f), 0f)
     }
 }

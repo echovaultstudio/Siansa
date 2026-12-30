@@ -615,7 +615,7 @@ class SpacingLibraryTest : SpacingCheck() {
             androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalGraph provides graph) {
                 SiansaTheme {
                     Box(Modifier.width(360.dp).testTag("bookHeader")) {
-                        app.siansa.ui.BookPageHeader(book, Color.DarkGray, Color.Black, "Audiobook · 1 h", null, scrolledPx = { scrolled }) {
+                        app.siansa.ui.BookPageHeader(book, Color.DarkGray, Color.Black, "Audiobook · 1 h", null, scrolledPx = { scrolled }, barPx = { 0f }) {
                             app.siansa.ui.PlayButtonRow { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); app.siansa.ui.BigPlayButton(true) {} }
                         }
                     }
@@ -931,7 +931,7 @@ class SpacingLibraryTest : SpacingCheck() {
 
     /**
      * An album's page as it scrolls: the title pushes the cover up, a page's gap between them at every step, while the
-     * cover gets smaller; the title never crosses it. The buttons under them fade out on the way, and are gone.
+     * cover gets smaller; the title never crosses it. The buttons fade out only at the title bar.
      */
     @Test fun theTitleNeverCrossesTheCoverAsThePageScrolls() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
@@ -969,7 +969,12 @@ class SpacingLibraryTest : SpacingCheck() {
             assertTrue("The cover gets smaller, step ${i + 1}", cover.right - cover.left < last)
             last = cover.right - cover.left
         }
-        // The buttons have faded out by now, well before the title bar, and take no taps.
+        // The buttons are still there, so there's no empty place, and fade out as they go under the title bar.
+        val dock = compose.onNodeWithTag("playDock", useUnmergedTree = true).getBoundsInRoot()
+        val bar = compose.onNodeWithTag("fadingTitleBar").getBoundsInRoot()
+        val under = with(compose.density) { (dock.top - bar.bottom + 50.dp).toPx() }
+        list.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, under) }
+        compose.waitForIdle()
         compose.onAllNodesWithTag("playDock", useUnmergedTree = true).assertCountEquals(0)
     }
 

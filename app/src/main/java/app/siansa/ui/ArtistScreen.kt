@@ -385,9 +385,8 @@ private fun ArtistContent(nav: NavController, id: String) {
             ) {
                 full { HeroSpacer(heroHeight) }
                 full {
-                    // Straight under the picture. As the page scrolls it fades out on its way up, before it gets to the
-                    // title bar.
-                    ScrollingButtons({ scrolled }, Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
+                    // Straight under the picture. As the page scrolls it fades out as it reaches the title bar.
+                    ScrollingButtons({ barPx }, Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
                         // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
                         // Play in the middle; the +'s sheet has the pins, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)

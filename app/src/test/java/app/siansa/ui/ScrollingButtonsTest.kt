@@ -30,24 +30,24 @@ class ScrollingButtonsTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun goneTheyTakeNoTaps() {
-        var scrolled by mutableFloatStateOf(0f)
+        var bar by mutableFloatStateOf(-5_000f)
         var taps by mutableIntStateOf(0)
         compose.setContent {
             Box(Modifier.testTag("page")) {
-                ScrollingButtons({ scrolled }) { Box(Modifier.size(60.dp).testTag("play").clickable { taps++ }) }
+                ScrollingButtons({ bar }) { Box(Modifier.size(60.dp).testTag("play").clickable { taps++ }) }
             }
         }
         fun tap(at: Float): Int {
-            compose.runOnIdle { scrolled = at }
+            compose.runOnIdle { bar = at }
             compose.waitForIdle()
             compose.onNodeWithTag("page").performTouchInput { click() }
             return compose.runOnIdle { taps }
         }
-        assertEquals("At rest", 1, tap(0f))
-        assertEquals("Fading", 2, tap(30f))
+        assertEquals("Far from the bar", 1, tap(-5_000f))
+        assertEquals("Fading", 2, tap(0f))
         assertEquals("Gone", 2, tap(5_000f))
         compose.onAllNodesWithTag("play").assertCountEquals(0)
-        assertEquals("Back again", 3, tap(0f))
+        assertEquals("Back again", 3, tap(-5_000f))
         compose.onAllNodesWithTag("play").assertCountEquals(1)
     }
 }

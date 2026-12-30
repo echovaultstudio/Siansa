@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -19,7 +20,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /**
@@ -45,12 +47,19 @@ internal object CoverScroll {
     /** How much of the cover shows at [progress]: all of it at first, none by the time it's under the title bar. */
     fun alpha(progress: Float): Float = 1f - smooth(((progress - FADE_FROM) / (FADE_BY - FADE_FROM)).coerceIn(0f, 1f))
 
-    /** How far a page's buttons go up while they fade out, in their own heights. */
-    private const val BUTTONS_FADE_SPAN = 1.5f
+    /** A page's buttons start to fade this far from the title bar, in their own heights. */
+    private const val BUTTONS_FADE_FROM = 1f
 
-    /** How much of a page's buttons shows, [heightPx] tall, with the page [scrolledPx] up: all at rest, less as they go up. */
-    fun buttons(scrolledPx: Float, heightPx: Float): Float =
-        if (heightPx <= 0f) 1f else (1f - scrolledPx / (heightPx * BUTTONS_FADE_SPAN)).coerceIn(0f, 1f)
+    /** And are gone once this much of them, in their own heights, is under it. */
+    private const val BUTTONS_GONE_UNDER = 0.5f
+
+    /**
+     * How much of a page's buttons shows, [heightPx] tall with their top at [topPx], under a title bar that ends at
+     * [barPx]: all of it until they're near the bar, so they leave no empty place on the page, and none as they go under it.
+     */
+    fun buttons(topPx: Float, heightPx: Float, barPx: Float): Float =
+        if (heightPx <= 0f) 1f
+        else (((topPx - barPx) / heightPx + BUTTONS_GONE_UNDER) / (BUTTONS_FADE_FROM + BUTTONS_GONE_UNDER)).coerceIn(0f, 1f)
 }
 
 /**
@@ -81,18 +90,19 @@ internal fun ScrollingCover(scrolledPx: () -> Float, cover: @Composable BoxScope
 
 /**
  * A page's row of buttons with Play (an artist's, an album's, a playlist's, a mix's, a book's), the same on every page: it
- * fades out on its way up as the page scrolls ([CoverScroll.buttons]), before it gets to the title bar. Gone, it takes no
- * taps: they'd play or open its sheet unseen. [scrolledPx] is read only as it's drawn.
+ * stays as it is until it's near the title bar, then fades out as it goes under it ([CoverScroll.buttons]). Gone, it takes
+ * no taps: they'd play or open its sheet unseen. [barPx] is where the bar ends, from the top of the screen.
  */
 @Composable
-internal fun ScrollingButtons(scrolledPx: () -> Float, modifier: Modifier = Modifier, buttons: @Composable ColumnScope.() -> Unit) {
-    val scrolled by rememberUpdatedState(scrolledPx)
+internal fun ScrollingButtons(barPx: () -> Float, modifier: Modifier = Modifier, buttons: @Composable ColumnScope.() -> Unit) {
+    val bar by rememberUpdatedState(barPx)
     var heightPx by remember { mutableIntStateOf(0) }
-    val gone by remember { derivedStateOf { CoverScroll.buttons(scrolled(), heightPx.toFloat()) <= 0f } }
+    var topPx by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val gone by remember { derivedStateOf { CoverScroll.buttons(topPx, heightPx.toFloat(), bar()) <= 0f } }
     Column(
         Modifier
-            .onSizeChanged { heightPx = it.height }
-            .graphicsLayer { alpha = CoverScroll.buttons(scrolled(), size.height) }
+            .onGloballyPositioned { topPx = it.positionInRoot().y; heightPx = it.size.height }
+            .graphicsLayer { alpha = CoverScroll.buttons(topPx, size.height, bar()) }
             .then(if (gone) Modifier.takesNoTaps() else Modifier)
             .then(modifier),
         content = buttons,
