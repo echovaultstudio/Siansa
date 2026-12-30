@@ -299,16 +299,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
-            // Every card type's example, as a cog has them to swipe through: with covers, and with none yet, in black and white.
-            Scene("home_card_types") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                    HomeLook.OFFERED.chunked(2).forEachIndexed { i, two ->
-                        CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
-                            app.siansa.ui.LookStrip(two[0], if (i < 5) listOf("sea", "city", "pale") else emptyList(), blackWhite = i == 6, Space.Page) {}
-                        }
-                    }
-                }
-            },
+            // Every card type's example, as a cog has them to swipe through; and with no covers yet, in colour and in black and white.
+            Scene("home_card_types") { LookStrips(HomeLook.OFFERED.chunked(2).take(5).map { it[0] }, listOf("sea", "city", "pale")) },
+            Scene("home_card_types_no_covers") { LookStrips(listOf(HomeLook.STRIP, HomeLook.LEAD), emptyList()) },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -3132,4 +3125,12 @@ private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
             .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way", genre)) },
         dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f, 0.15f, n % 5, "s$n") }, all = 0.4f to 0.5f, lately = 0.7f to 0.3f, askedAt = 0L,
     )
+}
+
+/** The card types to swipe through, once for each of [chosen]; the last in black and white where there are no [covers]. */
+@Composable
+private fun LookStrips(chosen: List<HomeLook>, covers: List<String>) = CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
+    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        for (look in chosen) app.siansa.ui.LookStrip(look, covers, blackWhite = covers.isEmpty() && look == chosen.last(), Space.Page) {}
+    }
 }

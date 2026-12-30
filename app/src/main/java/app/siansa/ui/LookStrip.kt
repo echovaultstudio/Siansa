@@ -200,7 +200,7 @@ private fun boxInk(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0
 
 /** A thing in a list: its picture, and its name and its line beside it. */
 @Composable
-private fun ExampleLine(covers: List<String>, at: Int) = Row(horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
+private fun ExampleLine(covers: List<String>, at: Int) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalAlignment = Alignment.CenterVertically) {
     ExamplePicture(covers, at, Modifier.height(LINE).aspectRatio(1f))
     Words()
 }
