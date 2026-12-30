@@ -108,6 +108,16 @@ class PlayerConnectionTest {
         assertEquals("told each time, also with nothing left to take out", 2, told)
     }
 
+    @Test fun removeTappedAgainBeforeThePlayerIsReachedTakesNoOtherSong() {
+        var told = 0
+        // Nothing is connected yet, so these all wait for the player.
+        music.play(songs("a", "b", "c", "d"))
+        repeat(2) { music.removeFromQueue(listOf(1)) { told++ } }
+        phone.waitFor("a to play") { phone.playing == "a" }
+        expect("[a] c d")
+        assertEquals(1, told)
+    }
+
     @Test fun aSongMovesUpToPlayNext() {
         playing("a", "b", "c", "d", from = 1)
         val moved = mutableListOf<Boolean>()

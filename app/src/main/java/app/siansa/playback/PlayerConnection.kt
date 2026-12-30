@@ -305,14 +305,22 @@ class PlayerConnection(
 
     /**
      * Takes the songs at [indices] out of the queue at once (ticked ones, issue #2083), as [removeFromQueue] does one.
-     * [onRemoved] is called once they're out: not while the player can't be reached.
+     * [onRemoved] is called once they're out: not while the player can't be reached. Asked again before then, only the
+     * last one counts: the same places twice would take out the songs that moved up into them.
      */
-    fun removeFromQueue(indices: List<Int>, onRemoved: () -> Unit) = withController { c ->
-        val ranges = queueRemoveRanges(indices, c.mediaItemCount)
-        if (ranges.isNotEmpty()) AppLog.i("Queue", "Removed ${ranges.sumOf { it.count() }} of ${c.mediaItemCount} songs from the queue")
-        ranges.forEach { c.removeMediaItems(it.first, it.last + 1) }
-        onRemoved()
+    fun removeFromQueue(indices: List<Int>, onRemoved: () -> Unit) {
+        val mine = ++removals
+        withController { c ->
+            if (mine != removals) return@withController
+            val ranges = queueRemoveRanges(indices, c.mediaItemCount)
+            if (ranges.isNotEmpty()) AppLog.i("Queue", "Removed ${ranges.sumOf { it.count() }} of ${c.mediaItemCount} songs from the queue")
+            ranges.forEach { c.removeMediaItems(it.first, it.last + 1) }
+            onRemoved()
+        }
     }
+
+    /** Counts the removals of ticked songs, so one still waiting for the player gives way to a later one. */
+    private var removals = 0
 
     /**
      * Moves the queued songs at [indices] to play after the one playing, in their order (ticked ones, issue #2083).
