@@ -74,7 +74,7 @@ internal fun PicksBox(card: PinnedCard, onChange: (PinnedCard) -> Unit, find: su
     BuilderBox(Modifier.testTag("picksBox")) {
         Column(Modifier.padding(vertical = Space.Small)) {
             if (card.picks.isNotEmpty()) PickedAlbums(card.picks) { onChange(card.copy(picks = it)) }
-            FindField(query, "Add an album", "albumPickerSearch") { query = it }
+            BuilderSearch(query, "Add an album", "albumPickerSearch") { query = it }
             val more = found?.filter { album -> card.picks.none { it.holds(album) } }?.take(FOUND_MOST)
             if (more?.isEmpty() == true) Hint("Nothing found.", Modifier.padding(horizontal = Space.Page))
             more?.forEach { album -> key(album.id) { MediaRow(album.name, album.artist, album.coverArt, { onChange(card.withPick(album)) }) } }
@@ -82,9 +82,9 @@ internal fun PicksBox(card: PinnedCard, onChange: (PinnedCard) -> Unit, find: su
     }
 }
 
-/** The search inside a box of the card's page. */
+/** The search inside a box of the card's page: as tall as the page's other fields, where [FindField] is a list's own. */
 @Composable
-internal fun FindField(query: String, words: String, tag: String, onQuery: (String) -> Unit) = OutlinedTextField(
+internal fun BuilderSearch(query: String, words: String, tag: String, onQuery: (String) -> Unit) = OutlinedTextField(
     query, onQuery, singleLine = true, shape = FieldShape.Line, leadingIcon = { Icon(Icons.Rounded.Search, null) },
     trailingIcon = if (query.isEmpty()) null else ({ IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "Clear") } }),
     placeholder = { Text(words) }, modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Medium, vertical = Space.Small).testTag(tag),

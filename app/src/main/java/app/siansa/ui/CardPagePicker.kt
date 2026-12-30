@@ -82,7 +82,7 @@ internal fun PinBox(picked: PagePin?, onPick: (PagePin?) -> Unit) {
 /** The search field and the first of what it finds; one that's a card already ([onHome]) says so, and isn't added twice. */
 @Composable
 internal fun CardPageChoices(query: String, onQuery: (String) -> Unit, choices: List<PageChoice>?, onHome: (String) -> Boolean, onPick: (PagePin) -> Unit) {
-    FindField(query, "Playlist, album, artist", "cardPageSearch", onQuery)
+    BuilderSearch(query, "Playlist, album, artist", "cardPageSearch", onQuery)
     if (choices?.isEmpty() == true) Hint("Nothing found.", Modifier.padding(horizontal = Space.Page))
     choices?.take(FOUND_MOST)?.forEach { choice ->
         key(choice.pin.route) {
