@@ -7,33 +7,29 @@ import org.junit.Test
 
 /** The Play dock's places (style kit › Page buttons) and a mix's download in the + sheet. */
 class PlayDockTest {
+    private fun sides(left: List<DockPlace>, right: List<DockPlace>) = DockSides(left, right)
+
     @Test fun anAlbumFillsBothSides() {
-        assertEquals(DockSides(left = 2, emptyLeft = 0, right = 2, emptyRight = 0), dockSides(heart = true, similar = true, shuffle = true))
+        assertEquals(sides(listOf(DockPlace.PLUS, DockPlace.HEART), listOf(DockPlace.OWN, DockPlace.SHUFFLE)), dockSides(heart = true, own = true, shuffle = true))
     }
 
     @Test fun aPlaylistHasPlusAndShuffleOnly() {
-        assertEquals(DockSides(left = 1, emptyLeft = 0, right = 1, emptyRight = 0), dockSides(heart = false, similar = false, shuffle = true))
-    }
-
-    @Test fun aShortSideKeepsAnEmptyPlaceSoPlayStaysInTheMiddle() {
-        // An album without Similar albums: Shuffle stays at the far right, an empty place beside Play.
-        assertEquals(DockSides(left = 2, emptyLeft = 0, right = 1, emptyRight = 1), dockSides(heart = true, similar = false, shuffle = true))
-        // A playlist with a similar button: an empty place beside Play on the left.
-        assertEquals(DockSides(left = 1, emptyLeft = 1, right = 2, emptyRight = 0), dockSides(heart = false, similar = true, shuffle = true))
-        // Both sides always as wide.
-        listOf(true, false).forEach { h -> listOf(true, false).forEach { s -> listOf(true, false).forEach { sh ->
-            val d = dockSides(h, s, sh)
-            assertEquals(d.left + d.emptyLeft, d.right + d.emptyRight)
-        } } }
+        assertEquals(sides(listOf(DockPlace.PLUS), listOf(DockPlace.SHUFFLE)), dockSides(heart = false, own = false, shuffle = true))
     }
 
     @Test fun aPageWithNothingForTheRightHasItsHeartThere() {
-        // A genre: + | Play | heart, where + and the heart stood on the left with two empty places on the right.
-        assertEquals(DockSides(left = 1, emptyLeft = 0, right = 1, emptyRight = 0, heartRight = true), dockSides(heart = true, similar = false, shuffle = false))
-        // With anything on the right the heart stays beside Play on the left.
-        assertFalse(dockSides(heart = true, similar = false, shuffle = true).heartRight)
-        assertFalse(dockSides(heart = true, similar = true, shuffle = false).heartRight)
-        assertFalse(dockSides(heart = false, similar = false, shuffle = false).heartRight)
+        // A genre: + | Play | heart.
+        assertEquals(sides(listOf(DockPlace.PLUS), listOf(DockPlace.HEART)), dockSides(heart = true, own = false, shuffle = false))
+        // An artist without songs: no Play and no Shuffle, the heart beside the +.
+        assertEquals(sides(listOf(DockPlace.PLUS, DockPlace.HEART), listOf(DockPlace.OWN)), dockSides(heart = true, own = true, shuffle = false))
+    }
+
+    @Test fun theHeartAndTheButtonFacingItKeepPlayInTheMiddle() {
+        // Together or not at all, with Shuffle at the end: as many on each side.
+        listOf(true, false).forEach { both ->
+            val on = dockSides(heart = both, own = both, shuffle = true)
+            assertEquals(on.left.size, on.right.size)
+        }
     }
 
     @Test fun aMixIsDownloadedOnceEverySongIsChosen() {

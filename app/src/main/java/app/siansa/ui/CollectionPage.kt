@@ -3,7 +3,6 @@ package app.siansa.ui
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.AddCircle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.filterNotNull
 import androidx.compose.runtime.snapshotFlow
@@ -128,7 +127,7 @@ fun CollectionPage(
     actions: @Composable () -> Unit = {},
     // "Find similar albums" beside Shuffle (album pages, issue #228); null shows no button.
     onSimilar: (() -> Unit)? = null,
-    // Mixes, radios and cards: a button beside "Add all to queue" that saves the list as a playlist, named [title].
+    // Every list Siansa put together (a mix, a radio, a vibe, a song path): its + saves it as a playlist, named [title].
     saveAsPlaylist: Boolean = false,
     // Every song of it, where [songs] are only the downloaded ones: what its download keeps, and Save as playlist saves.
     wholeSongs: List<Song>? = null,
@@ -166,8 +165,10 @@ fun CollectionPage(
     coverColour: Color? = null,
     // The heart beside Play on the dock (an album's, a radio's, a genre's); null for none.
     rowExtras: (@Composable () -> Unit)? = null,
-    // A new set of songs (a radio, a card): its button right of Play on the dock, where an album has Similar albums.
+    // A new set of songs (a radio, a card): right of Play on the dock, facing the heart; without one ([rowExtras]) in the +.
     onNewPicks: (() -> Unit)? = null,
+    // A page's own Home pin (a vibe's), in the card's place in the + sheet.
+    homePin: PinToggle? = null,
 ) {
     val graph = LocalGraph.current
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -283,7 +284,7 @@ fun CollectionPage(
                 sheetExtras = sheetExtras,
                 // Shuffle is a plain shuffle: a DJ mix starts only from now playing.
                 resume = resume,
-                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks,
+                rowExtras = rowExtras, onAlbumPlus = onAlbumPlus, onNewPicks = onNewPicks, homePin = homePin,
             )
         }
         LazyColumn(
@@ -471,6 +472,7 @@ private fun ActionRow(
     rowExtras: (@Composable () -> Unit)? = null,
     onAlbumPlus: (() -> Unit)? = null,
     onNewPicks: (() -> Unit)? = null,
+    homePin: PinToggle? = null,
 ) {
     val graph = LocalGraph.current
     // A list too long to play whole (a genre): the same dock, Play in the middle in the genre's colour; its + has
@@ -492,6 +494,8 @@ private fun ActionRow(
         )
         return
     }
+    // On the bar opposite the heart; without one it would face an empty place, so it's in the + there.
+    val picksInSheet = onNewPicks?.takeIf { rowExtras == null }
     var saving by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     // ⏸ while this page's songs play; it pauses them rather than starting over (issue #644).
@@ -508,9 +512,10 @@ private fun ActionRow(
         onDismiss = { sheet = false },
         // Nothing to queue or add from an empty playlist; its own lines stay.
         wholeList = songs.isNotEmpty(),
+        homePin = homePin,
     ) { close ->
-        // A mix, radio or card: its songs as a new playlist, named like it.
-        if (saveAs != null) ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") { close(); saving = true }
+        if (picksInSheet != null) NewPicksLine { close(); picksInSheet() }
+        if (saveAs != null && wholeSongs.isNotEmpty()) SaveAsPlaylistLine { close(); saving = true }
         sheetExtras?.invoke(this, close)
     }
     val snack = LocalSnack.current
@@ -518,7 +523,7 @@ private fun ActionRow(
     ActionButtons(
         enabled = songs.isNotEmpty(),
         // An empty playlist's options are in its +, and what's done with the whole list while none of it is downloaded.
-        plusEnabled = songs.isNotEmpty() || wholeSongs.isNotEmpty() || sheetExtras != null,
+        plusEnabled = songs.isNotEmpty() || wholeSongs.isNotEmpty() || sheetExtras != null || picksInSheet != null,
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
         onNewPicks = onNewPicks,
@@ -553,13 +558,14 @@ internal fun ActionButtons(
     onPlus: () -> Unit,
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
+    // All its songs to the end of the queue: the bar's button on a page with a heart and neither of the two below.
+    // Without it Play had an empty place beside it there, facing the heart.
+    onQueue: () -> Unit,
     plusEnabled: Boolean = enabled,
+    // The button facing the heart, so only on a page with one.
     onSimilar: (() -> Unit)? = null,
-    // In Similar's place, with none: a new set of songs (a radio, a card).
+    // In Similar's place, with none: a new set of songs (a radio). A page with no heart (a card) has it in its +.
     onNewPicks: (() -> Unit)? = null,
-    // In their place on a page with a heart and neither of them: all its songs to the end of the queue. Without it Play
-    // had an empty place beside it there, facing the heart.
-    onQueue: (() -> Unit)? = null,
     // The heart beside Play on the left (an album's); null for none (a playlist, a mix).
     heart: (@Composable () -> Unit)? = null,
     playing: Boolean = false,
@@ -575,9 +581,12 @@ internal fun ActionButtons(
         dim = dim,
         heart = heart,
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
-        similar = onSimilar?.let { open -> { DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", open) } }
-            ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } }
-            ?: onQueue?.takeIf { heart != null }?.let { add -> { DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", add) } },
+        similar = when {
+            heart == null -> null
+            onSimilar != null -> ({ DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", onClick = onSimilar) })
+            onNewPicks != null -> ({ DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", onClick = onNewPicks) })
+            else -> ({ DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", enabled = enabled, onClick = onQueue) })
+        },
         onShuffle = onShuffle,
         play = {
             BigPlayButton(

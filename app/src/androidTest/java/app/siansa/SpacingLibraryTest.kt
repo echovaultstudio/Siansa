@@ -123,7 +123,8 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun findSimilarSitsBesideShuffle() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                    heart = { Box(Modifier.size(40.dp)) })
             }
         }
         val similar = compose.onNodeWithTag("findSimilarAlbums").getBoundsInRoot()
@@ -144,7 +145,7 @@ class SpacingLibraryTest : SpacingCheck() {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
                     app.siansa.ui.ActionButtons(
-                        enabled = true, onPlus = {}, onSimilar = {}, onShuffle = {}, onPlay = {},
+                        enabled = true, onPlus = {}, onSimilar = {}, onQueue = {}, onShuffle = {}, onPlay = {},
                         resume = app.siansa.ui.PlayResume(7, "8") to 12,
                         heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
                     )
@@ -171,9 +172,9 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
-                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}) }
+                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}) }
                     Box(Modifier.testTag("album")) {
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {},
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {},
                             heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp)) })
                     }
                 }
@@ -221,9 +222,10 @@ class SpacingLibraryTest : SpacingCheck() {
                 Column(Modifier.width(360.dp).padding(horizontal = Space.Page)) {
                     androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                            app.siansa.ui.CollectionByline(null, null, null, "Made for you · 30 songs")
+                            app.siansa.ui.CollectionByline(null, null, null, "Mood radio · 30 songs")
                         }
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {})
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
+                            heart = { Box(Modifier.size(40.dp)) })
                     }
                 }
             }
@@ -238,12 +240,32 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("New picks on Play's middle line", (newPicks.top + newPicks.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
     }
 
+    /** The mix controls' sheet: the heading, the pad and what's under it start on the page's left edge, Reset ends inside it. */
+    @Test fun vibeMixControlsLineUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.ShapeSound(busy = true, canReset = true, onReset = {}) {
+                        app.siansa.ui.MoodShaper(app.siansa.mix.VibeTuning(), app.siansa.ui.MoodLook(0f, 0f), app.siansa.ui.MoodHold(), onChange = {}, traits = false, picker = {})
+                    }
+                }
+            }
+        }
+        val heading = compose.onNodeWithText("Shape your sound").getBoundsInRoot()
+        val pad = compose.onNodeWithTag("soundPad").getBoundsInRoot()
+        val reset = compose.onNodeWithTag("vibeReset").getBoundsInRoot()
+        assertEven("The heading over the pad's left edge", heading.left, pad.left, 1.dp)
+        assertEven("The same room at both sides", pad.left, 360.dp - pad.right, 1.dp)
+        assertEven("Reset ends at the pad's right edge", reset.right, pad.right, 1.dp)
+        assertTrue("The heading's row is over the pad", reset.bottom <= pad.top + 0.5.dp)
+    }
+
     /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
     @Test fun plusOpensTheSheetAndDownloadIsNotOnTheDock() {
         var opened = 0
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onShuffle = {}, onPlay = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onQueue = {}, onShuffle = {}, onPlay = {})
             }
         }
         compose.onNodeWithTag("pagePlus").performClick()
@@ -284,7 +306,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column {
-                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
+                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
                     Box(Modifier.fillMaxWidth().height(60.dp).testTag("firstSong"))
                 }
             }

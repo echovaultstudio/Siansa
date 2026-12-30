@@ -36,7 +36,7 @@ class PlaylistActionsTest {
 
     @Test fun anEmptyPlaylistOpensItsPlus() {
         compose.setContent {
-            SiansaTheme { ActionButtons(enabled = false, plusEnabled = true, onPlus = { done += "plus" }, onShuffle = { done += "shuffle" }, onPlay = {}) }
+            SiansaTheme { ActionButtons(enabled = false, plusEnabled = true, onPlus = { done += "plus" }, onQueue = {}, onShuffle = { done += "shuffle" }, onPlay = {}) }
         }
         compose.onNodeWithTag("pagePlus").performClick()
         compose.onNodeWithTag("shuffleAll").assertIsNotEnabled()

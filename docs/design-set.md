@@ -136,15 +136,19 @@ under its picture and its name and details (an artist's name is on the picture),
 | **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
 | **Far left** | **+**, always. It opens the page's sheet. |
 | **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio). On a page with nothing for the right (a genre) the heart stands right of Play: **+ · Play · heart**. The heart is the bar's own (`DockHeart`), the same size and colours on every page. |
-| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. A page with a heart and neither of them (an album with no sound service to find similar ones) has **Add to queue** there, so no place beside Play is empty. |
+| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio. A page with a heart and neither of them (an album with no sound service to find similar ones) has **Add to queue** there. A page with no heart has nothing here: its **New picks** is in the **+** (a card, a mood playlist). |
 | **Far right** | **Shuffle**, when the page has songs to play. |
 
 A page's own button beside Play is the bar's `DockButton`, and its heart the bar's `DockHeart`: a page says what
 they do, never their size or colour. The same holds for the back arrow (`BackButton`) and the three dots of a menu
 (`MoreButton`), in `ui/Common.kt`: no page draws its own (`PageButtonsPolicyTest`, `DockHeartPolicyTest`).
 
-The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
-Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
+What a page offers is on the bar or in its **+**, never a button of its own over or beside the bar: not in its head, not in
+its title bar. `PageButtonsPolicyTest` fails on one.
+
+**A bar never has an empty place.** The heart and the button facing it come together, one on each side of Play, or not at
+all: what would stand alone goes in the **+**. So Play stays in the middle and + and Shuffle at the ends. `DockGapTest`
+draws every bar with all it can have and fails on a gap. The bar is 40 dp tall with round ends. The bar is glass or the theme's
 solid box colour, as the Design Lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
@@ -159,8 +163,10 @@ the grid / list switch at its end. Tapped, it opens a pick list of the types, ea
 
 The **+** sheet has the same lines in the same order on every page: **Add to Shortcuts** and **Pin as a card** (where the page can be pinned),
 **Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only the two pins of these: its list
-is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; a mix's Save as
-playlist; a playlist's Rename, pictures and Remove; a genre's Shuffle) comes after them.
+is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; **Save as playlist** on every
+list Siansa put together: a mix, radio, card, vibe, song path, similar songs or a search's songs; a playlist's Rename,
+pictures and Remove; a vibe's Shape your sound (its mix controls), Rename and Delete; a genre's Shuffle) comes after them. A vibe's second pin is **Pin to
+Home**, in Pin as a card's place: it shows among Home's mixes, not as a card of its own.
 
 In the phone app these are `PlayDock` (`ui/PlayDock.kt`) and `PageActions` and `PageActionsSheet`
 (`ui/PageActions.kt`). A new page with a Play button uses them, with its own buttons in the heart and similar places.
