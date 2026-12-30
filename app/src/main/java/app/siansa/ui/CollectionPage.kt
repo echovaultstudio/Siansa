@@ -166,7 +166,7 @@ fun CollectionPage(
     coverColour: Color? = null,
     // The heart beside Play on the dock (an album's, a radio's, a genre's); null for none.
     rowExtras: (@Composable () -> Unit)? = null,
-    // A new set of songs (a radio, a card): its button right of Play on the dock, where an album has Similar albums.
+    // A new set of songs (a radio, a card): right of Play on the dock, facing the heart; without one ([rowExtras]) in the +.
     onNewPicks: (() -> Unit)? = null,
     // A page's own Home pin (a vibe's), in the card's place in the + sheet.
     homePin: PinToggle? = null,
@@ -598,9 +598,9 @@ internal fun ActionButtons(
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
         similar = when {
             heart == null -> null
-            onSimilar != null -> ({ DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", onSimilar) })
-            onNewPicks != null -> ({ DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", onNewPicks) })
-            else -> ({ DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", onQueue) })
+            onSimilar != null -> ({ DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", onClick = onSimilar) })
+            onNewPicks != null -> ({ DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", onClick = onNewPicks) })
+            else -> ({ DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", enabled = enabled, onClick = onQueue) })
         },
         onShuffle = onShuffle,
         play = {

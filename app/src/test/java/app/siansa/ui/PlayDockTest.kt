@@ -24,6 +24,14 @@ class PlayDockTest {
         assertEquals(sides(listOf(DockPlace.PLUS, DockPlace.HEART), listOf(DockPlace.OWN)), dockSides(heart = true, own = true, shuffle = false))
     }
 
+    @Test fun theHeartAndTheButtonFacingItKeepPlayInTheMiddle() {
+        // Together or not at all, with Shuffle at the end: as many on each side.
+        listOf(true, false).forEach { both ->
+            val on = dockSides(heart = both, own = both, shuffle = true)
+            assertEquals(on.left.size, on.right.size)
+        }
+    }
+
     @Test fun aMixIsDownloadedOnceEverySongIsChosen() {
         val ids = listOf("s1", "s2")
         val none = songsDownload(ids, emptySet(), emptySet())

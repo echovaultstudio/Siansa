@@ -50,8 +50,9 @@ internal enum class DockPlace { PLUS, HEART, OWN, SHUFFLE }
 /**
  * What stands on each side of Play, from left to right (style kit › Page buttons, docs/design-set.md): + always first on
  * the left, then the heart; the page's own button then Shuffle on the right, Shuffle always last. A bar never has an
- * empty place: the heart and the page's own button come together, one on each side of Play, or not at all. So a page
- * with no heart has its own button in the + ([ActionButtons]), and a page with nothing for the right has its heart there.
+ * empty place: the heart and the page's own button come together, one on each side of Play, or not at all, which is
+ * up to who calls this (`DockGapTest`). So a page with no heart has its own button in the + ([ActionButtons]), and a
+ * page with nothing for the right has its heart there.
  */
 internal data class DockSides(val left: List<DockPlace>, val right: List<DockPlace>)
 
@@ -152,11 +153,11 @@ private fun DockSlot(content: @Composable () -> Unit) {
  * The heart on a page's dock, the same on every page (an artist's, an album's, a radio's, a genre's): as big as the
  * bar's other buttons, an outline in the bar's ink, filled red when [on]. A page says what its heart does and how it's
  * read out ([says]); its size and colours are the dock's, so no page's heart can differ from another's
- * (`DockHeartPolicyTest`).
+ * (`DockHeartPolicyTest`). Not [enabled]: what it's for isn't read yet, and the heart keeps its place on the bar.
  */
 @Composable
-internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = modifier.testTag(tag)) {
+internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.testTag(tag)) {
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, says,
             tint = if (on) HeartRed else MaterialTheme.colorScheme.onSurface,
@@ -170,8 +171,8 @@ internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifie
  * other buttons and in the bar's ink. A page says which picture and what it does; its size and colour are the dock's.
  */
 @Composable
-internal fun DockButton(icon: androidx.compose.ui.graphics.painter.Painter, says: String, tag: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.testTag(tag)) {
+internal fun DockButton(icon: androidx.compose.ui.graphics.painter.Painter, says: String, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(tag)) {
         Icon(icon, says, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
     }
 }

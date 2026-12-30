@@ -735,7 +735,7 @@ internal fun ArtistButtons(
     PlayDock(
         onPlus = onPlus,
         heart = heart,
-        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onRadio) },
+        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onClick = onRadio) },
         onShuffle = onShuffle,
         play = onPlay?.let { play ->
             {

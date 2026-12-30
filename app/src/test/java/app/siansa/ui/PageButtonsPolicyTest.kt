@@ -116,8 +116,10 @@ class PageButtonsPolicyTest {
         ui.walkTopDown().filter { it.extension == "kt" }.forEach { file ->
             calls(file.readText()).filter { "onSimilar = " in it }.forEach { assertTrue("${file.name}: a page with onSimilar needs a heart (rowExtras)", "rowExtras = " in it) }
         }
-        // New picks is on the bar with a heart, and else in the +, never nowhere.
-        assertTrue("The + has New picks where the bar hasn't", "NewPicksLine {" in File(ui, "CollectionPage.kt").readText())
+        // A heart drawn only sometimes leaves its place empty the other times: it's always drawn, disabled by the maker.
+        val hearts = ui.walkTopDown().filter { it.extension == "kt" }.flatMap { handed(it.readText(), "rowExtras") }.toList()
+        assertTrue("The check reads the pages' hearts", hearts.size >= 4)
+        hearts.forEach { assertTrue("A page's heart is drawn on a condition: $it", Regex("""^\s*(RadioHeart|FavouriteAlbumButton)\(""").containsMatchIn(it)) }
     }
 
     @Test fun aPagesBigPlayIsTheDocks() {
