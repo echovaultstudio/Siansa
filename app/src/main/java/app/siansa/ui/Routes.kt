@@ -89,7 +89,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     // Book skips are in Playback now.
     page("settings/books") { CrossfadeScreen(nav) }
     page("settings/discovery") { DiscoveryScreen(nav) }
-    page("settings/home/arrange") { ArrangeHomePage(nav) }
+    page(ARRANGE_HOME_ROUTE) { ArrangeHomePage(nav) }
     page("settings/home") { HomeSettingsScreen(nav) }
     page("settings/home/notices") { HomeSettingsScreen(nav) }
     page("downloads") { DownloadsScreen(nav) }

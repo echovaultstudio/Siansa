@@ -84,6 +84,17 @@ enum class HomeSection(val id: String, val label: String) {
      */
     val ownCard: Boolean get() = this == TIME_MACHINE || part == PORTAL_HEADING || part == PORTAL_MAP
 
+    /**
+     * The most things the row can have, where that's always a few: Today's mix is one mix and so is where you're heading, then
+     * and now are two, and Siansa Beats finds up to five sides, times and charts. Null: as many as there are.
+     */
+    val few: Int? get() = when {
+        this == TODAY || part == PORTAL_HEADING -> 1
+        part == PORTAL_THEN -> 2
+        portal -> 5
+        else -> null
+    }
+
     /** It shows the look back lists the phone makes each day ([app.siansa.mix.TimeCards]). */
     val usesTimeCard: Boolean get() = this == TIME_MACHINE || this == ON_THIS_DAY
 

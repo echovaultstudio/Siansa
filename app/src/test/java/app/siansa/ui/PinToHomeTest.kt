@@ -81,7 +81,7 @@ class PinToHomeTest {
         var asked by mutableStateOf<HomeRow?>(null)
         compose.setContent {
             SiansaTheme {
-                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {},
                     cardTitles = mapOf("c1" to "Gym", "c2" to "By rules"), pinned = setOf(HomeRow.card("c1")), onTakeOff = { asked = it })
                 asked?.let { row -> TakeOffHomeDialog("Gym", TakeOff.PAGE, { asked = null }) { order = order - row } }
             }
@@ -103,7 +103,7 @@ class PinToHomeTest {
         var order by mutableStateOf(all - all[1])
         compose.setContent {
             SiansaTheme {
-                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, cardTitles = mapOf("c1" to "Gym", "c2" to "Sunday", "c3" to "Rain"))
+                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, cardTitles = mapOf("c1" to "Gym", "c2" to "Sunday", "c3" to "Rain"))
             }
         }
         compose.onNodeWithText("Sunday").assertDoesNotExist()
@@ -128,7 +128,7 @@ class PinToHomeTest {
         var takenOff: HomeRow? = null
         compose.setContent {
             SiansaTheme {
-                ArrangeHomeSheet(order, hidden, onChange = {}, onHiddenChange = { hidden = it }, onDismiss = {}, asPage = true,
+                ArrangeHomeSheet(order, hidden, onChange = {}, onHiddenChange = { hidden = it },
                     pinned = setOf(part), onTakeOff = { takenOff = it; order = order - it; hidden = hidden + it.section })
             }
         }

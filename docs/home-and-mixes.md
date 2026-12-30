@@ -72,22 +72,23 @@ order Home shows them; hidden ones move under a **Hidden** heading at the foot, 
 place. **Reset** puts the order, the hidden
 sections, the spacing, the looks and the cards' colour back. It moves every row alike, Shortcuts and Today's mix too, and rows sit evenly whatever their look: the same distance from a title to what it heads, one gap in every grid, and tiles of one width. The gap is measured to what you see: to a title's letters, and to the top of a card with no title over it (Your listening, a hero, a row with its title hidden), so both look the same.
 
-The **cog** on a section opens its settings: one sheet, the same for every row, with the same lines in the same places.
+The **cog** on a section opens its settings: one sheet for every row, with only what changes something for that row.
 A line is a switch, or a choice with what's chosen on it: tap it to open its options under it, and again to close them. A
-line that the row's card type settles by itself stays where it is, quiet, and says how it is ("Names: On the card").
-There's nothing to pick there.
+line that would change nothing isn't there: **Names** where the card type has them on the card, say. Today's mix and
+the Portal's **Where you're heading** are one mix, so they have only the card types that draw one card another way:
+Hero, Spotlight, Wide and List.
 
 | Line | What it sets |
 |---|---|
 | **On Home** | Shows or hides the row, as the eye does. |
-| **Look** | The card types, each as a small example with covers of yours: swipe through them and tap one. Fourteen, for every row ([below](#card-types)). |
+| **Look** | The card types, each as a small grey example: swipe through them and tap one. Fourteen, fewer for a row of one mix ([below](#card-types)). |
 | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play (not for radios, genres and artist radios, where a tap on the card plays it). |
 | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
 | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. **Black and white** is under it too: it shows the row's covers and artist photos without their colour ([below](#pictures-and-names)), whatever colour the cards have. Off as every row comes. |
 | **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
-| **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so there it says **They have none**. |
+| **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so theirs have no such line. |
 | **This row** | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time** and Artist radios' **Artists from**. |
 
 **Reset this row** at its foot puts everything under the cog back as it came. Where the row is on Home, whether it shows and
@@ -538,7 +539,7 @@ Everything about a card is on that one page. **Add** or **Save** is at the top r
   **Playlist** when one of its songs is, and has a **File type** when one of its songs does.
 - **Order** (for what the rules find): random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
   added, most played (a song's own plays first), or A to Z; and **Max**, how many at most (up to 500).
-- **Look**: any of the fourteen [card types](#card-types), drawn with covers of yours to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
+- **Look**: any of the fourteen [card types](#card-types), as grey examples to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
   card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
   an album's opens it.
 

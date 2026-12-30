@@ -79,12 +79,14 @@ fun CardEditorScreen(nav: NavController, id: String) {
                 val title = graph.favouriteRadios.all.value.firstOrNull { it.route == fromRadio }?.title.orEmpty()
                 PinnedCard.new(title).copy(source = app.siansa.mix.CardSource.RADIO, radio = fromRadio, radioTitle = title, look = app.siansa.mix.CardLook.GRID)
             } else if (id == "notice") PinnedCard.new().copy(notice = true, sort = app.siansa.mix.CardSort.NEWEST, size = PinnedCard.SIZE)
-            else if (isNew) PinnedCard.new() else null,
+            else if (isNew) PinnedCard.new()
+            // There from the first moment where the cards are read already, as Arrange Home has: the page comes in whole.
+            else graph.pinnedCards.state.value?.firstOrNull { it.id == id }?.migrated(),
         )
     }
     LaunchedEffect(id) {
         // A card made before rules gets its single fields as rules here, so they can be changed one by one.
-        if (!isNew) card = graph.pinnedCards.get(id)?.migrated() ?: PinnedCard.new()
+        if (!isNew && card == null) card = graph.pinnedCards.get(id)?.migrated() ?: PinnedCard.new()
     }
     var problem by remember { mutableStateOf<String?>(null) }
     var addingTo by remember { mutableStateOf<AddingTo?>(null) }
@@ -272,10 +274,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             }
             if (!c.notice) {
                 EditorHeading("Look")
-                // Its own covers where they're known, and what you played last.
-                val recent by graph.recentPlays.state.collectAsStateWithLifecycle()
-                LaunchedEffect(Unit) { graph.recentPlays.all() }
-                CardLookLines(c, settings.homeColour, lookCovers(c.picks.map { it.cover } + c.pageCover, colourSamples(recent.orEmpty())), ::change)
+                CardLookLines(c, settings.homeColour, ::change)
             }
         }
         }

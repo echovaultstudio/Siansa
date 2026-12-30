@@ -8,5 +8,8 @@
 - **A custom card is made on one page.** New card in Arrange Home opens it straight away: what it's made of, its rules,
   order and look are all there, with short names and nothing opening over it. Rules read as sentences with how many albums
   or songs they find, and a search finds the rule, genre or playlist you're after.
-- **Card types are examples to swipe through.** Every row's cog in Arrange Home, and a custom card's page, shows them drawn
-  with covers of yours. Black and white is under Colour now, and a custom card's cog opens its page.
+- **Card types are examples to swipe through.** Every row's cog in Arrange Home, and a custom card's page, shows them as
+  small grey examples. Black and white is under Colour now, and a custom card's cog opens its page.
+- **A row's cog shows only what changes something.** A choice that would leave the row as it is, as many did on the
+  Portal's cards, is no longer there.
+- **Arrange Home is a page of its own**, so a card's page opens from it smoothly and Back returns to it.

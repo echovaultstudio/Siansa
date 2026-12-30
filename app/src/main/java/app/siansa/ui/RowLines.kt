@@ -37,10 +37,9 @@ data class RowOf(
 )
 
 /**
- * How the lines of a cog stand for a row as it's set. Every cog has the same lines in the same places. Where the row's
- * card type, or what the row is made of, settles one by itself, its text here says how that is: the line shows it, quietly,
- * and can't be pressed. Null where there's something to choose. On Home, the card type and Reset are always choices. The
- * texts are short, so each fits its line in large text too and every cog's lines stay in the same places.
+ * How the lines of a cog stand for a row as it's set: null where there's something to choose. Where the row's card type,
+ * or what the row is made of, settles one by itself, its text here says how that is, and the cog has no such line
+ * ([LookLines]). On Home, the card type and Reset are always choices.
  *
  * Which are choices was measured on 30 Nov by drawing every look with every choice and comparing the pictures: one that
  * changes nothing isn't one.
@@ -65,8 +64,32 @@ private val COVERS_ALONE = setOf(PictureStyle.MOSAIC, PictureStyle.COVER)
 /** The card types that paint a card of their own for each thing, its name on it. */
 private val PAINTED = setOf(HomeLook.BANNER, HomeLook.STORIES, HomeLook.SPOTLIGHT, HomeLook.WIDE)
 
+/** The card types [of]'s cog offers. A row of one thing is one big card in every type made for several ([standsAlone]): only those that draw it another way are left. */
+fun cardTypes(of: RowOf): List<HomeLook> = HomeLook.OFFERED.filterNot { of.section.few == 1 && standsAlone(it, 1) }
+
+/** [row] as [of] is drawn with it: a row of one thing set to a type it isn't offered ([cardTypes]) is a Hero on its own. */
+internal fun asDrawn(of: RowOf, row: CardRow): CardRow = when {
+    of.section.few != 1 -> row
+    standsAlone(row.look, 1, row.layout(of.section) == LookVariant.WIDE) -> row.copy(look = HomeLook.BANNER, variant = LookVariant.HERO)
+    row.layout(of.section) == LookVariant.HERO_THREE -> row.copy(variant = LookVariant.HERO)
+    else -> row
+}
+
+/** The layouts [of] has as [look]: a row of one thing has no next three. */
+fun layoutChoices(of: RowOf, look: HomeLook): List<LookVariant> = LookVariant.of(look, of.section).filterNot { of.section.few == 1 && it == LookVariant.HERO_THREE }
+
 /** How [of]'s lines stand while it's set as [row]. */
-fun rowLines(of: RowOf, row: CardRow): RowLines {
+fun rowLines(of: RowOf, row: CardRow): RowLines = linesOfAny(of, row).let { lines ->
+    val few = of.section.few ?: return@let lines
+    lines.copy(
+        layout = lines.layout ?: "On its own".takeIf { row.look != HomeLook.TILES && layoutChoices(of, row.look).size < 2 },
+        // The fewest a swiped row can be held to is as many as it has, and two are one row of tiles.
+        amount = lines.amount ?: "All of them".takeIf { swiped(row.look) || (row.look == HomeLook.GRID && few <= 2) },
+    )
+}
+
+/** [rowLines] for a row with any number of things. */
+private fun linesOfAny(of: RowOf, row: CardRow): RowLines {
     val layout = row.layout(of.section)
     if (layout == LookVariant.OWN) return ownCardLines(of)
     val picture = row.picture.shown(of.beats)
@@ -216,6 +239,8 @@ fun glowShows(of: RowOf, row: CardRow): Boolean {
     val photos = of.section == HomeSection.ARTIST_RADIOS || picture == PictureStyle.ARTISTS
     // A round photo stands on its card's colour wherever it's shown whole.
     if (photos) return row.look !in PICTURE_CAROUSELS
+    // Your listening has your artists' photos after its first cover, and theirs show it on a card of their own.
+    if (of.section == HomeSection.TIME_MACHINE && (layout == LookVariant.FEATURED || row.look == HomeLook.PLAIN)) return true
     // The covers Siansa Beats drew for On this day fill their picture, with a name on them or without.
     val drawn = picture == PictureStyle.BEATS && of.section == HomeSection.ON_THIS_DAY
     // Covers as they are: a mix's four or its one, and an album's, which a carousel's Auto sets on its own light.
@@ -228,20 +253,24 @@ fun glowShows(of: RowOf, row: CardRow): Boolean {
 
 /**
  * The colours [of]'s cog offers while it's set as [row]: without Glow where it shows nothing of its own, unless it's the
- * one chosen, so that it can be seen and changed; and without None for colour alone, whose cards would be left with
- * nothing at all ([CardRow.colourDrawn]).
+ * one chosen, so that it can be seen and changed; and without None where the card has a colour whatever is chosen
+ * ([needsColour]).
  */
 internal fun rowColours(of: RowOf, row: CardRow): List<RowColour> = RowColour.entries.filter {
     when (it) {
         RowColour.GLOW -> glowShows(of, row) || row.ownColour == PictureColours.GLOW
-        RowColour.NONE -> row.picture != PictureStyle.PLAIN
+        RowColour.NONE -> !needsColour(of, row)
         else -> true
     }
 }
 
-/** The colour of its own [row]'s cog says it has: the one chosen, or the one it's drawn in where that one can't be ([CardRow.colourDrawn]). Null is As Home. */
-internal fun rowColourShown(row: CardRow): PictureColours? =
-    if (row.ownColour == PictureColours.NONE && row.picture == PictureStyle.PLAIN) PictureColours.COVERS else row.ownColour
+/** Cards of colour alone would be left with nothing at all without it ([CardRow.colourDrawn]), and Your listening's own card always has one. */
+private fun needsColour(of: RowOf, row: CardRow): Boolean =
+    row.picture == PictureStyle.PLAIN || (of.section == HomeSection.TIME_MACHINE && row.layout(of.section) == LookVariant.OWN)
+
+/** The colour of its own [row]'s cog says it has: the one chosen, or the one it's drawn in where that one can't be ([needsColour]). Null is As Home. */
+internal fun rowColourShown(of: RowOf, row: CardRow): PictureColours? =
+    if (row.ownColour == PictureColours.NONE && needsColour(of, row)) PictureColours.COVERS else row.ownColour
 
 /** A row's card type and pictures in a few words, under its name: "Hero · Siansa Beats". */
 internal fun rowSummary(look: HomeLook, picture: PictureStyle): String = if (picture == PictureStyle.AUTO) look.label else "${look.label} · ${picture.label}"

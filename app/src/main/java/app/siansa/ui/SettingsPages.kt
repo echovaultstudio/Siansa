@@ -92,7 +92,7 @@ fun HomeSettingsScreen(nav: NavController) {
             }
             SettingsGroup("Rows") {
                 // Its own page here too, besides the sheet on Home's button.
-                PageLink("Arrange Home", "Order, what shows, each row's look", "homeArrange") { nav.navigate("settings/home/arrange") }
+                PageLink("Arrange Home", "Order, what shows, each row's look", "homeArrange") { nav.navigate(ARRANGE_HOME_ROUTE) }
             }
             SettingsGroup("Home menu") {
                 Hint("The round button at the top of Home. Hold a row and drag it: top to bottom as they open under the button.")

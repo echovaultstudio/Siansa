@@ -58,7 +58,7 @@ class ControlsPolicyTest {
         "BeatsMixSettingsScreen.kt" to 2,
         // Whether a notice says how many.
         "CardEditor.kt" to 1,
-        // A card's own page has what its row's cog has: its title and its descriptions.
+        // Every row's cog and a card's own page: the title and the descriptions.
         "CardLookLines.kt" to 2,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
@@ -73,8 +73,8 @@ class ControlsPolicyTest {
         "HomeSources.kt" to 2,
         "ProblemReportScreen.kt" to 2,
         "RowSettingsParts.kt" to 1,
-        // Every row's cog: whether it's on Home, its title, its cards' descriptions, and its pictures in black and white.
-        "RowSheet.kt" to 4,
+        // Every row's cog: whether it's on Home, and its pictures in black and white.
+        "RowSheet.kt" to 2,
         "ScrobblingScreen.kt" to 5,
         // Help: whether crashes are sent, debug logs and full requests; and the hub's own.
         "SettingsHub.kt" to 5,

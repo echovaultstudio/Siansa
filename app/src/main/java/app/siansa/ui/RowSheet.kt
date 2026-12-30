@@ -29,7 +29,6 @@ import app.siansa.data.AppSettings
 import app.siansa.data.CardNames
 import app.siansa.data.CrateSize
 import app.siansa.data.HomeLook
-import app.siansa.data.LookVariant
 import app.siansa.data.PictureColours
 import app.siansa.data.homeRow
 import app.siansa.mix.CardRow
@@ -41,10 +40,9 @@ internal typealias RowOwnLines = @Composable (open: Set<String>, toggle: (String
 internal fun cameAs(of: RowOf, came: AppSettings = AppSettings()): CardRow = came.homeRow(of.section, of.beats)
 
 /**
- * A row's settings under its cog in Arrange Home: one sheet for every row, with the same things in the same places:
- * whether it's on Home, and its **Look**, the card types to swipe through ([LookStrip]) and a line for each other choice, as
- * on a card's own page ([CardLookLines]). A line has what's chosen on it, and a tap opens its options under it. A line the row's card type settles by itself says how, and
- * can't be pressed ([rowLines]). What only this row has comes last, under **This row** ([own]).
+ * A row's settings under its cog in Arrange Home: one sheet for every row. Whether it's on Home, its **Look** as a card's own
+ * page has it ([LookLines]), and last what only this row has, under **This row** ([own]). Only what changes something for
+ * the row is there: what its card type, or what it holds, settles by itself has no line.
  *
  * [row] is how it's set and [onRow] is given each change as it's made. [came] is how it came, for Reset this row
  * ([onReset]); [needs] says what the row can't do without, while that's missing. As a sheet over the page, or with
@@ -60,8 +58,6 @@ internal fun RowSheet(
     onHome: Boolean = true,
     onOnHome: (Boolean) -> Unit = {},
     homeColour: PictureColours = PictureColours.COVERS,
-    // Covers to draw the card types' examples with.
-    covers: List<String> = emptyList(),
     came: CardRow = cameAs(of),
     onReset: () -> Unit = {},
     needs: String? = null,
@@ -71,11 +67,10 @@ internal fun RowSheet(
 ) {
     // A change shows at once here: what's saved comes back a moment later.
     var home by remember(of.key, onHome) { mutableStateOf(onHome) }
-    var now by remember(of.key, row) { mutableStateOf(row) }
+    var now by remember(of.key, row) { mutableStateOf(asDrawn(of, row)) }
     var open by remember(of.key) { mutableStateOf(opened) }
     fun toggle(line: String) { open = if (line in open) open - line else open + line }
     fun set(new: CardRow) { now = new; onRow(new) }
-    val lines = rowLines(of, now)
     val contents: @Composable () -> Unit = {
         Column(Modifier.padding(horizontal = Space.Section).verticalScroll(rememberScrollState()).testTag("rowSheet")) {
             RowSheetHead(of, now, homeColour, onDismiss)
@@ -84,23 +79,7 @@ internal fun RowSheet(
             SwitchLine("On Home", "", home, "rowOnHome") { home = it; onOnHome(it) }
 
             SheetPart("Look")
-            // Every card type for every row (#1261). No "As it is": the one the row comes in is one of them.
-            LookStrip(now.look, covers, now.blackWhite, Space.Section, Modifier.padding(bottom = Space.Small).testTag("rowLook")) { set(now.withLook(it)) }
-            LayoutLine(of, now, lines.layout, "layout" in open, { toggle("layout") }, ::set)
-            SheetRule()
-            AmountLine(now, lines.amount, "amount" in open, { toggle("amount") }, ::set)
-            SheetRule()
-            PicturesLine(of, now, lines.pictures, "pictures" in open, { toggle("pictures") }, ::set)
-            SheetRule()
-            NamesLine(of, now, lines.names, "names" in open, { toggle("names") }, ::set)
-            SheetRule()
-            ColourLine(of, now, homeColour, lines, "colour" in open, { toggle("colour") }, ::set)
-            SheetRule()
-            // Off leaves only the gap above the row (issue #961), and a hero without the row's name on it.
-            SwitchLine("Title", "", now.title, "homeTitleShown", lines.title) { set(now.copy(title = it)) }
-            SheetRule()
-            // What's in a mix, an album's artist.
-            SwitchLine("Descriptions", "", now.lines, "homeCardLines", lines.descriptions) { set(now.copy(lines = it)) }
+            LookLines(of, now, homeColour, Space.Section, open, ::toggle, ::set)
 
             if (own != null) {
                 SheetPart("This row")
@@ -109,7 +88,7 @@ internal fun RowSheet(
 
             TextButton(
                 // As it came, here first, so the sheet shows it at once.
-                onClick = { now = came; open = emptySet(); onReset() },
+                onClick = { now = asDrawn(of, came); open = emptySet(); onReset() },
                 modifier = Modifier.fillMaxWidth().padding(top = Space.Page).testTag("rowReset"),
             ) { Text("Reset this row", color = MaterialTheme.colorScheme.error) }
             Spacer(Modifier.height(Space.Section))
@@ -125,7 +104,7 @@ private fun RowSheetHead(of: RowOf, row: CardRow, homeColour: PictureColours, on
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium), modifier = Modifier.padding(bottom = Space.Small)) {
         RowColourSample(row.colourDrawn(homeColour), Modifier.size(SHEET_SAMPLE))
         Column(Modifier.weight(1f)) {
-            // On one line, a little smaller where it's long, so the lines under it are where every cog has them.
+            // On one line, a little smaller where it's long.
             WholeWordsText(of.label, TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, minScale = NAME_SMALLEST)
             Text(rowSummary(row.look, row.picture.shown(of.beats)), style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("rowSummary"))
@@ -136,26 +115,26 @@ private fun RowSheetHead(of: RowOf, row: CardRow, homeColour: PictureColours, on
 
 /** The card type's own ways to be laid out: tiles big or small, a hero with the next three, wide cards with Play. */
 @Composable
-internal fun LayoutLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+internal fun LayoutLine(of: RowOf, row: CardRow, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val layout = row.layout(of.section)
     val under = Modifier.padding(bottom = Space.Medium)
-    ValueLine("Layout", if (row.look == HomeLook.TILES) row.size.label else layout?.labelFor(of.section).orEmpty(), open, "rowLayout", fixed = fixed, onClick = onToggle)
+    ValueLine("Layout", if (row.look == HomeLook.TILES) row.size.label else layout?.labelFor(of.section).orEmpty(), open, "rowLayout", onClick = onToggle)
     when {
-        !open || fixed != null -> Unit
+        !open -> Unit
         row.look == HomeLook.TILES -> SegmentBar(CrateSize.OFFERED, row.size, { it.label }, { "crateSize-" + it.name.lowercase() }, under) { onRow(row.copy(size = it)) }
-        layout != null -> SegmentBar(LookVariant.of(row.look, of.section), layout, { it.labelFor(of.section) }, { "lookVariant-${it.id}" }, under) { onRow(row.copy(variant = it)) }
+        layout != null -> SegmentBar(layoutChoices(of, row.look), layout, { it.labelFor(of.section) }, { "lookVariant-${it.id}" }, under) { onRow(row.copy(variant = it)) }
     }
 }
 
 /** How many of its things it shows: the most a row that's swiped has, rows of shortcuts, or a grid's columns and rows. */
 @Composable
-internal fun AmountLine(row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+internal fun AmountLine(row: CardRow, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val grid = row.look == HomeLook.COVER_GRID
     val swipes = swiped(row.look)
     val rows = shortcutRows(row.gridSize)
     val under = Modifier.padding(bottom = Space.Medium)
-    ValueLine("How many", when { swipes -> "Up to ${row.most}"; grid -> row.coverGrid.onPhone.label; rows == 1 -> "1 row"; else -> "$rows rows" }, open, "rowAmount", fixed = fixed, onClick = onToggle)
-    if (!open || fixed != null) return
+    ValueLine("How many", when { swipes -> "Up to ${row.most}"; grid -> row.coverGrid.onPhone.label; rows == 1 -> "1 row"; else -> "$rows rows" }, open, "rowAmount", onClick = onToggle)
+    if (!open) return
     if (swipes) StopSlider(HomeLook.MOST_STOPS, row.most, { "$it" }, { "rowMost-$it" }, under, sliderTag = "rowAmountSlider") { onRow(row.copy(most = it)) }
     else if (grid) CoverGridSteppers(row.coverGrid.onPhone, under) { onRow(row.copy(columns = it.columns, rows = it.rows)) }
     else StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, under, sliderTag = "rowAmountSlider") { onRow(row.copy(gridSize = it * 2)) }
@@ -163,10 +142,10 @@ internal fun AmountLine(row: CardRow, fixed: String?, open: Boolean, onToggle: (
 
 /** Which pictures its cards show. */
 @Composable
-internal fun PicturesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+internal fun PicturesLine(of: RowOf, row: CardRow, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val picture = row.picture.shown(of.beats)
-    ValueLine("Pictures", picture.label, open, "rowPicture", fixed = fixed, onClick = onToggle)
-    if (open && fixed == null) Column(Modifier.padding(bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+    ValueLine("Pictures", picture.label, open, "rowPicture", onClick = onToggle)
+    if (open) Column(Modifier.padding(bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
         PillChoice(pictureChoices(of, row), picture, { it.label }, { "pictureStyle-${it.id}" }, Modifier.testTag("pictureStyle")) { onRow(row.copy(picture = it)) }
         Text(picture.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -174,10 +153,10 @@ internal fun PicturesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean
 
 /** Where its cards' names are. On a cover Siansa Beats drew a name is on it or under it ([CardNames.forPicture]). */
 @Composable
-internal fun NamesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+internal fun NamesLine(of: RowOf, row: CardRow, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val picture = row.picture.shown(of.beats)
-    ValueLine("Names", row.names.shown(picture).label, open, "rowNames", fixed = fixed, onClick = onToggle)
-    if (open && fixed == null) SegmentBar(CardNames.forPicture(picture), row.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { onRow(row.copy(names = it)) }
+    ValueLine("Names", row.names.shown(picture).label, open, "rowNames", onClick = onToggle)
+    if (open) SegmentBar(CardNames.forPicture(picture), row.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { onRow(row.copy(names = it)) }
 }
 
 /**
@@ -188,11 +167,10 @@ internal fun NamesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, o
 internal fun ColourLine(of: RowOf, row: CardRow, homeColour: PictureColours, lines: RowLines, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val pictured = lines.blackWhite == null
     val coloured = lines.colour == null
-    val value = listOfNotNull("B&W".takeIf { pictured && row.blackWhite }, lines.colour ?: RowColour.of(rowColourShown(row)).label).joinToString(" · ")
-    ValueLine("Colour", value, open, "rowColour", swatch = if (coloured) ({ ColourDot(row.colourDrawn(homeColour)) }) else null,
-        fixed = lines.colour.takeIf { !pictured }, onClick = onToggle)
-    if (!open || !coloured && !pictured) return
-    if (coloured) RowColourPicker(rowColourShown(row), homeColour, Modifier.padding(bottom = Space.Small), rowColours(of, row)) { onRow(row.withColour(it)) }
+    val value = listOfNotNull("B&W".takeIf { pictured && row.blackWhite }, lines.colour ?: RowColour.of(rowColourShown(of, row)).label).joinToString(" · ")
+    ValueLine("Colour", value, open, "rowColour", swatch = if (coloured) ({ ColourDot(row.colourDrawn(homeColour)) }) else null, onClick = onToggle)
+    if (!open) return
+    if (coloured) RowColourPicker(rowColourShown(of, row), homeColour, Modifier.padding(bottom = Space.Small), rowColours(of, row)) { onRow(row.withColour(it)) }
     if (pictured) SwitchLine("Black and white", "", row.blackWhite, "rowBlackWhite") { onRow(row.copy(blackWhite = it)) }
 }
 

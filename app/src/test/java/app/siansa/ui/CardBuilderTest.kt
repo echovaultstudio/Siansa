@@ -136,7 +136,7 @@ class CardBuilderTest {
         settle("pickedAlbum")
         says("cardCount", "3 albums · 1 picked")
         tap("sort-NAME")
-        compose.onNodeWithTag("cardLook").performScrollTo().performScrollToNode(hasTestTag("homeLook-list"))
+        compose.onNodeWithTag("rowLook").performScrollTo().performScrollToNode(hasTestTag("homeLook-list"))
         tap("homeLook-list")
         tap("cardEditorSave")
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); runBlocking { graph.pinnedCards.all() }.isNotEmpty() }

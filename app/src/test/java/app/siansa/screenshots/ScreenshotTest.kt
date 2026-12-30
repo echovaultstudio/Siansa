@@ -299,9 +299,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
-            // Every card type's example, as a cog has them to swipe through; and with no covers yet, in colour and in black and white.
-            Scene("home_card_types") { LookStrips(HomeLook.OFFERED.chunked(2).take(5).map { it[0] }, listOf("sea", "city", "pale")) },
-            Scene("home_card_types_no_covers") { LookStrips(listOf(HomeLook.STRIP, HomeLook.LEAD), emptyList()) },
+            // Every card type's example, as a cog has them to swipe through.
+            Scene("home_card_types") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    for (two in HomeLook.OFFERED.chunked(2).take(6)) app.siansa.ui.LookStrip(two[0], Space.Page) {}
+                }
+            },
+            // The Portal's own cards' cogs: where you're heading, one mix, has the few card types that draw it another way; the sound map as it comes.
+            Scene("row_settings_portal_heading") { CogScene(app.siansa.data.HomeSection.PORTAL_HEADING, beats = true, opened = setOf("layout")) },
+            Scene("row_settings_portal_map") { CogScene(app.siansa.data.HomeSection.PORTAL_MAP, beats = true) },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -1081,7 +1087,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("arrange_home_shown_users") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.SHOWN_NOW, app.siansa.data.HomeSection.SHOWN_MADE, app.siansa.data.HomeSection.SHOWN_MORE).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
                     names = app.siansa.ui.shownNames(listOf("Kids", "Christopherson")),
                     whose = app.siansa.ui.rowOwners(app.siansa.ui.beatsRows(true).keys + app.siansa.ui.shownRows(true).keys, "Max", listOf("Kids", "Christopherson")),
@@ -1091,7 +1097,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("arrange_home_beats_rows") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.data.HomeSection.PODCASTS).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true, memories = true),
                 )
             },
@@ -1199,7 +1205,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("arrange_home_time_machine") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TIME_MACHINE, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     // With New card, under the colours folded to one line.
                     onCreateCard = {},
                 )
@@ -1246,7 +1252,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     order = listOf(app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK), app.siansa.data.HomeRow.card("c1"),
                         app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.MORE_OF_YOU), app.siansa.data.HomeRow.card("c2")),
                     cardTitles = mapOf("c1" to "Your Sound", "c2" to "Sunday morning songs for a slow start"), hiddenCards = setOf("c2"),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true),
                     rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.QUICK }) },
                     cardColours = mapOf("c1" to app.siansa.data.PictureColours.NONE),
@@ -1259,7 +1265,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES), app.siansa.data.HomeRow.card("c2"), app.siansa.data.HomeRow.card("c3")),
                     cardTitles = mapOf("c1" to "Sunday mornings, slow coffee and records nobody else likes", "c2" to "Your Sound", "c3" to "Gym"),
                     hiddenCards = setOf("c3"), pinned = (listOf("c1", "c2", "c3").map(app.siansa.data.HomeRow::card) + app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES)).toSet(),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                 )
             },
             Scene("take_off_home") { app.siansa.ui.TakeOffHomeDialog("Sunday mornings, slow coffee and records nobody else likes", app.siansa.ui.TakeOff.PAGE, {}) {} },
@@ -1277,7 +1283,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     app.siansa.ui.ArrangeHomeSheet(
                         order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TODAY, app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
-                        hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {},
+                        hidden = emptySet(), onChange = {}, onHiddenChange = {}, onCreateCard = {},
                         homeIntensity = 60, rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.RADIOS }) },
                         colourSamples = listOf("Portishead", "An Extraordinarily Long Album Name", "Sunday").mapIndexed { i, t -> app.siansa.ui.ColourSample(t, "ac-${i + 1}") },
                         colourOpened = true,
@@ -3105,7 +3111,7 @@ private val PRETEND_COVERS: app.siansa.ui.CoverDraw = { id, _, modifier, shape, 
 }
 
 /** Your Sound as Siansa Beats would send it: five sides, one with a long name and long genres, one with nothing more known of it. */
-private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
+internal val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
     fun mix(id: String, name: String, vararg genres: String) =
         app.siansa.net.BeatsMixes.BeatsMix(id, name, "", false, genres.toList(), emptyList(), 0.5, listOf("s1"), 1, about = "Faster, darker, mostly new to you")
     fun side(n: Int, mix: app.siansa.net.BeatsMixes.BeatsMix, share: Double, at: Pair<Float, Float>, tempo: Double?, energy: Double?, said: String) =
@@ -3125,12 +3131,4 @@ private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
             .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way", genre)) },
         dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f, 0.15f, n % 5, "s$n") }, all = 0.4f to 0.5f, lately = 0.7f to 0.3f, askedAt = 0L,
     )
-}
-
-/** The card types to swipe through, once for each of [chosen]; the last in black and white where there are no [covers]. */
-@Composable
-private fun LookStrips(chosen: List<HomeLook>, covers: List<String>) = CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
-    Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        for (look in chosen) app.siansa.ui.LookStrip(look, covers, blackWhite = covers.isEmpty() && look == chosen.last(), Space.Page) {}
-    }
 }

@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A row's cog is one sheet for every row of Home: the same lines, in the same places, whatever the row and its card type. */
+/** A row's cog is one sheet for every row of Home: the lines that change something for it, in one order. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h1600dp-xxhdpi", application = Application::class)
 class RowSheetTest {
@@ -64,43 +64,61 @@ class RowSheetTest {
     }
 
     private fun place(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+    private fun there(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
 
-    @Test fun everyRowsCogHasTheSameLinesInTheSamePlaces() = sameForEveryRow()
-
-    /** A longer word would take a second line then, and the lines under it another place. */
-    @Test fun inLargeTextToo() {
-        letters = 1.3f
-        sameForEveryRow()
-    }
-
-    private fun sameForEveryRow() {
-        sheet()
-        compose.waitForIdle()
-        val same = lines.map(::place)
-        assertEquals("one under the other", same.map { it.top }, same.map { it.top }.sorted())
-        for (section in HomeSection.entries.filter { it.lookable } + HomeSection.CARDS) for (beats in listOf(false, true)) {
-            of = RowOf(section, beats = beats)
-            row = cameAs(of)
-            compose.waitForIdle()
-            assertEquals("$section, Siansa Beats' $beats", same, lines.map(::place))
-            // Its own lines come after them, and Reset last.
-            assertEquals("$section", 1, compose.onAllNodesWithTag("rowReset").fetchSemanticsNodes().size)
-        }
-    }
-
-    @Test fun everyCardTypesTooInEachOfItsLayouts() {
-        letters = 1.3f
-        sheet()
-        compose.waitForIdle()
-        val same = lines.map(::place)
-        for (section in listOf(HomeSection.RECENT, HomeSection.MADE_FOR_YOU, HomeSection.QUICK, HomeSection.TIME_MACHINE)) for (look in HomeLook.OFFERED) {
-            for (layout in LookVariant.of(look, section).ifEmpty { listOf(null) }) {
-                of = RowOf(section)
-                row = CardRow(look, layout)
-                compose.waitForIdle()
-                assertEquals("$section $look $layout", same, lines.map(::place))
+    /** The lines [of] set as [row] has something to choose on. */
+    private fun choices(): List<String> = rowLines(of, row).let { l ->
+        lines.filter { line ->
+            when (line) {
+                "rowLayout" -> l.layout == null
+                "rowAmount" -> l.amount == null
+                "rowPicture" -> l.pictures == null
+                "rowNames" -> l.names == null
+                "rowColour" -> l.colour == null || l.blackWhite == null
+                "homeTitleShown" -> l.title == null
+                "homeCardLines" -> l.descriptions == null
+                else -> true
             }
         }
+    }
+
+    @Test fun aCogHasOnlyTheLinesThatChangeSomethingInOneOrder() = onlyWhatWorks()
+
+    /** A longer word would take a second line then, and a line another height than the rest. */
+    @Test fun inLargeTextToo() {
+        letters = 1.3f
+        onlyWhatWorks()
+    }
+
+    private fun onlyWhatWorks() {
+        sheet()
+        compose.waitForIdle()
+        val line = place("rowOnHome").height
+        for (section in HomeSection.entries.filter { it.lookable } + HomeSection.CARDS) for (beats in listOf(false, true)) for (look in cardTypes(RowOf(section, beats = beats)) ) {
+            of = RowOf(section, beats = beats)
+            row = asDrawn(of, CardRow(look))
+            compose.waitForIdle()
+            val on = choices()
+            assertEquals("$section, Siansa Beats' $beats, $look", on, lines.filter(::there))
+            assertEquals("$section $look: one under the other", on.map { place(it).top }, on.map { place(it).top }.sorted())
+            for (tag in on - "rowLook") assertEquals("$section $look: $tag is one line", line, place(tag).height, 1f)
+            assertTrue("$section", there("rowReset"))
+        }
+    }
+
+    /** Where you're heading is one mix: a type made for several draws the same Hero, so it isn't offered, nor is a next three. */
+    @Test fun aRowOfOneThingIsOfferedOnlyWhatDrawsItAnotherWay() {
+        of = RowOf(HomeSection.PORTAL_HEADING, beats = true)
+        row = CardRow(HomeLook.TILES)
+        opened = setOf("layout")
+        sheet()
+        assertEquals(listOf(HomeLook.BANNER, HomeLook.SPOTLIGHT, HomeLook.WIDE, HomeLook.LIST), cardTypes(of))
+        // One set to Tiles before is drawn as a Hero, and its cog says so.
+        compose.onNodeWithTag("homeLook-banner").assertIsSelected()
+        compose.onNodeWithTag("homeLook-tiles").assertDoesNotExist()
+        compose.onNodeWithTag("lookVariant-hero").assertExists()
+        compose.onNodeWithTag("lookVariant-hero3").assertDoesNotExist()
+        assertTrue("Nothing is changed by looking", given.isEmpty())
     }
 
     @Test fun howManyIsPickedWhereTheRowIsSwiped() {
@@ -111,20 +129,6 @@ class RowSheetTest {
         compose.onNodeWithTag("rowMost-50").performClick()
         assertEquals(50, given.last().most)
         compose.onNodeWithTag("rowAmount").assertTextContains("Up to 50")
-    }
-
-    @Test fun aLineTheCardTypeSettlesSaysHowAndCantBePressed() {
-        row = CardRow(HomeLook.LIST)
-        sheet()
-        for ((line, says) in mapOf("rowLayout" to "Up to four to a card", "rowPicture" to "Its cover", "rowNames" to "Beside the picture")) {
-            compose.onNodeWithTag(line).assertIsNotEnabled().assertTextContains(says)
-        }
-        for (line in listOf("rowOnHome", "homeTitleShown", "homeCardLines", "rowColour")) compose.onNodeWithTag(line).assertIsEnabled()
-        // Shortcuts' small tiles have no room for a line: its switch is off, whatever was chosen.
-        of = RowOf(HomeSection.QUICK)
-        row = CardRow(HomeLook.GRID)
-        compose.onNodeWithTag("homeCardLines").assertIsNotEnabled().assertTextContains("No room on small tiles")
-        assertTrue(given.isEmpty())
     }
 
     /** Under Colour, and beside the row's own colour: one takes nothing from the other. */
@@ -166,16 +170,16 @@ class RowSheetTest {
 
     @Test fun everyCardTypeIsInEveryRowsCog() {
         sheet()
-        for (section in listOf(HomeSection.ON_THIS_DAY, HomeSection.QUICK, HomeSection.TIME_MACHINE, HomeSection.PORTAL_MAP, HomeSection.BOOKS, HomeSection.CARDS)) {
+        for (section in listOf(HomeSection.ON_THIS_DAY, HomeSection.QUICK, HomeSection.TIME_MACHINE, HomeSection.PORTAL_MAP, HomeSection.PORTAL_HEADING, HomeSection.BOOKS, HomeSection.CARDS)) {
             of = RowOf(section)
             row = cameAs(of)
             compose.waitForIdle()
             given.clear()
-            for (look in HomeLook.OFFERED) {
+            for (look in cardTypes(of)) {
                 compose.onNodeWithTag("rowLook").performScrollTo().performScrollToNode(hasTestTag("homeLook-${look.id}"))
                 compose.onNodeWithTag("homeLook-${look.id}").performClick()
             }
-            assertEquals("$section", HomeLook.OFFERED, given.map { it.look })
+            assertEquals("$section", cardTypes(of), given.map { it.look })
         }
     }
 
@@ -213,7 +217,7 @@ class RowSheetTest {
             row = cameAs(of)
             compose.waitForIdle()
             compose.onNodeWithText("THIS ROW").assertExists()
-            for (line in own) assertTrue("$section $line", place(line).top > place("homeCardLines").bottom && place(line).bottom < place("rowReset").top + 1f)
+            for (line in own) assertTrue("$section $line", place(line).top > place(choices().last()).bottom && place(line).bottom < place("rowReset").top + 1f)
         }
     }
 
@@ -237,7 +241,7 @@ class RowSheetTest {
             SiansaTheme {
                 key(at) {
                     // With Siansa Beats: its rows are tagged, and come with its covers.
-                    ArrangeHomeSheet(listOf(app.siansa.data.HomeRow.of(at)), emptySet(), onChange = {}, onHiddenChange = { hidden = it }, onDismiss = {}, asPage = true,
+                    ArrangeHomeSheet(listOf(app.siansa.data.HomeRow.of(at)), emptySet(), onChange = {}, onHiddenChange = { hidden = it },
                         holds = beatsRows(true, memories = true) + shownRows(true), onRowChange = { section, _ -> changed += section }, own = RowOwn(artistsFrom = ArtistsFrom.BOTH))
                 }
             }
@@ -247,7 +251,6 @@ class RowSheetTest {
             compose.waitForIdle()
             compose.onNodeWithTag("homeLookCog").performClick()
             compose.onNodeWithTag("rowSheet").assertExists()
-            for (line in lines) compose.onNodeWithTag(line).assertExists()
             compose.onNodeWithTag("rowOnHome").performClick()
             assertEquals("$section", setOf(section), hidden)
             compose.onNodeWithTag("homeTitleShown").performClick()

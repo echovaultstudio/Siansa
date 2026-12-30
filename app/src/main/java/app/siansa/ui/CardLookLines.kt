@@ -2,7 +2,6 @@ package app.siansa.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
@@ -12,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.HomeSection
@@ -35,26 +35,29 @@ internal fun <T> SwipeChoice(options: List<T>, chosen: T, label: (T) -> String, 
 /** What a card's row is made of, for the choices its look has: mixes (several covers each), or a cover each. */
 internal fun cardKind(card: PinnedCard): RowKind = if (card.source == CardSource.BEATS) RowKind.MIXES else RowKind.ALBUMS
 
+/** How a card of your own looks, on its page: what a row's cog has ([LookLines]), one line open at a time. */
+@Composable
+internal fun CardLookLines(card: PinnedCard, homeColour: PictureColours, onChange: (PinnedCard) -> Unit) {
+    val of = RowOf(HomeSection.CARDS, card.title, cardKind(card), beats = card.source == CardSource.BEATS, key = card.id)
+    var open by remember { mutableStateOf<String?>(null) }
+    LookLines(of, card.homeRow, homeColour, Space.Page, setOfNotNull(open), { open = if (open == it) null else it }) { onChange(card.copy(row = it)) }
+}
+
 /**
- * How a card of your own looks, on its page: the card types to swipe through, drawn with [covers], and the lines a row's cog
- * has ([RowSheet]), without those the card type settles by itself.
+ * The look of [of] while it's set as [row]: its card types to swipe through, then a line for each other choice, those in
+ * [open] with their options under them. A line is there only where it changes something ([rowLines]).
  */
 @Composable
-internal fun CardLookLines(card: PinnedCard, homeColour: PictureColours, covers: List<String>, onChange: (PinnedCard) -> Unit) {
-    val of = RowOf(HomeSection.CARDS, card.title, cardKind(card), beats = card.source == CardSource.BEATS, key = card.id)
-    val row = card.homeRow
-    var open by remember { mutableStateOf<String?>(null) }
-    fun set(new: CardRow) = onChange(card.copy(row = new))
-    fun toggle(line: String) { open = if (open == line) null else line }
-    LookStrip(row.look, covers, row.blackWhite, Space.Page, Modifier.padding(bottom = Space.Small).testTag("cardLook")) { set(row.withLook(it)) }
+internal fun LookLines(of: RowOf, row: CardRow, homeColour: PictureColours, margin: Dp, open: Set<String>, onToggle: (String) -> Unit, onRow: (CardRow) -> Unit) {
+    LookStrip(row.look, margin, Modifier.padding(bottom = Space.Small).testTag("rowLook"), cardTypes(of)) { onRow(row.withLook(it)) }
     val lines = rowLines(of, row)
-    Column(Modifier.testTag("cardLookLines")) {
-        if (lines.layout == null) LayoutLine(of, row, null, open == "layout", { toggle("layout") }, ::set)
-        if (lines.amount == null) AmountLine(row, null, open == "amount", { toggle("amount") }, ::set)
-        if (lines.pictures == null) PicturesLine(of, row, null, open == "pictures", { toggle("pictures") }, ::set)
-        if (lines.names == null) NamesLine(of, row, null, open == "names", { toggle("names") }, ::set)
-        if (lines.colour == null || lines.blackWhite == null) ColourLine(of, row, homeColour, lines, open == "colour", { toggle("colour") }, ::set)
-        if (lines.title == null) SwitchLine("Title", "", row.title, "homeTitleShown") { set(row.copy(title = it)) }
-        if (lines.descriptions == null) SwitchLine("Descriptions", "", row.lines, "homeCardLines") { set(row.copy(lines = it)) }
-    }
+    if (lines.layout == null) LayoutLine(of, row, "layout" in open, { onToggle("layout") }, onRow)
+    if (lines.amount == null) AmountLine(row, "amount" in open, { onToggle("amount") }, onRow)
+    if (lines.pictures == null) PicturesLine(of, row, "pictures" in open, { onToggle("pictures") }, onRow)
+    if (lines.names == null) NamesLine(of, row, "names" in open, { onToggle("names") }, onRow)
+    if (lines.colour == null || lines.blackWhite == null) ColourLine(of, row, homeColour, lines, "colour" in open, { onToggle("colour") }, onRow)
+    // Off leaves only the gap above the row (issue #961), and a hero without the row's name on it.
+    if (lines.title == null) SwitchLine("Title", "", row.title, "homeTitleShown") { onRow(row.copy(title = it)) }
+    // What's in a mix, an album's artist.
+    if (lines.descriptions == null) SwitchLine("Descriptions", "", row.lines, "homeCardLines") { onRow(row.copy(lines = it)) }
 }

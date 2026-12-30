@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -52,39 +51,30 @@ internal fun SheetPart(title: String) {
 }
 
 /**
- * A switch on its line: what it is, a few words on it, and the switch. Where the row's card type settles it, [fixed] says
- * how: in place of the note, the line quiet and the switch off, with nothing to press.
+ * A switch on its line: what it is, a few words on it, and the switch.
  */
 @Composable
-internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: String, fixed: String? = null, onChange: (Boolean) -> Unit) {
-    val works = fixed == null
+internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SHEET_LINE).clickable(enabled = works, role = Role.Switch) { onChange(!checked) }.testTag(tag),
+        Modifier.fillMaxWidth().heightIn(min = SHEET_LINE).clickable(role = Role.Switch) { onChange(!checked) }.testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = TextStyles.Body, color = lineInk(works))
-            val under = fixed ?: note
-            if (under.isNotEmpty()) Text(under, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurface)
+            if (note.isNotEmpty()) Text(note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(Space.Medium))
-        SiansaSwitch(checked = checked && works, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"), enabled = works)
+        SiansaSwitch(checked = checked, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"))
     }
 }
 
-/** A line's own words: quiet on one that has nothing to choose. */
-@Composable
-private fun lineInk(works: Boolean): Color = if (works) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = FIXED_INK)
-
 /**
  * A choice on its line: what it is and what's chosen; a tap opens its options under it ([open]), another closes them.
- * Where the row's card type settles it, [fixed] says how in place of the value, the line quiet, with nothing to press.
  */
 @Composable
 internal fun ValueLine(
-    title: String, value: String, open: Boolean, tag: String, swatch: (@Composable () -> Unit)? = null, fixed: String? = null, onClick: () -> Unit,
+    title: String, value: String, open: Boolean, tag: String, swatch: (@Composable () -> Unit)? = null, onClick: () -> Unit,
 ) {
-    val works = fixed == null
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The title whole, up to most of the line, and the value in what's left at the right edge, cut short when it's
         // long (a card's name, its contents): a long value used to take the line, leaving the title and the arrow no
@@ -92,35 +82,30 @@ internal fun ValueLine(
         val titleMost = maxWidth * VALUE_LINE_TITLE
         Row(
             Modifier.fillMaxWidth().heightIn(min = SHEET_LINE)
-                .clickable(enabled = works, onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick)
+                .clickable(onClickLabel = if (open) "Close $title" else "Choose $title", onClick = onClick)
                 .focusRing(MaterialTheme.shapes.small).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, Modifier.widthIn(max = titleMost), style = TextStyles.Body, color = lineInk(works))
+            Text(title, Modifier.widthIn(max = titleMost), style = TextStyles.Body, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.width(Space.Medium))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (swatch != null && works) { swatch(); Spacer(Modifier.width(Space.Small)) }
+                if (swatch != null) { swatch(); Spacer(Modifier.width(Space.Small)) }
                 Text(
-                    fixed ?: value,
+                    value,
                     style = TextStyles.Detail,
-                    fontWeight = if (open && works) FontWeight.Bold else FontWeight.Normal,
-                    color = if (open && works) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (open) FontWeight.Bold else FontWeight.Normal,
+                    color = if (open) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(Space.Tight))
-            // Its place stays empty on a line with nothing to open, so every value ends at the same place.
-            if (works) Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            else Spacer(Modifier.width(IconSize.Normal))
+            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 /** How much of a [ValueLine] its title may take: the rest is its value's. */
 private const val VALUE_LINE_TITLE = 0.6f
-
-/** How strong a line's title is where there's nothing to choose. */
-private const val FIXED_INK = 0.55f
 
 /** One of several choices as pills that wrap whole, where they're too many or too long for one bar ([SegmentBar]). */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)

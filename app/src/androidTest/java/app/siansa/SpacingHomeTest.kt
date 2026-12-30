@@ -617,7 +617,7 @@ class SpacingHomeTest : SpacingCheck() {
         listOf(0, 1, 3).forEach { compose.onNodeWithTag("stop-$it").assertDoesNotExist() }
     }
 
-    /** A row's cog: its lines one height and with the same margin on both sides, in the same places in every row's. */
+    /** A row's cog: its lines one height and with the same margin on both sides. */
     @Test fun everyRowsCogIsEven() {
         val rows = listOf(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.data.HomeSection.TIME_MACHINE)
         var row by androidx.compose.runtime.mutableStateOf(rows[0])
@@ -628,16 +628,17 @@ class SpacingHomeTest : SpacingCheck() {
             }
         }
         val screen = compose.onRoot().getBoundsInRoot()
-        fun lines() = listOf("rowOnHome", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour", "homeTitleShown", "homeCardLines").map { compose.onNodeWithTag(it).getBoundsInRoot() }
-        val first = lines()
+        // Only the lines that change something for the row are there.
+        fun lines() = listOf("rowOnHome", "rowLayout", "rowAmount", "rowPicture", "rowNames", "rowColour", "homeTitleShown", "homeCardLines")
+            .filter { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }.map { compose.onNodeWithTag(it).getBoundsInRoot() }
         for (one in rows) {
             row = one
             compose.waitForIdle()
-            lines().zip(first).forEach { (line, same) ->
-                assertEven("$one: each line as tall as the first", line.bottom - line.top, first[0].bottom - first[0].top, 1.dp)
+            val all = lines()
+            for (line in all) {
+                assertEven("$one: each line as tall as the first", line.bottom - line.top, all[0].bottom - all[0].top, 1.dp)
                 assertEven("$one: a line's margins", line.left - screen.left, screen.right - line.right, 1.dp)
                 assertEven("$one: a line's left margin", line.left - screen.left, Space.Section, 1.dp)
-                assertEven("$one: a line where the first row's is", line.top, same.top, 1.dp)
             }
         }
     }
@@ -647,7 +648,7 @@ class SpacingHomeTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.padding(horizontal = Space.Section)) {
-                    app.siansa.ui.LookStrip(app.siansa.data.HomeLook.BANNER, emptyList(), blackWhite = false, margin = Space.Section) {}
+                    app.siansa.ui.LookStrip(app.siansa.data.HomeLook.BANNER, margin = Space.Section) {}
                 }
             }
         }

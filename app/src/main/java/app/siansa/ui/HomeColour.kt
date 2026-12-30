@@ -165,9 +165,6 @@ internal fun ColourDot(colour: PictureColours, size: Dp = DOT) {
     Box(Modifier.size(size).clip(CircleShape).background(swatchBrush(colour)))
 }
 
-/** The colours of the samples, for what's drawn while there's no cover of yours to draw. */
-internal val SAMPLE_COLOURS: List<Pair<Color, Color>> = SAMPLES.map { it.own }
-
 private val DOT = 18.dp
 
 /** [colour]'s swatch as a fill: one colour running into its deep end, a wheel of several, or for None the theme's Boxes colour. */

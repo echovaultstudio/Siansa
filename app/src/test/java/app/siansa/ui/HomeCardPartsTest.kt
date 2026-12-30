@@ -91,7 +91,7 @@ class HomeCardPartsTest {
     /** A card kept with five columns is drawn with three on a phone, and its page says so. */
     @Test fun aCardsGridSizeIsTheOneOnHome() {
         var kept by mutableStateOf(PinnedCard("c1", "Mine", row = CardRow(HomeLook.COVER_GRID, columns = 5, rows = 3)))
-        compose.setContent { SiansaTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CardLookLines(kept, PictureColours.COVERS, emptyList()) { kept = it } } } }
+        compose.setContent { SiansaTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CardLookLines(kept, PictureColours.COVERS) { kept = it } } } }
         compose.onNodeWithTag("rowAmount").performScrollTo().performClick()
         compose.onNodeWithText(CoverGridSize(3, 5).label).assertExists()
         compose.onNodeWithText("15 covers.").assertExists()

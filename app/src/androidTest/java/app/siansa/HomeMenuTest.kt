@@ -32,7 +32,7 @@ import app.siansa.ui.HomeMenuButton
 import app.siansa.ui.HomeMenuInfo
 import app.siansa.data.HomeMenuItem
 import app.siansa.ui.HomeMenuOverlay
-import app.siansa.ui.HomeSettingsSheet
+import app.siansa.ui.SourcesSheet
 import app.siansa.ui.LocalGraph
 import app.siansa.ui.PlayOnLine
 import app.siansa.ui.SiansaTheme
@@ -66,14 +66,13 @@ class HomeMenuTest {
                 SiansaTheme {
                     val nav = rememberNavController()
                     val menu = rememberHomeMenuState()
-                    var panel by remember { mutableStateOf<Boolean?>(null) }
+                    var sourcesOpen by remember { mutableStateOf(false) }
                     scroll = rememberScrollState()
                     fun pick(item: HomeMenuItem) {
                         picked += item
                         when (item) {
-                            HomeMenuItem.SOURCES -> panel = true
-                            HomeMenuItem.ARRANGE -> panel = false
-                            HomeMenuItem.PLAY_ON, HomeMenuItem.DICE -> Unit
+                            HomeMenuItem.SOURCES -> sourcesOpen = true
+                            HomeMenuItem.ARRANGE, HomeMenuItem.PLAY_ON, HomeMenuItem.DICE -> Unit
                         }
                     }
                     Box(Modifier.fillMaxSize()) {
@@ -90,7 +89,7 @@ class HomeMenuTest {
                         }
                         HomeMenuOverlay(menu)
                     }
-                    panel?.let { sources -> HomeSettingsSheet(nav, startOnSources = sources) { panel = null } }
+                    if (sourcesOpen) SourcesSheet { sourcesOpen = false }
                 }
             }
         }

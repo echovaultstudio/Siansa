@@ -21,14 +21,14 @@ class CreateCardTest {
 
     /** Every card takes its colour from its own picture: Arrange Home has no colour for them all. */
     @Test fun homeHasNoColourOfItsOwnToChoose() {
-        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {}) } }
+        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onCreateCard = {}) } }
         compose.onNodeWithTag("homeCardColour").assertDoesNotExist()
         compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
     }
 
     @Test fun newCardOpensItsPageStraightAway() {
         var made = 0
-        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = { made++ }) } }
+        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onCreateCard = { made++ }) } }
         compose.onNodeWithTag("createCard").performClick()
         assertEquals(1, made)
     }
