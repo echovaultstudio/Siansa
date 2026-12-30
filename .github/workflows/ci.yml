@@ -45,7 +45,7 @@ jobs:
       app: ${{ steps.diff.outputs.app }}
       emulator: ${{ steps.diff.outputs.emulator }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -75,7 +75,7 @@ jobs:
           fi
           git diff --name-only "$LAST" "$GITHUB_SHA" | python3 scripts/ci_changes.py | grep '^emulator=' | tee -a "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -88,14 +88,14 @@ jobs:
     # It takes 20 to 30 minutes on GitHub's runners: at a limit of 30 a slow one was stopped with every test passed.
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: "8.14.9"
 
@@ -225,7 +225,7 @@ jobs:
           out=$("$APKSIGNER" verify --print-certs "siansa-${{ steps.version.outputs.version }}.apk" 2>&1 | grep -m1 "SHA-256" || true)
           echo "::notice::Release APK signing certificate: ${out:-not signed (no signing secrets), or apksigner not found}"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk
           path: |
@@ -236,7 +236,7 @@ jobs:
 
       # R8 renames library code (issue #1750): each build's mapping.txt turns those names in a stack trace back with
       # retrace. Google Play keeps its own copy from the bundle (App bundle explorer › Downloads).
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mapping
           path: |
@@ -244,7 +244,7 @@ jobs:
             tv/build/outputs/mapping/release/mapping.txt
           retention-days: 90
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: reports
@@ -309,7 +309,7 @@ jobs:
       pull-requests: read
       actions: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Every pull request since the last release
@@ -334,12 +334,12 @@ jobs:
       # require checks a direct push can't have, and GitHub lets no workflow token past them: the v1.0.0 commit was
       # refused. So it pushes with a deploy key of its own (RELEASE_DEPLOY_KEY), which main's ruleset lets through.
       # Without the secret it falls back to the workflow token, as before.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: apk
 
@@ -406,7 +406,7 @@ jobs:
       # One release per version with its notes. No files on it (#584): the app is had from the F-Droid repo and
       # Google Play's open testing, both below, and built from this source. The APK and bundle stay a workflow
       # artifact for 30 days (the Google Play workflow takes the bundle from there).
-      # Pinned to its exact commit (v3.0.4): the one outside action that publishes with write access. Dependabot keeps it current.
+      # The one outside action that publishes with write access. Pinned to its exact commit, as all actions here are.
       - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         if: steps.version.outputs.exists != 'true'
         with:
@@ -419,7 +419,7 @@ jobs:
       # Google Play's open testing (issue #557, #584): the .aab with the version's notes, through a service account that
       # can only release to testing tracks. Skipped until PLAY_SERVICE_ACCOUNT_JSON is set, and while a file .play-hold is
       # on main (v1.0 went to F-Droid first).
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: (steps.version.outputs.exists != 'true' || steps.version.outputs.again == 'true')
         with:
           python-version: "3.12"
