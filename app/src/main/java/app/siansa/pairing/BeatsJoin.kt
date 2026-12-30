@@ -73,6 +73,15 @@ object BeatsJoin {
         else -> null
     }
 
+    /** Stops waiting for a key: the address it would come from is about to change. */
+    fun stop() {
+        job?.cancel()
+        job = null
+        pending = null
+        keyToShow = null
+        state_.value = State.Idle
+    }
+
     private fun wait(graph: AppGraph, code: String, keys: java.security.KeyPair) {
         job?.cancel()
         job = graph.scope.launch {
