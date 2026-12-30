@@ -367,6 +367,7 @@ The **Bad blend button** is under [Playback](#playback), with the blends it's ab
 
 ## About
 
-The version, **What's new** (the changes in the version you have; tap it to see every version's changes), and links
+The version (and in the test build, Siansa Dev, its build number and the experiment it was made for, as on its
+download page), **What's new** (the changes in the version you have; tap it to see every version's changes), and links
 to the **open-source licences** of the libraries Siansa is built on (<https://siansa.app/licenses>), these docs and
 the [privacy policy](https://siansa.app/privacy).

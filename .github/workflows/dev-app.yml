@@ -73,14 +73,16 @@ jobs:
         run: |
           set -euo pipefail
           short=$(git rev-parse --short HEAD)
-          apk="siansa-dev-$short.apk"
+          # The number About shows in the app, so a build on the phone can be matched with its download.
+          number="$GITHUB_RUN_NUMBER"
+          apk="siansa-dev-$number-$short.apk"
           # dev's build is dev-latest; an experiment branch's is its own pre-release, so dev's stays as it is.
           tag=dev-latest
-          title="Siansa Dev"
+          title="Siansa Dev $number"
           if [ "$GITHUB_REF_NAME" != dev ]; then
             name="${GITHUB_REF_NAME#experiment/}"
             tag="dev-experiment-${name//\//-}"
-            title="Siansa Dev, experiment $name"
+            title="Siansa Dev $number, experiment $name"
           fi
           cp "$(ls app/build/outputs/apk/dev/*.apk | head -1)" "$apk"
           notes="Siansa Dev, built from \`$GITHUB_REF_NAME\` at $short on $(date -u '+%Y-%m-%d %H:%M') UTC.
