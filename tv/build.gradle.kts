@@ -36,6 +36,9 @@ android {
         // The TV app plays through the new audio engine (issue #826), the engine v1.0 brings to everyone.
         buildConfigField("boolean", "MIXER_ENGINE", "true")
         buildConfigField("boolean", "TV_APP", "true")
+        // The number and branch of a test build, for About: only the dev build type below fills the branch in.
+        buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
+        buildConfigField("String", "BUILD_BRANCH", "\"\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val castReceiverId = (System.getenv("CAST_RECEIVER_ID")?.takeIf { it.isNotBlank() }
             ?: providers.gradleProperty("siansa.castReceiverId").orNull).orEmpty().filter { it.isLetterOrDigit() }
@@ -80,6 +83,9 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".tv.dev"
             versionNameSuffix = "-dev"
+            // The branch CI built it from; empty when built by hand.
+            val branch = System.getenv("GITHUB_REF_NAME").orEmpty().filter { it.isLetterOrDigit() || it in "/-_.#+" }
+            buildConfigField("String", "BUILD_BRANCH", "\"$branch\"")
             matchingFallbacks += "release"
         }
     }

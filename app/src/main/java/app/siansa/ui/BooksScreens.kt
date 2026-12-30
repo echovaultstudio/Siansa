@@ -148,7 +148,8 @@ fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, Bo
  * The top of a book's or podcast's page, laid out like an album's (issue #626): the cover's colour fading down
  * behind it all, the cover centred (a portrait for a book, a square for a podcast), then the title, the author in
  * bold, the details, Audiobookshelf's description (folded to a few lines until tapped), where you are, and the
- * album page's row of buttons. The title pushes the cover up as the page scrolls ([ScrollingCover]).
+ * album page's row of buttons. The title pushes the cover up as the page scrolls ([ScrollingCover]),
+ * and the buttons fade out as they reach the title bar ([ScrollingButtons]).
  */
 @Composable
 internal fun BookPageHeader(
@@ -163,6 +164,8 @@ internal fun BookPageHeader(
     there: () -> Float = ALL_THERE,
     // How far the page has scrolled, in pixels.
     scrolledPx: () -> Float,
+    // Where the title bar ends, in pixels from the top of the screen.
+    barPx: () -> Float,
     actions: @Composable () -> Unit,
 ) {
     val width = LocalConfiguration.current.run { bookCoverWidthDp(screenWidthDp, screenHeightDp, BOOK_COVER_RATIO) }
@@ -195,7 +198,7 @@ internal fun BookPageHeader(
             BookPositionBar(p)
         }
         Spacer(Modifier.height(Space.Tight))
-        actions()
+        ScrollingButtons(barPx, scrolledPx) { actions() }
     }
 }
 
@@ -319,6 +322,7 @@ fun BookScreen(nav: NavController, id: String) {
                                 .onGloballyPositioned { titleTop = it.positionInRoot().y - pageTop; titleHeight = it.size.height },
                             there = there,
                             scrolledPx = { scrolled },
+                            barPx = { pageTop + statusPx + barPx },
                         ) {
                             // Dynamic colours: Play in the cover's colour, as an album's (books and podcasts too).
                             androidx.compose.runtime.CompositionLocalProvider(

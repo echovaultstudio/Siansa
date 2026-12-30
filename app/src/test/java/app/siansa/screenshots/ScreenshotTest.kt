@@ -2,6 +2,11 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -2340,6 +2345,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A page's buttons near the title bar: not there yet, almost under it and nearly gone.
+            Scene("buttons_fade") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(88.dp, 35.dp, (-18).dp).forEach { toBar ->
+                        val toBarPx = with(androidx.compose.ui.platform.LocalDensity.current) { toBar.toPx() }
+                        var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                        app.siansa.ui.ScrollingButtons({ top - toBarPx }, { 1_000f }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
+                            app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                                heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
+                        }
+                    }
+                }
+            },
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     // Centred over the dock, as on the page.
@@ -2498,6 +2516,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("help_reports") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.SettingsGroup("Something wrong, or an idea?") { app.siansa.ui.HelpReports(sendCrashes = true) }
+                }
+            },
+            // About in Siansa Dev: which build it is, and an experiment with a long name.
+            Scene("about_test_build") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Siansa") {
+                        app.siansa.ui.TestBuildRows(app.siansa.ui.testBuildRows(985, "experiment/covers-and-player-with-a-very-long-name-that-has-to-wrap"))
+                    }
                 }
             },
             // Your reports: fixed with a note, taken up with long words, not planned, and just in.

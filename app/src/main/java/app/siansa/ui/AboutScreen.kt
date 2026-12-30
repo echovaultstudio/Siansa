@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.NavController
+import app.siansa.BuildConfig
 import app.siansa.log.AppLog
 
 /** Where About's links go (#576). */
@@ -49,7 +50,28 @@ internal object AboutLinks {
 }
 
 /**
- * Settings › About (#576): the version, and links to the open-source licences on siansa.app, the docs and the privacy
+ * Which test build this is, as About's rows under the version: its number, the one its download on GitHub has, and
+ * the experiment it was made for when it isn't built from dev. Nothing in a release, or in a build made by hand.
+ */
+internal fun testBuildRows(number: Int, branch: String): List<Pair<String, String>> = when (branch) {
+    "" -> emptyList()
+    "dev" -> listOf("Build" to "$number")
+    else -> listOf("Build" to "$number", "Experiment" to branch.removePrefix("experiment/"))
+}
+
+/** About's rows for a test build. A long experiment name wraps beside its title. */
+@Composable
+internal fun TestBuildRows(rows: List<Pair<String, String>>) {
+    rows.forEach { (name, value) ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            SettingName(name)
+            SettingValue(value, Modifier.weight(1f).testTag("about$name"))
+        }
+    }
+}
+
+/**
+ * Settings › About (#576): the version (and which build it is, in Siansa Dev), and links to the open-source licences on siansa.app, the docs and the privacy
  * policy. Each opens in the browser.
  */
 @Composable
@@ -69,6 +91,7 @@ fun AboutScreen(nav: NavController) {
                     SettingName("Version", Modifier.weight(1f))
                     SettingValue(version, Modifier.testTag("aboutVersion"))
                 }
+                TestBuildRows(remember { testBuildRows(BuildConfig.BUILD_NUMBER, BuildConfig.BUILD_BRANCH) })
                 // What's new (issue #780): was a row of its own on the Settings start page.
                 PageLink("What's new", "The changes in this version", "aboutWhatsNew") { nav.navigate("settings/whatsnew") }
             }

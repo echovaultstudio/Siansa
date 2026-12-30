@@ -31,6 +31,9 @@ android {
         buildConfigField("boolean", "MIXER_ENGINE", "true")
         // The TV app (issue #860, the tv module) builds the same code with this on; the phone app never does.
         buildConfigField("boolean", "TV_APP", "false")
+        // The number and branch of a test build, for About: only the dev build type below fills the branch in.
+        buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
+        buildConfigField("String", "BUILD_BRANCH", "\"\"")
         // Siansa's own TV screen while casting (issue #114, cast-receiver/): its Cast app id from the Google Cast
         // console, from CAST_RECEIVER_ID (CI fills it from the repository variable) or siansa.castReceiverId in
         // gradle.properties (for builds from source, such as F-Droid's). Empty: Google's standard TV screen.
@@ -80,6 +83,9 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
+            // The branch CI built it from; empty when built by hand.
+            val branch = System.getenv("GITHUB_REF_NAME").orEmpty().filter { it.isLetterOrDigit() || it in "/-_.#+" }
+            buildConfigField("String", "BUILD_BRANCH", "\"$branch\"")
             matchingFallbacks += "release"
         }
     }
