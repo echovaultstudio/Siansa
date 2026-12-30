@@ -199,8 +199,9 @@ def released_on(path, main):
     here = blob("HEAD", path)
     if here is None or blob(main, path) == here:
         return False
-    taken_out = (git("log", "--full-history", "--diff-filter=D", "--format=%H", main, "--", path) or "").split()
-    return any(blob(f"{commit}^", path) == here for commit in taken_out)
+    # What came before each commit without the file: all of a merge's parents too (-m), as a merge can take it out itself.
+    before = (git("log", "--full-history", "-m", "--diff-filter=D", "--format=%P", main, "--", path) or "").split()
+    return any(blob(commit, path) == here for commit in before)
 
 
 def note_lines(path):
