@@ -73,4 +73,13 @@ class PictureGroundTest {
         assertEquals(drawn, mixPageColour(null, "m1", drawn, tone = tone))
     }
 
+    @Test fun aMixsPageOnAuraHasItsCoversOwnColours() {
+        val six = (1..6).map { Song(id = "$it", title = "Song $it", albumId = "a$it", coverArt = "c$it") }
+        val red = Color(0xFFC02020)
+        val tones = mapOf("c1" to green, "c2" to green, "c3" to blue, "c4" to red)
+        assertEquals(CoverTones(green, green, listOf(blue, red)), mixPageTones(mix.copy(songs = six), "m1", mosaic = true, tone = { tones[it] }))
+        // No cover read, or no mix: the mix's own two, as its page's one colour is.
+        val own = tileColors("m1")
+        assertEquals(tonesOf(own), mixPageTones(null, "m1", tone = { null }))
+    }
 }

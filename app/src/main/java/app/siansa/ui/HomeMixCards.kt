@@ -151,6 +151,23 @@ internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean
 }
 
 /**
+ * The colours of the picture a mix's page shows, for its background on Aura: the one its page is painted in
+ * ([mixPageColour]) and up to two more of the covers' own unlike it.
+ */
+internal fun mixPageTones(mix: Mix?, id: String, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): CoverTones {
+    if (mix == null) return tonesOf(tileColors(id))
+    val covers = mixPageCovers(mix, mosaic)
+    val (main, second) = pictureColors(topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
+    val others = covers.distinct().mapNotNull(tone).fold(listOf<Color>()) { found, c ->
+        if ((found + main).all { CoverPaint.hueApart(CoverPaint.hueOf(it), CoverPaint.hueOf(c)) >= MIX_HUE_APART }) found + c else found
+    }
+    return CoverTones(main, main, others.ifEmpty { listOf(second) }.take(CoverTones.OTHERS))
+}
+
+/** Two covers' colours this far apart in hue (degrees) are two colours on their mix's page. */
+private const val MIX_HUE_APART = 25.0
+
+/**
  * The covers a mix's page picture shows (Gitar's review of #1673): with no look kept from Home ([mosaic]), the four the
  * mosaic draws, or the one it shows with fewer than four ([CoverMosaic]); else the six its card picture is made of
  * ([MixPagePicture]).

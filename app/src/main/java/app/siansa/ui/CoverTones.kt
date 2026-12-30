@@ -188,6 +188,9 @@ object CoverToneStore {
     @Volatile internal var saveAfterMs = 5_000L
 }
 
+/** The two [colours] of a cover Siansa draws, as a picture's. */
+internal fun tonesOf(colours: Pair<Color, Color>): CoverTones = CoverTones(colours.first, colours.first, listOf(colours.second))
+
 /**
  * [coverId]'s [CoverTones]: at once when they're known (kept on the phone, or read ahead), else read now. Null while
  * they're being read, [CoverTones.UNREADABLE] for a cover that couldn't be read, null for no cover.

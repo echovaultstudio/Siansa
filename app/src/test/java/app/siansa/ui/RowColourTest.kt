@@ -31,8 +31,8 @@ class RowColourTest {
         return paint!!
     }
 
-    @Test fun asHomeAndThreeOfItsOwn() {
-        assertEquals(listOf("As Home", "None", "From the cover", "Glow"), RowColour.entries.map { it.label })
+    @Test fun asHomeAndFourOfItsOwn() {
+        assertEquals(listOf("As Home", "None", "From the cover", "Glow", "Aura"), RowColour.entries.map { it.label })
         for (c in RowColour.entries) assertEquals(c, RowColour.of(c.own))
     }
 
@@ -75,6 +75,13 @@ class RowColourTest {
         assertEquals(3, paint.lights.size)
         for (light in paint.lights) assertEquals(CardStrength.FULL.top, CoverPaint.toneOf(light), 1.0)
         assertEquals(CardStrength.FULL.foot, CoverPaint.toneOf(paint.base), 1.0)
+    }
+
+    @Test fun auraIsACardWithItsOwnLights() {
+        CoverToneStore.put("two-colours", CoverTones(Color(0xFFC02020), Color(0xFFC02020), listOf(Color(0xFF2040C0))))
+        val paint = painted(PictureColours.AURA) { cardPaint(own, "two-colours") }
+        assertTrue(paint.aura)
+        assertEquals(CoverPaint.cardAura(Color(0xFFC02020), listOf(Color(0xFF2040C0)), CardStrength.FULL), paint.lights)
     }
 
     @Test fun noneIsABoxOfThePagesOrNoBoxAtAll() {
@@ -140,7 +147,7 @@ class RowColourTest {
             }
         } }
         compose.waitForIdle()
-        assertEquals(mapOf(PictureColours.NONE to ink, PictureColours.COVERS to Color.White, PictureColours.GLOW to Color.White), inks)
+        assertEquals(mapOf(PictureColours.NONE to ink, PictureColours.COVERS to Color.White, PictureColours.GLOW to Color.White, PictureColours.AURA to Color.White), inks)
     }
 
     @Test fun fadeFromBeforeIsReadAsTheCoversColour() {
@@ -157,8 +164,8 @@ class RowColourTest {
         assertEquals(PictureColours.COVERS, PictureColours.MOOD.now)
         assertEquals(PictureColours.COVERS, PictureColours.of("mood"))
         assertFalse(PictureColours.MOOD in PictureColours.OFFERED)
-        assertEquals(listOf(PictureColours.NONE, PictureColours.COVERS, PictureColours.GLOW), PictureColours.OFFERED)
-        assertEquals(listOf(null, PictureColours.NONE, PictureColours.COVERS, PictureColours.GLOW), RowColour.entries.map { it.own })
+        assertEquals(listOf(PictureColours.NONE, PictureColours.COVERS, PictureColours.GLOW, PictureColours.AURA), PictureColours.OFFERED)
+        assertEquals(listOf(null, PictureColours.NONE, PictureColours.COVERS, PictureColours.GLOW, PictureColours.AURA), RowColour.entries.map { it.own })
     }
 
     @Test fun homesIntensityIsOnEveryKindOfCard() {
@@ -173,7 +180,8 @@ class RowColourTest {
         for (intensity in listOf(0, 50, 100)) for (c in covers) {
             val strength = CardStrength.of(intensity)
             val lights = cardLights(c, emptyList(), strength)
-            for (light in lights + cardGround(lights, strength)) assertTrue("$c at $intensity: ${whiteContrast(light)}", whiteContrast(light) >= 4.5f)
+            val aura = CoverPaint.cardAura(c, emptyList(), strength)
+            for (light in lights + cardGround(lights, strength) + aura + auraGround(aura)) assertTrue("$c at $intensity: ${whiteContrast(light)}", whiteContrast(light) >= 4.5f)
         }
     }
 

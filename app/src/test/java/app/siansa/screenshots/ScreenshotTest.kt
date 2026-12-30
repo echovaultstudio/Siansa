@@ -112,6 +112,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Spacer
+import app.siansa.ui.pageAura
 import app.siansa.ui.pageWash
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.material.icons.rounded.Delete
@@ -2247,6 +2248,28 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The same page on Aura: the cover's other colours beside its main one. Three lively colours, a quiet main one
+            // with a lively second, and one colour alone, in deeper shades of itself.
+            Scene("page_aura") {
+                val surface = MaterialTheme.colorScheme.surface
+                Row(Modifier.fillMaxWidth().height(720.dp).background(surface).clipToBounds()) {
+                    listOf(
+                        Color(0xFF2F8C96) to listOf(Color(0xFFC8506A), Color(0xFFE0A560)),
+                        Color(0xFF24353D) to listOf(Color(0xFFD6CE20)),
+                        Color(0xFF8C121E) to emptyList(),
+                    ).forEach { (main, others) ->
+                        val lights = app.siansa.ui.CoverPaint.cardAura(main, others, app.siansa.ui.CardStrength.FULL)
+                        Column(Modifier.weight(1f)) {
+                            Column(Modifier.fillMaxWidth().pageAura(lights, surface) { 1f }.height(560.dp).padding(horizontal = Space.Small)) {
+                                Spacer(Modifier.height(360.dp))  // spacing: exact (the cover's room)
+                                Text("Supercalifragilistic", maxLines = 1)
+                                Text("Album · 2007", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            repeat(3) { Text("Song ${it + 1}", Modifier.padding(horizontal = Space.Small, vertical = Space.Page)) }
+                        }
+                    }
+                }
+            },
             // The glass title bar over a list (an album, a playlist, liked songs…): the page's colour strongest at the top
             // and running out below the bar with no edge, the rows dissolving into it, the title in the middle. Half way
             // in and all the way, on a dark, a bright and a grey cover, with a long title and a button at the right.
@@ -2967,7 +2990,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                     val colourful = app.siansa.ui.CoverTones(Color(0xFF2F8C96), Color(0xFF6A6078), listOf(Color(0xFFC8506A), Color(0xFFE0A560)))
                     val grey = app.siansa.ui.CoverTones(Color(0xFF8A8A8A), Color(0xFF8A8A8A), listOf(Color(0xFFD0D0D0), Color(0xFF404040)))
-                    listOf(app.siansa.data.PlayingBackground.GLOW, app.siansa.data.PlayingBackground.GRADIENT).forEach { style ->
+                    listOf(app.siansa.data.PlayingBackground.GLOW, app.siansa.data.PlayingBackground.AURA, app.siansa.data.PlayingBackground.GRADIENT).forEach { style ->
                         listOf(colourful, grey).forEach { tones ->
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 listOf(0f, 0.5f, 1f).forEach { amount ->

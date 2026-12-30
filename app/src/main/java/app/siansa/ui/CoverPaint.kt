@@ -163,6 +163,26 @@ object CoverPaint {
     /** A light of now playing's background, as bright as [brightness] says (0 to 1, [brightnessOf]). */
     fun light(colour: Color, brightness: Float, chroma: Double): Color = at(colour, toneFor(brightness), chroma)
 
+    /**
+     * The three lights of Aura: [main], which leads, and the picture's own [others], none brighter than [brightness]
+     * nor fuller of colour than [chroma]. A quiet colour stays quiet: it gets hardly more colour than it has on the
+     * picture, and a dark one stays the darker. No colour is made up: those a picture lacks are deeper shades of [main].
+     */
+    fun aura(main: Color, others: List<Color>, brightness: Float, chroma: Double): List<Color> {
+        fun quiet(colour: Color, share: Float): Color {
+            val h = hct(colour)
+            val dark = AURA_DARKEST + (1f - AURA_DARKEST) * ((h.tone - AURA_DARK) / (AURA_LIT - AURA_DARK)).coerceIn(0.0, 1.0).toFloat()
+            return light(colour, brightness * share * dark, minOf(chroma, h.chroma * AURA_MORE + AURA_TOUCH))
+        }
+        // A grey picture's lights differ in brightness alone, so its second is the lightest.
+        val shares = if (isGrey(main)) AURA_GREY else AURA_SHADES
+        return listOf(quiet(main, shares[0]), others.getOrNull(0)?.let { quiet(it, 1f) } ?: quiet(main, shares[1]), others.getOrNull(1)?.let { quiet(it, 1f) } ?: quiet(main, shares[2]))
+    }
+
+    /** [aura] as bright and as full of colour as a card in [strength] at the most. */
+    fun cardAura(main: Color, others: List<Color>, strength: CardStrength): List<Color> =
+        aura(main, others, brightnessOf(strong(main, strength.top, strength.chroma)), strength.chroma)
+
     /** [colour] as bright as [brightness], with as much colour as it has. */
     fun asBrightAs(colour: Color, brightness: Float): Color = hct(colour).let { of(it.hue, it.chroma, toneFor(brightness)) }
 
@@ -228,6 +248,15 @@ object CoverPaint {
     private const val BAND_LIGHT = 90.0
     private const val BAND_CHROMA = 20.0
     private const val DEEPER = 0.6
+    private val AURA_SHADES = listOf(1f, 0.7f, 0.5f)
+    private val AURA_GREY = listOf(0.75f, 1f, 0.5f)
+    /** Colours this dark on the picture and darker get this share of the light; those this light and lighter all of it. */
+    private const val AURA_DARK = 15.0
+    private const val AURA_LIT = 50.0
+    private const val AURA_DARKEST = 0.45f
+    /** How much fuller than on the picture a colour may be, and the touch of colour every one but a grey gets. */
+    private const val AURA_MORE = 1.35
+    private const val AURA_TOUCH = 4.0
     private const val BRIGHT = 65.0
     private const val BRIGHT_CHROMA = 48.0
     private const val GROUND = 10.0

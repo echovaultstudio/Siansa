@@ -54,7 +54,8 @@ internal enum class RowColour(val id: String, val label: String, val own: Pictur
     HOME("home", "As Home", null),
     NONE("none", PictureColours.NONE.label, PictureColours.NONE),
     COVER("cover", PictureColours.COVERS.label, PictureColours.COVERS),
-    GLOW("glow", PictureColours.GLOW.label, PictureColours.GLOW);
+    GLOW("glow", PictureColours.GLOW.label, PictureColours.GLOW),
+    AURA("aura", PictureColours.AURA.label, PictureColours.AURA);
 
     companion object {
         /** What a row has: its [own] colour, or Home's with none. */
@@ -179,7 +180,7 @@ private fun swatchBrush(colour: PictureColours): Brush {
 
 /**
  * Colours to pick by eye (issue #1347): each a round swatch named under it; [chosen] ringed and named in bold. Evenly
- * spread, three or four to a row.
+ * spread, three to five to a row.
  */
 @Composable
 internal fun <T> ColourSwatches(

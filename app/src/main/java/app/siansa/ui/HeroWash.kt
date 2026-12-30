@@ -16,6 +16,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.os.Build
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -192,15 +193,9 @@ private fun grainPaint(from: Float, full: Float, to: Float): Paint {
  */
 internal fun Modifier.pageWash(color: Color, surface: Color, there: () -> Float): Modifier = drawWithCache {
     val end = size.height + HeroWash.PAGE_BELOW * density
-    val from = HeroWash.PAGE_FROM * density
-    val tone = HeroWash.tone(color, surface, lift = false)
     val paint = Paint().apply {
         isDither = true
-        shader = fade(end, PAGE_STEPS) { t ->
-            val y = t * end
-            val under = fineMix(surface, tone, HeroWash.left(y, from, end))
-            fineMix(under, color.copy(alpha = 1f), HeroWash.left(y, HeroWash.PAGE_TOP_FROM * density, HeroWash.PAGE_TOP_TO * density))
-        }
+        shader = pageFade(color, surface, end, density)
     }
     val grain = grainPaint(-1f, 0f, end)
     onDrawBehind {
@@ -214,6 +209,47 @@ internal fun Modifier.pageWash(color: Color, surface: Color, there: () -> Float)
         }
     }
 }
+
+/** [color] from a page's top down to [surface] at [end] (px). */
+private fun pageFade(color: Color, surface: Color, end: Float, density: Float): Shader {
+    val from = HeroWash.PAGE_FROM * density
+    val tone = HeroWash.tone(color, surface, lift = false)
+    return fade(end, PAGE_STEPS) { t ->
+        val y = t * end
+        val under = fineMix(surface, tone, HeroWash.left(y, from, end))
+        fineMix(under, color.copy(alpha = 1f), HeroWash.left(y, HeroWash.PAGE_TOP_FROM * density, HeroWash.PAGE_TOP_TO * density))
+    }
+}
+
+/**
+ * [pageWash] in the three [lights] of Aura: the first is the page's colour, and the other two lie on it as soft lights,
+ * one at the right beside the title and one at the left by the first rows. Each is the same wash in its own colour, seen through a
+ * soft round hole, so words read on it as they do on the page's one colour, and it runs out into the page where that does.
+ */
+internal fun Modifier.pageAura(lights: List<Color>, surface: Color, there: () -> Float): Modifier = pageWash(lights[0], surface, there).drawWithCache {
+    val end = size.height + HeroWash.PAGE_BELOW * density
+    val paints = PAGE_LIGHTS.mapIndexed { i, at ->
+        val colour = lights[i + 1]
+        val hole = RadialGradient(
+            size.width * at.x, end * at.y, maxOf(size.width, end) * at.reach,
+            IntArray(PAGE_LIGHT_STEPS + 1) { ((1f - HeroWash.ease(it / PAGE_LIGHT_STEPS.toFloat())) * at.much * 255f).roundToInt() shl 24 }, null, Shader.TileMode.CLAMP,
+        )
+        Paint().apply {
+            isDither = true
+            shader = ComposeShader(pageFade(colour, surface, end, density), hole, PorterDuff.Mode.DST_IN)
+        }
+    }
+    onDrawBehind {
+        val alpha = (there().coerceIn(0f, 1f) * 255f).roundToInt()
+        if (alpha == 0) return@onDrawBehind
+        drawIntoCanvas { canvas -> paints.forEach { it.alpha = alpha; canvas.nativeCanvas.drawRect(0f, 0f, size.width, end, it) } }
+    }
+}
+
+/** A page's light: where its middle is and how far it goes, as shares of the wash, and how much of it covers the page's colour. */
+private class PageLight(val x: Float, val y: Float, val reach: Float, val much: Float)
+private val PAGE_LIGHTS = listOf(PageLight(1f, 0.42f, 0.52f, 0.8f), PageLight(0f, 0.74f, 0.36f, 0.6f))
+private const val PAGE_LIGHT_STEPS = 12
 
 /** Shades along a whole page's fade: about one every 7 dp, so the straight pieces between them can't be told apart. */
 private const val PAGE_STEPS = 96

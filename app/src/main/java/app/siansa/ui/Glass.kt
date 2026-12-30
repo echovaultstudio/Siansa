@@ -408,17 +408,19 @@ internal fun PlayingBackdrop(coverId: String?, tint: Color, style: app.siansa.da
                 drawRect(Brush.verticalGradient(0f to Color.Transparent, reach * 0.35f to Color.Transparent, reach to Color.Black.copy(alpha = 0.92f), 1f to Color.Black))
             },
         )
-        app.siansa.data.PlayingBackground.GLOW -> {
+        app.siansa.data.PlayingBackground.GLOW, app.siansa.data.PlayingBackground.AURA -> {
+            val aura = style == app.siansa.data.PlayingBackground.AURA
             // One slow turn, round and back; still when the phone's animations are off.
             // Read while drawing, so a frame of the drift redraws the lights and composes nothing again.
             val moving: State<Float>? = if (motionOn()) {
                 rememberInfiniteTransition(label = "glow")
                     .animateFloat(0f, 1f, Motion.ambient(GLOW_TURN_MS, back = true), label = "glowDrift")
             } else null
-            val ground = glowGround(lights, amount)
+            val drawn = if (aura) playingAura(tones, tint, amount) else lights
+            val ground = if (aura) auraGround(drawn) else glowGround(drawn, amount)
             Box(
                 modifier.fillMaxSize().background(ground).drawBehind {
-                    drawGlow(lights, moving?.value ?: 0.5f, amount)
+                    drawLights(drawn, moving?.value ?: 0.5f, amount, aura)
                 },
             )
         }
@@ -440,6 +442,30 @@ internal fun DrawScope.drawGlow(lights: List<Color>, drift: Float, amount: Float
         drawRect(Brush.radialGradient(0f to light, 0.45f to light.copy(alpha = 0.75f), 1f to Color.Transparent, center = at[i], radius = reach))
     }
 }
+
+/** What Aura's three [lights] lie on: the first of them, darker. */
+internal fun auraGround(lights: List<Color>): Color = CoverPaint.asBrightAs(lights[0], brightnessOf(lights[0]) * AURA_GROUND)
+
+/**
+ * The three [lights] of Aura: the first, the cover's main colour, over most of it, the other two smaller and see-through
+ * at the right and at the foot, so it leads wherever they are at [drift] (0 to 1). As wide as [amount] says.
+ */
+internal fun DrawScope.drawAura(lights: List<Color>, drift: Float, amount: Float) {
+    val wide = size.maxDimension * (AURA_REACH_LEAST + (AURA_REACH_MOST - AURA_REACH_LEAST) * amount)
+    fun light(colour: Color, x: Float, y: Float, reach: Float, much: Float) = drawRect(
+        Brush.radialGradient(
+            0f to colour.copy(alpha = much), 0.4f to colour.copy(alpha = much * 0.7f), 1f to colour.copy(alpha = 0f),
+            center = Offset(size.width * x, size.height * y), radius = wide * reach,
+        ),
+    )
+    light(lights[0], 0.2f + 0.3f * drift, 0.2f + 0.1f * drift, 0.8f, 1f)
+    light(lights[1], 1f - 0.25f * drift, 0.55f - 0.12f * drift, 0.42f, 0.78f)
+    light(lights[2], 0.05f + 0.25f * drift, 0.95f - 0.12f * drift, 0.32f, 0.55f)
+}
+
+/** Three [lights] as [aura] has them, or as a glow. */
+internal fun DrawScope.drawLights(lights: List<Color>, drift: Float, amount: Float, aura: Boolean) =
+    if (aura) drawAura(lights, drift, amount) else drawGlow(lights, drift, amount)
 
 /**
  * The three colours of a glow: [main] and two [others]. Those it lacks are made from its main one: turned in hue, or for a
@@ -479,6 +505,12 @@ internal fun playingLights(tones: CoverTones?, tint: Color, amount: Float): List
     return three.mapIndexed { i, c -> CoverPaint.light(c, bright * steps[i], chroma) }
 }
 
+/** The three lights of now playing's background with Aura at [amount]: no brighter and no fuller of colour than [playingLights]. */
+internal fun playingAura(tones: CoverTones?, tint: Color, amount: Float): List<Color> = CoverPaint.aura(
+    tones?.main?.takeIf { it != Color.Unspecified } ?: tint.copy(alpha = 1f), tones?.others.orEmpty(),
+    playingBrightness(amount), LIGHT_CHROMA_LEAST + (LIGHT_CHROMA_MOST - LIGHT_CHROMA_LEAST) * amount,
+)
+
 /** How bright now playing's background is at [amount], as the eye sees it (0 black, 1 white). */
 internal fun playingBrightness(amount: Float): Float = PLAYING_BRIGHT_LEAST + (PLAYING_BRIGHT_MOST - PLAYING_BRIGHT_LEAST) * amount.coerceIn(0f, 1f)
 
@@ -513,6 +545,9 @@ private const val GLOW_TURN_MS = 14_000
 private const val GLOW_GROUND = 0.3f
 private const val GLOW_REACH_LEAST = 0.5f
 private const val GLOW_REACH_MOST = 0.85f
+private const val AURA_GROUND = 0.6f
+private const val AURA_REACH_LEAST = 0.85f
+private const val AURA_REACH_MOST = 1.15f
 private const val BLUR_SCALE = 1.4f
 private const val BLUR_SOFT = 90f
 private const val BLUR_SHARP = 28f

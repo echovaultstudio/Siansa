@@ -62,6 +62,35 @@ class PlayingBackdropTest {
         }
     }
 
+    /** Aura: no light brighter than the Intensity asks for, whatever the cover's colours. */
+    @Test fun whiteWordsReadOnAuraAsOnAGlow() {
+        for (c in covers) for (amount in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) for (others in listOf(emptyList(), covers.take(2), covers.takeLast(2))) {
+            val lights = playingAura(CoverTones(c, c, others), c, amount)
+            (lights + auraGround(lights)).forEach { light ->
+                assertTrue("$c at $amount: ${contrastWithWhite(light)}", contrastWithWhite(light) >= if (amount <= 0.5f) 4.5f else 3f)
+            }
+        }
+    }
+
+    @Test fun auraKeepsAQuietColourQuietAndADarkOneTheDarker() {
+        val cream = Color(0xFFD9D0BC); val navy = Color(0xFF141C2B); val red = Color(0xFFD0302A)
+        val glow = playingLights(CoverTones(red, red, listOf(cream, navy)), red, 0.75f)
+        val aura = playingAura(CoverTones(red, red, listOf(cream, navy)), red, 0.75f)
+        fun colourful(c: Color) = maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue)
+        assertTrue("cream: ${colourful(aura[1])} under ${colourful(glow[1])}", colourful(aura[1]) < colourful(glow[1]) / 2)
+        assertTrue("navy under the red", brightnessOf(aura[2]) < brightnessOf(aura[0]) * 0.75f)
+        // Every one keeps its hue.
+        listOf(red, cream, navy).zip(aura).forEach { (from, light) -> assertTrue("$from gave $light", CoverPaint.hueApart(CoverPaint.hueOf(from), CoverPaint.hueOf(light)) < 10) }
+    }
+
+    @Test fun auraMakesUpNoColours() {
+        val blue = Color(0xFF2E6F9A)
+        val lights = playingAura(CoverTones(blue, blue), blue, 0.5f)
+        assertEquals(3, lights.distinct().size)
+        for (light in lights) assertTrue("$light", CoverPaint.hueApart(CoverPaint.hueOf(blue), CoverPaint.hueOf(light)) < 8)
+        assertTrue(playingAura(CoverTones(Color(0xFF808080), Color(0xFF808080)), Color(0xFF808080), 0.5f).all { CoverPaint.isGrey(it) })
+    }
+
     @Test fun aCoverOfOneColourStillGivesThreeLights() {
         val lights = playingLights(CoverTones(Color(0xFF2E6F9A), Color(0xFF2E6F9A)), Color(0xFF2E6F9A), 0.5f)
         assertEquals(3, lights.distinct().size)

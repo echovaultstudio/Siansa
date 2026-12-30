@@ -149,7 +149,8 @@ fun CardPicture(
         return
     }
     val draw = LocalCoverDraw.current
-    val glowing = LocalPictureColours.current == app.siansa.data.PictureColours.GLOW
+    val glowing = LocalPictureColours.current.lights
+    val aura = LocalPictureColours.current == app.siansa.data.PictureColours.AURA
     // With no colour nothing here is painted in the cover's: a cover has no light of its own to stand on, and fills its
     // picture; a photo stands on nothing; and something without a cover is a box of the page's.
     val none = LocalPictureColours.current == app.siansa.data.PictureColours.NONE
@@ -173,12 +174,21 @@ fun CardPicture(
             .let { if (glowing) it.copy(deep = CoverPaint.card(it.first, strength = strength).first) else it }
     }
     // With Glow a painted picture is painted as the row's cards are: its colours as three soft lights.
-    val lights = remember(glowing, paint, strength) { if (glowing) cardLights(paint.first, listOf(paint.second), strength) else emptyList() }
+    // Aura's are made of the colours as the picture has them, not lifted first: a quiet one stays quiet.
+    val lights = remember(glowing, aura, paint, distinct, top, colors, tone, strength) {
+        when {
+            aura -> pictureColors(top, distinct, colors).let { own ->
+                CoverPaint.cardAura(tone ?: own.first, top?.let { CoverToneStore.get(it)?.others } ?: listOf(own.second), strength)
+            }
+            glowing -> cardLights(paint.first, listOf(paint.second), strength)
+            else -> emptyList()
+        }
+    }
     // Its own layer: drawn once and reused while a row scrolls, stickers and shadows too. With no colour a name's foot is
     // cut out of it, so the page shows under the name.
     Box(modifier.clip(shape).meltLayer(LocalPictureColours.current == app.siansa.data.PictureColours.NONE).testTag("cardPicture-${shown.id}")) {
         if (round && top != null) {
-            if (!none) Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
+            if (!none) Box(Modifier.fillMaxSize().glowFill(paint, lights, strength, aura))
             draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(ROUND_PHOTO).aspectRatio(1f).shadow(GLOW_SHADOW, CircleShape).testTag("cardPictureRound"), CircleShape, null)
         } else when (shown) {
             PictureStyle.MOSAIC -> Column(Modifier.fillMaxSize()) {
@@ -188,12 +198,12 @@ fun CardPicture(
             }
             // Siansa Beats' own cover comes here as One cover (above), and On this day's own two as Auto ([PictureStyle.drawn]).
             PictureStyle.COVER, PictureStyle.AUTO, PictureStyle.BEATS, PictureStyle.ARTISTS, PictureStyle.PLAIN -> draw(top, px, Modifier.fillMaxSize(), RectangleShape, null)
-            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength, plain = none)
+            PictureStyle.AURA -> AuraPicture(paint, title, ownName, lights, strength, aura, plain = none)
             PictureStyle.FROST -> FrostPicture(paint, top, title, artists, ownName, px)
             PictureStyle.POSTER -> PosterPicture(paint, distinct.ifEmpty { listOfNotNull(top) }, title, artists, ownName, px)
             PictureStyle.GLOW -> {
                 // Its light is its colours, not the cover blurred, so a dull cover glows too.
-                Box(Modifier.fillMaxSize().glowFill(paint, lights, strength))
+                Box(Modifier.fillMaxSize().glowFill(paint, lights, strength, aura))
                 draw(top, px, Modifier.align(Alignment.Center).fillMaxSize(GLOW_COVER).shadow(GLOW_SHADOW, RoundedCornerShape(Corner.Piece)), RoundedCornerShape(Corner.Piece), null)
             }
             PictureStyle.PILE, PictureStyle.TAPED, PictureStyle.CUTOUTS -> Stickers(shown, distinct, paint, title, names ?: showName, px)
@@ -266,11 +276,11 @@ internal fun Modifier.meshFill(paint: PicturePaint): Modifier = drawBehind {
     drawRect(Brush.radialGradient(listOf(paint.second, paint.second.copy(alpha = 0f)), Offset(size.width * 0.95f, size.height * 0.85f), size.width * 0.7f))
 }
 
-/** The card's own colour, for a round photo to stand on; with the row's Colour on Glow, its three [lights]. */
-private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>, strength: CardStrength): Modifier = drawBehind {
+/** The card's own colour, for a round photo to stand on; with the row's Colour on Glow or Aura, its three [lights]. */
+private fun Modifier.glowFill(paint: PicturePaint, lights: List<Color>, strength: CardStrength, aura: Boolean): Modifier = drawBehind {
     if (lights.isNotEmpty()) {
-        drawRect(cardGround(lights, strength))
-        drawGlow(lights, GLOW_STILL, CARD_GLOW)
+        drawRect(if (aura) auraGround(lights) else cardGround(lights, strength))
+        drawLights(lights, GLOW_STILL, CARD_GLOW, aura)
         return@drawBehind
     }
     drawRect(Brush.linearGradient(CoverPaint.card(paint.first, strength = strength).toList()))
@@ -364,7 +374,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.grain() {
  * at the foot. [plain]: where its row has no colour, a box of the page's, still, with its name in the theme's ink.
  */
 @Composable
-private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength, plain: Boolean = false) {
+private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, lights: List<Color>, strength: CardStrength, aura: Boolean, plain: Boolean = false) {
     val period = (AURA_SLOW_MS - (AURA_SLOW_MS - AURA_QUICK_MS) * paint.energy).toInt()
     val drift = rememberDrift(period, title.hashCode())
     val box = glassBoxFill
@@ -376,8 +386,8 @@ private fun AuraPicture(paint: PicturePaint, title: String, named: Boolean, ligh
             val w = size.width
             val h = size.height
             if (lights.isNotEmpty()) {
-                drawRect(cardGround(lights, strength))
-                drawGlow(lights, 0.5f + 0.5f * kotlin.math.sin(a), CARD_GLOW)
+                drawRect(if (aura) auraGround(lights) else cardGround(lights, strength))
+                drawLights(lights, 0.5f + 0.5f * kotlin.math.sin(a), CARD_GLOW, aura)
                 return@drawBehind
             }
             drawRect(Brush.linearGradient(CoverPaint.card(paint.first, strength = strength).toList()))

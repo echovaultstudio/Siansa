@@ -504,6 +504,7 @@ fun VibeScreen(nav: NavController, id: String) {
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         saveAsPlaylist = true,
         // Among Home's mixes, where the vibes pinned from the Portal are too.
         homePin = vibe?.let {

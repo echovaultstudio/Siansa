@@ -40,9 +40,10 @@ internal fun lift(c: Color): Color = CoverPaint.bright(c)
 /** A deep shade of [c] (the same colour, dark), for a picture's ground and a name's fade. */
 internal fun deep(c: Color): Color = CoverPaint.ground(c)
 
-/** A swatch of [colours]: two shades of a cover's colour, or a wheel of colours for Glow. None's is the theme's own ([swatchBrush]). */
+/** A swatch of [colours]: two shades of a cover's colour, a wheel of colours for Glow, or one of mostly one colour for Aura. None's is the theme's own ([swatchBrush]). */
 internal fun swatchOf(colours: PictureColours): List<Color> = when (colours.now) {
     PictureColours.GLOW -> listOf(Color(0xFF8E5BD0), Color(0xFF2C9C96), Color(0xFFCC5A45))
+    PictureColours.AURA -> listOf(Color(0xFF8C4A5E), Color(0xFF8C4A5E), Color(0xFF8C4A5E), Color(0xFF3E4A78))
     else -> listOf(Color(0xFF3A8FB0), Color(0xFF17405A))
 }
 

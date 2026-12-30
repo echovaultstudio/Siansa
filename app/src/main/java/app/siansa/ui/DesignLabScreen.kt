@@ -66,6 +66,11 @@ fun DesignLabScreen(nav: NavController) {
                 hint = "A soft colour at the top of Home, Your Library, Search and Settings: from the cover of what's playing, always the theme's, or none.",
                 optionTag = { it.name },
             ) { save(look.copy(pageTop = it)) }
+            PickOne(
+                "Album and playlist pages", look.pageBackground, app.siansa.data.PageBackground.entries, "labPageBackground", { it.label },
+                hint = "Behind the cover and the first songs, on mix and radio pages too. Colour is the cover's main colour; Aura is all its colours as soft lights.",
+                optionTag = { it.name },
+            ) { save(look.copy(pageBackground = it)) }
             // The TV has no status bar.
             if (!app.siansa.BuildConfig.TV_APP) {
                 TopBarChoice(settings.topBar) {
@@ -76,7 +81,7 @@ fun DesignLabScreen(nav: NavController) {
         }
         if (look != settings.came.glassLook) {
             SettingsGroup("Advanced", tag = "lab-reset") {
-                ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts the font, shapes and surfaces, the Play button, now playing's background, the artist's colour and Page tops back. Colours, text strength, icons and the status bar are kept.") {
+                ActionRow("Back to Siansa's look", "Reset", "labReset", hint = "Puts the font, shapes and surfaces, the Play button, now playing's background, the artist's colour, Page tops and the album and playlist pages back. Colours, text strength, icons and the status bar are kept.") {
                     AppLog.i("Style", "Design Lab: reset")
                     save(settings.came.glassLook)
                 }
@@ -182,7 +187,7 @@ fun LabNowPlayingScreen(nav: NavController) {
         SettingsGroup("Background", tag = "lab-background") {
             PickOne(
                 "Style", look.playingBackground, app.siansa.data.PlayingBackground.offered, "labBackground", { it.label },
-                hint = "Behind now playing. Glow is the cover's colours as lights that drift; Blur is the cover, enlarged and soft; Gradient is its colours at the top, running down into black." +
+                hint = "Behind now playing. Glow is the cover's colours as lights that drift; Aura is the same but calmer, with the main colour leading; Blur is the cover, enlarged and soft; Gradient is its colours at the top, running down into black." +
                     if (canBlur) "" else " This phone's Android can't blur, so Blur shows the cover dimmed.",
                 optionTag = { it.name },
             ) { save(look.copy(playingBackground = it)) }

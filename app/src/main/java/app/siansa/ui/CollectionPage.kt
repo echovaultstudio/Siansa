@@ -172,6 +172,8 @@ fun CollectionPage(
     onNewPicks: (() -> Unit)? = null,
     // A page's own Home pin (a vibe's), in the card's place in the + sheet.
     homePin: PinToggle? = null,
+    // The colours of a page without a [coverId], for its background on Aura: its drawn cover's two, or a mix's covers'.
+    tones: CoverTones? = null,
 ) {
     val graph = LocalGraph.current
     val player by graph.player.state.collectAsStateWithLifecycle()
@@ -240,7 +242,13 @@ fun CollectionPage(
     val washPx = statusPx + barPx + with(density) { GlassBar.TAIL.toPx() }
     val surface = MaterialTheme.colorScheme.surface
     // The page's colour, on under the first rows: it goes as the cover does. Made once, not on every scrolled pixel.
-    val wash = remember(color, surface, coverPx) { Modifier.pageWash(color, surface) { 1f - smooth((scrolled / coverPx).coerceIn(0f, 1f)) } }
+    val aura = if (LocalGlassLook.current.pageBackground == app.siansa.data.PageBackground.AURA) rememberPageAura(coverId, tones, color) else null
+    @Suppress("NAME_SHADOWING")
+    val color = aura?.first() ?: color
+    val wash = remember(color, aura, surface, coverPx) {
+        val there = { 1f - smooth((scrolled / coverPx).coerceIn(0f, 1f)) }
+        if (aura != null) Modifier.pageAura(aura, surface, there) else Modifier.pageWash(color, surface, there)
+    }
     val arrow = pageArrow(surface, MaterialTheme.colorScheme.onSurface, 1f - smooth(progress), statusPx + barPx / 2f, scrolled, density.density, barStep)
     // Albums with several discs get a heading above each disc (its title, or "Disc 2").
     val discs = remember(songs, numbered, discTitles) { if (numbered && songs != null) discHeaders(songs, discTitles) else emptyMap() }

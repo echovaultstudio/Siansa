@@ -517,6 +517,8 @@ enum class PictureColours(val id: String, val label: String) {
     NONE("none", "None"),
     COVERS("covers", "From the cover"),
     GLOW("glow", "Glow"),
+    /** Its picture's colours as soft lights too, calmer: the main one leads, and quiet colours stay quiet. */
+    AURA("aura", "Aura"),
     /** Retired: the card's colour darker over its bottom third. A shade, not a colour: read as [COVERS]. */
     FADE("fade", "Fade"),
     /**
@@ -529,7 +531,10 @@ enum class PictureColours(val id: String, val label: String) {
     MONO("mono", "Mono");
 
     /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
-    val kept: Boolean get() = this == NONE || this == COVERS || this == GLOW
+    val kept: Boolean get() = this == NONE || this == COVERS || lights
+
+    /** Whether its cards are painted in soft lights: [GLOW] and [AURA]. */
+    val lights: Boolean get() = this == GLOW || this == AURA
 
     /** This choice, or what a retired one is read as: [COVERS]. */
     val now: PictureColours get() = if (kept) this else COVERS
