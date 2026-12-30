@@ -2,6 +2,8 @@ package app.siansa.playback
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
+import android.os.Looper
 import app.siansa.data.AppSettings
 import app.siansa.data.BookProgress
 import app.siansa.data.BookRepository
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** A place reached without a connection goes to the Audiobookshelf user who reached it, whoever is set up by then. */
@@ -106,6 +109,20 @@ class BookLoginTest {
         assertEquals(listOf("kids-1"), written)
         assertEquals("the name's own is left alone", 600.0, places.waitingFor("b", places.whose(login("", "max")))?.currentSec)
         assertNull("once known, the name isn't started from", books.login().typed)
+    }
+
+    /** Were the name saved alone, Siansa closed right after would leave the place behind for good. */
+    @Test fun aTokensUserAndItsPlacesAreSavedAtOnce() {
+        listenOffline()
+        val before = places.whose()
+        val seen = mutableListOf<Boolean>()
+        val saves = SharedPreferences.OnSharedPreferenceChangeListener { p, _ -> seen += p.all.keys.any { it.startsWith("name:") } && p.all.keys.any { it.startsWith("$before:") } }
+        prefs.registerOnSharedPreferenceChangeListener(saves)
+        places.learn(settings, "Max")
+        shadowOf(Looper.getMainLooper()).idle()
+        prefs.unregisterOnSharedPreferenceChangeListener(saves)
+        assertTrue(seen.isNotEmpty())
+        assertTrue("the name is never there with the place still under the token", seen.none { it })
     }
 
     @Test fun whatWaitsUnderATokenIsntDroppedForAPlaceTheServerAlreadyHas() {

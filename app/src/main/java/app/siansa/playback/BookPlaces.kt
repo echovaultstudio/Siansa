@@ -21,7 +21,7 @@ internal fun booksLogin(s: AppSettings, name: String? = null): Int {
     return listOf(serverOf(s), user.trim().lowercase().ifEmpty { s.audiobookshelfToken }).hashCode()
 }
 
-/** Whose each Audiobookshelf token is, as the server said, kept in [prefs]. */
+/** Whose each Audiobookshelf token is, as the server said, kept in [prefs]: the ones [BookPlaces] keeps its places in. */
 class BookLogins(private val prefs: SharedPreferences) {
     private fun keptAs(s: AppSettings) = "name:${listOf(serverOf(s), s.audiobookshelfToken).hashCode()}"
 
@@ -31,7 +31,8 @@ class BookLogins(private val prefs: SharedPreferences) {
     /** Whether it's known whose login this is: signing in with a name says so itself. */
     fun known(s: AppSettings): Boolean = s.audiobookshelfToken.isBlank() || prefs.contains(keptAs(s))
 
-    internal fun learn(s: AppSettings, name: String) = prefs.edit().putString(keptAs(s), name.trim()).apply()
+    /** The change that says [s]'s token is [name]'s, to save together with what follows from it. */
+    internal fun learn(s: AppSettings, name: String): SharedPreferences.Editor = prefs.edit().putString(keptAs(s), name.trim())
 }
 
 /**
@@ -103,22 +104,22 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     /**
      * The server says [s]'s token is [name]'s. What was kept under the token alone is theirs. Of two places for one book
      * the one still waiting to be sent stays, as sending it compares it with the server's; of two that wait, the later.
+     * All of it is saved at once: were Siansa closed in between, the places would stay behind under the token.
      */
     @Synchronized fun learn(s: AppSettings, name: String) {
+        val edit = (logins ?: return).learn(s, name)
         val from = whose(s)
-        logins?.learn(s, name)
-        val to = whose(s)
-        if (to == from) return
-        val edit = prefs?.edit()
+        val to = booksLogin(s, name)
+        if (to == from) return edit.apply()
         for (key in keys(from)) {
             val moved = places.remove(ours(key, from)) ?: continue
-            edit?.remove(ours(key, from))
+            edit.remove(ours(key, from))
             val there = places[ours(key, to)]
             if (there != null && (moved.sent || (!there.sent && moved.at <= there.at))) continue
             places[ours(key, to)] = moved
-            edit?.putString(ours(key, to), AppJson.encodeToString(Place.serializer(), moved))
+            edit.putString(ours(key, to), AppJson.encodeToString(Place.serializer(), moved))
         }
-        edit?.apply()
+        edit.apply()
         became[from] = to
     }
 
@@ -261,6 +262,9 @@ class BookPlaces(private val prefs: SharedPreferences? = null, private val login
     private fun placeOf(server: BookProgress) = Place(
         server.currentSec, if (server.finished) 0.0 else server.currentSec, server.durationSec, server.finished, sent = true, at = server.updatedAt,
     )
+
+    /** The last place known in [key], or null. */
+    @Synchronized fun progress(key: String, whose: Int = login()): BookProgress? = progressOf(key, whose)
 
     /** The place in [key] that the server doesn't have yet, or null. */
     @Synchronized fun waitingFor(key: String, whose: Int = login()): BookProgress? = if (unsent(key, whose)) progressOf(key, whose) else null

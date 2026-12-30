@@ -603,16 +603,27 @@ class BookPlayer(
         }
     }
 
-    /** [markFinished] for the book that's loaded: for who listens to it, also when another login is set up by now. */
-    fun markLoadedFinished(finished: Boolean) {
-        markFinished(_state.value.book ?: return, finished, login)
+    /** Whether the screens show [listener]'s places: not when another login was set up while their book is loaded. */
+    private fun onScreen(listener: BookLogin) = listener.whose == graph.books.login().whose
+
+    /** How far who listens is in the book that's loaded. */
+    fun loadedProgress(): BookProgress? {
+        val listener = login
+        return if (onScreen(listener)) graph.books.progress.value[_state.value.book?.id] else places.progress(placeKey, listener.whose)
     }
 
-    /** Marks a book finished, or not, for [listener]: on the server and in the screens. */
-    fun markFinished(book: Book, finished: Boolean, listener: BookLogin = graph.books.login()) {
-        val now = graph.books.progress.value[book.id]
+    /** [markFinished] for the book that's loaded: for who listens to it, also when another login is set up by now. */
+    fun markLoadedFinished(finished: Boolean) {
+        mark(_state.value.book ?: return, finished, login, loadedProgress())
+    }
+
+    /** Marks a book finished, or not: on the server and in the screens. */
+    fun markFinished(book: Book, finished: Boolean) = mark(book, finished, graph.books.login(), graph.books.progress.value[book.id])
+
+    /** Marks [book] for [listener], who is at [now] in it. */
+    private fun mark(book: Book, finished: Boolean, listener: BookLogin, now: BookProgress?) {
         val sec = if (finished) book.durationSec.toDouble() else now?.currentSec?.takeIf { !now.finished } ?: 0.0
-        graph.books.noteProgress(progressAt(book, sec, finished))
+        if (onScreen(listener)) graph.books.noteProgress(progressAt(book, sec, finished))
         places.marked(book.id, sec, book.durationSec.toDouble(), finished, listener.whose)
         graph.scope.launch {
             try {
