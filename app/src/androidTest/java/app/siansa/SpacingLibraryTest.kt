@@ -34,6 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.composable
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.siansa.data.AlbumCategory
@@ -886,6 +887,48 @@ class SpacingLibraryTest : SpacingCheck() {
         assertTrue("What was under the title comes up under the bar: ${byline.value} dp vs bar ${bar.bottom.value} dp",
             byline - bar.bottom <= Space.Section * 2)
         compose.onNodeWithText("The only song").assertIsDisplayed()
+    }
+
+    /**
+     * An album's page as it scrolls: the title pushes the cover up, a page's gap between them at every step, while the
+     * cover gets smaller; the title never crosses it.
+     */
+    @Test fun theTitleNeverCrossesTheCoverAsThePageScrolls() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val songs = (1..40).map { app.siansa.data.Song(id = "c-$it", title = "Song $it", artist = "Artist", album = "Album") }
+        compose.setContent {
+            val nav = androidx.navigation.compose.rememberNavController()
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+            ) {
+                SiansaTheme {
+                    app.siansa.ui.CollectionPage(
+                        nav = nav,
+                        title = "Album",
+                        color = Color(0xFF3A3A44),
+                        songs = songs,
+                        cover = { m -> Box(m.background(Color.Gray)) },
+                        header = { androidx.compose.material3.Text("Artist") },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
+        val whole = compose.onNodeWithTag("collectionCover", useUnmergedTree = true).getBoundsInRoot()
+        val step = with(compose.density) { ((whole.bottom - whole.top) / 6).toPx() }
+        var last = whole.right - whole.left
+        repeat(4) { i ->
+            list.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, step) }
+            compose.waitForIdle()
+            val cover = compose.onNodeWithTag("collectionCover", useUnmergedTree = true).getBoundsInRoot()
+            val title = compose.onNodeWithTag("collectionTitle", useUnmergedTree = true).getBoundsInRoot()
+            assertEven("The gap between cover and title, step ${i + 1}", title.top - cover.bottom, Space.Page, 1.dp)
+            assertTrue("The cover gets smaller, step ${i + 1}", cover.right - cover.left < last)
+            last = cover.right - cover.left
+        }
     }
 
     /**
