@@ -150,6 +150,7 @@ private fun GenreScreenContent(nav: NavController, name: String) {
         // Wikipedia), or how many songs it has when there's no description.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = {
             val about = aboutState.valueOrNull() ?: keptAbout
             if (about != null) {
@@ -214,6 +215,7 @@ fun RadioScreen(nav: NavController, kind: String, key: String) {
         // Its name is on its cover; Play in the cover's colour.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = {
             CollectionByline(null, null, null, (when (kind) { "mood" -> "Sound radio"; "centre" -> "Mood radio"; else -> "Genre radio" }) + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: ""))
         },
@@ -260,6 +262,7 @@ fun BlendScreen(nav: NavController, playlistId: String) {
         // Its name is on its cover; Play in the cover's colour.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = { CollectionByline(null, null, null, "Song alchemy" + (songs.valueOrNull()?.let { " · ${it.size} songs" } ?: "")) },
         rowExtras = { RadioHeart(nav, title, colors) },
         onNewPicks = { round++ },
@@ -292,6 +295,7 @@ fun MoodScreen(nav: NavController, text: String) {
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = {
             if (r != null) {
                 Text(r.description, style = TextStyles.Detail, textAlign = headAlign())

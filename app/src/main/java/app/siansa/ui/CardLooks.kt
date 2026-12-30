@@ -25,17 +25,19 @@ val LocalCardStrength = compositionLocalOf { CardStrength.FULL }
 /** How to fill a card: a solid under a wash (either may be all there is), and what its words are drawn in. */
 class CardPaint(
     val base: Color, val wash: Brush?, val text: Color, val faint: Color,
-    /** A glow's three lights over [base] ([glowCardPaint]); none for any other paint. */
+    /** The three lights over [base] of a card on Glow or Aura ([glowCardPaint]); none for any other paint. */
     val lights: List<Color> = emptyList(),
     /** Without a colour ([PictureColours.NONE]): a box as the page's other boxes are, its words in the theme's inks. */
     val plain: Boolean = false,
     /** Without a box as well: nothing is filled, and the picture on it goes out into whatever is behind the card. */
     val open: Boolean = false,
+    /** Whether [lights] are Aura's, not a glow's. */
+    val aura: Boolean = false,
 )
 
 /**
  * The paint of a card on Home: the colour of the [picture] on it, or its [own] two with none (a radio, a genre). Its
- * Colour ([LocalPictureColours]) may say otherwise: Glow, its picture's colours as soft lights, or None, no colour
+ * Colour ([LocalPictureColours]) may say otherwise: Glow or Aura, its picture's colours as soft lights, or None, no colour
  * ([plainCardPaint]; [melts]: its words stand on its picture's fade). A card drawn for white words all over (Your
  * listening) isn't [plainable]: with None it keeps its cover's colour. [songIds] aren't read: a card's
  * colour is its picture's alone.
@@ -43,7 +45,7 @@ class CardPaint(
 @Composable
 fun cardPaint(own: Pair<Color, Color>, picture: String? = null, songIds: List<String> = emptyList(), melts: Boolean = false, plainable: Boolean = true): CardPaint {
     if (LocalPictureColours.current == PictureColours.NONE && plainable) return plainCardPaint(open = melts && picture != null)
-    if (LocalPictureColours.current == PictureColours.GLOW) return glowCardPaint(own, picture)
+    if (LocalPictureColours.current.lights) return glowCardPaint(own, picture)
     return coverCardPaint(if (picture != null) coverSeed(picture) else own.first, strength = LocalCardStrength.current)
 }
 
@@ -70,9 +72,9 @@ internal fun CardPaint.shadesPicture(): Boolean = !plain || text.luminance() > 0
 internal fun nameInk(): Color = if (LocalPictureColours.current == PictureColours.NONE) androidx.compose.material3.MaterialTheme.colorScheme.onBackground else Color.White
 
 /**
- * A card whose Colour is Glow: its [picture]'s main colour and two more of its own as soft lights, as now playing's
+ * A card whose Colour is Glow or Aura: its [picture]'s main colour and two more of its own as soft lights, as now playing's
  * background has them, or its [own] two without a picture. As bright and as full of colour as every other card
- * ([cardLights]).
+ * ([cardLights]). With Aura those lights are calmer ([CoverPaint.cardAura]).
  */
 @Composable
 internal fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint {
@@ -80,9 +82,10 @@ internal fun glowCardPaint(own: Pair<Color, Color>, picture: String?): CardPaint
     val main = if (picture != null) coverSeed(picture) else own.first
     val others = if (picture != null) rememberCardTones(picture)?.others.orEmpty() else listOf(own.second)
     val strength = LocalCardStrength.current
-    return remember(main, others, strength) {
-        val lights = cardLights(main, others, strength)
-        CardPaint(cardGround(lights, strength), null, Color.White, Color.White.copy(alpha = CARD_SECOND_LINE), lights)
+    val aura = LocalPictureColours.current == PictureColours.AURA
+    return remember(main, others, strength, aura) {
+        val lights = if (aura) CoverPaint.cardAura(main, others, strength) else cardLights(main, others, strength)
+        CardPaint(if (aura) auraGround(lights) else cardGround(lights, strength), null, Color.White, Color.White.copy(alpha = CARD_SECOND_LINE), lights, aura = aura)
     }
 }
 
@@ -120,6 +123,6 @@ internal fun Modifier.cardColour(paint: CardPaint, shape: Shape): Modifier {
     // The wash on a fresh Modifier: on `this` it would carry the chain before it (the card's padding) a second time,
     // and paint the wash a padding's width inside the solid.
     val wash = paint.wash?.let { Modifier.background(it, shape) } ?: Modifier
-    val glow = if (paint.lights.isEmpty()) Modifier else Modifier.clip(shape).drawBehind { drawGlow(paint.lights, GLOW_STILL, CARD_GLOW) }
+    val glow = if (paint.lights.isEmpty()) Modifier else Modifier.clip(shape).drawBehind { drawLights(paint.lights, GLOW_STILL, CARD_GLOW, paint.aura) }
     return background(paint.base, shape).then(wash).then(glow)
 }

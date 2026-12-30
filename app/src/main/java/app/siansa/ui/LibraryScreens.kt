@@ -159,6 +159,7 @@ fun LikedScreen(nav: NavController) {
         nav = nav,
         title = "Liked songs",
         color = CoverPaint.page(heart.first),
+        tones = tonesOf(heart),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
@@ -586,11 +587,17 @@ fun MixScreen(nav: NavController, id: String) {
     // from the page's id, not the loaded mix, so it's there from the first frame.
     val drawn = mixPageCover(MixPictures.of(id))
     val drawnColour = rememberCoverColor(drawn)
+    val pageTones = when {
+        LocalGlassLook.current.pageBackground != app.siansa.data.PageBackground.AURA -> null
+        drawn != null -> rememberCoverTones(drawn)
+        else -> rememberMixPageTones(m, mosaic = MixPictures.of(id) == null)
+    }
     CollectionPage(
         nav = nav,
         title = pageTitle(m?.title, mix, "Mix"),
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
+        tones = pageTones,
         songs = m?.songs,
         wholeSongs = whole?.songs,
         error = (mix as? Load.Err)?.message,

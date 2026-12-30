@@ -189,9 +189,12 @@ class RowLinesTest {
         assertEquals(PictureColours.NONE, CardRow(HomeLook.STORIES).colourDrawn(PictureColours.NONE))
     }
 
-    /** Glow is left out of a row's Colour where a cover fills its card with the name on it, and kept while it's the one chosen. */
+    /** Glow, and Aura with it, is left out of a row's Colour where a cover fills its card with the name on it, and kept while it's the one chosen. */
     @Test fun glowOnlyWhereThereIsRoomForIt() {
-        fun offered(section: HomeSection, row: CardRow) = RowColour.GLOW in rowColours(RowOf(section), row)
+        fun offered(section: HomeSection, row: CardRow): Boolean = rowColours(RowOf(section), row).let { colours ->
+            if (row.ownColour == null) assertEquals("Aura as Glow", RowColour.GLOW in colours, RowColour.AURA in colours)
+            RowColour.GLOW in colours
+        }
         for (look in listOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)) {
             assertFalse("$look", offered(albums, CardRow(look)))
             assertFalse("$look", offered(mixes, CardRow(look, picture = PictureStyle.MOSAIC)))

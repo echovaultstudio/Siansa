@@ -90,6 +90,7 @@ fun CardScreen(nav: NavController, id: String) {
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = {
             CollectionByline(null, null, null, listOfNotNull("Made for you", c?.detail, songs.valueOrNull()?.let { "${it.size} songs" }).joinToString(" · "))
         },

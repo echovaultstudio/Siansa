@@ -77,6 +77,7 @@ fun SearchMoreScreen(nav: NavController, kindId: String?, query: String) {
                 // Play in the cover's colour, as every page with a drawn cover. Its title stays:
                 // the cover says what was searched for, the title what's listed.
                 coverColour = colors.first,
+                tones = tonesOf(colors),
                 header = {},
             )
         }
