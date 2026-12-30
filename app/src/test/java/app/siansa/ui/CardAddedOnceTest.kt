@@ -50,17 +50,17 @@ class CardAddedOnceTest {
                     NavHost(nav, "home") {
                         composable("home") { Text("Home") }
                         composable("arrange") { Text("Arrange") }
-                        composable("editor") { CardEditorScreen(nav, "beats") }
+                        composable("editor") { CardEditorScreen(nav, "new") }
                     }
                 }
             }
         }
         compose.runOnUiThread { nav.navigate("arrange"); nav.navigate("editor") }
         compose.onNodeWithTag("pinnedTitle").performTextInput("Mine")
+        compose.onNodeWithTag("kind-MIXES").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!.let { compose.runOnUiThread { it() } }
         val top = compose.onNodeWithTag("cardEditorSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        val bottom = compose.onNodeWithTag("cardEditorSaveBottom").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         // Before the first tap's card is written, as two quick taps are.
-        compose.runOnUiThread { top(); top(); bottom() }
+        compose.runOnUiThread { top(); top() }
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); nav.currentDestination?.route != "editor" }
         // Room for a second save, were there one, to be written and to go back once more.
         repeat(20) { Thread.sleep(10); shadowOf(Looper.getMainLooper()).idle() }

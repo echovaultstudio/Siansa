@@ -3,11 +3,7 @@ package app.siansa.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
 import app.siansa.data.HomeSection
 import app.siansa.data.RecentPlay
 import app.siansa.data.ShortcutFill
@@ -98,26 +93,5 @@ class RowOwn(
         var chosen by remember(from) { mutableStateOf(from) }
         ValueLine("Artists from", chosen.label, open, "rowArtistsFrom", onClick = onToggle)
         if (open) SegmentBar(ArtistsFrom.entries, chosen, { it.label }, { "artistsFrom-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { chosen = it; onArtistsFrom(it) }
-    }
-}
-
-/**
- * One of your cards' own lines: its name, kept when its line is closed ([onNamed], as the sheet does when it is), and its
- * contents, which open the card's page; and taking it off Home ([onRemove]).
- */
-@Composable
-internal fun CardLines(name: String, onName: (String) -> Unit, title: String, contents: String, open: Boolean, onToggle: () -> Unit, onNamed: () -> Unit, onContents: () -> Unit, onRemove: (() -> Unit)? = null) {
-    ValueLine("Name", title, open, "cardName") { if (open) onNamed(); onToggle() }
-    if (open) {
-        OutlinedTextField(name, onName, singleLine = true, label = { Text("Name on Home") },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onNamed(); onToggle() }),
-            modifier = Modifier.fillMaxWidth().padding(bottom = Space.Medium).testTag("cardNameField"), shape = FieldShape.Line)
-    }
-    SheetRule()
-    // What it shows and where from: on the card's own page.
-    ValueLine("Contents", contents, false, "cardContents") { onNamed(); onContents() }
-    if (onRemove != null) {
-        SheetRule()
-        ValueLine("Take off Home", "Remove", false, "cardRemove") { onNamed(); onRemove() }
     }
 }

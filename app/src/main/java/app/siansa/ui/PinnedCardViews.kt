@@ -78,7 +78,7 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
         else {
             SectionTitle(card.title)
             Text(
-                if (card.contents.fromBooks || card.source == CardSource.PAGE) "Nothing here yet." else "No songs match yet. Change the card in Settings › Home › Cards.",
+                if (card.contents.fromBooks || card.source == CardSource.PAGE) "Nothing here yet." else "Nothing matches yet. Change the card in Settings › Home › Cards.",
                 style = TextStyles.Small,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Page).testTag("pinnedProblem"),
@@ -250,7 +250,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
     // An album card's page is its albums, like a label's (issue #663).
     if (c?.contents == CardContents.ALBUMS) {
         Screen(title = title, nav = nav, actions = {
-            if (c.sort == app.siansa.mix.CardSort.RANDOM) IconButton(onClick = { round++ }) { Icon(Icons.Rounded.Refresh, "New albums") }
+            if (c.sort == app.siansa.mix.CardSort.RANDOM && c.hasRule) IconButton(onClick = { round++ }) { Icon(Icons.Rounded.Refresh, "New albums") }
         }) { padding ->
             LoadBox(content, Modifier.padding(top = padding.calculateTopPadding())) { found ->
                 val albums = found?.albums.orEmpty()

@@ -522,7 +522,7 @@ class SpacingSettingsTest : SpacingCheck() {
             SiansaTheme {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.SHOWN_NOW).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
                     names = app.siansa.ui.shownNames(listOf("Christopherson")),
                     whose = mapOf(app.siansa.data.HomeSection.SHOWN_NOW to "Christopherson Christopherson"),
@@ -538,25 +538,23 @@ class SpacingSettingsTest : SpacingCheck() {
         }
     }
 
-    /** Arrange Home: a pinned page's button to take it off stands before the eye, so the cogs stay under each other, the three as far apart as any two buttons. */
-    @Test fun arrangeTakeOffLeavesTheEyesAndCogsInLine() {
+    /** Arrange Home: a card of yours has the same two buttons as every row, so the eyes and cogs stay under each other. */
+    @Test fun arrangeHomesEyesAndCogsAreInLine() {
         compose.setContent {
             SiansaTheme {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK)),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
-                    cardTitles = mapOf("c1" to "Gym"), pinned = setOf(app.siansa.data.HomeRow.card("c1")),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
+                    cardTitles = mapOf("c1" to "Gym"),
                 )
             }
         }
         val cogs = compose.onAllNodesWithTag("homeLookCog").fetchSemanticsNodes().map { it.boundsInRoot }
-        val off = compose.onAllNodesWithTag("arrangeTakeOff").fetchSemanticsNodes().single().boundsInRoot
+        val eyes = listOf("Hide Gym", "Hide Shortcuts").map { compose.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot }
         assertEquals(2, cogs.size)
         with(compose.density) {
             assertEven("The cogs' left edges", cogs[0].left.toDp(), cogs[1].left.toDp(), 1.dp)
-            assertEven("The button's middle and its row's cog's", off.center.y.toDp(), cogs[0].center.y.toDp(), 1.dp)
-            // Each button takes a 48 dp touch area, wider than it's drawn: two of them from this one's middle to the cog's.
-            assertEven("Two buttons' width from it to the cog, the eye between", (cogs[0].center.x - off.center.x).toDp(), 96.dp, 1.dp)
+            assertEven("The eyes' left edges", eyes[0].left.toDp(), eyes[1].left.toDp(), 1.dp)
         }
     }
 
