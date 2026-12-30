@@ -314,6 +314,9 @@ class BookPlayerPlaceTest {
         fun marked(shelf: FakeShelf) = shelf.asked.count { it.startsWith("PATCH /api/me/progress/b1") }
         graph.books.noteProgress(BookProgress("b1", currentSec = 0.0, durationSec = LENGTH.toDouble(), finished = true, updatedAt = 1))
         assertEquals("the other has finished it, who listens hasn't", false, player.loadedProgress()?.finished)
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = server.url))
+        assertEquals("also back at their own login, before it's read again", false, player.loadedProgress()?.finished)
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
         player.markLoadedFinished(true)
         until("It's marked where it was started") { marked(server) == 1 }
         assertEquals(0, marked(other))

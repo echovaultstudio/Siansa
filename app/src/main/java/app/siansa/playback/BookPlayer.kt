@@ -611,11 +611,8 @@ class BookPlayer(
         if (onScreen(listener)) graph.books.noteProgress(progress)
     }
 
-    /** How far who listens is in the book that's loaded. */
-    fun loadedProgress(): BookProgress? {
-        val listener = login
-        return if (onScreen(listener)) graph.books.progress.value[_state.value.book?.id] else places.progress(placeKey, listener.whose)
-    }
+    /** How far who listens is in what's loaded, as kept for them: the screens may still have another login's answer. */
+    fun loadedProgress(): BookProgress? = places.progress(placeKey, login.whose)
 
     /** [markFinished] for the book that's loaded: for who listens to it, also when another login is set up by now. */
     fun markLoadedFinished(finished: Boolean) {
