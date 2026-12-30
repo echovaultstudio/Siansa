@@ -494,8 +494,11 @@ show or hide it under Arrange Home like any row. A card you make goes first on H
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
 "(copy)", right under it, and opens it to change.
 
-Everything about a card is on that one page. **Add** or **Save** is at the top right:
+Everything about a card is on that one page. **Add** or **Save** is at the top right. Under its name:
 
+- **Look**: any of the fourteen [card types](#card-types), as grey examples to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
+  card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
+  an album's opens it.
 - **Media**: what the card is made of.
   - **Songs** or whole **Albums** from your library, by rules. Playing an album card plays its first albums in turn; its
     page lists every album.
@@ -539,9 +542,6 @@ Everything about a card is on that one page. **Add** or **Save** is at the top r
   **Playlist** when one of its songs is, and has a **File type** when one of its songs does.
 - **Order** (for what the rules find): random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
   added, most played (a song's own plays first), or A to Z; and **Max**, how many at most (up to 500).
-- **Look**: any of the fourteen [card types](#card-types), as grey examples to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
-  card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
-  an album's opens it.
 
 What a line says in a **List**:
 

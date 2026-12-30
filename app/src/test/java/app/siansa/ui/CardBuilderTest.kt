@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performScrollToNode
 import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -102,6 +103,15 @@ class CardBuilderTest {
         val on = albumsOf(picked)
         assertEquals("a5", on.first())
         assertEquals(CardCount(on.size, 1, 3), runBlocking { RuleLibrary(graph).count(picked) })
+    }
+
+    /** What the card looks like comes right under its name, ahead of what's in it. */
+    @Test fun lookIsRightUnderTheName() {
+        editor("new")
+        settle("pinnedTitle")
+        fun top(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot().top
+        assertTrue(top("pinnedTitle") < top("rowLook"))
+        assertTrue(top("rowLook") < top("kind-SONGS"))
     }
 
     @Test fun aCardIsBuiltFromARuleAGroupAndPickedAlbums() {

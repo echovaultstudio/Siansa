@@ -174,7 +174,12 @@ fun CardEditorScreen(nav: NavController, id: String) {
             // What a page pinned before shows is that page: only its name and its look can change.
             val page = c.source == CardSource.PAGE && !isNew
             if (page) Hint(c.detail, Modifier.padding(horizontal = Space.Page, vertical = Space.Small))
-            else {
+            // Right under its name: how the card looks on Home.
+            if (!c.notice) {
+                EditorHeading("Look")
+                CardLookLines(c, settings.homeColour, ::change)
+            }
+            if (!page) {
                 EditorHeading("Media")
                 // A notice counts songs or albums from the library.
                 val kinds = when {
@@ -271,10 +276,6 @@ fun CardEditorScreen(nav: NavController, id: String) {
                         change(c.copy(size = v.toIntOrNull()?.coerceIn(0, if (radio) PinnedCard.SIZE else MAX_SIZE) ?: 0))
                     }
                 }
-            }
-            if (!c.notice) {
-                EditorHeading("Look")
-                CardLookLines(c, settings.homeColour, ::change)
             }
         }
         }
