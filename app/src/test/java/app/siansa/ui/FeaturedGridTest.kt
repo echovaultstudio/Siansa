@@ -13,4 +13,14 @@ class FeaturedGridTest {
             assert(3 * cell + 2 * gap <= width)
         }
     }
+
+    /** On a tablet the featured one stands in a row of more columns, every gap still the same. */
+    @Test fun moreColumnsKeepTheGapsTheSame() {
+        for (columns in 4..8) {
+            val (cell, big) = featuredSquares(1240, 8, columns)
+            assertEquals(2 * cell + 8, big)
+            val across = big + (columns - 2) * (cell + 8)
+            assert(across <= 1240 && 1240 - across < columns) { "$columns columns fill the row: $across" }
+        }
+    }
 }

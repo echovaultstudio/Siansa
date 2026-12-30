@@ -612,6 +612,8 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 - **Each view keeps its own list or grid** (the button next to the sort) until you change it, also after Siansa
   restarts: Playlists can be a grid while Music's Artists stay a list. Albums, Artists and Songs under Music each
   keep their own.
+- **A grid is three across on a phone**, and more on a wider screen: five on an upright tablet, eight on one on its
+  side. Home's cover grids get more columns there the same way, as long as the row has cards to fill them.
 
 ## The buttons under the picture
 

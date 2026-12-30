@@ -141,7 +141,10 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     val queueShown by remember { derivedStateOf { queueLift.value < 1f } }
     pages.moves = motionOn()
     // How far a page travels: the screen's width, so one leaves at the edge as the other comes in.
-    pages.slidePx = with(LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    // Beside the buttons the cover has half the screen, and its two pages move that far.
+    pages.slidePx = with(LocalDensity.current) {
+        LocalConfiguration.current.run { if (playerSideBySide(screenWidthDp, screenHeightDp)) screenWidthDp / 2 else screenWidthDp }.dp.toPx()
+    }
     LaunchedEffect(hasInfo) { if (!hasInfo) pages.reset() }
     BackHandler(enabled = pages.onSecond && !queueOpen && !lyricsOpen) { pages.show(0) }
     // The cover's colour, for the page, the cards under the player and the lyrics screen.
@@ -310,6 +313,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // The player fills the screen: nothing is under it to scroll to.
                 val pageHeight = maxHeight
+                val beside = playerSideBySide(maxWidth.value.toInt(), maxHeight.value.toInt())
                 val queueButton = @Composable {
                     RoundIcon(
                         Icons.AutoMirrored.Rounded.QueueMusic,
@@ -326,68 +330,75 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 }
                 // The page doesn't scroll: its scrolling only hands the finger's way up and down to the pull above.
                 Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                    Column(
-                        Modifier
+                    val topGap = playerTopGapDp(LocalConfiguration.current.screenHeightDp).dp
+                    val topRow = @Composable {
+                        // A Flow mix is named at the top, and opens its own page from there; so is any mix, playlist
+                        // or radio it was played from, else the song's album.
+                        val mix = graph.flow.live(state)
+                        val fromState by graph.playingFrom.state.collectAsStateWithLifecycle()
+                        val from = if (mix == null) graph.playingFrom.live(state.hasMedia, fromState) else null
+                        TopRow(
+                            song, from?.kind?.label ?: playingFromLabel(mix?.name), mix?.name ?: from?.title, onClose = onClose,
+                            onAlbum = {
+                                when {
+                                    mix != null -> { onClose(); nav.navigate("vibe/${mix.vibeId}") }
+                                    from != null -> { onClose(); nav.navigate(from.route) }
+                                    else -> openAlbum()
+                                }
+                            },
+                            onMenu = { menuOpen = true }, onSleep = { sleepOpen = true },
+                        )
+                    }
+                    // On a tablet on its side the cover stands beside the buttons; upright, the page is as wide as a phone's.
+                    PlayerPage(
+                        beside = beside,
+                        topGap = topGap,
+                        topRow = topRow,
+                        modifier = Modifier
+                            .fillMaxWidth()
                             .height(pageHeight)
                             .statusBarsPadding()
                             .padding(horizontal = Space.Section)
                             .padding(bottom = navBar),
-                    ) {
-                        val topGap = playerTopGapDp(LocalConfiguration.current.screenHeightDp).dp
-                        val topRow = @Composable {
-                            // A Flow mix is named at the top, and opens its own page from there; so is any mix, playlist
-                            // or radio it was played from, else the song's album.
-                            val mix = graph.flow.live(state)
-                            val fromState by graph.playingFrom.state.collectAsStateWithLifecycle()
-                            val from = if (mix == null) graph.playingFrom.live(state.hasMedia, fromState) else null
-                            TopRow(
-                                song, from?.kind?.label ?: playingFromLabel(mix?.name), mix?.name ?: from?.title, onClose = onClose,
-                                onAlbum = {
-                                    when {
-                                        mix != null -> { onClose(); nav.navigate("vibe/${mix.vibeId}") }
-                                        from != null -> { onClose(); nav.navigate(from.route) }
-                                        else -> openAlbum()
+                        cover = { place, row ->
+                            // The top row sits exactly halfway between the status bar and the cover. The cover's place holds
+                            // both pages; nothing else on the page moves when they change.
+                            PlayerTop(
+                                topGap = if (row != null) topGap else 0.dp,  // spacing: exact (the row over the cover has it)
+                                row = row ?: {},
+                                cover = {
+                                    // The lyrics take the cover's place in one fade: as one comes in the other goes out, both
+                                    // in place, with no gap and nothing growing ([CoverOrLyrics]). Nothing else on the page
+                                    // moves.
+                                    CoverOrLyrics(
+                                        lyricsOpen,
+                                        // Ready behind the cover whenever the song has lyrics, so they show the moment the
+                                        // button is tapped, with nothing still loading.
+                                        ready = hasLyrics(songLyrics),
+                                        lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown, given = lyrics) },
+                                    ) {
+                                        val coverFade = LocalCoverFade.current
+                                        if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
+                                        else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
+                                            PlayerInfo(
+                                                song,
+                                                onPullAtTop = { pages.readingPull = it },
+                                                stars = rating.takeIf { rates && style.stars.showsInAbout },
+                                                playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
+                                                onRate = ::rate,
+                                                onOpenArtist = { openArtist(song) },
+                                                onOpenDetails = ::openDetails,
+                                                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverFade() },
+                                            )
+                                        }
                                     }
                                 },
-                                onMenu = { menuOpen = true }, onSleep = { sleepOpen = true },
+                                // Siansa Dev: marks the last DJ blend as bad.
+                                belowCover = { BadBlendButton() },
+                                modifier = place,
                             )
-                        }
-                        // The top row sits exactly halfway between the status bar and the cover. The cover's place holds
-                        // both pages; nothing else on the page moves when they change.
-                        PlayerTop(
-                            topGap = topGap,
-                            row = topRow,
-                            cover = {
-                                // The lyrics take the cover's place in one fade: as one comes in the other goes out, both
-                                // in place, with no gap and nothing growing ([CoverOrLyrics]). Nothing else on the page
-                                // moves.
-                                CoverOrLyrics(
-                                    lyricsOpen,
-                                    // Ready behind the cover whenever the song has lyrics, so they show the moment the
-                                    // button is tapped, with nothing still loading.
-                                    ready = hasLyrics(songLyrics),
-                                    lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown, given = lyrics) },
-                                ) {
-                                    val coverFade = LocalCoverFade.current
-                                    if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
-                                    else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
-                                        PlayerInfo(
-                                            song,
-                                            onPullAtTop = { pages.readingPull = it },
-                                            stars = rating.takeIf { rates && style.stars.showsInAbout },
-                                            playing = if (style.nowPlayingStreamInfo) rememberPlayingAs(song, state) else null,
-                                            onRate = ::rate,
-                                            onOpenArtist = { openArtist(song) },
-                                            onOpenDetails = ::openDetails,
-                                            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverFade() },
-                                        )
-                                    }
-                                }
-                            },
-                            // Siansa Dev: marks the last DJ blend as bad.
-                            belowCover = { BadBlendButton() },
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                        )
+                        },
+                    ) {
                         // The name, artist and heart stay where they are. A drag left or right on them moves the pages with
                         // the finger. The filled heart takes the cover's colour.
                         WithAccent(dynamic?.controls, dynamic?.onControls) {

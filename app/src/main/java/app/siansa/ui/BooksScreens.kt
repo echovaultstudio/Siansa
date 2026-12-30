@@ -163,7 +163,7 @@ internal fun BookPageHeader(
     there: () -> Float = ALL_THERE,
     actions: @Composable () -> Unit,
 ) {
-    val width = LocalConfiguration.current.screenWidthDp
+    val width = LocalConfiguration.current.run { bookCoverWidthDp(screenWidthDp, screenHeightDp, BOOK_COVER_RATIO) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -171,8 +171,8 @@ internal fun BookPageHeader(
             .statusBarsPadding()
             .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
     ) {
-        val coverModifier = if (b.podcast) Modifier.size((width * 0.62f).dp)
-        else Modifier.size(width = (width * 0.48f).dp, height = (width * 0.48f * BOOK_COVER_RATIO).dp)
+        val coverModifier = if (b.podcast) Modifier.size(pageCoverSize())
+        else Modifier.size(width = width.dp, height = (width * BOOK_COVER_RATIO).dp)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Cover(b.cover, LARGE_COVER, coverModifier.shadow(18.dp, RoundedCornerShape(Corner.Piece)).testTag("bookCover"), RoundedCornerShape(Corner.Piece))
         }
@@ -271,7 +271,8 @@ fun BookScreen(nav: NavController, id: String) {
     val surface = MaterialTheme.colorScheme.surface
     val listState = rememberLazyListState()
     // The title bar fills in as the cover scrolls away, as on an album's page.
-    val headerPx = with(LocalDensity.current) { (LocalConfiguration.current.screenWidthDp * 0.62f).dp.toPx() }
+    val pageCover = pageCoverSize()
+    val headerPx = with(LocalDensity.current) { pageCover.toPx() }
     val scrolled by remember {
         derivedStateOf { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset.toFloat() else 100_000f }
     }

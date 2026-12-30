@@ -27,9 +27,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -62,7 +60,7 @@ internal fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? 
     val blur by androidx.compose.animation.core.animateDpAsState(slideBlur(slideLabel), Motion.fast(), label = "coverBlur")
     // The cover's corners follow the look's (the Design lab's Corners), as a card's do.
     val coverShape = glassCardShape
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
+    BoxWithConstraints(Modifier.biggestSquare()) {
         val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
 
         suspend fun change(forward: Boolean) {
@@ -221,7 +219,7 @@ internal fun Modifier.pageDrag(pages: PlayerPages): Modifier {
 internal fun CoverPages(pages: PlayerPages, cover: @Composable () -> Unit, info: @Composable () -> Unit) {
     // The second page is only there once it starts to come in.
     val infoShown by remember { derivedStateOf { pages.at > 0f } }
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("playerPages")) {
+    Box(Modifier.biggestSquare().testTag("playerPages")) {
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pages.at * pages.slidePx }) { cover() }
         if (infoShown) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - pages.at) * pages.slidePx }.pageDrag(pages)) { info() }

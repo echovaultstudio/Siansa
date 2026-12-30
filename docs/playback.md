@@ -352,6 +352,9 @@ solid over the first part of the way, so it fades in over the mini player and th
 behind dims. Swipe down and it goes back off the bottom the same way. The book and podcast player open and close the
 same way; with the floating bar their mini player is a floating glass one too.
 
+On a tablet, or a phone on its side, the cover stands beside the song and its buttons, in now playing and in the book
+player alike. On an upright tablet the player keeps a phone's shape, in the middle of the screen.
+
 At the top, now playing says what you're playing from: **Playing from mix** and the mix's name (a Siansa Beats mix or
 one made on the phone), **Playing from playlist**, **Playing from radio**, **Playing from artist**, or **Playing from
 album** and the song's album. Tap the name to open its page.

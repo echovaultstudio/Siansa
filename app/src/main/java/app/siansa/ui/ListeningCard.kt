@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -343,6 +344,9 @@ private fun GenresPage(range: ListenRange, genres: List<CardGenre>, actions: Lis
     }
 }
 
+/** A look back list's square at its widest: a phone's are narrower, a tablet's stay this size. */
+private val BACK_WIDEST = 160.dp
+
 /** The look back lists side by side: its date on a square in its own colour, its name and how many songs. A tap opens it. */
 @Composable
 private fun BackPage(lists: List<TimeCardList>, actions: ListeningActions) {
@@ -350,7 +354,7 @@ private fun BackPage(lists: List<TimeCardList>, actions: ListeningActions) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         lists.forEach { list ->
             val colours = timeListColours(list.kind)
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${list.title}") { actions.openList(list.kind) }.testTag("listeningBack"),
+            Column(Modifier.weight(1f, fill = false).widthIn(max = BACK_WIDEST).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${list.title}") { actions.openList(list.kind) }.testTag("listeningBack"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(colours.first, colours.second))),
                     contentAlignment = Alignment.Center) {

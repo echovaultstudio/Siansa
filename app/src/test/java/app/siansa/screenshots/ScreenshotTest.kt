@@ -175,7 +175,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
          * (PlayerScreen) and its white text (Root, around the player's sheet).
          */
         @Composable
-        private fun OnPlayer(content: @Composable () -> Unit) {
+        internal fun OnPlayer(content: @Composable () -> Unit) {
             MaterialTheme(colorScheme = playerColors(), typography = MaterialTheme.typography) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Box(Modifier.fillMaxWidth().background(Color(0xFF221C2E))) { content() }
@@ -1305,6 +1305,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.NONE, 0, {}, {}, apart = 1, opened = true)
                 }
             },
+            // A tablet on its side: now playing with the cover beside the buttons, and Home's grids with more across.
+            Scene("tablet_player") { TabletPlayerScene() },
+            Scene("tablet_grids") { TabletGridsScene() },
             // A row as a grid (#1263): 3 columns with names (round artists among them, a long name), then 2.
             Scene("home_cover_grid") {
                 val items = (1..15).map { i ->
