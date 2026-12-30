@@ -167,7 +167,8 @@ On an album, playlist, mix, radio, card or genre page, the head sits under the p
 **Continue from 8**) and a description. The bar comes after it, then what belongs
 to the list, at the left edge: the sort, the songs and the sections. As the page scrolls, the head
 pushes the picture up while it shrinks and fades, with the same 16 between them all the way; on an artist's page the name
-sits on the picture's foot, the two move up together, and the bar fades out on its way up.
+sits on the picture's foot and the two move up together. On every page, a book's too, the bar of buttons fades out on
+its way up (`ScrollingButtons`), and takes no taps once it's gone.
 
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.

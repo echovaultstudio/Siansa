@@ -931,7 +931,7 @@ class SpacingLibraryTest : SpacingCheck() {
 
     /**
      * An album's page as it scrolls: the title pushes the cover up, a page's gap between them at every step, while the
-     * cover gets smaller; the title never crosses it.
+     * cover gets smaller; the title never crosses it. The buttons under them fade out on the way, and are gone.
      */
     @Test fun theTitleNeverCrossesTheCoverAsThePageScrolls() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
@@ -969,6 +969,8 @@ class SpacingLibraryTest : SpacingCheck() {
             assertTrue("The cover gets smaller, step ${i + 1}", cover.right - cover.left < last)
             last = cover.right - cover.left
         }
+        // The buttons have faded out by now, well before the title bar, and take no taps.
+        compose.onAllNodesWithTag("playDock", useUnmergedTree = true).assertCountEquals(0)
     }
 
     /**

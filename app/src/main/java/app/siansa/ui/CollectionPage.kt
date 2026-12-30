@@ -338,7 +338,7 @@ fun CollectionPage(
                     }
                     }
                     Spacer(Modifier.height(Space.Page))
-                    pageButtons()
+                    ScrollingButtons({ scrolled }) { pageButtons() }
                     Column(Modifier.fillMaxWidth()) { aboveList() }
                 }
             }

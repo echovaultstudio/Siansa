@@ -148,7 +148,8 @@ fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, Bo
  * The top of a book's or podcast's page, laid out like an album's (issue #626): the cover's colour fading down
  * behind it all, the cover centred (a portrait for a book, a square for a podcast), then the title, the author in
  * bold, the details, Audiobookshelf's description (folded to a few lines until tapped), where you are, and the
- * album page's row of buttons. The title pushes the cover up as the page scrolls ([ScrollingCover]).
+ * album page's row of buttons. The title pushes the cover up as the page scrolls ([ScrollingCover]),
+ * and the buttons fade out on their way up ([ScrollingButtons]).
  */
 @Composable
 internal fun BookPageHeader(
@@ -195,7 +196,7 @@ internal fun BookPageHeader(
             BookPositionBar(p)
         }
         Spacer(Modifier.height(Space.Tight))
-        actions()
+        ScrollingButtons(scrolledPx) { actions() }
     }
 }
 

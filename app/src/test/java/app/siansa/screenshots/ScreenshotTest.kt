@@ -2324,6 +2324,18 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A page's buttons as it scrolls: at rest, part of the way and nearly gone.
+            Scene("buttons_fade") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(0f, 0.4f, 0.8f).forEach { way ->
+                        val span = with(androidx.compose.ui.platform.LocalDensity.current) { 132.dp.toPx() }
+                        app.siansa.ui.ScrollingButtons({ span * way }) {
+                            app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                                heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
+                        }
+                    }
+                }
+            },
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     // Centred over the dock, as on the page.
