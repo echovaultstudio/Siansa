@@ -33,7 +33,7 @@ For what a finger moves or lets go. Only `gentle` (a hint) and `bounce` bounce.
 | `Motion.sheet` | What slides up from the bottom and follows the finger: the queue, the player, the DJ bar |
 | `Motion.snappy` | What keeps close to the finger: a letter bubble, the TV's focus; the Floating bar's pill growing and shrinking on a change of tab (Material's own spring for it) |
 | `Motion.gentle` | A menu or a dot moving to a new place, with a hint of bounce |
-| `Motion.bounce` | The one bouncy landing, kept for play: the dice, the playing bars coming to rest, the mini player coming back as its player closes |
+| `Motion.bounce` | The one bouncy landing, kept for play: the dice, the playing bars coming to rest |
 
 ## Patterns
 

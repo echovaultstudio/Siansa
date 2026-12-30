@@ -350,7 +350,7 @@ a short pull springs back. Closing takes less: a small pull down or a light flic
 that comes up from the bottom of the screen with its top edge under your finger, turning gently from see-through to
 solid over the first part of the way, so it fades in over the mini player and the bar as it passes them, while the page
 behind dims. Swipe down and it goes back off the bottom the same way, and the mini player comes up from behind the
-tabs with a small bounce, with the Floating bar and the Classic one alike. The book and podcast player open and close
+tabs at the speed you swiped, with the Floating bar and the Classic one alike. The book and podcast player open and close
 the same way; with the floating bar their mini player is a floating glass one too.
 
 At the top, now playing says what you're playing from: **Playing from mix** and the mix's name (a Siansa Beats mix or

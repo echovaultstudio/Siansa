@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The mini player sinking as its player opens and coming back up, with a small bounce, as it closes ([MiniLift]). */
+/** The mini player sinking as its player opens and coming back up as it closes ([MiniLift]). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class MiniLiftTest {
@@ -71,8 +71,8 @@ class MiniLiftTest {
         compose.runOnUiThread { sheet.close() }
         val way = buildList { repeat(120) { compose.mainClock.advanceTimeByFrame(); add(under()) } }
         assertEquals("still away as the player sets off", height(), way.first(), 0.5f)
-        assertTrue("goes a little above its place: ${way.min()}", way.min() < -height() * 0.05f)
-        assertTrue("but only a little: ${way.min()}", way.min() > -height() * 0.3f)
+        assertTrue("goes a little above its place: ${way.min()}", way.min() < -height() * 0.02f)
+        assertTrue("but only a little: ${way.min()}", way.min() > -height() * 0.12f)
         assertEquals("and lands in it", 0f, way.last(), 0.5f)
     }
 
@@ -87,7 +87,7 @@ class MiniLiftTest {
 
     @Test fun pulledUpALittleAndLetGoItStays() {
         show()
-        compose.runOnIdle { sheet.dragBy(-300f) }
+        compose.runOnIdle { sheet.dragBy(-150f) }
         compose.waitForIdle()
         assertEquals(0f, under(), 0.5f)
         compose.runOnIdle { sheet.dragBy(-500f) }
@@ -104,7 +104,30 @@ class MiniLiftTest {
         assertEquals(1f, miniLiftAlpha(1.2f), 0f)
         assertTrue(miniLiftScale(0f) < 1f)
         assertEquals(1f, miniLiftScale(1.2f), 0.0001f)
-        assertTrue(miniIsOut(0f))
-        assertFalse(miniIsOut(1f))
+    }
+
+    @Test fun itLeavesSoonAndComesBackOnlyOnTheWayDown() {
+        val mini = MiniOut(0f)
+        assertTrue(mini.at(0.05f))
+        assertFalse("gone soon after the player sets off", mini.at(0.12f))
+        assertFalse("still going up", mini.at(0.15f))
+        assertFalse("a finger that trembles brings nothing back", mini.at(0.13f))
+        assertFalse(mini.at(1f))
+        assertFalse(mini.at(0.3f))
+        assertTrue("back as the player leaves", mini.at(0.29f))
+    }
+
+    @Test fun aPullThatTurnsBackEarlyBringsItBackToo() {
+        val mini = MiniOut(0f)
+        assertFalse(mini.at(0.11f))
+        assertTrue(mini.at(0.05f))
+        assertTrue(mini.at(0f))
+    }
+
+    @Test fun itTakesThePlayersSpeedOnUpToALimit() {
+        assertEquals("let go of slowly: no speed", 0f, miniStartSpeed(0f, 2000f, 120f), 0f)
+        assertEquals(10f, miniStartSpeed(-0.6f, 2000f, 120f), 0.001f)
+        assertEquals("a hard swipe", miniStartSpeed(-50f, 2000f, 120f), miniStartSpeed(-5f, 2000f, 120f), 0f)
+        assertEquals("not measured yet", 0f, miniStartSpeed(-5f, 2000f, 0f), 0f)
     }
 }

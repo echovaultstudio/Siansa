@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -19,10 +20,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -142,11 +146,45 @@ internal fun GraphicsLayerScope.sheetCard(progress: Float, cornerMaxPx: Float) {
     clip = true
 }
 
-/** How far down the sheet has to be for the mini player to come back; higher up than this, it's away. */
-const val MINI_BACK_BELOW = 0.3f
+/** How far up the sheet is when the mini player leaves: before the player's own words reach its place. */
+const val MINI_LEAVES_AT = 0.1f
 
-/** Whether the mini player is out with its sheet at [progress]. */
-internal fun miniIsOut(progress: Float): Boolean = progress < MINI_BACK_BELOW
+/** How far down a closing sheet is when the mini player sets off back up, to land as the player goes. */
+const val MINI_BACK_AT = 0.3f
+
+/** How far a sheet that never got past [MINI_BACK_AT] has to go down again for the mini player to come back. */
+private const val MINI_TURN = 0.05f
+
+/**
+ * Whether the mini player is out with its sheet, told each place the sheet passes ([at]). It leaves as soon as the
+ * sheet sets off, and comes back on the way down only, so a finger that stays still near a line never makes it flicker.
+ */
+internal class MiniOut(progress: Float) {
+    private var highest = progress
+    var out = progress <= MINI_LEAVES_AT
+        private set
+
+    fun at(progress: Float): Boolean {
+        if (out) {
+            out = progress <= MINI_LEAVES_AT
+            highest = progress
+        } else {
+            highest = maxOf(highest, progress)
+            out = progress < minOf(MINI_BACK_AT, highest - MINI_TURN)
+        }
+        return out
+    }
+}
+
+/** The fastest the mini player sets off back up, in its own heights a second: the most it goes past its place. */
+private const val MINI_MOST_SPEED = 24f
+
+/**
+ * How fast the mini player sets off back up, in its own heights a second, with the player going down at [speed]
+ * screens a second: it takes the player's speed on, so a hard swipe lands with a small bounce and a slow one softly.
+ */
+internal fun miniStartSpeed(speed: Float, screenPx: Float, miniPx: Float): Float =
+    if (miniPx <= 0f) 0f else (-speed * screenPx / miniPx).coerceIn(0f, MINI_MOST_SPEED)
 
 /** The mini player's size while it's away; it grows to its own as it comes up. */
 private const val MINI_AWAY_SCALE = 0.86f
@@ -162,21 +200,27 @@ internal fun miniLiftPx(lift: Float, height: Float): Float = (1f - lift) * heigh
 
 /**
  * A mini player ([content]) that goes with its [sheet]: it sinks behind the tabs as the player opens, and once the
- * player has nearly left the screen it comes up again and lands with a small bounce ([Motion.bounce]).
+ * player has nearly left the screen it comes up again at the player's speed and settles ([Motion.gentle]).
  *
  * Put it inside what takes the drag up, never around it: a finger's moves are measured from where that is, so it has
  * to stay still while this moves. The mini player keeps its room, so the page doesn't move.
  */
 @Composable
 internal fun MiniLift(sheet: PlayerSheet, content: @Composable () -> Unit) {
-    val lift = remember(sheet) { Animatable(if (miniIsOut(sheet.progress.value)) 1f else 0f) }
+    val gate = remember(sheet) { MiniOut(sheet.progress.value) }
+    val lift = remember(sheet) { Animatable(if (gate.out) 1f else 0f) }
+    var heightPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(sheet) {
-        snapshotFlow { miniIsOut(sheet.progress.value) }.collectLatest { out ->
-            if (out) lift.animateTo(1f, Motion.bounce()) else lift.animateTo(0f, Motion.fast())
+        snapshotFlow { sheet.progress.value }.map { gate.at(it) }.distinctUntilChanged().collectLatest { out ->
+            if (out) {
+                lift.animateTo(1f, Motion.gentle(), initialVelocity = miniStartSpeed(sheet.progress.velocity, sheet.heightPx, heightPx.toFloat()))
+            } else {
+                lift.animateTo(0f, Motion.fast())
+            }
         }
     }
     Box(
-        Modifier.graphicsLayer {
+        Modifier.onSizeChanged { heightPx = it.height }.graphicsLayer {
             translationY = miniLiftPx(lift.value, size.height)
             alpha = miniLiftAlpha(lift.value)
             scaleX = miniLiftScale(lift.value)
