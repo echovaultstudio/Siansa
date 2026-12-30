@@ -17,8 +17,9 @@ const any = () => new Proxy(function () {}, {
 });
 const interceptors = {};
 let resolver = null;
-let playing = null;
-const player = new Proxy({ getMediaInformation: () => playing, getQueueManager: () => ({ getItems: () => [{ media: playing }] }), setMessageInterceptor: (type, f) => { interceptors[type] = f; }, setMediaUrlResolver: f => { resolver = f; } }, { get: (t, k) => t[k] || (() => {}) });
+// The first song of all is the one playing, the second waits in the queue.
+const inUse = [];
+const player = new Proxy({ getMediaInformation: () => inUse[0], getQueueManager: () => ({ getItems: () => inUse.slice(1).map(media => ({ media })) }), setMessageInterceptor: (type, f) => { interceptors[type] = f; }, setMediaUrlResolver: f => { resolver = f; } }, { get: (t, k) => t[k] || (() => {}) });
 const types = new Proxy({}, { get: (t, k) => k });
 const messages = new Proxy({ MessageType: types }, { get: (t, k) => t[k] || any() });
 const cast = { framework: {
@@ -34,8 +35,8 @@ const asked = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 console.log(JSON.stringify(asked.map(message => {
   const got = interceptors[message.type](message);
   const items = got.items || got.queueData.items;
-  playing = playing || items[0].media;
-  return { got, first: resolver({ media: playing }), plays: items.map(i => resolver({ media: i.media })) };
+  if (inUse.length < 2) inUse.push(items[0].media);
+  return { got, inUse: inUse.map(media => resolver({ media })), plays: items.map(i => resolver({ media: i.media })) };
 })));
 """
 
@@ -109,10 +110,10 @@ class CastReceiverAddresses(unittest.TestCase):
             self.assertNotEqual(whole, later)
             self.assertIn(start, later)
 
-    def test_the_song_playing_is_never_forgotten(self):
+    def test_the_song_playing_and_the_queue_are_never_forgotten(self):
         later = [insert(API_KEY + "&n=%d" % n) for n in range(2500)]
-        answers = self.ask(insert(SUBSONIC), *later)
-        self.assertEqual({SUBSONIC}, {a["first"] for a in answers})
+        answers = self.ask(insert(SUBSONIC), insert(PASSWORD), *later)
+        self.assertEqual({(SUBSONIC, PASSWORD)}, {tuple(a["inUse"]) for a in answers[1:]})
         self.assertEqual([API_KEY + "&n=2499"], answers[-1]["plays"])
 
     def test_the_phone_still_reads_what_it_needs(self):
