@@ -118,6 +118,16 @@ class PlayerConnectionTest {
         assertEquals(1, told)
     }
 
+    @Test fun playNextTappedAfterRemoveBeforeThePlayerIsReachedMovesTheTickedSong() {
+        val moved = mutableListOf<Int>()
+        music.play(songs("a", "b", "c", "d", "e"))
+        music.removeFromQueue(listOf(2)) { moved += -1 }
+        music.moveToPlayNext(listOf(2)) { moved += it }
+        phone.waitFor("a to play") { phone.playing == "a" }
+        expect("[a] c b d e")
+        assertEquals("only the last one asked for", listOf(1), moved)
+    }
+
     @Test fun aSongMovesUpToPlayNext() {
         playing("a", "b", "c", "d", from = 1)
         val moved = mutableListOf<Boolean>()
