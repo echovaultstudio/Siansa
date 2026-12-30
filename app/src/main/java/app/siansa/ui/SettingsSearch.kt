@@ -181,6 +181,7 @@ fun SettingsSearchScreen(nav: NavController) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val hits = remember(query) { SettingsIndex.find(query) }
     Screen(title = "Find a setting", nav = nav) { padding ->
+        TitleBackWith(query)
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().padding(horizontal = Space.Page)) {
             OutlinedTextField(
                 value = query,

@@ -213,6 +213,7 @@ fun YourLibraryScreen(nav: NavController) {
     // The row with the name and its buttons tucks away as the list scrolls; the chips stay.
     val header = rememberHeaderTuck()
     CompositionLocalProvider(LocalHeaderTuck provides header) {
+    TitleBackWith(kind, sub, tag, query)
     Column(Modifier.fillMaxSize()) {
         LibraryHeader(
             modifier = Modifier.tucksAway(header, givesRoom = true),

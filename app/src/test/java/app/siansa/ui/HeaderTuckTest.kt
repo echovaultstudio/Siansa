@@ -158,6 +158,24 @@ class HeaderTuckTest {
         compose.onNodeWithText("The title").assertIsDisplayed()
     }
 
+    /** A list looked through by name, now with too few left to scroll. */
+    @Test fun theTitleIsBackWithAnotherFilter() {
+        val list = LazyListState()
+        var find by mutableStateOf("")
+        compose.setContent {
+            Screen("The title", nav = null) { padding ->
+                TitleBackWith(find)
+                LazyColumn(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page").underHeader(list), list) {
+                    items(if (find.isEmpty()) 60 else 2) { Box(Modifier.fillMaxWidth().height(60.dp)) }
+                }
+            }
+        }
+        tuckOnly()
+        compose.runOnIdle { find = "a" }
+        compose.waitForIdle()
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
     private fun tuckOnly() {
         // The finger's first bit is the slop, which moves nothing.
         drag(-55)

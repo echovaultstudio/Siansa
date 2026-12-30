@@ -138,6 +138,16 @@ internal fun Modifier.risesTo(header: HeaderTuck, stays: Dp, givesRoom: Boolean 
     }
 }
 
+/**
+ * Brings the page's title back when [what] it shows changes (a filter, a word looked up): the new list may be too short to
+ * scroll, and its top is where it begins.
+ */
+@Composable
+internal fun TitleBackWith(vararg what: Any?) {
+    val header = LocalHeaderTuck.current ?: return
+    LaunchedEffect(header, *what) { header.show() }
+}
+
 /** The page under a header that tucks away: it moves up with it, and is as much taller. */
 internal fun Modifier.risesWith(header: HeaderTuck): Modifier = layout { measurable, constraints ->
     val up = header.px.roundToInt()
