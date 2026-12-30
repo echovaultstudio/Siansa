@@ -646,7 +646,8 @@ that page has: **New picks** on a card or mood playlist, **Save as playlist** on
 
 ## A playlist's page
 
-The playlist's **+** has its own lines after the ones every page has:
+The playlist's **+** has its own lines after the ones every page has. The **⋮** beside a playlist in a list (Your
+Library, or Home's **Playlists** opened in full) opens the same sheet without opening the playlist.
 
 - **More like this playlist**: new songs that sound like the whole playlist, with Siansa Beats or AudioMuse-AI.
 - **Rename**, **Change picture** and **Remove picture**, on a playlist you may change.

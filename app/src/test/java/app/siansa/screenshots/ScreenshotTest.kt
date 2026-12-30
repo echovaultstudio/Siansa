@@ -2663,6 +2663,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.LibraryStationRowForTest("Rocket Hour", "Podcast · Ada Lovelace · 479 episodes", "pod-3", podcast = true)
                 }
             },
+            // Playlists in Your Library and in Home's full list: rows with their ⋮, long names cut off, one pinned.
+            Scene("playlists_list") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    Column {
+                        app.siansa.ui.LibraryPlaylistRowForTest("Sunday mornings", "Playlist · Ada · 42 songs", pinned = true)
+                        app.siansa.ui.LibraryPlaylistRowForTest("Unbelievably long playlist name for rainy evenings by the sea", "Playlist · On this phone")
+                        app.siansa.ui.PlaylistRow(
+                            app.siansa.data.Playlist("p1", "Unbelievably long playlist name for rainy evenings by the sea", songCount = 1204, owner = "Ada Lovelace and friends"),
+                            onClick = {}, menu = { app.siansa.ui.PlaylistMoreButton(app.siansa.ui.PlaylistMore(), "p1") },
+                        )
+                    }
+                }
+            },
             // Siansa Beats' mixes in Your Library, as a list and as a grid: the covers of their own pages.
             Scene("library_mixes") { LibraryMixesScene() },
             // A podcast's page (issue #353): its header and episodes, one playing, a long title on two lines.
