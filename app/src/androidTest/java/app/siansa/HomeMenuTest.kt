@@ -25,9 +25,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.siansa.ui.ARRANGE_HOME_ROUTE
+import app.siansa.ui.ArrangeHomePage
 import app.siansa.ui.HomeMenuButton
 import app.siansa.ui.HomeMenuInfo
 import app.siansa.data.HomeMenuItem
@@ -72,22 +76,28 @@ class HomeMenuTest {
                         picked += item
                         when (item) {
                             HomeMenuItem.SOURCES -> sourcesOpen = true
-                            HomeMenuItem.ARRANGE, HomeMenuItem.PLAY_ON, HomeMenuItem.DICE -> Unit
+                            HomeMenuItem.ARRANGE -> nav.navigate(ARRANGE_HOME_ROUTE)
+                            HomeMenuItem.PLAY_ON, HomeMenuItem.DICE -> Unit
                         }
                     }
-                    Box(Modifier.fillMaxSize()) {
-                        // Home's page: long enough to scroll, the notices and the menu button at its top (issue #872).
-                        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                            val open = app.siansa.ui.rememberHomeMenuOpen(menu)
-                            app.siansa.ui.HomeTopBar(
-                                listOf(app.siansa.mix.Notices.newAlbums(2, "a")!!), onOpen = {}, menuOpen = open,
-                                menuBar = { app.siansa.ui.HomeMenuBar(menu, info, HomeMenuItem.default, open = open, onPick = ::pick) },
-                            ) {
-                                HomeMenuButton(menu, casting = casting, filterActive = false, onPick = ::pick, onHold = onHold)
+                    NavHost(nav, "home") {
+                        composable("home") {
+                            Box(Modifier.fillMaxSize()) {
+                                // Home's page: long enough to scroll, the notices and the menu button at its top (issue #872).
+                                Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                                    val open = app.siansa.ui.rememberHomeMenuOpen(menu)
+                                    app.siansa.ui.HomeTopBar(
+                                        listOf(app.siansa.mix.Notices.newAlbums(2, "a")!!), onOpen = {}, menuOpen = open,
+                                        menuBar = { app.siansa.ui.HomeMenuBar(menu, info, HomeMenuItem.default, open = open, onPick = ::pick) },
+                                    ) {
+                                        HomeMenuButton(menu, casting = casting, filterActive = false, onPick = ::pick, onHold = onHold)
+                                    }
+                                    Box(Modifier.fillMaxWidth().height(3000.dp))
+                                }
+                                HomeMenuOverlay(menu)
                             }
-                            Box(Modifier.fillMaxWidth().height(3000.dp))
                         }
-                        HomeMenuOverlay(menu)
+                        composable(ARRANGE_HOME_ROUTE) { ArrangeHomePage(nav) }
                     }
                     if (sourcesOpen) SourcesSheet { sourcesOpen = false }
                 }
