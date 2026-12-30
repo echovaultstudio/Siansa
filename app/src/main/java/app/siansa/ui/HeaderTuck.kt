@@ -96,7 +96,10 @@ internal class HeaderTuck(private val scope: CoroutineScope, private val tucks: 
         return before - px
     }
 
-    fun settle() = goTo(HeaderEdge.settled(px, roomPx))
+    /** The finger let go. A title already on its way goes on: a glide that ends after [show] doesn't take it away again. */
+    fun settle() {
+        if (settling?.isActive != true) goTo(HeaderEdge.settled(px, roomPx))
+    }
 
     fun show() = goTo(0f)
 
@@ -139,7 +142,7 @@ internal fun Modifier.risesTo(header: HeaderTuck, stays: Dp, givesRoom: Boolean 
 }
 
 /**
- * Brings the page's title back when [what] it shows changes (a filter, a word looked up): the new list may be too short to
+ * Brings the page's title back when [what] it shows changes (a filter, a word looked up, a grid for a list): the new list may be too short to
  * scroll, and its top is where it begins.
  */
 @Composable

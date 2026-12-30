@@ -176,6 +176,43 @@ class HeaderTuckTest {
         compose.onNodeWithText("The title").assertIsDisplayed()
     }
 
+    /** A glide that ends just after the title was brought back, as when the filter changes while the list still moves. */
+    @Test fun aGlideThatEndsLeavesTheTitleComingBack() {
+        var header: HeaderTuck? = null
+        compose.setContent {
+            Screen("The title", nav = null) { padding ->
+                header = LocalHeaderTuck.current
+                Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page").pageScroll(scroll)) { Box(Modifier.fillMaxWidth().height(3_000.dp)) }
+            }
+        }
+        tuckOnly()
+        compose.runOnIdle {
+            header!!.show()
+            header!!.settle()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
+    /** A page's list shown as a grid, which may fit where the list scrolled. */
+    @Test fun theTitleIsBackWhenAListBecomesAGrid() {
+        val albums = List(12) { app.siansa.data.Album(id = "$it", name = "Album $it", artist = "Someone") }
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        context.getSharedPreferences("view_mode", android.content.Context.MODE_PRIVATE).edit().putBoolean("tuck-test", false).commit()
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverDraw provides { _, _, modifier, _, _ -> Box(modifier) }) {
+                Screen("The title", nav = null) { padding ->
+                    AlbumsGridOrList(albums, "tuck-test", onOpen = {}, modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize())
+                }
+            }
+        }
+        drag(-55, "albumsGridOrList")
+        compose.onNodeWithText("The title").assertIsNotDisplayed()
+        compose.onNodeWithTag("gridListToggle").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
     private fun tuckOnly() {
         // The finger's first bit is the slop, which moves nothing.
         drag(-55)

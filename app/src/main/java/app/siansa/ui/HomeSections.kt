@@ -103,7 +103,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                     else AlphabetIndex.starts(list.map { it.name }).takeIf { AlphabetIndex.shouldShow(list.size, it) }
                 }
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
-                TitleBackWith(find)
+                TitleBackWith(find, grid)
                 if (finds && all.isNotEmpty()) {
                     FindField(find, "Find a genre…", "genreFind", Modifier.padding(horizontal = Space.Page, vertical = Space.Small)) {
                         find = it
