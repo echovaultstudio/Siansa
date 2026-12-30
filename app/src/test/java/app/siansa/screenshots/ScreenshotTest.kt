@@ -2495,6 +2495,14 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.SettingsGroup("Something wrong, or an idea?") { app.siansa.ui.HelpReports(sendCrashes = true) }
                 }
             },
+            // About in Siansa Dev: which build it is, and an experiment with a long name.
+            Scene("about_test_build") {
+                Column(Modifier.padding(Space.Page)) {
+                    app.siansa.ui.SettingsGroup("Siansa") {
+                        app.siansa.ui.TestBuildRows(app.siansa.ui.testBuildRows(985, "experiment/covers-and-player-with-a-very-long-name-that-has-to-wrap"))
+                    }
+                }
+            },
             // Your reports: fixed with a note, taken up with long words, not planned, and just in.
             Scene("my_reports") {
                 fun report(id: String, kind: app.siansa.log.ReportKind, text: String, status: app.siansa.log.ReportStatus, version: String = "", note: String = "", url: String? = null) =

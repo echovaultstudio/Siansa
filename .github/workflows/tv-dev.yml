@@ -77,15 +77,17 @@ jobs:
         run: |
           set -euo pipefail
           short=$(git rev-parse --short HEAD)
+          # The number About shows in the app, so a build on the TV can be matched with its download.
+          number="$GITHUB_RUN_NUMBER"
           if [ "$GITHUB_REF_NAME" = "dev" ]; then
             tag=tv-dev-latest
-            title="Siansa TV Dev ($short)"
+            title="Siansa TV Dev $number ($short)"
           else
             slug=$(printf '%s' "${GITHUB_REF_NAME#claude/}" | tr -c 'A-Za-z0-9.-' '-' | sed 's/-*$//')
             tag="tv-dev-$slug"
-            title="Siansa TV Dev, $GITHUB_REF_NAME ($short)"
+            title="Siansa TV Dev $number, $GITHUB_REF_NAME ($short)"
           fi
-          apk="siansa-tv-dev-$short.apk"
+          apk="siansa-tv-dev-$number-$short.apk"
           cp "$(ls tv/build/outputs/apk/dev/*.apk | head -1)" "$apk"
           notes="Siansa TV Dev, built from \`${GITHUB_REF_NAME}\` at $short on $(date -u '+%Y-%m-%d %H:%M') UTC.
 
