@@ -7,6 +7,9 @@ updates:
     target-branch: dev
     schedule:
       interval: weekly
+    # A new version is offered a week after it comes out, so a bad release is noticed first. Security updates don't wait.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     # Related libraries arrive together, so each pull request can build on its own.
     groups:
@@ -40,6 +43,9 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    # A new version is offered a week after it comes out, so a bad release is noticed first. Security updates don't wait.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
