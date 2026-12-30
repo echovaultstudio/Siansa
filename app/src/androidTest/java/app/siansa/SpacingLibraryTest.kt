@@ -108,10 +108,12 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun playlistRowsHaveTheirDotsInTheMiddle() {
         compose.setContent {
             SiansaTheme {
-                Column {
-                    app.siansa.ui.LibraryPlaylistRowForTest("Mornings", "Playlist · 12 songs")
-                    app.siansa.ui.PlaylistRow(app.siansa.data.Playlist("p1", "Mornings", songCount = 12), onClick = {},
-                        menu = { app.siansa.ui.PlaylistMoreButton(app.siansa.ui.PlaylistMore(), "p1") })
+                androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, _, _ -> androidx.compose.foundation.layout.Box(m) }) {
+                    Column {
+                        app.siansa.ui.LibraryPlaylistRowForTest("Mornings", "Playlist · 12 songs")
+                        app.siansa.ui.PlaylistRow(app.siansa.data.Playlist("p1", "Mornings", songCount = 12), onClick = {},
+                            menu = { app.siansa.ui.PlaylistMoreButton(app.siansa.ui.PlaylistMore(), "p1") })
+                    }
                 }
             }
         }
