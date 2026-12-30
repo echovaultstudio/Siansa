@@ -151,6 +151,20 @@ class DevBuilds(unittest.TestCase):
         self.assertNotIn("Before.", out)
         self.assertIn("- New · Added · **After.**", out)
 
+    def test_a_release_that_reached_main_in_a_merge_counts(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("before.md", "### Fixed\n- **Before.**\n", when=1_762_900_000)
+        self.run_git("checkout", "-q", "-b", "experiment/old")
+        # The release's branch takes the note out itself, so main never holds it: git's short history shows no removal.
+        self.run_git("checkout", "-q", "dev")
+        self.run_git("rm", "-q", "changelog.d/before.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.run_git("checkout", "-q", "main")
+        self.run_git("merge", "-q", "--no-ff", "dev", "-m", "dev into main")
+        self.run_git("checkout", "-q", "experiment/old")
+        self.assertEqual(self.run_git("log", "main", "--diff-filter=D", "--format=%H", "--", "changelog.d/before.md"), "")
+        self.assertNotIn("Before.", rn.dev_notes(main="main", released="1.2.0", dev="dev"))
+
     def test_without_notes_or_a_known_last_build(self):
         self.run_git("checkout", "-q", "-b", "dev")
         self.assertIn("Nothing yet", rn.dev_notes(main="main", since=None, released="1.1.0"))

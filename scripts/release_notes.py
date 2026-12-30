@@ -171,6 +171,11 @@ def git(*args):
     return done.stdout.strip() if done.returncode == 0 else None
 
 
+def blob(ref, path):
+    """What [path] holds at [ref] (its git id), or None when it isn't there."""
+    return git("rev-parse", "-q", "--verify", f"{ref}:{path}") if ref else None
+
+
 def added_by(path):
     """The commit that added a note and when (a Unix time), from the history of what's checked out."""
     line = git("log", "--diff-filter=A", "--format=%H %ct", "-1", "--", path)
@@ -181,8 +186,9 @@ def added_by(path):
 
 
 def released_on(path, main):
-    """Whether [main] has released a note: a release takes its notes out of changelog.d/ on main."""
-    return bool(git("log", main, "--diff-filter=D", "--format=%H", "-1", "--", path))
+    """Whether [main] has released a note: it had it once, and a release has taken it out of changelog.d/ since. The full
+    history, as the release that takes it out can reach main inside a merge, which git's short history passes over."""
+    return blob(main, path) is None and bool(git("log", main, "--full-history", "--format=%H", "-1", "--", path))
 
 
 def note_lines(path):
@@ -201,11 +207,6 @@ def note_lines(path):
         else:
             out.append(line.rstrip())
     return out
-
-
-def blob(ref, path):
-    """What [path] holds at [ref] (its git id), or None when it isn't there."""
-    return git("rev-parse", "-q", "--verify", f"{ref}:{path}") if ref else None
 
 
 def in_dev(path, base, dev):
