@@ -200,12 +200,13 @@ private const val TYPING_MS = 200L
  * takes it off. [onDone] gets what to say, or null when nothing was done.
  */
 @Composable
-internal fun AddToCardDialog(album: Album, onDone: (String?) -> Unit) {
+internal fun AddToCardDialog(opened: Album, onDone: (String?) -> Unit) {
     val graph = LocalGraph.current
     val all by graph.pinnedCards.state.collectAsStateWithLifecycle()
-    // Every album by its id: a card's pick whose id changed on the server is still this album.
+    // The album lists show for every id: a pick whose id changed, or became another library's copy, is still this album.
     var albums by remember { mutableStateOf<Map<String, Album>?>(null) }
-    LaunchedEffect(Unit) { graph.pinnedCards.all(); albums = graph.library.albumsById() }
+    val album = albums?.get(opened.id) ?: opened
+    LaunchedEffect(Unit) { graph.pinnedCards.all(); albums = graph.library.shownAlbumsById() }
     var naming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     // In the app's own scope: the dialog goes before the card is written.

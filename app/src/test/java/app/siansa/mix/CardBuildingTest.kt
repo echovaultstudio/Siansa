@@ -54,6 +54,17 @@ class CardBuildingTest {
         assertEquals("With no library to ask they stay as they are", card, card.withPicksFrom(emptyMap()))
     }
 
+    /** Its id is still known, as another library's copy: it's the album standing for it that is added and taken off. */
+    @Test fun aPickThatBecameACopyIsAddedAndTakenOffAsTheAlbumShown() {
+        val shown = Album("main", "Blue", artist = "Joni")
+        val elsewhere = Album("other", "Blue", artist = "Joni")
+        val saved = PinnedCard("c", "Mine", contents = CardContents.ALBUMS, picks = listOf(CardPick("copy", "Blue", "Joni"), CardPick("other", "Blue", "Joni")))
+        val card = saved.withPicksFrom(mapOf("main" to shown, "copy" to shown, "other" to elsewhere))
+        assertEquals("The same name in another library is an album of its own", listOf("main", "other"), card.picks.map { it.id })
+        assertEquals(card, card.withPick(shown))
+        assertEquals(listOf("other"), card.withoutPick(shown).picks.map { it.id })
+    }
+
     @Test fun theLastAlbumStaysWhereNothingElseSaysWhatsOnTheCard() {
         val blue = Album("b", "Blue")
         val alone = PinnedCard("c", "Mine", contents = CardContents.ALBUMS).withPick(blue)

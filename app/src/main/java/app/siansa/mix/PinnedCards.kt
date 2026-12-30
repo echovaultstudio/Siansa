@@ -415,13 +415,14 @@ fun pickedAlbums(all: List<Album>, card: PinnedCard, copies: Map<String, String>
 private fun pickName(title: String, by: String) = normalizeKey(title) + "|" + normalizeKey(by)
 
 /**
- * This card with each picked album under the id the library ([albums], every one of it by id) has it by now: one whose id
- * is gone is found by its name and artist, as [pickedAlbums] shows it, so it's added and taken off as the same album.
+ * This card with each picked album as lists show it ([shown], by every album's id): another library's copy goes by the
+ * album standing for it, and one whose id is gone is found by its name and artist, as in [pickedAlbums]. So it's added
+ * and taken off as the same album.
  */
-fun PinnedCard.withPicksFrom(albums: Map<String, Album>): PinnedCard {
-    if (picks.all { it.id in albums }) return this
-    val byName = albums.values.associateBy { pickName(it.name, it.artist) }
-    return copy(picks = picks.map { p -> if (p.id in albums) p else byName[pickName(p.title, p.by)]?.let(::CardPick) ?: p }.distinctBy { it.id })
+fun PinnedCard.withPicksFrom(shown: Map<String, Album>): PinnedCard {
+    if (picks.all { shown[it.id]?.id == it.id }) return this
+    val byName by lazy { shown.values.associateBy { pickName(it.name, it.artist) } }
+    return copy(picks = picks.map { p -> (shown[p.id] ?: byName[pickName(p.title, p.by)])?.takeIf { it.id != p.id }?.let(::CardPick) ?: p }.distinctBy { it.id })
 }
 
 /** Whether [album] can come off: a card with nothing else on it, no other album and no rule, would be the whole library. */

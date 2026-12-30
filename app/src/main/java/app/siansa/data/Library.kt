@@ -360,6 +360,13 @@ class LibraryRepository(context: Context) {
     /** Every album, copies in other libraries too, by id: for a song's album details in custom cards (issue #663). */
     suspend fun albumsById(): Map<String, Album> = withContext(Dispatchers.IO) { dao.allAlbums().associate { it.id to it.toAlbum() } }
 
+    /** For every album's id, the album that lists show for it: itself, or the one that stands for another library's copy. */
+    suspend fun shownAlbumsById(): Map<String, Album> {
+        val copies = albumCopies()
+        val all = albumsById()
+        return all.mapValues { (id, album) -> all[copies[id]] ?: album }
+    }
+
     /** Every record label on an album, the most used first, for picking one in a card's rules (issue #663). */
     suspend fun labels(limit: Int = 60): List<String> = withContext(Dispatchers.IO) {
         dao.primaryAlbums().flatMap { a -> unmarkLabels(a.labels) }

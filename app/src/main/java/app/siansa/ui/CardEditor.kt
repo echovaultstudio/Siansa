@@ -89,7 +89,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
         // A card made before rules gets its single fields as rules here, so they can be changed one by one.
         if (!isNew && card == null) card = graph.pinnedCards.get(id)?.migrated() ?: PinnedCard.new()
         if (card?.picks?.isNotEmpty() == true) {
-            val albums = graph.library.albumsById()
+            val albums = graph.library.shownAlbumsById()
             card = card?.withPicksFrom(albums)
         }
     }
