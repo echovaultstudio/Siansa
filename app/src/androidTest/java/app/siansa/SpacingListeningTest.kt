@@ -25,7 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Even spacing, measured on a real screen: Search, Your listening, Your sound and the Time machine. Shared setup in [SpacingCheck]. */
+/** Even spacing, measured on a real screen: Search, Your listening, the sonic fingerprint and the Time machine. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingListeningTest : SpacingCheck() {
     /** Your listening: its Play and Shuffle sit on one line, Shuffle after Play, both inside the card. */
@@ -196,7 +196,7 @@ class SpacingListeningTest : SpacingCheck() {
         assertEven("Words in the row", text.top - dp(row.top), dp(row.bottom) - text.bottom)
     }
 
-    /** Your sound's own page (issue #255): its stat tiles sit the same distance apart. */
+    /** The sonic fingerprint's own page (issue #255): its stat tiles sit the same distance apart. */
     @Test fun fingerprintStatTilesAreEvenlySpaced() {
         val p = app.siansa.mix.FingerprintProfile("d", listOf("happy" to 0.6), emptyList(), 120, "minor", listOf("1", "2"))
         compose.setContent { SiansaTheme { app.siansa.ui.FingerprintStats(p) } }
