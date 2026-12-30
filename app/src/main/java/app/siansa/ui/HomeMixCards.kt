@@ -154,8 +154,7 @@ internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean
  * The colours of the picture a mix's page shows, for its background on Aura: the one its page is painted in
  * ([mixPageColour]) and up to two more of the covers' own unlike it.
  */
-internal fun mixPageTones(mix: Mix?, id: String, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): CoverTones {
-    if (mix == null) return tonesOf(tileColors(id))
+internal fun mixPageTones(mix: Mix, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): CoverTones {
     val covers = mixPageCovers(mix, mosaic)
     val (main, second) = pictureColors(topCover(covers, null), covers.distinct(), tileColors(mix.id), tone)
     val others = covers.distinct().mapNotNull(tone).fold(listOf<Color>()) { found, c ->

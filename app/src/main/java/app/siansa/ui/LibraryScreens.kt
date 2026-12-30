@@ -590,7 +590,7 @@ fun MixScreen(nav: NavController, id: String) {
         title = pageTitle(m?.title, mix, "Mix"),
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
-        tones = if (drawn != null) drawnTones else remember(m) { mixPageTones(m, id, mosaic = MixPictures.of(id) == null) },
+        tones = if (drawn != null) drawnTones else remember(m) { if (m == null) null else mixPageTones(m, mosaic = MixPictures.of(id) == null) },
         songs = m?.songs,
         wholeSongs = whole?.songs,
         error = (mix as? Load.Err)?.message,

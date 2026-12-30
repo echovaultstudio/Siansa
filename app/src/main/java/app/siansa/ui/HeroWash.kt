@@ -16,7 +16,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.os.Build
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -230,12 +229,10 @@ internal fun Modifier.pageAura(lights: List<Color>, surface: Color, there: () ->
     val end = size.height + HeroWash.PAGE_BELOW * density
     val paints = PAGE_LIGHTS.mapIndexed { i, at ->
         val colour = lights[i + 1]
-        val hole = RadialGradient(
-            size.width * at.x, end * at.y, maxOf(size.width, end) * at.reach,
-            IntArray(PAGE_LIGHT_STEPS + 1) { ((1f - HeroWash.ease(it / PAGE_LIGHT_STEPS.toFloat())) * at.much * 255f).roundToInt() shl 24 }, null, Shader.TileMode.CLAMP,
-        )
+        val hole = softHole(size.width * at.x, end * at.y, maxOf(size.width, end) * at.reach, at.much)
         Paint().apply {
             isDither = true
+            isFilterBitmap = true
             shader = ComposeShader(pageFade(colour, surface, end, density), hole, PorterDuff.Mode.DST_IN)
         }
     }
@@ -249,7 +246,24 @@ internal fun Modifier.pageAura(lights: List<Color>, surface: Color, there: () ->
 /** A page's light: where its middle is and how far it goes, as shares of the wash, and how much of it covers the page's colour. */
 private class PageLight(val x: Float, val y: Float, val reach: Float, val much: Float)
 private val PAGE_LIGHTS = listOf(PageLight(1f, 0.42f, 0.52f, 0.8f), PageLight(0f, 0.74f, 0.36f, 0.6f))
-private const val PAGE_LIGHT_STEPS = 12
+
+/**
+ * A round hole at [x], [y] (px), [much] open in its middle and closing softly to nothing at [reach]. A small picture,
+ * stretched, not a gradient: Android 8 can't draw one gradient seen through another.
+ */
+private fun softHole(x: Float, y: Float, reach: Float, much: Float): Shader {
+    val middle = (HOLE_PIXELS - 1) / 2f
+    val pixels = IntArray(HOLE_PIXELS * HOLE_PIXELS) { i ->
+        val away = kotlin.math.hypot(i % HOLE_PIXELS - middle, i / HOLE_PIXELS - middle) / middle
+        ((1f - HeroWash.ease(away)) * much * 255f).roundToInt() shl 24
+    }
+    return BitmapShader(Bitmap.createBitmap(pixels, HOLE_PIXELS, HOLE_PIXELS, Bitmap.Config.ARGB_8888), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        val scale = reach / middle
+        setLocalMatrix(Matrix().apply { setScale(scale, scale); postTranslate(x - scale * HOLE_PIXELS / 2f, y - scale * HOLE_PIXELS / 2f) })
+    }
+}
+
+private const val HOLE_PIXELS = 128
 
 /** Shades along a whole page's fade: about one every 7 dp, so the straight pieces between them can't be told apart. */
 private const val PAGE_STEPS = 96

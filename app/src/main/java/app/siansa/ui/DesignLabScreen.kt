@@ -68,7 +68,7 @@ fun DesignLabScreen(nav: NavController) {
             ) { save(look.copy(pageTop = it)) }
             PickOne(
                 "Album and playlist pages", look.pageBackground, app.siansa.data.PageBackground.entries, "labPageBackground", { it.label },
-                hint = "Behind the cover and the first songs, on mix and radio pages too. Colour is the cover's main colour; Aura is all its colours as soft lights.",
+                hint = "Behind the cover and the first songs, on mix and radio pages too. Colour is the cover's main colour; Aura adds more of its colours as soft lights.",
                 optionTag = { it.name },
             ) { save(look.copy(pageBackground = it)) }
             // The TV has no status bar.
