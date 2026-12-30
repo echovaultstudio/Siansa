@@ -560,7 +560,8 @@ internal fun BookMiniPlayer(
     val book = state.book ?: return
     val tone = rememberCoverColor(book.cover)
     val background = miniBackground(tone)
-    val at = remember { floatArrayOf(0f, 0f) }
+    // A state, so the blurred page behind it is drawn again from its new place as it moves ([MiniLift]).
+    var at by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     val dims = miniSize(floating?.size ?: 1f)
     Box(if (floating != null) Modifier else Modifier.padding(horizontal = Space.Small, vertical = Space.Tight)) {
         Row(
@@ -568,10 +569,10 @@ internal fun BookMiniPlayer(
                 val tint = background.copy(alpha = miniGlassAlpha(floating.glass))
                 Modifier
                     .fillMaxWidth()
-                    .onGloballyPositioned { val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
+                    .onGloballyPositioned { at = it.positionInRoot() }
                     .clip(FloatingShape)
                     .drawBehind {
-                        if (floating.glass > 0f) floating.backdrop?.drawBehindAt(this, at[0], at[1])
+                        if (floating.glass > 0f) floating.backdrop?.drawBehindAt(this, at.x, at.y)
                         drawRect(tint)
                         drawGlassSheen(floating.glass, 1.dp.toPx())
                     }
