@@ -232,7 +232,8 @@ function render() {
   $('title').textContent = m.title || '';
   $('artist').textContent = m.artist || m.albumArtist || '';
   $('album').textContent = m.albumName || '';
-  const art = m.images && m.images.length ? m.images[0].url : '';
+  const own = addresses.get((media.customData || {}).tvSong);
+  const art = own ? own.art : '';
   const bg = art ? 'url("' + art.replace(/["\\\n\r]/g, encodeURIComponent) + '")' : '';
   $('cover').classList.toggle('none', !art);
   if ($('cover').dataset.art !== art) {
@@ -384,49 +385,68 @@ let retrying = false;
 
 const KIND_NAMES = { original: 'original files', converted: 'FLAC conversions', opus: 'Opus', mp3: 'MP3' };
 
-// Remembers what the phone sent, once: the lossy address it came with, and the MP3 one.
+// The songs' own addresses, by a number of the page's own on each song (tvSong). The song itself, as the player has it,
+// gets a short address; what the player plays from is looked up here (setMediaUrlResolver).
+const addresses = new Map();
+let songs = 0;
+
+// The short address: its path, and the parameters that say which song, how the server sends it and from where. The phone
+// goes by them when it seeks (TvSeek), and the player takes two songs with the same address for one it has ready.
+const TOLD = ['id', 'size', 'format', 'audiocodec', 'static', 'timeoffset', 'starttimeticks'];
+function told(url) {
+  const [path, query] = String(url || '').split('#')[0].split(/\?(.*)/s);
+  const kept = (query || '').split('&').filter(p => TOLD.includes(p.split('=')[0].toLowerCase()));
+  return path.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/]*@/i, '$1') + (kept.length ? '?' + kept.join('&') : '');
+}
+
+// Takes the addresses the phone sent out of the song, once, and keeps them: the lossy address it came with, the MP3 one,
+// the original's and the cover's.
 function sent(media) {
-  const c = media && media.customData;
-  if (!c) return null;
-  if (!c.baseUrl) {
-    c.baseUrl = media.contentUrl || media.contentId;
-    c.baseType = media.contentType || 'audio/mpeg';
-  }
+  if (!media) return null;
+  const c = media.customData || {};
+  if (addresses.has(c.tvSong)) return addresses.get(c.tvSong);
+  const base = media.contentUrl || media.contentId;
+  const own = {
+    originalUrl: c.originalUrl, originalType: c.originalType, converted: !!c.converted, opusUrl: c.opusUrl, mp3Url: c.mp3Url,
+    mp3Type: media.customData ? 'audio/mpeg' : media.contentType || 'audio/mpeg', kind: 'mp3', url: base, art: '',
+  };
   // From an older Siansa: the lossy address is the MP3.
-  if (!c.mp3Url && !c.opusUrl) c.mp3Url = c.baseUrl;
-  return c;
+  if (!own.mp3Url && !own.opusUrl) own.mp3Url = base;
+  const images = media.metadata && media.metadata.images || [];
+  if (images.length) own.art = images[0].url;
+  images.forEach(i => { i.url = told(i.url); });
+  if (/^\s*https?:/i.test(media.contentId)) media.contentId = told(media.contentId);
+  media.customData = { tvSong: ++songs };
+  ['siansaSongId', 'siansaEntry', 'originalType', 'converted'].forEach(k => { if (c[k] !== undefined) media.customData[k] = c[k]; });
+  addresses.set(songs, own);
+  // Far more than a queue has: the oldest are of songs long gone.
+  if (addresses.size > 1000) addresses.delete(addresses.keys().next().value);
+  return own;
 }
 
 // What the song plays as now.
 function kindOf(media) {
-  const c = media && media.customData;
-  const url = media && (media.contentUrl || media.contentId);
-  if (!c) return 'mp3';
-  if (c.originalUrl && url === c.originalUrl) return c.converted ? 'converted' : 'original';
-  if (c.opusUrl && url === c.opusUrl) return 'opus';
-  return 'mp3';
+  const own = media && media.customData && addresses.get(media.customData.tvSong);
+  return own ? own.kind : 'mp3';
 }
 
 // Sets the song to the best kind that hasn't failed; returns that kind.
 function pick(media) {
-  const c = sent(media);
-  if (!c) return 'mp3';
-  if (c.originalUrl && !failedKinds[c.converted ? 'converted' : 'original']) {
-    media.contentUrl = c.originalUrl;
-    media.contentType = c.originalType || 'audio/*';
-    return c.converted ? 'converted' : 'original';
-  }
-  if (c.opusUrl && !failedKinds.opus) {
-    media.contentUrl = c.opusUrl;
-    media.contentType = 'audio/ogg';
-    return 'opus';
-  }
-  if (c.mp3Url) {
-    media.contentUrl = c.mp3Url;
-    media.contentType = 'audio/mpeg';
-  }
-  return 'mp3';
+  const own = sent(media);
+  if (!own) return 'mp3';
+  const original = own.converted ? 'converted' : 'original';
+  if (own.originalUrl && !failedKinds[original]) [own.kind, own.url, media.contentType] = [original, own.originalUrl, own.originalType || 'audio/*'];
+  else if (own.opusUrl && !failedKinds.opus) [own.kind, own.url, media.contentType] = ['opus', own.opusUrl, 'audio/ogg'];
+  else if (own.mp3Url) [own.kind, own.url, media.contentType] = ['mp3', own.mp3Url, own.mp3Type];
+  media.contentUrl = told(own.url);
+  return own.kind;
 }
+
+// Where the player gets a song from.
+player.setMediaUrlResolver(req => {
+  const own = sent(req.media);
+  return own ? own.url : null;
+});
 
 function counts(items) {
   const n = { original: 0, converted: 0, opus: 0, mp3: 0 };

@@ -66,6 +66,12 @@ song. Seeks from the phone (always to a point in the song) work as before.
 The app sends each song as MP3 320 plus the original file's address. The page plays the original (FLAC and so on)
 and, if the TV can't, reloads the queue as MP3 and keeps to MP3 for the rest of the session.
 
+## Song addresses
+
+The page keeps the songs' and covers' addresses to itself (`sent` in the page) and hands the player one when it plays
+(`setMediaUrlResolver`). The song in the player's queue has a short address: which song, how the server sends it and from
+where, as the phone goes by those when it seeks (`TvSeek`). `scripts/test_cast_receiver.py` checks it.
+
 ## Trying changes
 
 Edit `index.html`, copy it to the site, and cast again: the TV loads the page fresh each time a cast starts.
