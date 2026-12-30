@@ -53,6 +53,7 @@ import app.siansa.mix.CardCount
 import app.siansa.mix.RuleSpot
 import app.siansa.mix.adding
 import app.siansa.mix.pinnedCardProblem
+import app.siansa.mix.withPicksFrom
 import app.siansa.mix.withRule
 import app.siansa.mix.withoutRule
 import app.siansa.mix.words
@@ -87,6 +88,10 @@ fun CardEditorScreen(nav: NavController, id: String) {
     LaunchedEffect(id) {
         // A card made before rules gets its single fields as rules here, so they can be changed one by one.
         if (!isNew && card == null) card = graph.pinnedCards.get(id)?.migrated() ?: PinnedCard.new()
+        if (card?.picks?.isNotEmpty() == true) {
+            val albums = graph.library.albumsById()
+            card = card?.withPicksFrom(albums)
+        }
     }
     var problem by remember { mutableStateOf<String?>(null) }
     var addingTo by remember { mutableStateOf<AddingTo?>(null) }
@@ -315,7 +320,8 @@ internal fun RulesPart(
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.Small), itemVerticalAlignment = Alignment.CenterVertically) {
             EditorHeading("Rules")
-            if (card.rules.size + card.groups.size > 1) {
+            // One group left alone has a mode too: all of its rules, or any.
+            if (card.rules.size + card.groups.size > 1 || card.groups.any { it.rules.size > 1 }) {
                 // The heading has more room above it than below: as much lower, the chips are level with its word.
                 val level = Modifier.padding(top = Space.Medium)
                 SiansaChip(selected = card.matchAll, onClick = { onChange(card.copy(matchAll = true)) }, label = { Text("All") }, modifier = level.testTag("matchAll"))

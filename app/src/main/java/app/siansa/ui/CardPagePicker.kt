@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -84,10 +85,12 @@ internal fun PinBox(picked: PagePin?, onPick: (PagePin?) -> Unit) {
 internal fun CardPageChoices(query: String, onQuery: (String) -> Unit, choices: List<PageChoice>?, onHome: (String) -> Boolean, onPick: (PagePin) -> Unit) {
     BuilderSearch(query, "Playlist, album, artist", "cardPageSearch", onQuery)
     if (choices?.isEmpty() == true) Hint("Nothing found.", Modifier.padding(horizontal = Space.Page))
-    choices?.take(FOUND_MOST)?.forEach { choice ->
+    var most by remember(query) { mutableIntStateOf(FOUND_MOST) }
+    choices?.take(most)?.forEach { choice ->
         key(choice.pin.route) {
             val there = onHome(choice.pin.route)
             MediaRow(choice.pin.title, if (there) "On Home" else choice.line, choice.pin.cover, { if (!there) onPick(choice.pin) }, choice.round, choice.colors)
         }
     }
+    if (choices != null && choices.size > most) MoreFound { most += FOUND_MOST }
 }

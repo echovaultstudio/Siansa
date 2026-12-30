@@ -32,6 +32,7 @@ import app.siansa.mix.RuleField
 import app.siansa.mix.RuleGroup
 import app.siansa.mix.RuleLibrary
 import app.siansa.mix.RuleOp
+import app.siansa.mix.matches
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -255,5 +256,43 @@ class CardBuilderTest {
         assertEquals("Added to Mine", said.single())
         assertEquals(listOf("a3", "a2", "a4", "a6"), albumsOf(runBlocking { graph.pinnedCards.get("c") }!!))
         assertTrue(runBlocking { graph.pinnedCards.get("songs") }!!.picks.isEmpty())
+    }
+
+    /** Without its one album a card with no rule would be the whole library. */
+    @Test fun aCardsOnlyAlbumIsntTakenOffFromTheAlbumsMenu() {
+        val album = runBlocking { graph.library.album("a3") }!!
+        runBlocking { graph.pinnedCards.add(card().withPick(album)) }
+        val said = mutableListOf<String?>()
+        compose.setContent { SiansaTheme { CompositionLocalProvider(LocalGraph provides graph) { AddToCardDialog(album) { said += it } } } }
+        tap("addToCard")
+        compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); said.isNotEmpty() }
+        assertTrue(said.single()!!.contains("Delete the card"))
+        assertEquals(listOf("a3"), albumsOf(runBlocking { graph.pinnedCards.get("c") }!!))
+    }
+
+    @Test fun moreOfWhatsFoundIsATapAway() {
+        editor("new")
+        tap("kind-ALBUMS")
+        runBlocking { graph.library.putAlbumsAndSongs((1..8).map { Album("b$it", "Blue $it", artist = "Joni") }, emptyList(), emptyList(), emptyList()) }
+        settle("albumPickerSearch")
+        compose.onNodeWithTag("albumPickerSearch").performTextInput("Blue")
+        settle("moreFound")
+        assertEquals(FOUND_MOST, compose.onAllNodesWithTag("mediaRow").fetchSemanticsNodes().size)
+        tap("moreFound")
+        settle("moreFound", there = false)
+        assertEquals(8, compose.onAllNodesWithTag("mediaRow").fetchSemanticsNodes().size)
+    }
+
+    @Test fun oneGroupLeftAloneStillSaysAllOrAny() {
+        val group = RuleGroup(listOf(CardRule(RuleField.YEAR, RuleOp.IS, "2002"), CardRule(RuleField.YEAR, RuleOp.IS, "2004")))
+        runBlocking { graph.pinnedCards.add(card().copy(groups = listOf(group))) }
+        editor("c")
+        settle("matchAny")
+    }
+
+    @Test fun aNameWithACommaIsOneNameInItsRule() {
+        val rule = RuleChoices(labels = listOf("Foo Records, Inc.")).named("foo", CardContents.ALBUMS).single()
+        assertEquals("Foo Records  Inc.", rule.value)
+        assertTrue(rule.matches(app.siansa.mix.AlbumSubject(Album("x", "X", labels = listOf("Foo Records, Inc.")), false, null)))
     }
 }

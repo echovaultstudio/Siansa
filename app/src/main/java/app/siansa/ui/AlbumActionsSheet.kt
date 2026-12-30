@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -200,6 +201,7 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, wholeSongs: List
     var picking by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var toCard by remember { mutableStateOf(false) }
+    val inLibrary by produceState(false, album.id) { value = graph.library.isSynced && graph.library.album(album.id) != null }
     val say: (String) -> Unit = { message -> scope.launch { snack.showSnackbar(message) } }
     if (picking) {
         AddToPlaylistDialog(songs) { message ->
@@ -254,8 +256,8 @@ internal fun AlbumActionsSheet(album: Album, songs: List<Song>, wholeSongs: List
             onClearImages = onClearImages?.let { clear -> { clear(); onDismiss() } },
             shortcut = shortcut,
             card = card,
-            // Only what can be found on the card again: an album of the library's.
-            onCard = if (pin != null && graph.library.isSynced) ({ toCard = true }) else null,
+            // Only what the card finds again: an album the synced library has, not one the server got since.
+            onCard = if (pin != null && inLibrary) ({ toCard = true }) else null,
         )
     }
 }

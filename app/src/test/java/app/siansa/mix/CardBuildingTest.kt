@@ -37,6 +37,31 @@ class CardBuildingTest {
         assertEquals("One that's gone is left out", emptyList<String>(), ids(picked, albums.drop(2)))
     }
 
+    /** Another shown library has an album of the same name: the copy that was picked goes by the album standing for it, not by the name. */
+    @Test fun aPickThatBecameACopyKeepsItsOwnAlbum() {
+        val all = listOf(Album("main", "Blue", artist = "Joni"), Album("other", "Blue", artist = "Joni"))
+        val card = PinnedCard("c", "Mine", contents = CardContents.ALBUMS, picks = listOf(CardPick("old", "Blue", "Joni"), CardPick("other", "Blue", "Joni")))
+        assertEquals(listOf("main", "other"), pickedAlbums(all, card, mapOf("old" to "main")).map { it.id })
+    }
+
+    /** An album the server gave a new id is still the one picked: it isn't added twice, and comes off. */
+    @Test fun aPickWithANewIdIsStillThatAlbum() {
+        val now = Album("new", "Blue", artist = "Joni")
+        val card = PinnedCard("c", "Mine", contents = CardContents.ALBUMS, picks = listOf(CardPick("old", "Blue", "Joni"), CardPick("gone", "Hejira", "Joni"))).withPicksFrom(mapOf("new" to now))
+        assertEquals(listOf("new", "gone"), card.picks.map { it.id })
+        assertEquals(card, card.withPick(now))
+        assertEquals(listOf("gone"), card.withoutPick(now).picks.map { it.id })
+        assertEquals("With no library to ask they stay as they are", card, card.withPicksFrom(emptyMap()))
+    }
+
+    @Test fun theLastAlbumStaysWhereNothingElseSaysWhatsOnTheCard() {
+        val blue = Album("b", "Blue")
+        val alone = PinnedCard("c", "Mine", contents = CardContents.ALBUMS).withPick(blue)
+        assertFalse(alone.canLose(blue))
+        assertTrue(alone.withPick(Album("h", "Hejira")).canLose(blue))
+        assertTrue(alone.copy(rules = listOf(rule(RuleField.GENRE, RuleOp.IS, "Folk"))).canLose(blue))
+    }
+
     @Test fun aCardOfPickedAlbumsNeedsNoRule() {
         assertNull(pinnedCardProblem(card.withPick(albums[0]), audioMuseReady = false))
         assertTrue(pinnedCardProblem(card, audioMuseReady = false).orEmpty().startsWith("Pick an album"))

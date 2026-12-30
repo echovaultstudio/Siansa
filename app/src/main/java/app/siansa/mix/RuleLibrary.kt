@@ -33,7 +33,7 @@ class RuleLibrary(private val graph: AppGraph) {
         val all = once("albums") { graph.library.albums("name") }
         val favourites = if (rules.any { it.field == RuleField.FAVOURITE }) favouriteAlbums() else emptySet()
         val stats = if (rules.any { it.field in PLAY_FIELDS }) albumStats() else emptyMap()
-        val picked = pickedAlbums(all, card)
+        val picked = pickedAlbums(all, card, if (card.picks.isEmpty()) emptyMap() else copies())
         val first = picked.mapTo(HashSet()) { it.id }
         val matching = matchingAlbums(all, card, favourites, stats, facts(rules, albums = true)).filter { it.id !in first }
         RuleAnswer(orderAlbums(picked, matching, card, random), picked.size, matching.size)

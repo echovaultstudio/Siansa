@@ -400,15 +400,32 @@ fun matchingAlbums(
     if (!card.hasRule && card.picks.isNotEmpty()) emptyList()
     else all.filter { a -> matchesAll(card.allRules, card.matchAll, AlbumSubject(a, a.id in favourites, stats[a.id], facts = facts), card.groups) }.distinctBy { it.id }
 
-/** The albums picked by hand as [all] has them, in the card's order: by their id, else by their name and artist. One that's gone is left out. */
-fun pickedAlbums(all: List<Album>, card: PinnedCard): List<Album> {
+/**
+ * The albums picked by hand as [all] has them, in the card's order: by their id, by the album that stands for it where
+ * it's another library's copy ([copies]), else by their name and artist. One that's gone is left out.
+ */
+fun pickedAlbums(all: List<Album>, card: PinnedCard, copies: Map<String, String> = emptyMap()): List<Album> {
     if (card.picks.isEmpty()) return emptyList()
     val byId = HashMap<String, Album>()
     all.forEach { a -> a.allIds.forEach { byId[it] = a } }
-    fun name(title: String, by: String) = normalizeKey(title) + "|" + normalizeKey(by)
-    val byName by lazy { all.associateBy { name(it.name, it.artist) } }
-    return card.picks.mapNotNull { p -> byId[p.id] ?: byName[name(p.title, p.by)] }.distinctBy { it.id }
+    val byName by lazy { all.associateBy { pickName(it.name, it.artist) } }
+    return card.picks.mapNotNull { p -> byId[p.id] ?: byId[copies[p.id]] ?: byName[pickName(p.title, p.by)] }.distinctBy { it.id }
 }
+
+private fun pickName(title: String, by: String) = normalizeKey(title) + "|" + normalizeKey(by)
+
+/**
+ * This card with each picked album under the id the library ([albums], every one of it by id) has it by now: one whose id
+ * is gone is found by its name and artist, as [pickedAlbums] shows it, so it's added and taken off as the same album.
+ */
+fun PinnedCard.withPicksFrom(albums: Map<String, Album>): PinnedCard {
+    if (picks.all { it.id in albums }) return this
+    val byName = albums.values.associateBy { pickName(it.name, it.artist) }
+    return copy(picks = picks.map { p -> if (p.id in albums) p else byName[pickName(p.title, p.by)]?.let(::CardPick) ?: p }.distinctBy { it.id })
+}
+
+/** Whether [album] can come off: a card with nothing else on it, no other album and no rule, would be the whole library. */
+fun PinnedCard.canLose(album: Album): Boolean = hasRule || picks.any { !it.holds(album) }
 
 /**
  * The albums of a library card (issue #663): the ones picked by hand first, then those matching its rules, at most

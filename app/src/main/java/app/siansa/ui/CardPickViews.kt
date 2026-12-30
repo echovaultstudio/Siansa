@@ -54,6 +54,8 @@ import app.siansa.log.AppLog
 import app.siansa.mix.CardContents
 import app.siansa.mix.CardPick
 import app.siansa.mix.PinnedCard
+import app.siansa.mix.canLose
+import app.siansa.mix.withPicksFrom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -75,9 +77,11 @@ internal fun PicksBox(card: PinnedCard, onChange: (PinnedCard) -> Unit, find: su
         Column(Modifier.padding(vertical = Space.Small)) {
             if (card.picks.isNotEmpty()) PickedAlbums(card.picks) { onChange(card.copy(picks = it)) }
             BuilderSearch(query, "Add an album", "albumPickerSearch") { query = it }
-            val more = found?.filter { album -> card.picks.none { it.holds(album) } }?.take(FOUND_MOST)
+            val more = found?.filter { album -> card.picks.none { it.holds(album) } }
+            var most by remember(query) { mutableIntStateOf(FOUND_MOST) }
             if (more?.isEmpty() == true) Hint("Nothing found.", Modifier.padding(horizontal = Space.Page))
-            more?.forEach { album -> key(album.id) { MediaRow(album.name, album.artist, album.coverArt, { onChange(card.withPick(album)) }) } }
+            more?.take(most)?.forEach { album -> key(album.id) { MediaRow(album.name, album.artist, album.coverArt, { onChange(card.withPick(album)) }) } }
+            if (more != null && more.size > most) MoreFound { most += FOUND_MOST }
         }
     }
 }
@@ -90,8 +94,12 @@ internal fun BuilderSearch(query: String, words: String, tag: String, onQuery: (
     placeholder = { Text(words) }, modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Medium, vertical = Space.Small).testTag(tag),
 )
 
-/** So many of what's found show at once: typing more narrows it down, and the page stays short. */
+/** So many of what's found show at once, so the page stays short: typing more narrows it down, and [MoreFound] shows as many again. */
 internal const val FOUND_MOST = 6
+
+/** Under what's found, while there is more of it than shows. */
+@Composable
+internal fun MoreFound(onMore: () -> Unit) = TextButton(onMore, Modifier.padding(horizontal = Space.Small).testTag("moreFound")) { Text("More") }
 
 /** The picked albums to drag into order: hold one, or grab its handle; the others make room, and the order is given when it's let go. */
 @Composable
@@ -171,7 +179,8 @@ private fun PickedAlbums(picks: List<CardPick>, onChange: (List<CardPick>) -> Un
                         Text(pick.title, style = TextStyles.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (pick.by.isNotBlank()) Text(pick.by, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    IconButton(onClick = { change(saved.filterNot { it.id == pick.id }) }) {
+                    // Out of the list being dragged as well, which is what's written when that ends.
+                    IconButton(onClick = { items = items.filterNot { it.id == pick.id }; change(saved.filterNot { it.id == pick.id }) }) {
                         Icon(Icons.Rounded.Close, "Take ${pick.title} off", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -194,7 +203,9 @@ private const val TYPING_MS = 200L
 internal fun AddToCardDialog(album: Album, onDone: (String?) -> Unit) {
     val graph = LocalGraph.current
     val all by graph.pinnedCards.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { graph.pinnedCards.all() }
+    // Every album by its id: a card's pick whose id changed on the server is still this album.
+    var albums by remember { mutableStateOf<Map<String, Album>?>(null) }
+    LaunchedEffect(Unit) { graph.pinnedCards.all(); albums = graph.library.albumsById() }
     var naming by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     // In the app's own scope: the dialog goes before the card is written.
@@ -217,12 +228,15 @@ internal fun AddToCardDialog(album: Album, onDone: (String?) -> Unit) {
         onDismissRequest = { onDone(null) },
         title = { Text("Add to a card") },
         text = {
-            AddToCardChoices(all.orEmpty().filter { it.takesPicks }, album, onNew = { naming = true }) { card ->
+            AddToCardChoices(albums?.let { known -> all.orEmpty().filter { it.takesPicks }.map { it.withPicksFrom(known) } }.orEmpty(), album, onNew = { naming = true }) { card ->
                 val on = card.picks.any { it.holds(album) }
+                if (on && !card.canLose(album)) return@AddToCardChoices onDone("It's all that's on ${card.title}. Delete the card on its own page.")
                 AppLog.i("Cards", "${album.id} ${if (on) "taken off" else "put on"} \"${card.title}\" by hand")
                 save(if (on) "Taken off ${card.title}" else "Added to ${card.title}") {
                     // As it is now, not as the list showed it.
-                    graph.pinnedCards.get(card.id)?.migrated()?.let { graph.pinnedCards.update(if (on) it.withoutPick(album) else it.withPick(album)) }
+                    graph.pinnedCards.get(card.id)?.migrated()?.withPicksFrom(albums.orEmpty())?.let {
+                        if (!on) graph.pinnedCards.update(it.withPick(album)) else if (it.canLose(album)) graph.pinnedCards.update(it.withoutPick(album))
+                    }
                 }
             }
         },
@@ -237,7 +251,7 @@ internal fun AddToCardChoices(cards: List<PinnedCard>, album: Album, onNew: () -
         item(key = "new") { ActionLine(Icons.Rounded.Add, "New card", "A row of its own on Home", tag = "addToNewCard", onClick = onNew) }
         items(cards, key = { it.id }) { card ->
             val on = card.picks.any { it.holds(album) }
-            ActionLine(Icons.Outlined.ViewDay, card.title, if (on) "It's on this card. Tap to take it off." else card.detail, tag = "addToCard", accent = on) { onPick(card) }
+            ActionLine(Icons.Outlined.ViewDay, card.title, if (!on) card.detail else if (card.canLose(album)) "It's on this card. Tap to take it off." else "The only album on this card", tag = "addToCard", accent = on) { onPick(card) }
         }
     }
 }

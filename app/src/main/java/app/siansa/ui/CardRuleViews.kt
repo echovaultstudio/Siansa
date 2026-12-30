@@ -89,7 +89,7 @@ data class RuleChoices(
         if (q.length < 2) return emptyList()
         val fields = fields(contents)
         fun hits(list: List<String>) = list.filter { q in normalizeKey(it) }.take(NAMED_MOST)
-        return (hits(genres).map { CardRule(RuleField.GENRE, RuleOp.IS, it) } + hits(labels).map { CardRule(RuleField.LABEL, RuleOp.IS, it) } +
+        return (hits(genres).map { CardRule(RuleField.GENRE, RuleOp.IS, it.withoutCommas()) } + hits(labels).map { CardRule(RuleField.LABEL, RuleOp.IS, it.withoutCommas()) } +
             playlists.filter { q in normalizeKey(it.second) }.take(NAMED_MOST).map { (id, name) -> CardRule(RuleField.PLAYLIST, RuleOp.IN, id, name.withoutCommas()) })
             .filter { it.field in fields }
     }
