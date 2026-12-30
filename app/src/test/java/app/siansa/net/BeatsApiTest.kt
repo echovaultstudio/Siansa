@@ -211,6 +211,62 @@ class BeatsApiTest {
         }
     }
 
+    /** The one that asks is called off while Siansa Beats takes its time: its ask is stopped, and the next one's goes out. */
+    @Test fun anAskThatsCalledOffIsStoppedForTheNext() {
+        app.siansa.servers.EveryServer.all.forEach { server ->
+            val asks = java.util.concurrent.atomic.AtomicInteger()
+            val stopped = java.util.concurrent.atomic.AtomicBoolean()
+            val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                if (chain.request().url.encodedPath.endsWith("/capabilities") && asks.incrementAndGet() == 1) {
+                    val until = System.nanoTime() + 5_000_000_000
+                    while (!chain.call().isCanceled() && System.nanoTime() < until) Thread.sleep(5)
+                    stopped.set(chain.call().isCanceled())
+                    throw java.io.IOException("Canceled")
+                }
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("x")
+                    .body("{}".toResponseBody("application/json".toMediaType())).build()
+            }).build()
+            val api = BeatsApi(http) { server.settings.copy(beatsUrl = "http://beats:8090") }
+            runBlocking {
+                launch(start = CoroutineStart.UNDISPATCHED) { withTimeoutOrNull(50) { api.capabilities() } }
+                launch { api.get("/api/v1/genres") }
+            }
+            assertTrue("$server", stopped.get())
+            assertEquals("$server", 2, asks.get())
+        }
+    }
+
+    /** Siansa Beats can't be asked, long after it last couldn't: that's shared too. What it said before isn't forgotten for it. */
+    @Test fun aFailureIsSharedAgainLaterAndForgetsNothing() {
+        app.siansa.servers.EveryServer.all.forEach { server ->
+            var clock = 1_000_000L
+            var answers = false
+            val asks = java.util.concurrent.atomic.AtomicInteger()
+            val http = OkHttpClient.Builder().addInterceptor(Interceptor { chain ->
+                val capabilities = chain.request().url.encodedPath.endsWith("/capabilities")
+                if (capabilities) asks.incrementAndGet()
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(if (capabilities && !answers) 503 else 200).message("x")
+                    .body("{}".toResponseBody("application/json".toMediaType())).build()
+            }).build()
+            val settings = server.settings.copy(beatsUrl = "http://beats:8090")
+            val api = BeatsApi(http, now = { clock }) { settings }
+            runBlocking {
+                api.get("/api/v1/genres")
+                clock += 3_600_000
+                asks.set(0)
+                runCatching { api.capabilities() }
+                repeat(3) { api.get("/api/v1/genres?n=$it") }
+                assertEquals("$server", 1, asks.get())
+                // One server, which it doesn't name (before 0.23): known still after the next ask fails.
+                answers = true
+                api.capabilities()
+                answers = false
+                runCatching { api.capabilities() }
+                api.getAs(settings, "/api/v1/mixes")
+            }
+        }
+    }
+
     /** Kids shown beside the main login, and a Kids album's similar albums were the main login's. */
     @Test fun aShownUsersSongsAreAskedAboutUnderThatUsersLogin() {
         val seen = mutableListOf<String>()
