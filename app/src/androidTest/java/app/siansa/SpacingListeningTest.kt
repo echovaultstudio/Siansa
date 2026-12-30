@@ -206,6 +206,18 @@ class SpacingListeningTest : SpacingCheck() {
         gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between fingerprint tiles", a, b, 1.dp) }
     }
 
+    /** The sonic fingerprint's card on the Portal: as far from both edges, and its numbers as far from its sides and top. */
+    @Test fun fingerprintCardIsEvenlySpaced() {
+        val p = app.siansa.mix.FingerprintProfile("d", listOf("happy" to 0.6, "sad" to 0.2), listOf("house"), 120, "minor", listOf("1", "2"))
+        compose.setContent { SiansaTheme { app.siansa.ui.FingerprintCard(p, emptyList(), open = {}, play = {}) } }
+        val page = compose.onRoot().getBoundsInRoot()
+        val card = compose.onNodeWithTag("portalFingerprint").getBoundsInRoot()
+        assertEven("Edges", card.left - page.left, page.right - card.right, tolerance = 1.dp)
+        val tiles = compose.onAllNodesWithTag("fingerprint-stat", useUnmergedTree = true).let { all -> listOf(all[0], all[2]).map { it.getBoundsInRoot() } }
+        assertEven("Numbers to the card's sides", tiles[0].left - card.left, card.right - tiles[1].right, tolerance = 1.dp)
+        assertEven("Numbers to its top and side", tiles[0].top - card.top, tiles[0].left - card.left, tolerance = 1.dp)
+    }
+
     /**
      * Pages that load their content (issue #488: search's "Albums for …" started under the title bar): once loaded,
      * the page starts below its title bar, and nothing reaches past the screen's left or right edge.

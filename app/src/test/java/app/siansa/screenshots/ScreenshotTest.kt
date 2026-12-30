@@ -351,6 +351,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.YourSoundSample(PRETEND_PORTAL.copy(sides = PRETEND_PORTAL.sides.take(2)), listOf("sea", "city", "pale"))
                 }
             },
+            // The numbers on the sonic fingerprint's own page (always dark), its longest mood whole.
+            Scene("fingerprint_stats") {
+                app.siansa.ui.SiansaDarkTheme { Box(Modifier.background(Color(0xFF15131A)).padding(Space.Page)) { app.siansa.ui.FingerprintStats(PRETEND_FINGERPRINT) } }
+            },
+            // The sonic fingerprint on the Portal: its numbers, moods and genres, with a long name to cut off, and with little known.
+            Scene("portal_fingerprint") {
+                Column(Modifier.padding(bottom = Space.Page)) {
+                    app.siansa.ui.PartTitle(app.siansa.ui.FINGERPRINT_NAME, pin = null)
+                    app.siansa.ui.FingerprintCard(PRETEND_FINGERPRINT, emptyList(), open = {}, play = {})
+                    app.siansa.ui.PartTitle(app.siansa.ui.FINGERPRINT_NAME, pin = null)
+                    app.siansa.ui.FingerprintCard(PRETEND_FINGERPRINT.copy(moods = emptyList(), genres = emptyList(), scale = null), emptyList(), open = {}, play = null)
+                }
+            },
             // The same with Home's Colour on None and its Spacing as it comes: a box, the pin in the theme's ink, the sides in their own colours.
             Scene("portal_your_sound_none") {
                 CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) {
@@ -3251,3 +3264,9 @@ private fun SongTicksScene() {
         }
     }
 }
+
+/** A sonic fingerprint with everything known, for the screenshot tests. */
+internal val PRETEND_FINGERPRINT = app.siansa.mix.FingerprintProfile(
+    "2026-12-30", listOf("danceable" to 0.71, "happy" to 0.14, "party" to 0.25, "relaxed" to 0.16, "sad" to 0.46, "aggressive" to 0.81),
+    listOf("rock", "alternative", "indie", "electronic", "alternative rock"), 115, "minor", List(50) { "s$it" },
+)
