@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,10 +50,17 @@ const val GRID_COLUMNS = 3
 /** Tiles across on the TV's wide screen (issue #980): as many as the TV's own Library. */
 const val TV_GRID_COLUMNS = 6
 
-/** Tiles across a grid: [GRID_COLUMNS] on the phone, [TV_GRID_COLUMNS] on the TV ([tv]). */
-fun gridColumns(tv: Boolean = app.siansa.BuildConfig.TV_APP): Int = if (tv) TV_GRID_COLUMNS else GRID_COLUMNS
+/** Tiles across a grid on a window [width] dp wide: [GRID_COLUMNS] on the phone, more on a tablet ([columnsFor]), [TV_GRID_COLUMNS] on the TV ([tv]). */
+fun gridColumns(width: Int, tv: Boolean = app.siansa.BuildConfig.TV_APP): Int = if (tv) TV_GRID_COLUMNS else columnsFor(width)
+
+/** Tiles across a grid on this screen. */
+@Composable
+@ReadOnlyComposable
+fun gridColumns(): Int = gridColumns(LocalConfiguration.current.screenWidthDp)
 
 /** A grid of [gridColumns] tiles, or one row per item for the list. */
+@Composable
+@ReadOnlyComposable
 fun gridCells(grid: Boolean): GridCells = GridCells.Fixed(if (grid) gridColumns() else 1)
 
 /**

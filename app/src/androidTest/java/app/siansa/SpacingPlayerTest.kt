@@ -35,6 +35,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.Space
 import app.siansa.ui.StateButton
+import app.siansa.ui.biggestSquare
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,6 +44,9 @@ import org.junit.runner.RunWith
 /** Even spacing, measured on a real screen: Now playing, the queue's mix, playing on a speaker and the audiobook player. Shared setup in [SpacingCheck]. */
 @RunWith(AndroidJUnit4::class)
 class SpacingPlayerTest : SpacingCheck() {
+    /** A pixel of a page drawn at a quarter of its size ([playerPage]), in that page's dp: places are rounded to whole ones. */
+    private val onePixel = 2.dp
+
     /** Now playing's ⋮ menu: every row the same height, so the list reads evenly. */
     @Test fun menuRowsAreOneHeight() {
         assertEven("Menu rows", app.siansa.ui.MENU_ROW_HEIGHT, 48.dp, tolerance = 0.dp)
@@ -398,6 +402,78 @@ class SpacingPlayerTest : SpacingCheck() {
         val cover = compose.onNodeWithTag("cover").getBoundsInRoot()
         assertEven("Gap above the row and gap below it", row.top - top.top, cover.top - row.bottom, 1.dp)
         assertTrue("The row is clear of the cover", row.bottom <= cover.top)
+    }
+
+    /** A player's page on a window [width] by [height] dp, drawn small so it fits the phone: a square cover and plain controls. */
+    private fun playerPage(width: Int, height: Int, controls: Int = 260, beside: Boolean = app.siansa.ui.playerSideBySide(width, height)) = compose.setContent {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.25f, 1f)) {
+            app.siansa.ui.PlayerPage(
+                beside = beside,
+                topGap = 20.dp,
+                topRow = { Box(Modifier.fillMaxWidth().height(48.dp).testTag("row")) },
+                modifier = Modifier.width(width.dp).height(height.dp).testTag("page"),
+                cover = { place, row ->
+                    Column(place) {
+                        row?.invoke()
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Box(Modifier.biggestSquare().testTag("cover"))
+                        }
+                    }
+                },
+            ) {
+                Box(Modifier.fillMaxWidth().height((controls - 48).dp).testTag("controls"))
+                Box(Modifier.fillMaxWidth().height(48.dp).testTag("lastRow"))
+            }
+        }
+    }
+
+    /** On a tablet on its side the cover stands beside the buttons: never over them, both whole, the same room at each side. */
+    @Test fun onAWideScreenTheCoverIsBesideTheButtons() {
+        playerPage(1280, 800)
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        val row = compose.onNodeWithTag("row").getBoundsInRoot()
+        val cover = compose.onNodeWithTag("cover").getBoundsInRoot()
+        val controls = compose.onNodeWithTag("controls").getBoundsInRoot()
+        assertTrue("The cover is under the top row", cover.top >= row.bottom)
+        assertTrue("The cover ends before the buttons", cover.right < controls.left)
+        assertTrue("The buttons are on the page", controls.bottom <= page.bottom)
+        assertEven("Room at the left and at the right", cover.left - page.left, page.right - controls.right, onePixel)
+        assertEven("The cover is square", cover.right - cover.left, cover.bottom - cover.top, onePixel)
+    }
+
+    /** A small phone on its side is too low for all the buttons at their size: they're drawn smaller, the last row whole. */
+    @Test fun onALowScreenEveryButtonIsStillThere() {
+        playerPage(780, 330, controls = 320)
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        val row = compose.onNodeWithTag("row").getBoundsInRoot()
+        val controls = compose.onNodeWithTag("controls").getBoundsInRoot()
+        val last = compose.onNodeWithTag("lastRow").getBoundsInRoot()
+        assertTrue("The buttons are under the top row", controls.top >= row.bottom - onePixel)
+        assertTrue("The last row is on the page", last.bottom <= page.bottom + onePixel)
+        val shrunk = (last.bottom - last.top) / (controls.bottom - controls.top)
+        assertEquals("The last row is as much smaller as the rest", 48f / 272f, shrunk, 0.02f)
+    }
+
+    /** On the narrowest window with the cover beside them, with a bar at its side, the buttons keep the room they need. */
+    @Test fun onANarrowScreenTheButtonsKeepTheirRoom() {
+        playerPage(504, 340, beside = true)
+        val cover = compose.onNodeWithTag("cover").getBoundsInRoot()
+        val controls = compose.onNodeWithTag("controls").getBoundsInRoot()
+        assertTrue("Room for five buttons: ${controls.right - controls.left}", controls.right - controls.left >= 276.dp)
+        assertTrue("The cover ends before the buttons", cover.right < controls.left)
+        assertTrue("There is still a cover", cover.right - cover.left > 100.dp)
+    }
+
+    /** On an upright tablet the player is one column in the middle, the buttons under the cover. */
+    @Test fun onAnUprightTabletThePlayerIsInTheMiddle() {
+        playerPage(800, 1280)
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        val cover = compose.onNodeWithTag("cover").getBoundsInRoot()
+        val controls = compose.onNodeWithTag("controls").getBoundsInRoot()
+        assertTrue("The buttons are under the cover", controls.top >= cover.bottom)
+        assertEven("Room at the left and at the right", controls.left - page.left, page.right - controls.right, onePixel)
+        assertTrue("Not as wide as the screen", controls.left > page.left)
     }
 
     /**

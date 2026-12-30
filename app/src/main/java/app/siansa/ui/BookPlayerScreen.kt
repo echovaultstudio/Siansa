@@ -8,6 +8,10 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -203,27 +207,38 @@ fun BookPlayerScreen(nav: NavController, onClose: () -> Unit) {
                 val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val pageHeight = maxHeight
+                    val beside = playerSideBySide(maxWidth.value.toInt(), maxHeight.value.toInt())
+                    val topGap = playerTopGapDp(LocalConfiguration.current.screenHeightDp).dp
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Column(
-                            Modifier
+                        PlayerPage(
+                            beside = beside,
+                            topGap = topGap,
+                            topRow = { BookTopRow(state, onClose = onClose, onBook = ::openBookPage, onMenu = { menuOpen = true }) },
+                            modifier = Modifier
+                                .fillMaxWidth()
                                 .height(pageHeight)
                                 .statusBarsPadding()
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                                 .padding(horizontal = Space.Section)
                                 .padding(bottom = navBar),
+                            cover = { place, row ->
+                                Column(place) {
+                                    if (row != null) {
+                                        Spacer(Modifier.height(topGap))
+                                        row()
+                                    }
+                                    Box(Modifier.weight(1f).fillMaxWidth().padding(top = Space.Page, bottom = Space.Medium), contentAlignment = Alignment.Center) {
+                                        // The same size as an album's cover in now playing: square (beta #44: it was larger).
+                                        Cover(
+                                            book?.cover,
+                                            LARGE_COVER,
+                                            Modifier.biggestSquare().shadow(24.dp, RoundedCornerShape(Corner.Piece)).clickable(enabled = book != null, onClick = ::openBookPage).testTag("bookPlayerCover"),
+                                            RoundedCornerShape(Corner.Piece),
+                                        )
+                                    }
+                                }
+                            },
                         ) {
-                            Spacer(Modifier.height(playerTopGapDp(LocalConfiguration.current.screenHeightDp).dp))
-                            BookTopRow(state, onClose = onClose, onBook = ::openBookPage, onMenu = { menuOpen = true })
-
-                            Box(Modifier.weight(1f).fillMaxWidth().padding(top = Space.Page, bottom = Space.Medium), contentAlignment = Alignment.Center) {
-                                // The same size as an album's cover in now playing: the page's width, square (beta #44: it was larger).
-                                Cover(
-                                    book?.cover,
-                                    LARGE_COVER,
-                                    Modifier.fillMaxWidth().aspectRatio(1f).shadow(24.dp, RoundedCornerShape(Corner.Piece)).clickable(enabled = book != null, onClick = ::openBookPage).testTag("bookPlayerCover"),
-                                    RoundedCornerShape(Corner.Piece),
-                                )
-                            }
-
                             BookTitleRow(book) { graph.bookPlayer.bookmark { launch.notify(it) } }
                             BookSeekBar(state)
                             BookControls(state, settings.bookSkipBackSec, settings.bookSkipForwardSec)
