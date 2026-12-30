@@ -178,7 +178,7 @@ fun CardPicture(
     val lights = remember(glowing, aura, paint, distinct, top, colors, tone, strength) {
         when {
             aura -> pictureColors(top, distinct, colors).let { own ->
-                CoverPaint.cardAura(tone ?: own.first, top?.let { CoverToneStore.get(it)?.others } ?: listOf(own.second), strength)
+                CoverPaint.cardAura(tone ?: own.first, if (top != null) CoverToneStore.get(top)?.others.orEmpty() else listOf(own.second), strength)
             }
             glowing -> cardLights(paint.first, listOf(paint.second), strength)
             else -> emptyList()

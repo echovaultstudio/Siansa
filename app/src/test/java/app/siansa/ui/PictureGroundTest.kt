@@ -78,7 +78,8 @@ class PictureGroundTest {
         val red = Color(0xFFC02020)
         val tones = mapOf("c1" to green, "c2" to green, "c3" to blue, "c4" to red)
         assertEquals(CoverTones(green, green, listOf(blue, red)), mixPageTones(mix.copy(songs = six), mosaic = true, tone = { tones[it] }))
-        // No cover read: the mix's own two, as its page's one colour is.
-        assertEquals(tonesOf(tileColors(mix.id)), mixPageTones(mix, tone = { null }))
+        // No cover read: none, not a second colour from the mix's own. Without a cover at all, its own two.
+        assertEquals(null, mixPageTones(mix, tone = { null }))
+        assertEquals(tonesOf(tileColors(mix.id)), mixPageTones(mix.copy(songs = emptyList()), tone = { null }))
     }
 }

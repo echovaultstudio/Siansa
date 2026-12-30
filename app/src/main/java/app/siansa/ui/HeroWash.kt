@@ -229,7 +229,7 @@ internal fun Modifier.pageAura(lights: List<Color>, surface: Color, there: () ->
     val end = size.height + HeroWash.PAGE_BELOW * density
     val paints = PAGE_LIGHTS.mapIndexed { i, at ->
         val colour = lights[i + 1]
-        val hole = softHole(size.width * at.x, end * at.y, maxOf(size.width, end) * at.reach, at.much)
+        val hole = at.hole(size.width * at.x, end * at.y, maxOf(size.width, end) * at.reach)
         Paint().apply {
             isDither = true
             isFilterBitmap = true
@@ -243,27 +243,30 @@ internal fun Modifier.pageAura(lights: List<Color>, surface: Color, there: () ->
     }
 }
 
-/** A page's light: where its middle is and how far it goes, as shares of the wash, and how much of it covers the page's colour. */
-private class PageLight(val x: Float, val y: Float, val reach: Float, val much: Float)
-private val PAGE_LIGHTS = listOf(PageLight(1f, 0.42f, 0.52f, 0.8f), PageLight(0f, 0.74f, 0.36f, 0.6f))
-
 /**
- * A round hole at [x], [y] (px), [much] open in its middle and closing softly to nothing at [reach]. A small picture,
- * stretched, not a gradient: Android 8 can't draw one gradient seen through another.
+ * A page's light: where its middle is and how far it goes, as shares of the wash, and how [much] of it covers the page's
+ * colour there. It closes softly to nothing at its edge: a small picture, stretched, not a gradient, as Android 8 can't
+ * draw one gradient seen through another. The picture is made once, not for every step of a change of colour.
  */
-private fun softHole(x: Float, y: Float, reach: Float, much: Float): Shader {
-    val middle = (HOLE_PIXELS - 1) / 2f
-    val pixels = IntArray(HOLE_PIXELS * HOLE_PIXELS) { i ->
-        val away = kotlin.math.hypot(i % HOLE_PIXELS - middle, i / HOLE_PIXELS - middle) / middle
-        ((1f - HeroWash.ease(away)) * much * 255f).roundToInt() shl 24
+private class PageLight(val x: Float, val y: Float, val reach: Float, private val much: Float) {
+    private val middle = (PIXELS - 1) / 2f
+    private val picture by lazy {
+        val pixels = IntArray(PIXELS * PIXELS) { i ->
+            val away = kotlin.math.hypot(i % PIXELS - middle, i / PIXELS - middle) / middle
+            ((1f - HeroWash.ease(away)) * much * 255f).roundToInt() shl 24
+        }
+        Bitmap.createBitmap(pixels, PIXELS, PIXELS, Bitmap.Config.ARGB_8888)
     }
-    return BitmapShader(Bitmap.createBitmap(pixels, HOLE_PIXELS, HOLE_PIXELS, Bitmap.Config.ARGB_8888), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-        val scale = reach / middle
-        setLocalMatrix(Matrix().apply { setScale(scale, scale); postTranslate(x - scale * HOLE_PIXELS / 2f, y - scale * HOLE_PIXELS / 2f) })
-    }
-}
 
-private const val HOLE_PIXELS = 128
+    /** Its shape with its middle at [x], [y] and its edge [reach] from there (px). */
+    fun hole(x: Float, y: Float, reach: Float): Shader = BitmapShader(picture, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        val scale = reach / middle
+        setLocalMatrix(Matrix().apply { setScale(scale, scale); postTranslate(x - scale * PIXELS / 2f, y - scale * PIXELS / 2f) })
+    }
+
+    private companion object { const val PIXELS = 128 }
+}
+private val PAGE_LIGHTS = listOf(PageLight(1f, 0.42f, 0.52f, 0.8f), PageLight(0f, 0.74f, 0.36f, 0.6f))
 
 /** Shades along a whole page's fade: about one every 7 dp, so the straight pieces between them can't be told apart. */
 private const val PAGE_STEPS = 96
