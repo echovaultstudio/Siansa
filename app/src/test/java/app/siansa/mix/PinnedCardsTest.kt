@@ -128,7 +128,7 @@ class PinnedCardsTest {
         val c = card.copy(contents = CardContents.ALBUMS, rules = listOf(rule(RuleField.LABEL, RuleOp.CONTAINS, "ninja tune"), rule(RuleField.YEAR, RuleOp.IS, "2024")))
         assertEquals(listOf("al"), pickRuleAlbums(listOf(labelAlbum, otherAlbum), c, Random(1)).map { it.id })
         assertNull(pinnedCardProblem(c, audioMuseReady = false))
-        assertEquals("Albums · Record label contains ninja tune · Year is 2024", c.detail)
+        assertEquals("Albums · Label contains ninja tune · Year is 2024", c.detail)
     }
 
     @Test fun leavingOutIsAsEasyAsKeeping() {
@@ -144,7 +144,7 @@ class PinnedCardsTest {
         assertTrue(pickRuleAlbums(listOf(labelAlbum, otherAlbum), all, Random(1)).isEmpty())
         val any = all.copy(matchAll = false)
         assertEquals(setOf("al", "o"), pickRuleAlbums(listOf(labelAlbum, otherAlbum), any, Random(1)).map { it.id }.toSet())
-        assertEquals("Albums · Record label is Warp or Year is 2024", any.detail)
+        assertEquals("Albums · Label is Warp or Year is 2024", any.detail)
     }
 
     @Test fun numbersAgesAndFlags() {
@@ -191,11 +191,11 @@ class PinnedCardsTest {
     }
 
     @Test fun whatARuleNeeds() {
-        assertEquals("Give record label a value.", pinnedCardProblem(card.copy(rules = listOf(rule(RuleField.LABEL, RuleOp.CONTAINS))), true))
+        assertEquals("Give label a value.", pinnedCardProblem(card.copy(rules = listOf(rule(RuleField.LABEL, RuleOp.CONTAINS))), true))
         assertEquals("Year takes a number.", pinnedCardProblem(card.copy(rules = listOf(rule(RuleField.YEAR, RuleOp.IS, "nineties"))), true))
         assertEquals("Give year the second number too.", pinnedCardProblem(card.copy(rules = listOf(rule(RuleField.YEAR, RuleOp.BETWEEN, "1990"))), true))
-        assertEquals("Song title is for songs, not albums.", pinnedCardProblem(card.copy(contents = CardContents.ALBUMS, rules = listOf(rule(RuleField.TITLE, RuleOp.CONTAINS, "x"))), true))
-        assertEquals("Albums come from your library: pick From your library.", pinnedCardProblem(card.copy(contents = CardContents.ALBUMS, source = CardSource.SOUND, sound = "x"), true))
+        assertEquals("Title is for songs, not albums.", pinnedCardProblem(card.copy(contents = CardContents.ALBUMS, rules = listOf(rule(RuleField.TITLE, RuleOp.CONTAINS, "x"))), true))
+        assertEquals("Albums come from your library: pick Albums.", pinnedCardProblem(card.copy(contents = CardContents.ALBUMS, source = CardSource.SOUND, sound = "x"), true))
         assertNull(pinnedCardProblem(card.copy(rules = listOf(rule(RuleField.FAVOURITE, RuleOp.NO))), true))
         assertTrue(RuleField.forContents(CardContents.ALBUMS).none { it == RuleField.TITLE })
         assertTrue(RuleOp.forKind(RuleKind.TEXT).containsAll(listOf(RuleOp.CONTAINS, RuleOp.NOT_CONTAINS, RuleOp.IS, RuleOp.IS_NOT)))
@@ -267,7 +267,7 @@ class PinnedCardsTest {
         assertTrue(RuleField.PLAYS in RuleField.forContents(CardContents.SONGS))
         assertTrue(RuleField.PLAYS in RuleField.forContents(CardContents.ALBUMS))
         assertFalse(RuleField.SKIPS in RuleField.forContents(CardContents.ALBUMS))
-        assertEquals("Play count at least 3", rule(RuleField.PLAYS, RuleOp.AT_LEAST, "3").text)
+        assertEquals("Plays at least 3", rule(RuleField.PLAYS, RuleOp.AT_LEAST, "3").text)
         assertEquals("Played not in the last 90 days", rule(RuleField.PLAYED, RuleOp.NOT_WITHIN, "90").text)
     }
 

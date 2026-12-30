@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,8 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +48,6 @@ import app.siansa.data.normalizeKey
 import app.siansa.mix.CardContents
 import app.siansa.mix.CardRule
 import app.siansa.mix.PinnedCard
-import app.siansa.mix.RuleAbout
 import app.siansa.mix.RuleField
 import app.siansa.mix.RuleGroup
 import app.siansa.mix.RuleKind
@@ -133,29 +130,38 @@ private const val WORD_TINT = 0.24f
 
 /**
  * A card's rules, each a sentence that opens it ([onOpen]), and its groups, each a set that counts as one. [onAdd] adds
- * a rule to the card (null), to a group, or, past the last one, to a new group.
+ * a rule to the card (null), to a group, or, past the last one, to a new group. The rule that's [open] has its [editor]
+ * under it, and [picker] is where a rule is being added ([adding]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RulesBox(card: PinnedCard, onOpen: (RuleSpot) -> Unit, onRemove: (RuleSpot) -> Unit, onAdd: (group: Int?) -> Unit) {
+internal fun RulesBox(
+    card: PinnedCard, onOpen: (RuleSpot) -> Unit, onRemove: (RuleSpot) -> Unit, open: RuleSpot? = null, adding: AddingTo? = null,
+    editor: @Composable (RuleSpot, CardRule) -> Unit = { _, _ -> }, picker: @Composable () -> Unit = {}, onAdd: (group: Int?) -> Unit,
+) {
     val join = if (card.matchAll) "and" else "or"
     BuilderBox(Modifier.testTag("rulesBox")) {
         Column(Modifier.padding(vertical = Space.Small)) {
             card.rules.forEachIndexed { i, rule ->
-                RuleLine(rule, "rule-$i", join.takeIf { i > 0 }, { onOpen(RuleSpot(i)) }) { onRemove(RuleSpot(i)) }
+                val spot = RuleSpot(i)
+                RuleLine(rule, "rule-$i", join.takeIf { i > 0 }, { onOpen(spot) }) { onRemove(spot) }
+                if (open == spot) key(spot) { editor(spot, rule) }
             }
             card.groups.forEachIndexed { g, group ->
-                GroupLines(group, g, card.matchAll, join.takeIf { g > 0 || card.rules.isNotEmpty() }, onOpen, onRemove, onAdd)
+                GroupLines(group, g, card.matchAll, join.takeIf { g > 0 || card.rules.isNotEmpty() }, onOpen, onRemove, onAdd, open, editor, picker.takeIf { adding?.group == g })
             }
-            if (!card.hasRule) Box(Modifier.padding(horizontal = Space.Medium).padding(top = Space.Tight, bottom = Space.Small)) { Hint("No rules yet. Add one: a genre, a record label, years, a playlist…") }
-            FlowRow(Modifier.padding(horizontal = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                AddButton("Add a rule", "addRule") { onAdd(null) }
+            if (adding != null && (adding.group == null || adding.group >= card.groups.size)) picker()
+            else FlowRow(Modifier.padding(horizontal = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                AddButton("Rule", "addRule") { onAdd(null) }
                 // A group says something only beside another rule.
-                if (card.hasRule) TextButton(onClick = { onAdd(card.groups.size) }, modifier = Modifier.testTag("addGroup")) { Text("Add a group") }
+                if (card.hasRule) AddButton("Group", "addGroup") { onAdd(card.groups.size) }
             }
         }
     }
 }
+
+/** Where a rule is being added: null inside for the card's own rules. */
+internal class AddingTo(val group: Int?)
 
 @Composable
 internal fun AddButton(text: String, tag: String, onClick: () -> Unit) {
@@ -180,6 +186,7 @@ private fun RuleLine(rule: CardRule, tag: String, join: String?, onOpen: () -> U
 @Composable
 private fun GroupLines(
     group: RuleGroup, g: Int, matchAll: Boolean, join: String?, onOpen: (RuleSpot) -> Unit, onRemove: (RuleSpot) -> Unit, onAdd: (Int?) -> Unit,
+    open: RuleSpot?, editor: @Composable (RuleSpot, CardRule) -> Unit, picker: (@Composable () -> Unit)?,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = Space.Medium).testTag("group-$g")) {
         Box(Modifier.width(GROUP_LINE).fillMaxHeight().clip(Corner.Round).background(Accent))
@@ -188,52 +195,37 @@ private fun GroupLines(
                 listOfNotNull(join, if (matchAll) "any of these" else "all of these").joinToString(" "), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Medium),
             )
-            group.rules.forEachIndexed { i, rule -> RuleLine(rule, "group-$g-rule-$i", null, { onOpen(RuleSpot(i, g)) }) { onRemove(RuleSpot(i, g)) } }
-            TextButton(onClick = { onAdd(g) }, modifier = Modifier.testTag("addToGroup-$g")) { Text("Add to this group") }
+            group.rules.forEachIndexed { i, rule ->
+                val spot = RuleSpot(i, g)
+                RuleLine(rule, "group-$g-rule-$i", null, { onOpen(spot) }) { onRemove(spot) }
+                if (open == spot) key(spot) { editor(spot, rule) }
+            }
+            if (picker != null) picker()
+            else TextButton(onClick = { onAdd(g) }, modifier = Modifier.testTag("addToGroup-$g")) { Text("Add") }
         }
     }
 }
 
 private val GROUP_LINE = 3.dp
 
-/** Changing one rule, over the card's page: each change is on the card at once, and [counted] says what that leaves. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Changing one rule, under its line: each change is on the card at once, and [counted] says what that leaves. */
 @Composable
-internal fun RuleSheet(
-    rule: CardRule, choices: RuleChoices, counted: String?, names: suspend (RuleField, String) -> List<String>,
-    onChange: (CardRule) -> Unit, onRemove: () -> Unit, onDone: () -> Unit,
-) {
-    SiansaSheet(onDismiss = onDone) {
-        RuleSheetBody(rule, choices, counted, names, onChange, onRemove, onDone)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun RuleSheetBody(
+internal fun RuleEditor(
     rule: CardRule, choices: RuleChoices, counted: String?, names: suspend (RuleField, String) -> List<String> = { _, _ -> emptyList() },
-    onChange: (CardRule) -> Unit, onRemove: () -> Unit, onDone: () -> Unit,
+    onChange: (CardRule) -> Unit, onDone: () -> Unit,
 ) {
-    Column(Modifier.imePadding().padding(horizontal = Space.Page).padding(bottom = Space.Page).testTag("ruleSheet")) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-            Text(rule.field.label, style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("ruleName"))
-            Chips {
-                RuleOp.forField(rule.field).forEach { op ->
-                    SiansaChip(selected = rule.op == op, onClick = { onChange(rule.copy(op = op)) }, label = { Text(op.label) }, modifier = Modifier.testTag("op-${op.name}"))
-                }
-            }
-            when (rule.field.kind) {
-                RuleKind.FLAG -> Unit
-                RuleKind.TEXT -> TextValues(rule, choices.of(rule.field), names, onChange)
-                RuleKind.LIST -> ListValues(rule, choices.playlists, onChange)
-                RuleKind.NUMBER -> if (rule.field == RuleField.STARS) StarValues(rule, onChange) else NumberValues(rule, onChange)
-                RuleKind.AGE -> AgeValues(rule, onChange)
-            }
+    Column(Modifier.padding(horizontal = Space.Medium).testTag("ruleEditor"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        SwipeChoice(RuleOp.forField(rule.field), rule.op, { it.label }, { "op-${it.name}" }) { onChange(rule.copy(op = it)) }
+        when (rule.field.kind) {
+            RuleKind.FLAG -> Unit
+            RuleKind.TEXT -> TextValues(rule, choices.of(rule.field), names, onChange)
+            RuleKind.LIST -> ListValues(rule, choices.playlists, onChange)
+            RuleKind.NUMBER -> if (rule.field == RuleField.STARS) StarValues(rule, onChange) else NumberValues(rule, onChange)
+            RuleKind.AGE -> AgeValues(rule, onChange)
         }
-        if (counted != null) Text(counted, style = TextStyles.Heading, modifier = Modifier.padding(top = Space.Page).testTag("ruleCount"))
-        Row(Modifier.fillMaxWidth().padding(top = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-            OutlinedButton(onClick = onRemove, modifier = Modifier.testTag("ruleRemove")) { Text("Remove") }
-            Button(onClick = onDone, modifier = Modifier.weight(1f).testTag("ruleDone")) { Text("Done") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(counted.orEmpty(), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).testTag("ruleCount"))
+            TextButton(onClick = onDone, modifier = Modifier.testTag("ruleDone")) { Text("Done") }
         }
     }
 }
@@ -250,7 +242,7 @@ private fun ChosenChip(text: String, onRemove: () -> Unit) =
 
 /**
  * Words to compare with, any of them: the ones chosen, a field to type another in, and the library's own that fit what's
- * typed. What's typed counts at once, so nothing is lost when the sheet is closed on it.
+ * typed. What's typed counts at once, so nothing is lost when the rule is closed on it.
  */
 @Composable
 private fun TextValues(rule: CardRule, known: List<String>, names: suspend (RuleField, String) -> List<String>, onChange: (CardRule) -> Unit) {
@@ -270,7 +262,7 @@ private fun TextValues(rule: CardRule, known: List<String>, names: suspend (Rule
     OutlinedTextField(
         typed, { text -> if (',' in text) say(chosen + text.split(',').map { it.trim() }.filter { it.isNotEmpty() }, "") else say(chosen, text) },
         singleLine = true, shape = FieldShape.Line, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        placeholder = { Text(if (chosen.isEmpty()) "Type or pick one" else "Add another") },
+        placeholder = { Text(if (chosen.isEmpty()) "Type or pick" else "Another") },
         modifier = Modifier.fillMaxWidth().testTag("ruleValue"),
     )
     val key = normalizeKey(typed)
@@ -300,7 +292,7 @@ private fun ListValues(rule: CardRule, playlists: List<Pair<String, String>>, on
     if (ids.isNotEmpty()) Chips { ids.forEach { id -> ChosenChip(name(id)) { set(ids - id) } } }
     if (playlists.size > SEARCHED_FROM) OutlinedTextField(
         typed, { typed = it }, singleLine = true, shape = FieldShape.Line, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        placeholder = { Text("Find a playlist") }, modifier = Modifier.fillMaxWidth().testTag("ruleValue"),
+        placeholder = { Text("Playlist") }, modifier = Modifier.fillMaxWidth().testTag("ruleValue"),
     )
     val key = normalizeKey(typed)
     val offered = playlists.filter { it.first !in ids && key in normalizeKey(it.second) }.take(OFFERED_MOST)
@@ -348,45 +340,24 @@ private fun AgeValues(rule: CardRule, onChange: (CardRule) -> Unit) {
     }
 }
 
-/** Picking what a new rule goes by, over the card's page. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** What a rule can go by; typing finds one by its name, or a genre, a label or a playlist as a whole rule. */
 @Composable
-internal fun RulePickerSheet(contents: CardContents, choices: RuleChoices, onDismiss: () -> Unit, onPick: (CardRule) -> Unit) {
-    SiansaSheet(onDismiss = onDismiss) { RulePicker(contents, choices, onPick = onPick) }
-}
-
-/** What a rule can go by, under what it asks; typing finds one by its name, or a genre, a label or a playlist as a whole rule. */
-@Composable
-internal fun RulePicker(contents: CardContents, choices: RuleChoices, first: String = "", onPick: (CardRule) -> Unit) {
+internal fun RulePicker(contents: CardContents, choices: RuleChoices, first: String = "", onClose: () -> Unit, onPick: (CardRule) -> Unit) {
     var query by remember { mutableStateOf(first) }
     val key = normalizeKey(query)
     val fields = choices.fields(contents).filter { key in normalizeKey(it.label) }
     val named = choices.named(query, contents)
-    Column(
-        Modifier.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Space.Page).padding(bottom = Space.Section).testTag("ruleFields"),
-        verticalArrangement = Arrangement.spacedBy(Space.Small),
-    ) {
-        Text("What should it go by?", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+    Column(Modifier.padding(horizontal = Space.Medium, vertical = Space.Small).testTag("ruleFields"), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
         OutlinedTextField(query, { query = it }, singleLine = true, shape = FieldShape.Line, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            placeholder = { Text("Find, like year or jazz") }, modifier = Modifier.fillMaxWidth().testTag("ruleSearch"))
-        if (named.isNotEmpty()) {
-            SheetPart("In your library")
-            Chips {
-                named.forEach { rule ->
-                    SiansaChip(selected = false, onClick = { onPick(rule) }, modifier = Modifier.testTag("ruleNamed"),
-                        label = { Text(if (rule.field == RuleField.PLAYLIST) "Playlist: ${rule.value2}" else "${rule.field.label}: ${rule.value}") })
-                }
+            trailingIcon = { IconButton(onClick = onClose, modifier = Modifier.testTag("rulePickerClose")) { Icon(Icons.Rounded.Close, "Close") } },
+            placeholder = { Text("Year, jazz…") }, modifier = Modifier.fillMaxWidth().testTag("ruleSearch"))
+        Chips {
+            named.forEach { rule ->
+                SiansaChip(selected = false, onClick = { onPick(rule) }, modifier = Modifier.testTag("ruleNamed"),
+                    label = { Text("${rule.field.label}: ${if (rule.field == RuleField.PLAYLIST) rule.value2 else rule.value}") })
             }
-        }
-        RuleAbout.entries.forEach { about ->
-            val here = fields.filter { it.about == about }
-            if (here.isNotEmpty()) {
-                SheetPart(about.label)
-                Chips {
-                    here.forEach { field ->
-                        SiansaChip(selected = false, onClick = { onPick(CardRule.of(field)) }, label = { Text(if (field == RuleField.LIKED) "When favourited" else field.label) }, modifier = Modifier.testTag("field-${field.name}"))
-                    }
-                }
+            fields.forEach { field ->
+                SiansaChip(selected = false, onClick = { onPick(CardRule.of(field)) }, label = { Text(field.label) }, modifier = Modifier.testTag("field-${field.name}"))
             }
         }
         if (fields.isEmpty() && named.isEmpty()) Hint("Nothing found.")
@@ -396,4 +367,4 @@ internal fun RulePicker(contents: CardContents, choices: RuleChoices, first: Str
 private const val TYPING_MS = 200L
 private const val OFFERED_MOST = 40
 private const val SEARCHED_FROM = 8
-private val OFFERED_HEIGHT = 196.dp
+private val OFFERED_HEIGHT = 112.dp

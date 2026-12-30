@@ -56,7 +56,10 @@ class ControlsPolicyTest {
     private val toggles = mapOf(
         "BackupScreen.kt" to 1,
         "BeatsMixSettingsScreen.kt" to 2,
-        "CardEditor.kt" to 2,
+        // Whether a notice says how many.
+        "CardEditor.kt" to 1,
+        // A card's own page has what its row's cog has: its title, its descriptions, and black and white.
+        "CardLookLines.kt" to 3,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "ConnectionsHub.kt" to 3,

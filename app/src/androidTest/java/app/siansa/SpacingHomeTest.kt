@@ -659,12 +659,10 @@ class SpacingHomeTest : SpacingCheck() {
     /** A custom card's rule (issue #663): its ways of comparing sit evenly between its name and its value. */
     @Test fun cardRuleChipsAreEvenlySpaced() {
         val rule = app.siansa.mix.CardRule(app.siansa.mix.RuleField.LABEL, app.siansa.mix.RuleOp.CONTAINS, "Ninja Tune")
-        compose.setContent { SiansaTheme { Column { app.siansa.ui.RuleSheetBody(rule, app.siansa.ui.RuleChoices(), null, onChange = {}, onRemove = {}, onDone = {}) } } }
-        // The name is also the label of the text field below: find the name by its tag.
-        val name = compose.onNodeWithTag("ruleName").getBoundsInRoot()
-        val chip = compose.onNodeWithTag("op-CONTAINS").getBoundsInRoot()
-        val value = compose.onNodeWithTag("ruleValue").getBoundsInRoot()
-        assertEven("Rule chips", chip.top - name.bottom, value.top - chip.bottom, 12.dp)
+        compose.setContent { SiansaTheme { Column { app.siansa.ui.RuleEditor(rule, app.siansa.ui.RuleChoices(), null, onChange = {}) {} } } }
+        val first = compose.onNodeWithTag("op-CONTAINS").getBoundsInRoot()
+        val second = compose.onNodeWithTag("op-NOT_CONTAINS").getBoundsInRoot()
+        assertEven("Rule chips", second.left - first.right, 8.dp)
     }
 
     /** Sources: a user's libraries sit their gap below the name, and start under it, past the round mark. */

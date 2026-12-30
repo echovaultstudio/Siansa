@@ -99,23 +99,14 @@ internal fun RowSheet(
             AmountLine(now, lines.amount, "amount" in open, { toggle("amount") }, ::set)
 
             SheetPart("Cards")
-            val picture = now.picture.shown(of.beats)
-            ValueLine("Pictures", picture.label, "pictures" in open, "rowPicture", fixed = lines.pictures) { toggle("pictures") }
-            if ("pictures" in open && lines.pictures == null) Column(Modifier.padding(bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
-                PillChoice(pictureChoices(of, now), picture, { it.label }, { "pictureStyle-${it.id}" }, Modifier.testTag("pictureStyle")) { set(now.copy(picture = it)) }
-                Text(picture.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            PicturesLine(of, now, lines.pictures, "pictures" in open, { toggle("pictures") }, ::set)
             SheetRule()
             // The pictures alone: a card's colour is Colour's.
             SwitchLine("Black and white", "Covers and photos", now.blackWhite, "rowBlackWhite", lines.blackWhite) { set(now.copy(blackWhite = it)) }
             SheetRule()
-            // On a cover Siansa Beats drew a name is on it or under it ([CardNames.forPicture]).
-            ValueLine("Names", now.names.shown(picture).label, "names" in open, "rowNames", fixed = lines.names) { toggle("names") }
-            if ("names" in open && lines.names == null) SegmentBar(CardNames.forPicture(picture), now.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { set(now.copy(names = it)) }
+            NamesLine(of, now, lines.names, "names" in open, { toggle("names") }, ::set)
             SheetRule()
-            // As Home, or one of its own.
-            ValueLine("Colour", RowColour.of(rowColourShown(now)).label, "colour" in open, "rowColour", swatch = { ColourDot(now.colourDrawn(homeColour)) }, fixed = lines.colour) { toggle("colour") }
-            if ("colour" in open && lines.colour == null) RowColourPicker(rowColourShown(now), homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, now)) { set(now.withColour(it)) }
+            ColourLine(of, now, homeColour, lines.colour, "colour" in open, { toggle("colour") }, ::set)
 
             if (own != null) {
                 SheetPart("This row")
@@ -151,7 +142,7 @@ private fun RowSheetHead(of: RowOf, row: CardRow, homeColour: PictureColours, on
 
 /** The card type's own ways to be laid out: tiles big or small, a hero with the next three, wide cards with Play. */
 @Composable
-private fun LayoutLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+internal fun LayoutLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val layout = row.layout(of.section)
     val under = Modifier.padding(bottom = Space.Medium)
     ValueLine("Layout", if (row.look == HomeLook.TILES) row.size.label else layout?.labelFor(of.section).orEmpty(), open, "rowLayout", fixed = fixed, onClick = onToggle)
@@ -164,7 +155,7 @@ private fun LayoutLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, o
 
 /** How many of its things it shows: the most a row that's swiped has, rows of shortcuts, or a grid's columns and rows. */
 @Composable
-private fun AmountLine(row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+internal fun AmountLine(row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
     val grid = row.look == HomeLook.COVER_GRID
     val swipes = swiped(row.look)
     val rows = shortcutRows(row.gridSize)
@@ -174,6 +165,32 @@ private fun AmountLine(row: CardRow, fixed: String?, open: Boolean, onToggle: ()
     if (swipes) StopSlider(HomeLook.MOST_STOPS, row.most, { "$it" }, { "rowMost-$it" }, under, sliderTag = "rowAmountSlider") { onRow(row.copy(most = it)) }
     else if (grid) CoverGridSteppers(row.coverGrid.onPhone, under) { onRow(row.copy(columns = it.columns, rows = it.rows)) }
     else StopSlider(SHORTCUT_ROWS.toList(), rows, { "$it" }, { "shortcutRows-$it" }, under, sliderTag = "rowAmountSlider") { onRow(row.copy(gridSize = it * 2)) }
+}
+
+/** Which pictures its cards show. */
+@Composable
+internal fun PicturesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+    val picture = row.picture.shown(of.beats)
+    ValueLine("Pictures", picture.label, open, "rowPicture", fixed = fixed, onClick = onToggle)
+    if (open && fixed == null) Column(Modifier.padding(bottom = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+        PillChoice(pictureChoices(of, row), picture, { it.label }, { "pictureStyle-${it.id}" }, Modifier.testTag("pictureStyle")) { onRow(row.copy(picture = it)) }
+        Text(picture.blurb + ".", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Where its cards' names are. On a cover Siansa Beats drew a name is on it or under it ([CardNames.forPicture]). */
+@Composable
+internal fun NamesLine(of: RowOf, row: CardRow, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+    val picture = row.picture.shown(of.beats)
+    ValueLine("Names", row.names.shown(picture).label, open, "rowNames", fixed = fixed, onClick = onToggle)
+    if (open && fixed == null) SegmentBar(CardNames.forPicture(picture), row.names.shown(picture), { it.label }, { "cardNames-${it.id}" }, Modifier.padding(bottom = Space.Medium)) { onRow(row.copy(names = it)) }
+}
+
+/** Its cards' colour: as Home, or one of its own. */
+@Composable
+internal fun ColourLine(of: RowOf, row: CardRow, homeColour: PictureColours, fixed: String?, open: Boolean, onToggle: () -> Unit, onRow: (CardRow) -> Unit) {
+    ValueLine("Colour", RowColour.of(rowColourShown(row)).label, open, "rowColour", swatch = { ColourDot(row.colourDrawn(homeColour)) }, fixed = fixed, onClick = onToggle)
+    if (open && fixed == null) RowColourPicker(rowColourShown(row), homeColour, Modifier.padding(bottom = Space.Medium), rowColours(of, row)) { onRow(row.withColour(it)) }
 }
 
 private val SHEET_SAMPLE = 44.dp

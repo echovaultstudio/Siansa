@@ -232,10 +232,9 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
             graph.settings.resetHomeLooks()
         },
-        onCreateCard = { kind ->
-            AppLog.i("Home", "Create a card: $kind")
+        onCreateCard = {
             onDismiss()
-            NewCard.entries.firstOrNull { it.id == kind }?.let { nav.navigate(it.route) }
+            nav.navigate(NEW_CARD_ROUTE)
         },
     )
 }
@@ -275,8 +274,8 @@ fun ArrangeHomeSheet(
     // What single rows have of their own under their cogs.
     own: RowOwn = RowOwn(),
     onResetLooks: () -> Unit = {},
-    // Create a card: opens a new card of the kind picked ([NewCard.id]); null shows no button.
-    onCreateCard: ((String) -> Unit)? = null,
+    // New card: opens its page; null shows no button.
+    onCreateCard: (() -> Unit)? = null,
     // The rows listed here, in Reset's order: all but the notices, which are the top of Home (issue #872), your cards
     // where Your cards was.
     sections: List<HomeRow> = (HomeSection.default - HomeSection.NOTICES - HomeSection.CARDS).map(HomeRow::of),
@@ -443,12 +442,10 @@ fun ArrangeHomeSheet(
             )
             // A card of your own.
             if (onCreateCard != null) {
-                var creating by remember { mutableStateOf(false) }
-                OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
+                OutlinedButton(onClick = onCreateCard, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
                     Icon(Icons.Rounded.Add, null)
-                    Text("Create a card", Modifier.padding(start = Space.Small))
+                    Text("New card", Modifier.padding(start = Space.Small))
                 }
-                if (creating) CreateCardDialog(onPick = { creating = false; onCreateCard(it) }) { creating = false }
             }
             SheetLabel("Spacing")
             SpacingRow(gap, onGapChange)

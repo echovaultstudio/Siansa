@@ -70,7 +70,8 @@ internal fun SwitchLine(title: String, note: String, checked: Boolean, tag: Stri
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = TextStyles.Body, color = lineInk(works))
-            Text(fixed ?: note, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val under = fixed ?: note
+            if (under.isNotEmpty()) Text(under, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(Space.Medium))
         SiansaSwitch(checked = checked && works, onCheckedChange = onChange, modifier = Modifier.testTag("${tag}Switch"), enabled = works)

@@ -158,8 +158,8 @@ class PinToHomeTest {
 
     @Test fun aPickIsAddedOnceAndOneThatsThereIsnt() {
         val picked = mutableListOf<String>()
-        show { CardPageChoices("", {}, firstChoices(listOf(Playlist("p1", "Gym", 2))), onHome = { it == "liked" }) { picked += it.route } }
-        compose.onNodeWithText("On Home as a card").performClick()
+        show { androidx.compose.foundation.layout.Column { CardPageChoices("", {}, firstChoices(listOf(Playlist("p1", "Gym", 2))), onHome = { it == "liked" }) { picked += it.route } } }
+        compose.onNodeWithText("On Home").performClick()
         compose.onNodeWithText("Gym").performClick()
         assertEquals(listOf("playlist/p1"), picked)
     }

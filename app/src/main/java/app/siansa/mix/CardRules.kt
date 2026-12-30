@@ -24,54 +24,46 @@ enum class CardContents(val label: String, val hint: String, val fromBooks: Bool
     SONGS("Songs", "Single songs that match the rules"),
     ALBUMS("Albums", "Whole albums that match the rules; playing the card plays them in turn"),
     // From Audiobookshelf (issue #782): no rules, just the order.
-    BOOKS("Audiobooks", "Your audiobooks from Audiobookshelf", fromBooks = true),
-    EPISODES("Podcast episodes", "The newest episodes of your podcasts", fromBooks = true),
-    LISTENING("Keep listening", "Books and episodes you're partway through, the most recent first", fromBooks = true),
+    BOOKS("Books", "Your audiobooks from Audiobookshelf", fromBooks = true),
+    EPISODES("Podcasts", "The newest episodes of your podcasts", fromBooks = true),
+    LISTENING("In progress", "Books and episodes you're partway through, the most recent first", fromBooks = true),
 }
 
 /** The kind of value a rule checks, which decides the ways it can compare. */
 enum class RuleKind { TEXT, NUMBER, FLAG, AGE, LIST }
 
-/** What a rule asks about, as Add a rule groups them. */
-enum class RuleAbout(val label: String) {
-    WHAT("What it is"),
-    OPINION("What you think of it"),
-    LISTENING("How you listen"),
-    PLACE("Where it is"),
-}
-
 /**
  * What a rule looks at. [songs] and [albums] say what it can be used for: a song's album details (its label, its
  * release type, when it was added) come from the album it's on.
  */
-enum class RuleField(val label: String, val kind: RuleKind, val songs: Boolean, val albums: Boolean, val unit: String = "", val about: RuleAbout = RuleAbout.WHAT) {
-    TITLE("Song title", RuleKind.TEXT, songs = true, albums = false),
+enum class RuleField(val label: String, val kind: RuleKind, val songs: Boolean, val albums: Boolean, val unit: String = "") {
+    TITLE("Title", RuleKind.TEXT, songs = true, albums = false),
     ALBUM("Album", RuleKind.TEXT, songs = true, albums = true),
     ARTIST("Artist", RuleKind.TEXT, songs = true, albums = true),
     GENRE("Genre", RuleKind.TEXT, songs = true, albums = true),
-    LABEL("Record label", RuleKind.TEXT, songs = true, albums = true),
-    RELEASE_TYPE("Release type", RuleKind.TEXT, songs = true, albums = true),
+    LABEL("Label", RuleKind.TEXT, songs = true, albums = true),
+    RELEASE_TYPE("Type", RuleKind.TEXT, songs = true, albums = true),
     YEAR("Year", RuleKind.NUMBER, songs = true, albums = true),
     LENGTH("Length", RuleKind.NUMBER, songs = true, albums = true, unit = "minutes"),
-    SONG_COUNT("Songs on it", RuleKind.NUMBER, songs = false, albums = true),
+    SONG_COUNT("Songs", RuleKind.NUMBER, songs = false, albums = true),
     /** A song's own plays (issue #678), an album's as the server counts them. */
-    PLAYS("Play count", RuleKind.NUMBER, songs = true, albums = true, about = RuleAbout.LISTENING),
+    PLAYS("Plays", RuleKind.NUMBER, songs = true, albums = true),
     /** How often this phone saw the song skipped, over its history (about two months). */
-    SKIPS("Times skipped", RuleKind.NUMBER, songs = true, albums = false, about = RuleAbout.LISTENING),
-    PLAYED("Played", RuleKind.AGE, songs = true, albums = true, unit = "days", about = RuleAbout.LISTENING),
-    ADDED("Added", RuleKind.AGE, songs = true, albums = true, unit = "days", about = RuleAbout.PLACE),
-    FAVOURITE("Favourite", RuleKind.FLAG, songs = true, albums = true, about = RuleAbout.OPINION),
+    SKIPS("Skips", RuleKind.NUMBER, songs = true, albums = false),
+    PLAYED("Played", RuleKind.AGE, songs = true, albums = true, unit = "days"),
+    ADDED("Added", RuleKind.AGE, songs = true, albums = true, unit = "days"),
+    FAVOURITE("Favourite", RuleKind.FLAG, songs = true, albums = true),
     COMPILATION("Compilation", RuleKind.FLAG, songs = true, albums = true),
     /** Your own stars, 1 to 5; 0 without any. */
-    STARS("Stars", RuleKind.NUMBER, songs = true, albums = true, about = RuleAbout.OPINION),
+    STARS("Stars", RuleKind.NUMBER, songs = true, albums = true),
     /** When its heart was given: an album's is the latest of its songs'. */
-    LIKED("Favourited", RuleKind.AGE, songs = true, albums = true, unit = "days", about = RuleAbout.OPINION),
+    LIKED("Favourited", RuleKind.AGE, songs = true, albums = true, unit = "days"),
     /** The playlists it's on: [CardRule.value] has their ids, [CardRule.value2] their names to show. An album is on one with any of its songs. */
-    PLAYLIST("In a playlist", RuleKind.LIST, songs = true, albums = true, about = RuleAbout.PLACE),
+    PLAYLIST("Playlist", RuleKind.LIST, songs = true, albums = true),
     /** On the phone: an album with any of its songs, as with only downloaded music showing. */
-    DOWNLOADED("Downloaded", RuleKind.FLAG, songs = true, albums = true, about = RuleAbout.PLACE),
+    DOWNLOADED("Downloaded", RuleKind.FLAG, songs = true, albums = true),
     /** "flac", "mp3"…, where the server says; an album's are its songs'. */
-    FILE_TYPE("File type", RuleKind.TEXT, songs = true, albums = true, about = RuleAbout.PLACE);
+    FILE_TYPE("File type", RuleKind.TEXT, songs = true, albums = true);
 
     /** The rule fields for [contents], in the order the editor offers them. */
     companion object {
@@ -387,10 +379,10 @@ fun matchesAll(rules: List<CardRule>, matchAll: Boolean, subject: RuleSubject, g
 
 /** The order a card's songs or albums come in. */
 enum class CardSort(val label: String) {
-    RANDOM("Random, new each day"),
-    NEWEST("Newest first"),
-    OLDEST("Oldest first"),
-    ADDED("Recently added"),
-    PLAYED("Most played"),
+    RANDOM("Random"),
+    NEWEST("Newest"),
+    OLDEST("Oldest"),
+    ADDED("Added"),
+    PLAYED("Played"),
     NAME("A to Z"),
 }

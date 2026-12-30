@@ -106,9 +106,7 @@ class CardBuilderTest {
         editor("new")
         settle("pinnedTitle")
         compose.onNodeWithTag("pinnedTitle").performTextInput("Mine")
-        tap("cardShowsLine")
-        tap("contents-ALBUMS")
-        settle("contents-ALBUMS", there = false)
+        tap("kind-ALBUMS")
         // A genre by its name is a whole rule at once.
         tap("addRule")
         settle("ruleSearch")
@@ -119,32 +117,29 @@ class CardBuilderTest {
         tap("field-YEAR")
         settle("ruleValue")
         compose.onNodeWithTag("ruleValue").performTextInput("2002")
-        says("ruleCount", "1 album matches, 3 without this rule")
-        tap("ruleDone")
-        settle("ruleSheet", there = false)
+        says("ruleCount", "1 album · 3 without")
+        // A tap on the rule's own line closes it as Done does.
+        tap("group-0-rule-0")
+        settle("ruleEditor", there = false)
         tap("addToGroup-0")
         tap("field-FILE_TYPE")
         settle("ruleValue")
         compose.onNodeWithTag("ruleValue").performTextInput("mp3")
-        says("ruleCount", "2 albums match, 1 without this rule")
+        says("ruleCount", "2 albums · 1 without")
         tap("ruleDone")
-        settle("ruleSheet", there = false)
-        tap("cardPicksLine")
-        settle("albumPickerSearch")
+        settle("ruleEditor", there = false)
         compose.onNodeWithTag("albumPickerSearch").performTextInput("Album 5")
-        compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); compose.onAllNodesWithTag("mediaRow").fetchSemanticsNodes().size == 1 }
+        settle("mediaRow")
         tap("mediaRow")
-        tap("albumPickerDone")
-        says("cardCount", "3 albums · 1 picked, 2 by rules")
         settle("pickedAlbum")
-        tap("cardOrderLine")
-        settle("pickedAlbum", there = false)
+        says("cardCount", "3 albums · 1 picked")
         tap("sort-NAME")
+        tap("cardLook-list")
         tap("cardEditorSave")
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); runBlocking { graph.pinnedCards.all() }.isNotEmpty() }
         val saved = runBlocking { graph.pinnedCards.all() }.single()
         assertEquals(listOf("a5"), saved.picks.map { it.id })
-        assertEquals(CardSort.NAME, saved.sort)
+        assertEquals(CardSort.NAME to app.siansa.data.HomeLook.LIST, saved.sort to saved.homeLook)
         assertEquals(listOf(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz")), saved.rules)
         assertEquals(listOf(RuleGroup(listOf(CardRule(RuleField.YEAR, RuleOp.IS, "2002"), CardRule(RuleField.FILE_TYPE, RuleOp.CONTAINS, "mp3")))), saved.groups)
         assertEquals(setOf("a5", "a2", "a4"), albumsOf(saved).toSet())
@@ -154,10 +149,26 @@ class CardBuilderTest {
         editor("new")
         tap("addRule")
         tap("field-YEAR")
-        settle("ruleSheet")
+        settle("ruleEditor")
         tap("ruleDone")
-        settle("ruleSheet", there = false)
-        compose.onNodeWithText("No rules yet", substring = true).assertExists()
+        settle("ruleEditor", there = false)
+        settle("rule-0", there = false)
+    }
+
+    @Test fun aPlaylistIsPinnedFromTheSamePage() {
+        runBlocking { graph.localPlaylists.create("Gym", graph.library.songs(listOf("s-a1"))) }
+        editor("new")
+        tap("kind-PIN")
+        settle("cardPageSearch")
+        compose.onNodeWithTag("cardPageSearch").performTextInput("gym")
+        compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); compose.onAllNodesWithTag("mediaRow").fetchSemanticsNodes().size == 1 }
+        tap("mediaRow")
+        settle("cardPageSearch", there = false)
+        tap("cardEditorSave")
+        compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); runBlocking { graph.pinnedCards.all() }.isNotEmpty() }
+        val saved = runBlocking { graph.pinnedCards.all() }.single()
+        assertEquals("Gym", saved.title)
+        assertEquals(app.siansa.mix.PinnedPage.PLAYLIST, saved.pinnedPage)
     }
 
     @Test fun anAlbumIsPutOnACardAndTakenOff() {

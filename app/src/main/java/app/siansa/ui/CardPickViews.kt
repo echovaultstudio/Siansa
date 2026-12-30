@@ -5,11 +5,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,7 +19,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +44,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -63,21 +58,40 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The albums picked by hand, in their order, and the button for more. */
+/** The albums picked by hand, in their order, and the field that finds more: a tap puts one on the card. */
 @Composable
-internal fun PicksBox(picks: List<CardPick>, onChange: (List<CardPick>) -> Unit, onAdd: () -> Unit) {
+internal fun PicksBox(card: PinnedCard, onChange: (PinnedCard) -> Unit) {
+    val graph = LocalGraph.current
+    PicksBox(card, onChange) { query -> delay(TYPING_MS); graph.library.search(query).albums }
+}
+
+@Composable
+internal fun PicksBox(card: PinnedCard, onChange: (PinnedCard) -> Unit, find: suspend (String) -> List<Album>) {
+    var query by remember { mutableStateOf("") }
+    // The last answer stays while the next is looked for, so the list doesn't blink with each letter.
+    var found by remember { mutableStateOf<List<Album>?>(null) }
+    LaunchedEffect(query) { found = if (query.isBlank()) null else find(query) }
     BuilderBox(Modifier.testTag("picksBox")) {
-        Column(Modifier.padding(vertical = Space.Medium)) {
-            if (picks.isEmpty()) {
-                Text("Albums you pick stay at the front, in the order you drag them into.", style = TextStyles.Small,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = Space.Medium, end = Space.Medium, bottom = Space.Small))
-            } else {
-                PickedAlbums(picks, onChange)
-            }
-            Row(Modifier.padding(horizontal = Space.Medium)) { AddButton("Pick albums", "pickAlbums", onAdd) }
+        Column(Modifier.padding(vertical = Space.Small)) {
+            if (card.picks.isNotEmpty()) PickedAlbums(card.picks) { onChange(card.copy(picks = it)) }
+            FindField(query, "Add an album", "albumPickerSearch") { query = it }
+            val more = found?.filter { album -> card.picks.none { it.holds(album) } }?.take(FOUND_MOST)
+            if (more?.isEmpty() == true) Hint("Nothing found.", Modifier.padding(horizontal = Space.Page))
+            more?.forEach { album -> key(album.id) { MediaRow(album.name, album.artist, album.coverArt, { onChange(card.withPick(album)) }) } }
         }
     }
 }
+
+/** The search inside a box of the card's page. */
+@Composable
+internal fun FindField(query: String, words: String, tag: String, onQuery: (String) -> Unit) = OutlinedTextField(
+    query, onQuery, singleLine = true, shape = FieldShape.Line, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+    trailingIcon = if (query.isEmpty()) null else ({ IconButton(onClick = { onQuery("") }) { Icon(Icons.Rounded.Close, "Clear") } }),
+    placeholder = { Text(words) }, modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Medium, vertical = Space.Small).testTag(tag),
+)
+
+/** So many of what's found show at once: typing more narrows it down, and the page stays short. */
+internal const val FOUND_MOST = 6
 
 /** The picked albums to drag into order: hold one, or grab its handle; the others make room, and the order is given when it's let go. */
 @Composable
@@ -115,7 +129,7 @@ private fun PickedAlbums(picks: List<CardPick>, onChange: (List<CardPick>) -> Un
         if (items != saved) change(items)
     }
 
-    Column(Modifier.fillMaxWidth().padding(bottom = Space.Small)) {
+    Column(Modifier.fillMaxWidth()) {
         items.forEachIndexed { index, pick ->
             key(pick.id) {
                 val lifted = pick.id == dragging
@@ -170,45 +184,7 @@ private val PICK_ROW = 56.dp
 private val PICK_COVER = 40.dp
 private const val LIFTED = 0.85f
 
-/** Picking albums for a card, several in one go: a tap puts one on it, another takes it off. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun AlbumPickerSheet(card: PinnedCard, onChange: (PinnedCard) -> Unit, onDismiss: () -> Unit) {
-    val graph = LocalGraph.current
-    var query by remember { mutableStateOf("") }
-    // The newest before anything is typed.
-    val albums by loadState("card-albums-$query") {
-        if (query.isBlank()) graph.library.albums("newest").take(NEWEST) else { delay(TYPING_MS); graph.library.search(query).albums }
-    }
-    // The last answer stays while the next is looked for, so the list doesn't blink with each letter.
-    var shown by remember { mutableStateOf<List<Album>?>(null) }
-    LaunchedEffect(albums) { albums.valueOrNull()?.let { shown = it } }
-    SiansaSheet(onDismiss = onDismiss) {
-        Column(Modifier.fillMaxHeight(PICKER_HEIGHT).imePadding()) {
-            Row(Modifier.padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (card.picks.isEmpty()) "Pick albums" else "${card.picks.size} picked", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = onDismiss, modifier = Modifier.testTag("albumPickerDone")) { Text("Done") }
-            }
-            OutlinedTextField(
-                query, { query = it }, singleLine = true, shape = FieldShape.Line, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                placeholder = { Text("Find an album or artist") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Small).testTag("albumPickerSearch"),
-            )
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Space.Section)) {
-                if (shown?.isEmpty() == true) item { Text("No album found.", style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Space.Page)) }
-                items(shown.orEmpty(), key = { it.id }) { album ->
-                    val on = card.picks.any { it.holds(album) }
-                    MediaRow(album.name, if (on) "On the card. Tap to take it off." else album.artist, album.coverArt,
-                        { onChange(if (on) card.withoutPick(album) else card.withPick(album)) })
-                }
-            }
-        }
-    }
-}
-
-private const val NEWEST = 40
 private const val TYPING_MS = 200L
-private const val PICKER_HEIGHT = 0.9f
 
 /**
  * Add to a card, from an album's +: one of the album cards made here, or a new one named on the spot. A card that has it

@@ -50,13 +50,14 @@ class CardAddedOnceTest {
                     NavHost(nav, "home") {
                         composable("home") { Text("Home") }
                         composable("arrange") { Text("Arrange") }
-                        composable("editor") { CardEditorScreen(nav, "beats") }
+                        composable("editor") { CardEditorScreen(nav, "new") }
                     }
                 }
             }
         }
         compose.runOnUiThread { nav.navigate("arrange"); nav.navigate("editor") }
         compose.onNodeWithTag("pinnedTitle").performTextInput("Mine")
+        compose.onNodeWithTag("kind-MIXES").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!.let { compose.runOnUiThread { it() } }
         val top = compose.onNodeWithTag("cardEditorSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         // Before the first tap's card is written, as two quick taps are.
         compose.runOnUiThread { top(); top() }

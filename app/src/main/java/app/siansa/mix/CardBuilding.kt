@@ -32,6 +32,46 @@ fun PinnedCard.adding(rule: CardRule, group: Int? = null): Pair<PinnedCard, Rule
     else -> copy(groups = groups + RuleGroup(listOf(rule))) to RuleSpot(0, groups.size)
 }
 
+/** What a card is made of, as the first choice on its page has it: where it comes from and what it lists, in one. */
+enum class CardMedia(val label: String, val source: CardSource, val contents: CardContents) {
+    SONGS("Songs", CardSource.LIBRARY, CardContents.SONGS),
+    ALBUMS("Albums", CardSource.LIBRARY, CardContents.ALBUMS),
+    MIXES("Mixes", CardSource.BEATS, CardContents.SONGS),
+    RADIO("Radio", CardSource.RADIO, CardContents.SONGS),
+    SOUND("Sound", CardSource.SOUND, CardContents.SONGS),
+    /** A playlist, an album, an artist or the favourites, as they are: its [contents] are the page's. */
+    PIN("Pin", CardSource.PAGE, CardContents.SONGS),
+    // From Audiobookshelf (issue #782).
+    BOOKS("Books", CardSource.LIBRARY, CardContents.BOOKS),
+    PODCASTS("Podcasts", CardSource.LIBRARY, CardContents.EPISODES),
+    PROGRESS("In progress", CardSource.LIBRARY, CardContents.LISTENING),
+}
+
+val PinnedCard.media: CardMedia
+    get() = when (source) {
+        CardSource.PAGE -> CardMedia.PIN
+        CardSource.LIBRARY -> CardMedia.entries.first { it.source == source && it.contents == contents }
+        else -> CardMedia.entries.first { it.source == source }
+    }
+
+/** The card made of [kind] instead. */
+fun PinnedCard.madeOf(kind: CardMedia): PinnedCard {
+    if (kind == this.media) return this
+    val listing = showing(kind.contents)
+    return listing.copy(
+        source = kind.source, page = "", pageCover = null,
+        // Siansa Beats' mixes come as a carousel, your own sound's first.
+        look = if (kind == CardMedia.MIXES) CardLook.CAROUSEL else if (listing.look == CardLook.CAROUSEL) CardLook.TILES else listing.look,
+        beats = if (kind == CardMedia.MIXES) beats.ifEmpty { BeatsKind.FIRST.map { it.id } } else beats,
+    )
+}
+
+/** The card without the rules that were added and never given a value. */
+fun PinnedCard.withoutEmptyRules(): PinnedCard {
+    fun given(rule: CardRule) = rule.field.kind == RuleKind.FLAG || rule.value.isNotBlank() || rule.value2.isNotBlank()
+    return copy(rules = rules.filter(::given), groups = groups.map { g -> RuleGroup(g.rules.filter(::given)) }.filter { it.rules.isNotEmpty() })
+}
+
 /** The card listing [contents] instead: with the rules those have, and without what only the others can be. */
 fun PinnedCard.showing(contents: CardContents): PinnedCard {
     fun fits(rule: CardRule) = !contents.fromBooks && if (contents == CardContents.ALBUMS) rule.field.albums else rule.field.songs
@@ -80,14 +120,14 @@ private val AGES = mapOf("7" to "week", "30" to "month", "90" to "3 months", "36
 /** How many a card has as it's being made: all that's [shown], those [picked] by hand, and what its rules find in all ([matching]). */
 data class CardCount(val shown: Int, val picked: Int, val matching: Int)
 
-/** "40 albums · 2 picked, 38 by rules", and how many match when the card shows fewer. */
+/** "40 albums · 2 picked", and how many match when the card shows fewer. */
 fun CardCount.words(card: PinnedCard): String {
     fun things(n: Int) = "$n " + if (card.contents == CardContents.ALBUMS) (if (n == 1) "album" else "albums") else if (n == 1) "song" else "songs"
     if (card.notice) return "${things(matching)} ${if (matching == 1) "matches" else "match"}"
     val ruled = shown - picked
     return listOfNotNull(
         things(shown),
-        "$picked picked, $ruled by rules".takeIf { picked > 0 && card.hasRule },
+        "$picked picked".takeIf { picked > 0 && card.hasRule },
         "$matching match".takeIf { matching > ruled },
     ).joinToString(" · ")
 }

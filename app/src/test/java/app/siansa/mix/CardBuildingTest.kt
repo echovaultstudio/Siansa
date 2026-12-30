@@ -111,6 +111,24 @@ class CardBuildingTest {
         assertFalse(books.hasRule)
     }
 
+    @Test fun whatACardIsMadeOfIsOneChoice() {
+        for (from in CardMedia.entries) for (to in CardMedia.entries) assertEquals("$from to $to", to, card.madeOf(from).madeOf(to).media)
+        val mixes = card.madeOf(CardMedia.MIXES)
+        assertEquals(CardLook.CAROUSEL to BeatsKind.FIRST.map { it.id }, mixes.look to mixes.beats)
+        assertEquals("Its own look back", CardLook.TILES, mixes.madeOf(CardMedia.RADIO).look)
+        val ruled = card.copy(rules = listOf(jazz)).withPick(albums[0])
+        assertEquals("The one it is changes nothing", ruled, ruled.madeOf(CardMedia.ALBUMS))
+        assertEquals("Songs keep the rules they can have", listOf(jazz), ruled.madeOf(CardMedia.SONGS).rules)
+        assertEquals("Pick what to pin.", pinnedCardProblem(card.madeOf(CardMedia.PIN), audioMuseReady = false))
+    }
+
+    @Test fun aRuleWithoutAValueGoesAsTheCardIsSaved() {
+        val empty = rule(RuleField.YEAR, RuleOp.IS)
+        val yes = rule(RuleField.FAVOURITE, RuleOp.YES)
+        val c = card.copy(rules = listOf(jazz, empty, yes), groups = listOf(RuleGroup(listOf(empty)), RuleGroup(listOf(jazz, empty))))
+        assertEquals(card.copy(rules = listOf(jazz, yes), groups = listOf(RuleGroup(listOf(jazz)))), c.withoutEmptyRules())
+    }
+
     @Test fun aRuleReadsAsASentence() {
         fun said(rule: CardRule) = rule.sentence.joinToString(" ") { if (it.strong) "[${it.text}]" else it.text }
         assertEquals("[Genre] is [Jazz] or [Soul]", said(rule(RuleField.GENRE, RuleOp.IS, "Jazz, Soul")))
@@ -127,7 +145,7 @@ class CardBuildingTest {
         assertEquals("Albums · 1 picked", card.withPick(albums[0]).detail)
         val grouped = card.copy(rules = listOf(jazz), groups = listOf(RuleGroup(listOf(rule(RuleField.STARS, RuleOp.AT_LEAST, "4"), rule(RuleField.FAVOURITE, RuleOp.YES)))))
         assertEquals("Albums · Genre is Jazz · (Stars at least 4 or Favourite: yes)", grouped.detail)
-        assertEquals("40 albums · 2 picked, 38 by rules · 118 match", CardCount(40, 2, 118).words(grouped.withPick(albums[0])))
+        assertEquals("40 albums · 2 picked · 118 match", CardCount(40, 2, 118).words(grouped.withPick(albums[0])))
         assertEquals("1 album", CardCount(1, 1, 0).words(card.withPick(albums[0])))
         assertEquals("12 songs", CardCount(12, 0, 12).words(PinnedCard("s", "S", rules = listOf(jazz))))
     }

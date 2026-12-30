@@ -98,7 +98,7 @@ enum class CardSource(val label: String, val hint: String) {
     RADIO("A favourite radio", "A radio you hearted on its page: its songs, new each day"),
     // Siansa Beats' mixes you pick, in a card of your own.
     BEATS("Siansa Beats", "Siansa Beats' mixes you pick, new as it makes them"),
-    // A page pinned as a card, or picked under Create a card: what's on it, as it is now ([PinnedPage]).
+    // A page pinned as a card, or picked on its page: what's on it, as it is now ([PinnedPage]).
     PAGE("Something from your library", "A playlist, an album, an artist or your favourites, as they are now");
 
     companion object {
@@ -320,15 +320,15 @@ val BOOK_SORTS = listOf(CardSort.ADDED, CardSort.NAME, CardSort.RANDOM)
 fun pinnedCardProblem(card: PinnedCard, audioMuseReady: Boolean, thisYear: Int = LocalDate.now().year, booksReady: Boolean = true): String? = when {
     card.notice && card.title.isBlank() -> "Give the notice its words, like \"new releases\"."
     card.title.isBlank() -> "Give the card a name."
-    card.source == CardSource.PAGE -> null
+    card.source == CardSource.PAGE -> if (card.page.isBlank()) "Pick what to pin." else null
     // Books and episodes come from Audiobookshelf, in their own look, without rules (issue #782).
     card.contents.fromBooks && !booksReady -> "Set up Audiobookshelf in Settings › Services first."
     card.contents.fromBooks && card.look != CardLook.COVER_ROWS -> "Books and episodes show as Cover rows."
     card.contents.fromBooks -> if (card.size !in 1..MAX_SIZE) "A card holds 1 to $MAX_SIZE." else null
-    card.contents == CardContents.ALBUMS && card.source == CardSource.SOUND -> "Albums come from your library: pick From your library."
+    card.contents == CardContents.ALBUMS && card.source == CardSource.SOUND -> "Albums come from your library: pick Albums."
     card.source == CardSource.SOUND && !audioMuseReady -> "A card by sound needs the search by words: Siansa Beats 0.26 or newer, or AudioMuse-AI (Settings › Services)."
     card.source == CardSource.SOUND && card.sound.isBlank() -> "Describe the sound."
-    card.contents == CardContents.ALBUMS && card.source == CardSource.RADIO -> "Albums come from your library: pick From your library."
+    card.contents == CardContents.ALBUMS && card.source == CardSource.RADIO -> "Albums come from your library: pick Albums."
     card.source == CardSource.RADIO && card.radio.isBlank() -> "Pick one of your favourite radios."
     card.look == CardLook.GRID && card.gridSize !in 2..PinnedCard.GRID_MOST -> "A grid has 2 to ${PinnedCard.GRID_MOST} tiles."
     card.source == CardSource.LIBRARY && !card.hasRule && card.takesPicks && card.picks.isEmpty() -> "Pick an album or add a rule, so the card isn't your whole library."
