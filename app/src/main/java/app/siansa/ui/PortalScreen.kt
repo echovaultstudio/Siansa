@@ -138,9 +138,10 @@ private const val SWIRL_ARMS = 5
 @Composable
 fun PortalScreen(nav: NavController) {
     val pager = rememberPagerState { PortalPanel.entries.size }
-    // The keyboard goes with the part it was typing on.
+    // The keyboard goes with the part it was typing on, and so do ticked songs.
     val focus = LocalFocusManager.current
-    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { focus.clearFocus() } }
+    val ticks = LocalSongTicks.current
+    LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.drop(1).collect { focus.clearFocus(); ticks.clear() } }
     PortalPages(pager) { panel, top ->
         when (panel) {
             PortalPanel.SOUND -> YourSoundPanel(nav, top)

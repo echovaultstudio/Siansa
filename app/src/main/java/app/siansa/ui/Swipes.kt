@@ -56,7 +56,7 @@ fun SwipeToQueue(song: Song, enabled: Boolean, onQueued: () -> Unit, content: @C
     val current by rememberUpdatedState(song)
     val queued by rememberUpdatedState(onQueued)
     SongSwipe(
-        endToStart = SwipeAction(
+        endToStart = if (LocalSongTicks.current.on) null else SwipeAction(
             label = "Add to queue",
             icon = Icons.AutoMirrored.Rounded.QueueMusic,
             colour = Accent,
@@ -83,8 +83,10 @@ fun SwipeToQueue(song: Song, enabled: Boolean, onQueued: () -> Unit, content: @C
 fun QueueSwipes(rowColour: Color, onRemove: (() -> Unit)?, onPlayNext: (() -> Unit)?, content: @Composable (Modifier) -> Unit) {
     val remove by rememberUpdatedState(onRemove)
     val next by rememberUpdatedState(onPlayNext)
+    // While songs are ticked, a row is only tapped.
+    val ticking = LocalSongTicks.current.on
     SongSwipe(
-        endToStart = if (onRemove == null) null else SwipeAction(
+        endToStart = if (onRemove == null || ticking) null else SwipeAction(
             label = "Remove from queue",
             icon = Icons.Rounded.Delete,
             colour = RemoveRed,
@@ -94,7 +96,7 @@ fun QueueSwipes(rowColour: Color, onRemove: (() -> Unit)?, onPlayNext: (() -> Un
             removes = true,
             onDone = { remove?.invoke() },
         ),
-        startToEnd = if (onPlayNext == null) null else SwipeAction(
+        startToEnd = if (onPlayNext == null || ticking) null else SwipeAction(
             label = "Play next",
             icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
             colour = Accent,

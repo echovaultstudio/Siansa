@@ -581,7 +581,7 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
   and podcasts), the title bar comes in as the page's title scrolls under it, in one step: a flat bar in the cover's
   colour with a thin line under it, the title small in the middle. The songs are cut clean at that line: none shows
   through the bar. The page's own title fades out as the bar's fades in. On the way there the title pushes the cover up,
-  which shrinks and fades with the same gap between them all the way (an artist's photo stays behind the name). Play and the heart stay
+  which shrinks and fades with the same gap between them all the way (an artist's photo moves up together with the name on it). Play and the heart stay
   on the page; the bar has only the back arrow, the title and, while a playlist is brought up to date, a small turning cog.
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of

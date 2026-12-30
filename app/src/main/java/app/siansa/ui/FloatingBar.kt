@@ -74,23 +74,9 @@ internal fun FloatingTabs(
 ) {
     val scheme = MaterialTheme.colorScheme
     val chosenName = floatingTabNameColour(name)
-    val surface = floatingBarColor(scheme).copy(alpha = glassSurfaceAlpha(glass))
-    val at = androidx.compose.runtime.remember { floatArrayOf(0f, 0f) }
     Row(
         modifier
-            .fillMaxWidth()
-            .height(FLOATING_BAR_HEIGHT)
-            // A see-through bar would show its own shadow through it: the shadow fades as the glass clears.
-            .shadow(FLOATING_SHADOW * (1f - glass), FloatingShape)
-            .clip(FloatingShape)
-            .onGloballyPositioned { val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
-            .drawBehind {
-                backdrop?.drawBehindAt(this, at[0], at[1])
-                drawRect(surface)
-                drawGlassSheen(glass, FLOATING_BORDER.toPx())
-            }
-            // Solid, it's a plain black bar with no rim, as the phone's own; the rim comes with the glass.
-            .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA * glass.coerceIn(0f, 1f)), FloatingShape)
+            .floatingBarSurface(glass, backdrop)
             .padding(horizontal = Space.Tight)
             .testTag("floatingTabs"),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -152,6 +138,27 @@ internal fun FloatingTabs(
             }
         } }
     }
+}
+
+/** The floating bar itself: its height, round ends, shadow and glass, whatever is on it (the tabs, or the ticked songs' buttons). */
+@Composable
+internal fun Modifier.floatingBarSurface(glass: Float, backdrop: Backdrop?): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val surface = floatingBarColor(scheme).copy(alpha = glassSurfaceAlpha(glass))
+    val at = remember { floatArrayOf(0f, 0f) }
+    return fillMaxWidth()
+        .height(FLOATING_BAR_HEIGHT)
+        // A see-through bar would show its own shadow through it: the shadow fades as the glass clears.
+        .shadow(FLOATING_SHADOW * (1f - glass), FloatingShape)
+        .clip(FloatingShape)
+        .onGloballyPositioned { val p = it.positionInRoot(); at[0] = p.x; at[1] = p.y }
+        .drawBehind {
+            backdrop?.drawBehindAt(this, at[0], at[1])
+            drawRect(surface)
+            drawGlassSheen(glass, FLOATING_BORDER.toPx())
+        }
+        // Solid, it's a plain black bar with no rim, as the phone's own; the rim comes with the glass.
+        .border(FLOATING_BORDER, scheme.outlineVariant.copy(alpha = FLOATING_BORDER_ALPHA * glass.coerceIn(0f, 1f)), FloatingShape)
 }
 
 /**

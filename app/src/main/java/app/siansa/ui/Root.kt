@@ -11,6 +11,7 @@ import app.siansa.data.NavTab
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -64,6 +65,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -318,6 +320,12 @@ fun SiansaRoot(restored: Boolean = false) {
     // down, back as it scrolls up; the mini player held shows Up next.
     val floating = appSettings.navBarStyle == app.siansa.data.NavBarStyle.FLOATING
     var folded by remember { mutableStateOf(false) }
+    // The page's ticked songs (issue #2083): their buttons stand in the tabs' place. A new page starts with none.
+    val ticks = remember { SongTicks() }
+    LaunchedEffect(entry?.id) { ticks.clear() }
+    // The keyboard (Search) would stand over their buttons.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(ticks.on) { if (ticks.on) focus.clearFocus() }
     var upNextOpen by remember { mutableStateOf(false) }
     var barPadding by remember { mutableStateOf(0.dp) }
     // The floating bar's frosted glass: the page behind it, blurred.
@@ -330,7 +338,7 @@ fun SiansaRoot(restored: Boolean = false) {
     val density = LocalDensity.current
     val foldPx = with(density) { FOLD_AFTER.toPx() }
     val unfoldPx = with(density) { UNFOLD_AFTER.toPx() }
-    val canFold by rememberUpdatedState(floating && appSettings.floatingFold && player.hasMedia && !sheet.isOpen)
+    val canFold by rememberUpdatedState(floating && appSettings.floatingFold && player.hasMedia && !sheet.isOpen && !ticks.on)
     val foldOnScroll = remember {
         object : NestedScrollConnection {
             var run = 0f
@@ -351,7 +359,8 @@ fun SiansaRoot(restored: Boolean = false) {
     LaunchedEffect(route, canFold) { if (!canFold || route != null) folded = false }
     LaunchedEffect(sheet.isOpen, player.hasMedia) { if (sheet.isOpen || !player.hasMedia) upNextOpen = false }
 
-    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalPlayerSheet provides sheet, LocalBookSheet provides bookSheet) {
+    CompositionLocalProvider(LocalNav provides nav, LocalSnack provides snack, LocalPlayerSheet provides sheet, LocalBookSheet provides bookSheet, LocalSongTicks provides ticks) {
+      val tickActions = rememberTickActions(ticks)
       // The sheets need the screen's height before they're drawn, for a drag on the mini player (#600).
       Box(Modifier.fillMaxSize().onSizeChanged { val h = it.height.toFloat().coerceAtLeast(1f); sheet.heightPx = h; bookSheet.heightPx = h }) {
         Scaffold(
@@ -374,7 +383,9 @@ fun SiansaRoot(restored: Boolean = false) {
                         current = currentTab,
                         labels = appSettings.floatingLabels,
                         name = appSettings.floatingTabName,
-                        folded = folded && (slot == app.siansa.playback.MiniSlot.MUSIC || slot == app.siansa.playback.MiniSlot.PREVIEW),
+                        ticks = ticks,
+                        tickButtons = { tickActions.buttons(inQueue = false) },
+                        folded = folded && !ticks.on && (slot == app.siansa.playback.MiniSlot.MUSIC || slot == app.siansa.playback.MiniSlot.PREVIEW),
                         onTop = { backdrop.barTop = it },
                         onTab = { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
@@ -444,14 +455,17 @@ fun SiansaRoot(restored: Boolean = false) {
                                 app.siansa.playback.MiniSlot.NONE -> Unit
                             }
                         }
-                        BottomTabs(appSettings.navTabs, currentTab, appSettings.classicTabName) { tab ->
+                        TabsOrTicks(ticks.on, { m ->
+                            // As tall as the tabs, down to the phone's own bar, so the page doesn't move.
+                            TickButtons(tickActions.buttons(inQueue = false), m.navigationBarsPadding().height(CLASSIC_TABS_HEIGHT))
+                        }) { BottomTabs(appSettings.navTabs, currentTab, appSettings.classicTabName) { tab ->
                             if (tabTapClearsSearch(currentTab, tab.route)) SearchReset.request()
                             if (tab.route == "search") SearchReset.open()
                             if (tabTapScrollsHomeToTop(route, tab.route)) HomeScrollToTop.request()
                             if (tabTapScrollsToTop(route, tab.route)) TabScrollToTop.request(tab.route)
                             if (currentTab == tab.route) nav.backToTabTop(tab.route) else nav.switchTab(tab.route)
                             currentTab = tab.route
-                        }
+                        } }
                     }
                 }
             },
@@ -477,6 +491,11 @@ fun SiansaRoot(restored: Boolean = false) {
             }
           }
         }
+
+        // Songs ticked on the page: how many, over its title bar, and what the bar at the bottom opens.
+        TickTopBar(ticks, Modifier.align(Alignment.TopCenter))
+        tickActions.Sheets(inQueue = false)
+        TicksBack(ticks)
 
         // Up next, from the floating mini player held: above it, closed by a tap outside or Back.
         if (upNextOpen && floating && player.hasMedia) {
@@ -627,6 +646,9 @@ private fun FloatingBottomBar(
     /** Where the bar's top is on the screen, for the glass to blur all of the page behind it. */
     onTop: (Float) -> Unit = {},
     onTab: (NavTab) -> Unit,
+    /** The page's ticked songs, whose [tickButtons] take the tabs' place. */
+    ticks: SongTicks,
+    tickButtons: @Composable () -> List<TickButton>,
     slot: app.siansa.playback.MiniSlot,
     mini: @Composable (app.siansa.playback.MiniSlot, Modifier) -> Unit,
 ) {
@@ -650,16 +672,29 @@ private fun FloatingBottomBar(
                 Spacer(Modifier.height(Space.Small))
             }
         }
-        FloatingTabs(
+        TabsOrTicks(ticks.on, { m ->
+            TickButtons(tickButtons(), m.floatingBarSurface(glass, backdrop).padding(horizontal = Space.Tight))
+        }) { FloatingTabs(
             tabs, current, labels,
             glass = glass,
             backdrop = backdrop,
             name = name,
             onTab = { if (!folded) onTab(it) },
             modifier = Modifier.graphicsLayer { alpha = 1f - fold; translationY = shiftPx * fold * FOLD_SINK },
-        )
+        ) }
     }
 }
+
+/** The tabs, or, while songs are ticked, the buttons for them in the same place; one fades into the other. */
+@Composable
+private fun TabsOrTicks(ticking: Boolean, buttons: @Composable (Modifier) -> Unit, tabs: @Composable () -> Unit) {
+    androidx.compose.animation.Crossfade(ticking, animationSpec = Motion.fast(), label = "tabsOrTicks") { on ->
+        if (on) buttons(Modifier) else tabs()
+    }
+}
+
+/** The classic tabs' height, Material's own for its navigation bar. */
+private val CLASSIC_TABS_HEIGHT = 80.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
