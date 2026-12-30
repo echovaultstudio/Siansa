@@ -17,7 +17,9 @@ const any = () => new Proxy(function () {}, {
 });
 const interceptors = {};
 let resolver = null;
-const player = new Proxy({ setMessageInterceptor: (type, f) => { interceptors[type] = f; }, setMediaUrlResolver: f => { resolver = f; } }, { get: (t, k) => t[k] || (() => {}) });
+// The first song of all is the one playing, the second waits in the queue.
+const inUse = [];
+const player = new Proxy({ getMediaInformation: () => inUse[0], getQueueManager: () => ({ getItems: () => inUse.slice(1).map(media => ({ media })) }), setMessageInterceptor: (type, f) => { interceptors[type] = f; }, setMediaUrlResolver: f => { resolver = f; } }, { get: (t, k) => t[k] || (() => {}) });
 const types = new Proxy({}, { get: (t, k) => k });
 const messages = new Proxy({ MessageType: types }, { get: (t, k) => t[k] || any() });
 const cast = { framework: {
@@ -33,7 +35,8 @@ const asked = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 console.log(JSON.stringify(asked.map(message => {
   const got = interceptors[message.type](message);
   const items = got.items || got.queueData.items;
-  return { got, plays: items.map(i => resolver({ media: i.media })) };
+  if (inUse.length < 2) inUse.push(items[0].media);
+  return { got, inUse: inUse.map(media => resolver({ media })), plays: items.map(i => resolver({ media: i.media })) };
 })));
 """
 
@@ -82,6 +85,18 @@ class CastReceiverAddresses(unittest.TestCase):
                     self.assertNotIn(secret, text, url)
                 self.assertEqual([url], answer["plays"])
 
+    def test_the_best_address_is_the_one_played(self):
+        original, opus, mp3 = (SUBSONIC.replace("format=opus", "format=" + f) for f in ("raw", "opus", "mp3"))
+        every = insert(opus)
+        every["items"][0]["media"]["customData"].update(originalUrl=original, opusUrl=opus, mp3Url=mp3, converted=False)
+        lossy = insert(opus)
+        lossy["items"][0]["media"]["customData"] = {"opusUrl": opus, "mp3Url": mp3}
+        older = insert(mp3)
+        older["items"][0]["media"]["customData"] = {"siansaSongId": "tr-1"}
+        answers = self.ask(every, lossy, older)
+        self.assertEqual([[original], [opus], [mp3]], [a["plays"] for a in answers])
+        self.assertEqual(["audio/flac", "audio/ogg", "audio/mpeg"], [a["got"]["items"][0]["media"]["contentType"] for a in answers])
+
     def test_a_song_with_nothing_but_an_address(self):
         bare = {"type": "QUEUE_INSERT", "items": [{"media": {"contentId": SUBSONIC, "contentType": "audio/mp4"}}]}
         answer = self.ask(bare)[0]
@@ -94,6 +109,12 @@ class CastReceiverAddresses(unittest.TestCase):
             whole, later = [a["got"]["items"][0]["media"]["contentUrl"] for a in self.ask(insert(url), insert(url + "&" + start))]
             self.assertNotEqual(whole, later)
             self.assertIn(start, later)
+
+    def test_the_song_playing_and_the_queue_are_never_forgotten(self):
+        later = [insert(API_KEY + "&n=%d" % n) for n in range(2500)]
+        answers = self.ask(insert(SUBSONIC), insert(PASSWORD), *later)
+        self.assertEqual({(SUBSONIC, PASSWORD)}, {tuple(a["inUse"]) for a in answers[1:]})
+        self.assertEqual([API_KEY + "&n=2499"], answers[-1]["plays"])
 
     def test_the_phone_still_reads_what_it_needs(self):
         songs = [a["got"]["items"][0]["media"] for a in self.ask(insert(SUBSONIC), insert(EMBY), insert(JELLYFIN))]
