@@ -208,6 +208,16 @@ def blob(ref, path):
     return git("rev-parse", "-q", "--verify", f"{ref}:{path}") if ref else None
 
 
+def in_dev(path, base, dev):
+    """Whether what [path] holds here is no change of this branch's: as it was at [base], where the branch left dev, or
+    as dev has had it since (a pull request merged as one commit, its note perhaps reworded there after)."""
+    here = blob("HEAD", path)
+    if here in (blob(base, path), blob(dev, path)):
+        return True
+    since = (git("log", "--format=%H", f"{base}..{dev}", "--", path) or "").split()
+    return any(blob(commit, path) == here for commit in since)
+
+
 def by_day(notes):
     """The lines of [notes] (when added, file, new or not), under the day each was added; "New" on the new ones."""
     out, day = [], None
@@ -233,21 +243,26 @@ def experiment_notes(notes, main, dev, after):
     base = git("merge-base", dev, "HEAD")
     if base is None:
         sys.exit(f"No common history with {dev}.")
-    own = [n for n in notes if blob("HEAD", n[1]) not in (blob(base, n[1]), blob(dev, n[1]))]
+    own = [n for n in notes if not in_dev(n[1], base, dev)]
     shared = [n for n in notes if n not in own]
     out = ["## Only in this experiment"]
-    commits = (git("log", "--no-merges", "--format=%s", "HEAD", f"^{dev}", f"^{main}") or "").splitlines()
+    changed = (git("diff", "--name-only", "--no-renames", "-z", base, "HEAD") or "").split("\0")
+    commits = []
+    if not all(in_dev(path, base, dev) for path in changed if path):
+        commits = (git("log", "--no-merges", "--format=%s", "HEAD", f"^{dev}", f"^{main}") or "").splitlines()
+    if any(n[2] for n in notes):
+        out += ["", "What came since the build before is marked New."]
     if own:
         out += by_day(own)
     elif commits:
-        out += ["", "No notes written yet. Its commits, newest first:", ""]
+        out += ["", "No notes of its own yet. Its commits, newest first:", ""]
         out += [f"- {subject}" for subject in commits[:MAX_COMMITS]]
         if len(commits) > MAX_COMMITS:
             out.append(f"- … and {len(commits) - MAX_COMMITS} more")
     else:
-        out += ["", "Nothing: all of it is in Siansa Dev already."]
+        out += ["", "Nothing: all of it is on the dev branch already."]
     if shared:
-        out += ["", f"## Also in it, from Siansa Dev{after}", *by_day(shared)]
+        out += ["", f"## Also in it, from the dev branch{after}", *by_day(shared)]
     return "\n".join(out).strip() + "\n"
 
 

@@ -177,9 +177,10 @@ class DevBuilds(unittest.TestCase):
 
         out = rn.dev_notes(main="main", since=last_build, released="1.1.0", dev="dev")
         self.assertTrue(out.startswith("## Only in this experiment\n"))
-        own, shared = out.split("## Also in it, from Siansa Dev since Siansa 1.1.0")
+        own, shared = out.split("## Also in it, from the dev branch since Siansa 1.1.0")
         self.assertIn("- Added · **Own.**", own)
         self.assertIn("- New · Changed · **Own too.**", own)
+        self.assertIn("since the build before is marked New", own)
         self.assertIn("Better words.", own)
         self.assertNotIn("From dev.", own)
         self.assertIn("- Fixed · **From dev.**", shared)
@@ -191,7 +192,7 @@ class DevBuilds(unittest.TestCase):
         self.add("dev-code.kt", "a", when=1_762_900_000)
         self.run_git("checkout", "-q", "-b", "experiment/x")
         nothing = rn.dev_notes(main="main", released="1.1.0", dev="dev")
-        self.assertIn("all of it is in Siansa Dev already", nothing)
+        self.assertIn("all of it is on the dev branch already", nothing)
         self.add("try-out.kt", "a", when=1_763_000_000)
         out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
         self.assertIn("\n- try-out.kt\n", out)
@@ -206,9 +207,25 @@ class DevBuilds(unittest.TestCase):
         self.run_git("merge", "-q", "--squash", "experiment/x")
         self.run_git("commit", "-q", "-m", "squashed")
         self.run_git("checkout", "-q", "experiment/x")
+        # As merged, then with dev's note reworded: in both the experiment's own words are dev's work by now.
+        for reword in (False, True):
+            if reword:
+                self.run_git("checkout", "-q", "dev")
+                self.add("own.md", "### Added\n- **Reworded.**\n", when=1_763_000_200)
+                self.run_git("checkout", "-q", "experiment/x")
+            out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+            own, shared = out.split("## Also in it, from the dev branch since Siansa 1.1.0")
+            self.assertIn("Nothing: all of it is on the dev branch already.", own)
+            self.assertIn("**Own.**", shared)
+
+    def test_an_experiment_lists_no_more_than_its_newest_commits(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        for i in range(rn.MAX_COMMITS + 2):
+            self.add(f"try-{i}.kt", "a", when=1_763_000_000 + i)
         out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
-        self.assertIn("## Also in it, from Siansa Dev since Siansa 1.1.0", out)
-        self.assertLess(out.index("Also in it"), out.index("**Own.**"))
+        self.assertIn("- … and 2 more", out)
+        self.assertNotIn("- try-1.kt", out.splitlines())
 
 
 if __name__ == "__main__":
