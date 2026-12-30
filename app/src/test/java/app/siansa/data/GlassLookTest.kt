@@ -16,7 +16,7 @@ class GlassLookTest {
         assertEquals(GlassLook.Default, GlassLook.parse(""))
         assertEquals(GlassLook.Default, GlassLook.parse("50,60,50"))
         assertEquals(GlassLook.Default, GlassLook.parse("50,sixty,50,35,25"))
-        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,2,0,0,1,0,50,7"))
+        assertEquals(GlassLook.Default, GlassLook.parse("50,60,50,35,25,1,2,0,0,1,0,50,0,7"))
     }
 
     @Test fun `Siansa's own look is the one tuned on a phone`() {
@@ -102,11 +102,22 @@ class GlassLookTest {
     @Test fun `the newer choices keep their places`() {
         assertEquals(listOf("GLASS", "SOLID"), PillStyle.entries.map { it.name })
         assertEquals(listOf("SONG", "THEME", "NONE"), PageTop.entries.map { it.name })
-        assertEquals(listOf("BLUR", "GRADIENT", "GLOW"), PlayingBackground.entries.map { it.name })
+        assertEquals(listOf("BLUR" to 0, "GRADIENT" to 1, "GLOW" to 2, "AURA" to 4), PlayingBackground.entries.map { it.name to it.kept })
+        assertEquals(listOf("COLOUR", "AURA"), PageBackground.entries.map { it.name })
     }
 
     @Test fun `a look kept with the background that was taken out shows Blur`() {
         assertEquals(PlayingBackground.BLUR, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,3,50").playingBackground)
-        assertEquals(listOf(PlayingBackground.GLOW, PlayingBackground.BLUR, PlayingBackground.GRADIENT), PlayingBackground.offered)
+        assertEquals(listOf(PlayingBackground.GLOW, PlayingBackground.AURA, PlayingBackground.BLUR, PlayingBackground.GRADIENT), PlayingBackground.offered)
+    }
+
+    @Test fun `Aura is kept behind now playing and on pages, and a look from before has neither`() {
+        val look = GlassLook(playingBackground = PlayingBackground.AURA, pageBackground = PageBackground.AURA)
+        assertEquals(look, GlassLook.parse(look.format()))
+        // A look kept before pages had a choice: as it was, its pages in one colour.
+        val before = GlassLook.parse("10,20,30,40,50,1,2,0,0,1,2,75")
+        assertEquals(PlayingBackground.GLOW to 75, before.playingBackground to before.playingAmount)
+        assertEquals(PageBackground.COLOUR, before.pageBackground)
+        assertEquals(PageBackground.COLOUR, GlassLook.parse("10,20,30,40,50,1,2,0,0,1,2,75,9").pageBackground)
     }
 }

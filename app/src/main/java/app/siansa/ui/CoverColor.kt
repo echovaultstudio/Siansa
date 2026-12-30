@@ -56,3 +56,15 @@ internal fun lightness(c: Color): Float = 0.2126f * c.red + 0.7152f * c.green + 
 /** The page's colour at the bottom of now playing: the cover colour, deeper still (#717). */
 fun pageBottomColor(pageTint: Color): Color = CoverPaint.playerFoot(pageTint)
 
+/**
+ * The three lights of a page's background on Aura ([pageAura]): its cover's ([coverId]) or its own [tones], or shades of
+ * its [colour] while the cover is being read or with neither. They come in and change as the page's one colour does.
+ */
+@Composable
+internal fun rememberPageAura(coverId: String?, tones: CoverTones?, colour: Color): List<Color> {
+    val own = tones ?: rememberCoverTones(coverId)
+    val main = own?.main?.takeIf { it != Color.Unspecified }
+    val lights = remember(own, main, if (main == null) colour else null) { CoverPaint.cardAura(main ?: colour, if (main == null) emptyList() else own.others, CardStrength.FULL) }
+    val shown = lights.map { rememberSettledColour(it, known = main != null) }
+    return remember(shown[0], shown[1], shown[2]) { shown }
+}

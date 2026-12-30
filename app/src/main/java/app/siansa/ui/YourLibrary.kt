@@ -107,6 +107,8 @@ internal data class LibraryEntry(
     val station: app.siansa.data.Station? = null,
     /** A podcast feed added on this phone, with Remove in its ⋮ menu (issue #353). */
     val feed: app.siansa.data.PodcastFeed? = null,
+    /** A playlist's id: its ⋮ opens the + of its page ([PlaylistMore]). */
+    val playlist: String? = null,
     /** An icon on a generated cover. */
     val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     /** A mix: its picture here is its page's. */
@@ -197,6 +199,7 @@ fun YourLibraryScreen(nav: NavController) {
     // Your Stations (issue #353): adding a station or podcast, and editing a station.
     var adding by remember { mutableStateOf<AddKind?>(null) }
     var editing by remember { mutableStateOf<app.siansa.data.Station?>(null) }
+    val more = rememberPlaylistMore()
 
     fun togglePin(e: LibraryEntry) {
         if (e.alwaysPinned) return
@@ -384,7 +387,7 @@ fun YourLibraryScreen(nav: NavController) {
                             items(shown, key = { it.key }) { e ->
                                 RowEntry(
                                     e, pinned = e.alwaysPinned || e.key in pinned, held = held == e.key, onClick = { open(e) }, onHold = { held = e.key }, onTogglePin = { togglePin(e) },
-                                    menu = stationMenu(e, onEdit = { editing = it }, onRemoved = { launcher.notify("Removed $it") }),
+                                    menu = e.playlist?.let { id -> { PlaylistMoreButton(more, id) } } ?: stationMenu(e, onEdit = { editing = it }, onRemoved = { launcher.notify("Removed $it") }),
                                 )
                             }
                             if (shown.isEmpty()) {

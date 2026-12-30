@@ -418,11 +418,12 @@ fun playlistActions(
     onChanged: () -> Unit,
     onDeleted: () -> Unit,
     onMoved: (Playlist?) -> Unit,
+    // What a change runs in. A list's lasts longer than the playlist it was asked for, so asking for another doesn't stop it.
+    scope: kotlinx.coroutines.CoroutineScope = rememberCoroutineScope(),
 ): @Composable ColumnScope.(close: () -> Unit) -> Unit {
     val onPhone = LocalPlaylists.isLocal(playlist.id)
     val graph = LocalGraph.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val nav = LocalNav.current
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }

@@ -96,7 +96,8 @@ class ControlsPolicyTest {
         "BeatsMixSettingsScreen.kt" to 1,
         "ConnectionsHub.kt" to 1,
         "CrossfadeScreen.kt" to 6,
-        "DesignLabScreen.kt" to 8,
+        // The last one: an album's, playlist's, mix's and radio's background, its cover's one colour or all of them (Aura).
+        "DesignLabScreen.kt" to 9,
         "DownloadsScreens.kt" to 2,
         "EqualiserScreen.kt" to 1,
         "MoodShaper.kt" to 2,

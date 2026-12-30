@@ -224,6 +224,7 @@ fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = {
             CollectionByline(null, null, null, "Song path" + (songs?.let { " · ${it.size} songs" } ?: "") + if (queued) " · queued" else "")
         },

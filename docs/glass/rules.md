@@ -48,10 +48,11 @@ listening, On this day.
 
 | Part | Rule |
 |---|---|
-| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow (the picture's colours as three soft lights) or None: a box of the page's, glass or solid as Surfaces says (`glassBoxFill`, `glassBoxEdge`), under the theme's inks, and no box at all where the words stand on the picture's fade (`plainCardPaint`). The square of a shortcut without a cover keeps its own colours there, as a cover would (`NoCoverSquare`). |
+| **Whose colour** | The picture on the card. No picture (a radio, a genre): the card's own. A list's pane: its first line with a colour, else that of the list's first eight; it's grey only when all of those are. Home's Colour, or the row's own, can make it Glow or Aura (the picture's colours as three soft lights) or None: a box of the page's, glass or solid as Surfaces says (`glassBoxFill`, `glassBoxEdge`), under the theme's inks, and no box at all where the words stand on the picture's fade (`plainCardPaint`). The square of a shortcut without a cover keeps its own colours there, as a cover would (`NoCoverSquare`). |
 | **How it's found** | `CoverPaint.read`, with Material Color Utilities (the tool behind Android's dynamic colours), for every page of the phone and the TV: the colour seen most, a lively one counting for more. No page reads or mixes a picture's colour itself (`CoverPaintPolicyTest`). |
 | **How it's painted** | The colour's hue at a set brightness and strength: tone 48 at the top left, 24 at the bottom right, chroma 52. Tone is brightness as the eye sees it, so a yellow card is as bright as a blue one. A grey cover gives a grey card, tone 34 at most. |
 | **Glow** | Its lights at the same tone and chroma as any other card, on the card's deep end. |
+| **Aura** | Soft lights as Glow's, calmer (`CoverPaint.aura`): the main colour over most of the card, no colour much fuller than on the picture, dark ones darker, and none made up. Never brighter than a card. |
 | **Home's Intensity** | Home's cards alone go down from there to tone 24 and 8, chroma 16 (`CardStrength`). 100 is the most: any stronger and small white words can't be read. |
 | **Words** | White, on every card, 4.5 to 1 at least. |
 | **The picture's fade** | A hero's, on every card with its picture at its top: into the card's own colour, at the same height over the words (`cardFoot`, `heroFade`). With Colour None into the page: the picture is cut out there, not painted over (`meltLayer`), so the page's top colour shows, and nothing is made darker under dark words. |
@@ -205,7 +206,10 @@ The six parts are spaced evenly down the screen, whatever its height.
   Edge. Cards and tiles have a card's corner from the look; the two search boxes keep their own round shape. Search's radio tiles and Your Library's coloured tiles keep their colours under the glass edge.
 - **An artist's page** carries its picture's colour on down the page under it (three solid colours again), fading as the
   picture scrolls away. The Design Lab can turn it off.
-- **Now playing's background** is one of three (`PlayingBackdrop`): Glow, Blur or Gradient, with one amount. Each is
+- **An album's, playlist's, mix's or radio's page** has its cover's colour running down into it (`pageWash`), or with the
+  Design Lab's Aura two more of the cover's colours on it as soft lights (`pageAura`), each on the same fade, so words
+  read on them as on the one colour.
+- **Now playing's background** is one of four (`PlayingBackdrop`): Glow, Aura, Blur or Gradient, with one amount. Each is
   made of the cover's own colours: its main one and up to two more it has a lot of (`CoverTones.others`).
 - **Brightness is set, not mixed down.** Each colour is brought to the brightness the amount asks for
   (`toBrightness`, `playingBrightness`), so a dark cover and a bright one give the same light. No layer of black lies

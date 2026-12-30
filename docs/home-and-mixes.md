@@ -56,7 +56,7 @@ Arrange is a sheet of its own (the Sources sheet is another), in three parts: **
 **Cards** has one line, **Colour**, with the colour of Home's cards. Tap it to open it, and again to fold it away:
 
 - **Three cards**, drawn as Home draws them now, with the covers you played last. They change as you try things.
-- **Where the colour comes from**: **None**, **From the cover** (at first) or **Glow** ([below](#the-colour-of-homes-cards)).
+- **Where the colour comes from**: **None**, **From the cover** (at first), **Glow** or **Aura** ([below](#the-colour-of-homes-cards)).
 - **Intensity**: how strong it is, from 0 (dark, with a touch of colour) to 100 (the most, at first). It changes the cards
   on Home and on [Portal › Your Sound](discovery.md#your-sound) only. Pages, the mini player and now playing stay as they are; now playing has an Intensity of its own in
   **Settings › Design Lab › Now playing**.
@@ -86,7 +86,7 @@ Hero, Spotlight, Wide and List.
 | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
 | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
 | **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
-| **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. **Black and white** is under it too: it shows the row's covers and artist photos without their colour ([below](#pictures-and-names)), whatever colour the cards have. Off as every row comes. |
+| **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover**, **Glow** or **Aura**. Glow and Aura aren't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for their lights there. Shortcuts come with **None**. **Black and white** is under it too: it shows the row's covers and artist photos without their colour ([below](#pictures-and-names)), whatever colour the cards have. Off as every row comes. |
 | **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
 | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so theirs have no such line. |
 | **This row** | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time** and Artist radios' **Artists from**. |
@@ -198,6 +198,8 @@ radios, genres, Your listening, On this day and the covers Siansa Beats draws.
 - **From the cover**: the colour you see most on the picture that's on the card. A lively colour counts for more than a dull
   one, and a black and white cover gives a grey card; a dull cover with a bright second colour isn't one of those, and keeps its own (a list takes the next cover with a colour instead, and a mix with a group of artists on it the colour of the artist beside the middle one). A page you open from it has the same colour, always at its strongest.
 - **Glow**: the cover's main colour and two more of its own as soft lights, as behind now playing.
+- **Aura**: soft lights too, but calmer. The cover's main colour leads, a quiet colour stays quiet and a dark one dark, and a
+  cover with one colour gets deeper shades of it, no made-up ones.
 - **None**: no colour from the cover at all. A card whose name stands beside or under its picture (a shortcut) is a box as
   every other box in the app is: glass or solid, as **Settings › Design Lab › Shapes and surfaces** says. A card whose
   name stands on its picture (a hero, Stories, Spotlight, Wide, or any row with **Names** set to **On the picture**) has
@@ -649,7 +651,8 @@ that page has: **New picks** on a card or mood playlist, **Save as playlist** on
 
 ## A playlist's page
 
-The playlist's **+** has its own lines after the ones every page has:
+The playlist's **+** has its own lines after the ones every page has. The **⋮** beside a playlist in a list (Your
+Library, or Home's **Playlists** opened in full) opens the same sheet without opening the playlist.
 
 - **More like this playlist**: new songs that sound like the whole playlist, with Siansa Beats or AudioMuse-AI.
 - **Rename**, **Change picture** and **Remove picture**, on a playlist you may change.

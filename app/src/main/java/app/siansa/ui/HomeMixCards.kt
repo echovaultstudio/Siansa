@@ -151,6 +151,37 @@ internal fun mixPageColour(mix: Mix?, id: String, drawn: Color?, mosaic: Boolean
 }
 
 /**
+ * The colours of the picture a mix's page shows, for its background on Aura: the main one ([mixPageColour]'s) and up to
+ * two more of the covers' own unlike it; a mix without covers has its own two. Null where no cover has a colour known.
+ */
+internal fun mixPageTones(mix: Mix, mosaic: Boolean = false, tone: (String) -> Color? = ::coverMain): CoverTones? {
+    val covers = mixPageCovers(mix, mosaic).distinct()
+    if (covers.isEmpty()) return tonesOf(tileColors(mix.id))
+    val mains = covers.mapNotNull(tone)
+    if (mains.isEmpty()) return null
+    val main = pictureColors(topCover(covers, null), covers, tileColors(mix.id), tone).first
+    val others = mains.fold(listOf<Color>()) { found, c ->
+        if ((found + main).all { CoverPaint.hueApart(CoverPaint.hueOf(it), CoverPaint.hueOf(c)) >= MIX_HUE_APART }) found + c else found
+    }
+    return CoverTones(main, main, others.take(CoverTones.OTHERS))
+}
+
+/** [mixPageTones] once every cover of [mix]'s picture has been read, so the page's colours come in together; null before. */
+@Composable
+internal fun rememberMixPageTones(mix: Mix?, mosaic: Boolean): CoverTones? {
+    if (mix == null) return null
+    val covers = remember(mix, mosaic) { mixPageCovers(mix, mosaic).distinct() }
+    val read = covers.map { id -> androidx.compose.runtime.key(id) { rememberCoverTones(id) } }
+    return remember(mix, mosaic, read) {
+        if (read.any { it == null }) null
+        else mixPageTones(mix, mosaic) { id -> read[covers.indexOf(id)]?.main?.takeIf { it != Color.Unspecified } }
+    }
+}
+
+/** Two covers' colours this far apart in hue (degrees) are two colours on their mix's page. */
+private const val MIX_HUE_APART = 25.0
+
+/**
  * The covers a mix's page picture shows (Gitar's review of #1673): with no look kept from Home ([mosaic]), the four the
  * mosaic draws, or the one it shows with fewer than four ([CoverMosaic]); else the six its card picture is made of
  * ([MixPagePicture]).
