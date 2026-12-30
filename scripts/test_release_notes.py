@@ -165,6 +165,14 @@ class DevBuilds(unittest.TestCase):
         self.assertEqual(self.run_git("log", "main", "--diff-filter=D", "--format=%H", "--", "changelog.d/before.md"), "")
         self.assertNotIn("Before.", rn.dev_notes(main="main", released="1.2.0", dev="dev"))
 
+    def test_a_released_notes_name_used_again_is_a_new_change(self):
+        self.add("issue-42.md", "### Fixed\n- **Released.**\n", when=1_762_900_000)
+        self.run_git("rm", "-q", "changelog.d/issue-42.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("issue-42.md", "### Fixed\n- **Follow-up.**\n", when=1_763_000_000)
+        self.assertIn("**Follow-up.**", rn.dev_notes(main="main", released="1.2.0"))
+
     def test_without_notes_or_a_known_last_build(self):
         self.run_git("checkout", "-q", "-b", "dev")
         self.assertIn("Nothing yet", rn.dev_notes(main="main", since=None, released="1.1.0"))

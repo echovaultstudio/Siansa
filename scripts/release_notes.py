@@ -185,10 +185,18 @@ def added_by(path):
     return sha, int(when)
 
 
+def held(path, *span):
+    """Whether the commits of [span] (as git log takes them) ever had [path] as it is here. The full history, as a
+    change can come in a merge, which git's short history passes over."""
+    here = blob("HEAD", path)
+    commits = (git("log", "--full-history", "--format=%H", *span, "--", path) or "").split()
+    return here is not None and any(blob(commit, path) == here for commit in commits)
+
+
 def released_on(path, main):
-    """Whether [main] has released a note: it had it once, and a release has taken it out of changelog.d/ since. The full
-    history, as the release that takes it out can reach main inside a merge, which git's short history passes over."""
-    return blob(main, path) is None and bool(git("log", main, "--full-history", "--format=%H", "-1", "--", path))
+    """Whether [main] has released a note: it had it with these words, and a release has taken it out of changelog.d/
+    since. By its words too: a later change can use the name of a released note again, or add to one."""
+    return blob(main, path) is None and held(path, main)
 
 
 def note_lines(path):
@@ -212,11 +220,7 @@ def note_lines(path):
 def in_dev(path, base, dev):
     """Whether what [path] holds here is no change of this branch's: as it was at [base], where the branch left dev, or
     as dev has had it since (a pull request merged as one commit, its note perhaps reworded there after)."""
-    here = blob("HEAD", path)
-    if here in (blob(base, path), blob(dev, path)):
-        return True
-    since = (git("log", "--format=%H", f"{base}..{dev}", "--", path) or "").split()
-    return any(blob(commit, path) == here for commit in since)
+    return blob("HEAD", path) in (blob(base, path), blob(dev, path)) or held(path, f"{base}..{dev}")
 
 
 def by_day(notes):
