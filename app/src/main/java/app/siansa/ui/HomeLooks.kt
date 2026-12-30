@@ -233,12 +233,9 @@ fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.Co
 fun HomeFeaturedGrid(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)? = null) {
     if (items.isEmpty()) return
     val first = items.first()
-    val most = columnsFor(LocalConfiguration.current.screenWidthDp)
-    val wide = most > GRID_COLUMNS
-    // Beside the featured one on a tablet: two lines of as many as there's room for, or as there are. With few cards the
-    // squares are bigger, so the row is filled.
-    val beside = if (wide) (items.size / 2).coerceIn(1, most - 2) else 1
-    val across = if (wide) (beside + 2).coerceAtLeast(fewestColumns(most)) else GRID_COLUMNS
+    val width = LocalConfiguration.current.screenWidthDp
+    val wide = width >= WIDE_SCREEN
+    val (across, beside) = featuredFit(width, items.size)
     val rest = items.drop(1).take(if (wide) beside * 2 else FEATURED_AROUND)
     Column(Modifier.testTag("homeFeaturedGrid")) {
         RowTitle(title, onOpenAll)

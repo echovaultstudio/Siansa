@@ -23,4 +23,21 @@ class FeaturedGridTest {
             assert(across <= 1240 && 1240 - across < columns) { "$columns columns fill the row: $across" }
         }
     }
+
+    @Test fun aPhoneHasTwoBesideItAndTheRestUnder() {
+        for (items in 1..20) assertEquals(3 to 1, featuredFit(411, items))
+    }
+
+    /** On a tablet the small ones are all beside it: as many cards as a phone shows, but for one on an unfolded phone, in squares that fit the row. */
+    @Test fun aTabletShowsAsManyAsAPhone() {
+        for (width in listOf(600, 673, 800, 1280)) for (items in 1..20) {
+            val (columns, beside) = featuredFit(width, items)
+            val shown = 1 + minOf(items - 1, beside * 2)
+            val case = "$width wide, $items cards: $columns columns, $beside beside, $shown shown"
+            assert(shown >= minOf(items, if (columnsFor(width) == 4) 5 else 6)) { case }
+            assert(beside + 2 <= columns && columns <= columnsFor(width)) { case }
+        }
+        assertEquals("many cards fill the row", 8 to 6, featuredFit(1280, 15))
+        assertEquals("few cards are bigger", 6 to 3, featuredFit(1280, 6))
+    }
 }

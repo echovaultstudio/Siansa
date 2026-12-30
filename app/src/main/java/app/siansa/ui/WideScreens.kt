@@ -95,6 +95,18 @@ fun coverGridFit(chosen: Int, rows: Int, width: Int, items: Int): Pair<Int, Int>
     return columns to whole(columns)
 }
 
+/**
+ * The columns of a featured cover grid on a window [width] wide, and how many small squares each line beside the featured one
+ * has: one on a phone (the rest go under). On a wide screen all of them stand beside it in two lines, as many as there's room
+ * for or as [items] fill; with few cards the squares are bigger, so the row is filled.
+ */
+internal fun featuredFit(width: Int, items: Int): Pair<Int, Int> {
+    if (width < WIDE_SCREEN) return GRID_COLUMNS to 1
+    val most = columnsFor(width)
+    val beside = (items / 2).coerceIn(1, most - 2)
+    return (beside + 2).coerceAtLeast(fewestColumns(most)) to beside
+}
+
 /** Whether a player has its cover beside its buttons, not over them: a window wider than tall, with room for both. */
 fun playerSideBySide(width: Int, height: Int): Boolean = width >= WIDE_SCREEN && width > height
 
