@@ -188,7 +188,7 @@ class HeaderTuckTest {
         tuckOnly()
         compose.runOnIdle {
             header!!.show()
-            header!!.settle()
+            header!!.settle(atEnd = false)
         }
         compose.waitForIdle()
         compose.onNodeWithText("The title").assertIsDisplayed()
@@ -232,6 +232,24 @@ class HeaderTuckTest {
         compose.runOnIdle { inView = false }
         drag(-300)
         assertTrue(scroll.value > 0)
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
+    /** A page only a little too long for the screen: its end stays in view when the finger lets go. */
+    @Test fun aPageALittleTooLongKeepsItsEndInView() {
+        var tall by mutableStateOf(3_000.dp)
+        compose.setContent {
+            Screen("The title", nav = null) { padding ->
+                Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page").pageScroll(scroll)) { Box(Modifier.fillMaxWidth().height(tall)) }
+            }
+        }
+        compose.runOnIdle { tall -= with(compose.density) { scroll.maxValue.toDp() } - 10.dp }
+        compose.waitForIdle()
+        assertTrue("It scrolls, a little", scroll.canScrollForward)
+        drag(-60)
+        assertTrue("Its end is in view", !scroll.canScrollForward)
+        compose.onNodeWithText("The title").assertIsNotDisplayed()
+        drag(60)
         compose.onNodeWithText("The title").assertIsDisplayed()
     }
 

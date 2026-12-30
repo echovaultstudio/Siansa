@@ -86,19 +86,27 @@ internal class HeaderTuck(private val scope: CoroutineScope, private val tucks: 
     val tucked: Float get() = if (roomPx <= 0f) 0f else (px / roomPx).coerceIn(0f, 1f)
 
     private var settling: Job? = null
+    private var goingUp = false
 
     /** The finger moves the page by [dy], up below 0: how much of that the header takes. [more]: the page goes on further down. */
     fun drag(dy: Float, more: Boolean): Float {
-        if (!tucks || dy == 0f || (dy < 0f && !more)) return 0f
+        if (!tucks || dy == 0f) return 0f
+        goingUp = dy < 0f
+        if (goingUp && !more) return 0f
         settling?.cancel()
         val before = px
         px = (px - dy).coerceIn(0f, roomPx)
         return before - px
     }
 
-    /** The finger let go. A title already on its way goes on: a glide that ends after [show] doesn't take it away again. */
-    fun settle() {
-        if (settling?.isActive != true) goTo(HeaderEdge.settled(px, roomPx))
+    /**
+     * The finger let go. A title already on its way goes on: a glide that ends after [show] doesn't take it away again.
+     * [atEnd]: the page goes no further down. Moved up to there, the title goes all the way however little of it went:
+     * coming back, it would push the page's last rows behind the bars again.
+     */
+    fun settle(atEnd: Boolean) {
+        if (settling?.isActive == true) return
+        goTo(if (atEnd && goingUp && px > 0f) roomPx else HeaderEdge.settled(px, roomPx))
     }
 
     fun show() = goTo(0f)
@@ -208,7 +216,7 @@ private fun Modifier.underHeader(state: ScrollableState, scrolledPx: () -> Float
                 if (inView()) Offset(0f, header.drag(available.y, more = state.canScrollForward)) else Offset.Zero
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (inView()) header.settle()
+                if (inView()) header.settle(atEnd = !state.canScrollForward)
                 return Velocity.Zero
             }
         }
