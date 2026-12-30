@@ -509,6 +509,8 @@ private fun ActionRow(
         )
         return
     }
+    // On the bar opposite the heart; without one it would face an empty place, so it's in the + there.
+    val picksInSheet = onNewPicks?.takeIf { rowExtras == null }
     var saving by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     // ⏸ while this page's songs play; it pauses them rather than starting over (issue #644).
@@ -527,6 +529,7 @@ private fun ActionRow(
         wholeList = songs.isNotEmpty(),
         homePin = homePin,
     ) { close ->
+        if (picksInSheet != null) NewPicksLine { close(); picksInSheet() }
         if (saveAs != null && wholeSongs.isNotEmpty()) SaveAsPlaylistLine { close(); saving = true }
         sheetExtras?.invoke(this, close)
     }
@@ -535,7 +538,7 @@ private fun ActionRow(
     ActionButtons(
         enabled = songs.isNotEmpty(),
         // An empty playlist's options are in its +, and what's done with the whole list while none of it is downloaded.
-        plusEnabled = songs.isNotEmpty() || wholeSongs.isNotEmpty() || sheetExtras != null,
+        plusEnabled = songs.isNotEmpty() || wholeSongs.isNotEmpty() || sheetExtras != null || picksInSheet != null,
         onPlus = onAlbumPlus ?: { sheet = true },
         onSimilar = onSimilar,
         onNewPicks = onNewPicks,
@@ -570,13 +573,14 @@ internal fun ActionButtons(
     onPlus: () -> Unit,
     onShuffle: () -> Unit,
     onPlay: () -> Unit,
+    // All its songs to the end of the queue: the bar's button on a page with a heart and neither of the two below.
+    // Without it Play had an empty place beside it there, facing the heart.
+    onQueue: () -> Unit,
     plusEnabled: Boolean = enabled,
+    // The button facing the heart, so only on a page with one.
     onSimilar: (() -> Unit)? = null,
-    // In Similar's place, with none: a new set of songs (a radio, a card).
+    // In Similar's place, with none: a new set of songs (a radio). A page with no heart (a card) has it in its +.
     onNewPicks: (() -> Unit)? = null,
-    // In their place on a page with a heart and neither of them: all its songs to the end of the queue. Without it Play
-    // had an empty place beside it there, facing the heart.
-    onQueue: (() -> Unit)? = null,
     // The heart beside Play on the left (an album's); null for none (a playlist, a mix).
     heart: (@Composable () -> Unit)? = null,
     playing: Boolean = false,
@@ -592,9 +596,12 @@ internal fun ActionButtons(
         dim = dim,
         heart = heart,
         // The waveform with an "A", as "Similar albums" in the now playing menu (issue #239).
-        similar = onSimilar?.let { open -> { DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", open) } }
-            ?: onNewPicks?.let { pick -> { DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", pick) } }
-            ?: onQueue?.takeIf { heart != null }?.let { add -> { DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", add) } },
+        similar = when {
+            heart == null -> null
+            onSimilar != null -> ({ DockButton(rememberSimilarAlbumsIcon(), "Find similar albums", "findSimilarAlbums", onSimilar) })
+            onNewPicks != null -> ({ DockButton(rememberVectorPainter(Icons.Rounded.Refresh), "New picks", "newPicks", onNewPicks) })
+            else -> ({ DockButton(rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic), "Add to queue", "dockQueue", onQueue) })
+        },
         onShuffle = onShuffle,
         play = {
             BigPlayButton(

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.DownloadForOffline
 import androidx.compose.material.icons.outlined.ViewDay
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ViewDay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -181,6 +182,11 @@ internal fun PageActions(
 @Composable
 internal fun SaveAsPlaylistLine(onClick: () -> Unit) =
     ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist", onClick = onClick)
+
+/** New picks in the + sheet of a page with no heart (a card, a mood playlist); on a radio's page it's on the bar, facing the heart. */
+@Composable
+internal fun NewPicksLine(onClick: () -> Unit) =
+    ActionLine(Icons.Rounded.Refresh, "New picks", "Other songs in place of these", tag = "newPicks", onClick = onClick)
 
 /** This, closing the sheet it's on after a tap. */
 internal fun PinToggle.closing(close: () -> Unit) = PinToggle(on, words) { toggle(); close() }

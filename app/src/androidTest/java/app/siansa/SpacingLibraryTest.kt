@@ -122,7 +122,8 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun findSimilarSitsBesideShuffle() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                    heart = { Box(Modifier.size(40.dp)) })
             }
         }
         val similar = compose.onNodeWithTag("findSimilarAlbums").getBoundsInRoot()
@@ -143,7 +144,7 @@ class SpacingLibraryTest : SpacingCheck() {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
                     app.siansa.ui.ActionButtons(
-                        enabled = true, onPlus = {}, onSimilar = {}, onShuffle = {}, onPlay = {},
+                        enabled = true, onPlus = {}, onSimilar = {}, onQueue = {}, onShuffle = {}, onPlay = {},
                         resume = app.siansa.ui.PlayResume(7, "8") to 12,
                         heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
                     )
@@ -170,9 +171,9 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
-                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}) }
+                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}) }
                     Box(Modifier.testTag("album")) {
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {},
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {},
                             heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp)) })
                     }
                 }
@@ -220,9 +221,10 @@ class SpacingLibraryTest : SpacingCheck() {
                 Column(Modifier.width(360.dp).padding(horizontal = Space.Page)) {
                     androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                            app.siansa.ui.CollectionByline(null, null, null, "Made for you · 30 songs")
+                            app.siansa.ui.CollectionByline(null, null, null, "Mood radio · 30 songs")
                         }
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {})
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
+                            heart = { Box(Modifier.size(40.dp)) })
                     }
                 }
             }
@@ -262,7 +264,7 @@ class SpacingLibraryTest : SpacingCheck() {
         var opened = 0
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onShuffle = {}, onPlay = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onQueue = {}, onShuffle = {}, onPlay = {})
             }
         }
         compose.onNodeWithTag("pagePlus").performClick()
@@ -303,7 +305,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column {
-                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
+                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
                     Box(Modifier.fillMaxWidth().height(60.dp).testTag("firstSong"))
                 }
             }

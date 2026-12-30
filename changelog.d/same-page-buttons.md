@@ -4,3 +4,4 @@
   Home stays there.
 - **Save as playlist is in the + of every list Siansa makes**: now also a song path, similar songs and the songs of a
   search. You choose its name, and whether it's kept on your server or on this phone.
+- **No gaps in the bar with Play.** On cards and mood playlists, New picks is now in the **+**.

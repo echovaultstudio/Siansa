@@ -108,6 +108,18 @@ class PageButtonsPolicyTest {
         }
     }
 
+    @Test fun everyBarIsOneTheGapTestDraws() {
+        // DockGapTest draws the bar of CollectionPage and of an artist with all they can have: a third would go unchecked.
+        val drawn = ui.walkTopDown().filter { it.extension == "kt" && Regex("""(?<!fun )\bPlayDock\(""").containsMatchIn(it.readText()) }.map { it.name }.toSet()
+        assertEquals("A page draws its own bar: use CollectionPage, or add it to DockGapTest", setOf("ArtistScreen.kt", "CollectionPage.kt"), drawn)
+        // The similar button faces the heart: without one it would show nowhere.
+        ui.walkTopDown().filter { it.extension == "kt" }.forEach { file ->
+            calls(file.readText()).filter { "onSimilar = " in it }.forEach { assertTrue("${file.name}: a page with onSimilar needs a heart (rowExtras)", "rowExtras = " in it) }
+        }
+        // New picks is on the bar with a heart, and else in the +, never nowhere.
+        assertTrue("The + has New picks where the bar hasn't", "NewPicksLine {" in File(ui, "CollectionPage.kt").readText())
+    }
+
     @Test fun aPagesBigPlayIsTheDocks() {
         // A book's page isn't a list of songs, and has its own row.
         val drawn = ui.walkTopDown().filter { it.extension == "kt" && Regex("""(?<!fun )\bBigPlayButton\(""").containsMatchIn(it.readText()) }.map { it.name }.toSet()

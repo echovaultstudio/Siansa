@@ -44,21 +44,25 @@ internal val DOCK_BUMP = 72.dp
 /** One button's place on the bar. */
 internal val DOCK_SLOT = 44.dp
 
-/**
- * The places on each side of Play (style kit › Page buttons, docs/design-set.md): + always first on the left, then
- * the heart; the similar button then Shuffle on the right, Shuffle always last. A side with fewer buttons than the
- * other gets empty places next to Play, so Play stays in the middle and + and Shuffle stay at the ends. A page with
- * nothing for the right has its heart there ([DockSides.heartRight]).
- */
-internal data class DockSides(val left: Int, val emptyLeft: Int, val right: Int, val emptyRight: Int, val heartRight: Boolean = false)
+/** What can stand on the bar beside Play: the +, the heart, the page's own button ([DockButton]) and Shuffle. */
+internal enum class DockPlace { PLUS, HEART, OWN, SHUFFLE }
 
-internal fun dockSides(heart: Boolean, similar: Boolean, shuffle: Boolean): DockSides {
-    // Nothing for the right (a genre: no Shuffle, no similar button): the heart goes there, so + and the heart stand
-    // one on each side of Play, not both on the left with two empty places facing them.
-    val heartRight = heart && !similar && !shuffle
-    val left = 1 + (if (heart && !heartRight) 1 else 0)
-    val right = (if (similar) 1 else 0) + (if (shuffle) 1 else 0) + (if (heartRight) 1 else 0)
-    return DockSides(left, (right - left).coerceAtLeast(0), right, (left - right).coerceAtLeast(0), heartRight)
+/**
+ * What stands on each side of Play, from left to right (style kit › Page buttons, docs/design-set.md): + always first on
+ * the left, then the heart; the page's own button then Shuffle on the right, Shuffle always last. A bar never has an
+ * empty place: the heart and the page's own button come together, one on each side of Play, or not at all. So a page
+ * with no heart has its own button in the + ([ActionButtons]), and a page with nothing for the right has its heart there.
+ */
+internal data class DockSides(val left: List<DockPlace>, val right: List<DockPlace>)
+
+internal fun dockSides(heart: Boolean, own: Boolean, shuffle: Boolean): DockSides {
+    // Nothing for the right (a genre: no Shuffle, no button of its own): the heart goes there, so + and the heart stand
+    // one on each side of Play.
+    val heartRight = heart && !own && !shuffle
+    return DockSides(
+        listOfNotNull(DockPlace.PLUS, DockPlace.HEART.takeIf { heart && !heartRight }),
+        listOfNotNull(DockPlace.HEART.takeIf { heartRight }, DockPlace.OWN.takeIf { own }, DockPlace.SHUFFLE.takeIf { shuffle }),
+    )
 }
 
 /**
@@ -85,7 +89,7 @@ internal class DockShape(private val bar: Dp, private val bump: Dp) : Shape {
  * The buttons of every page that plays a list (an artist, an album, a playlist, a mix; style kit › Page buttons): a
  * slim bar under the picture with Play in a round bump in its middle. + is always at the far left and opens the page's
  * sheet ([PageActionsSheet]: the pins, Download, Add to queue, Add to playlist); Shuffle is always at the far right;
- * the [heart] and the [similar] button stand beside Play where a page has them. The bar is glass or the theme's solid
+ * the [heart] and the [similar] button stand beside Play where a page has both ([dockSides]: no empty place). The bar is glass or the theme's solid
  * box colour, as the Design lab's Surfaces says ([glassBoxFill], [glassBoxEdge]). [play] is the page's
  * [BigPlayButton]; null for none (a page with nothing to play), and the bar has no bump.
  */
@@ -106,6 +110,21 @@ internal fun PlayDock(
     val sides = dockSides(heart != null, similar != null, onShuffle != null)
     val shape = remember(play != null) { DockShape(DOCK_BAR, if (play != null) DOCK_BUMP else 0.dp) }
     val ink = MaterialTheme.colorScheme.onSurface
+    val place: @Composable (DockPlace) -> Unit = { which ->
+        DockSlot {
+            when (which) {
+                DockPlace.PLUS -> IconButton(onClick = onPlus, enabled = plusEnabled, modifier = Modifier.alpha(dim).testTag("pagePlus")) {
+                    Icon(Icons.Rounded.AddCircleOutline, "More for this page", tint = ink, modifier = Modifier.size(IconSize.Big))
+                }
+                DockPlace.HEART -> Box(Modifier.alpha(dim)) { heart?.invoke() }
+                DockPlace.OWN -> Box(Modifier.alpha(dim)) { similar?.invoke() }
+                DockPlace.SHUFFLE -> IconButton(onClick = { onShuffle?.invoke() }, enabled = enabled, modifier = Modifier.alpha(dim).testTag("shuffleAll")) {
+                    // Plain: only Play takes the page's colour.
+                    Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink, modifier = Modifier.size(IconSize.Big))
+                }
+            }
+        }
+    }
     PlayButtonRow(modifier, horizontalArrangement = Arrangement.Center, below = below) {
         Row(
             Modifier
@@ -116,28 +135,14 @@ internal fun PlayDock(
                 .testTag("playDock"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            DockSlot {
-                IconButton(onClick = onPlus, enabled = plusEnabled, modifier = Modifier.alpha(dim).testTag("pagePlus")) {
-                    Icon(Icons.Rounded.AddCircleOutline, "More for this page", tint = ink, modifier = Modifier.size(IconSize.Big))
-                }
-            }
-            if (heart != null && !sides.heartRight) DockSlot { Box(Modifier.alpha(dim)) { heart() } }
-            repeat(sides.emptyLeft) { DockSlot {} }
+            sides.left.forEach { place(it) }
             if (play != null) Box(Modifier.size(DOCK_BUMP).alpha(dim), contentAlignment = Alignment.Center) { play() }
-            repeat(sides.emptyRight) { DockSlot {} }
-            if (heart != null && sides.heartRight) DockSlot { Box(Modifier.alpha(dim)) { heart() } }
-            if (similar != null) DockSlot { Box(Modifier.alpha(dim)) { similar() } }
-            if (onShuffle != null) DockSlot {
-                IconButton(onClick = onShuffle, enabled = enabled, modifier = Modifier.alpha(dim).testTag("shuffleAll")) {
-                    // Plain: only Play takes the page's colour.
-                    Icon(Icons.Rounded.Shuffle, "Shuffle", tint = ink, modifier = Modifier.size(IconSize.Big))
-                }
-            }
+            sides.right.forEach { place(it) }
         }
     }
 }
 
-/** One button's place on the dock's bar, empty or not. */
+/** One button's place on the dock's bar. */
 @Composable
 private fun DockSlot(content: @Composable () -> Unit) {
     Box(Modifier.width(DOCK_SLOT), contentAlignment = Alignment.Center) { content() }

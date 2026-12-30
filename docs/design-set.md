@@ -136,7 +136,7 @@ under its picture and its name and details (an artist's name is on the picture),
 | **Middle** | **Play**, in a round bump (72 dp) that sticks out above and below the bar. Play stays in the middle of the screen. |
 | **Far left** | **+**, always. It opens the page's sheet. |
 | **Beside Play, left** | The **heart**, where the page has one (an artist, an album, a radio). On a page with nothing for the right (a genre) the heart stands right of Play: **+ · Play · heart**. The heart is the bar's own (`DockHeart`), the same size and colours on every page. |
-| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio, or a card that can pick again. A page with a heart and neither of them (an album with no sound service to find similar ones) has **Add to queue** there, so no place beside Play is empty. |
+| **Beside Play, right** | The page's **similar** button (Similar albums, an artist's Radio), or **New picks** (⟳) on a radio. A page with a heart and neither of them (an album with no sound service to find similar ones) has **Add to queue** there. A page with no heart has nothing here: its **New picks** is in the **+** (a card, a mood playlist). |
 | **Far right** | **Shuffle**, when the page has songs to play. |
 
 A page's own button beside Play is the bar's `DockButton`, and its heart the bar's `DockHeart`: a page says what
@@ -146,8 +146,9 @@ they do, never their size or colour. The same holds for the back arrow (`BackBut
 What a page offers is on the bar or in its **+**, never a button of its own over or beside the bar: not in its head, not in
 its title bar. `PageButtonsPolicyTest` fails on one.
 
-The bar is 40 dp tall with round ends. A side with fewer buttons than the other keeps an empty place next to Play, so
-Play stays in the middle and + and Shuffle stay where they are on every other page. The bar is glass or the theme's
+**A bar never has an empty place.** The heart and the button facing it come together, one on each side of Play, or not at
+all: what would stand alone goes in the **+**. So Play stays in the middle and + and Shuffle at the ends. `DockGapTest`
+draws every bar with all it can have and fails on a gap. The bar is 40 dp tall with round ends. The bar is glass or the theme's
 solid box colour, as the Design Lab's **Surfaces** says, filled and edged as one shape with its bump. An artist with
 nothing to play shows the bar without its bump; an album, playlist or mix with no songs keeps Play, greyed out.
 
