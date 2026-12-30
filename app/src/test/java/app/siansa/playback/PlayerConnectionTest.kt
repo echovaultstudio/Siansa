@@ -98,6 +98,16 @@ class PlayerConnectionTest {
         expect("[b]")
     }
 
+    @Test fun severalSongsAreSaidGoneOnceTheyAre() {
+        playing("a", "b", "c", "d")
+        var told = 0
+        music.removeFromQueue(listOf(1, 3)) { told++ }
+        expect("[a] c")
+        music.removeFromQueue(listOf(8)) { told++ }
+        expect("[a] c")
+        assertEquals("told each time, also with nothing left to take out", 2, told)
+    }
+
     @Test fun aSongMovesUpToPlayNext() {
         playing("a", "b", "c", "d", from = 1)
         val moved = mutableListOf<Boolean>()

@@ -67,7 +67,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.siansa.AppGraph
 import app.siansa.data.Song
 import app.siansa.log.AppLog
-import app.siansa.offline.offlineItem
 
 /*
  * Several songs at once (issue #2083): hold a song in any list to tick it, tap others or slide on over them to tick them
@@ -92,6 +91,18 @@ class TickList(val name: String, val songs: List<Song>, val all: Boolean = true)
     internal val ticks: List<Tick> = HashMap<String, Int>().let { seen ->
         songs.map { s -> Tick(name, s.id, seen.merge(s.id, 1, Int::plus)!!) }
     }
+
+    /** [ticks], for looking one up while a finger slides over the rows. */
+    internal val tickSet: Set<Tick> = ticks.toHashSet()
+}
+
+/**
+ * Whether a song at one of [places] is in [songs] more than once. A removal that failed halfway may have taken one copy,
+ * and a tick kept by its copy's number would then be on another one.
+ */
+internal fun anyHasCopies(songs: List<Song>, places: List<Int>): Boolean {
+    val picked = places.mapNotNullTo(HashSet()) { songs.getOrNull(it)?.id }
+    return songs.filter { it.id in picked }.groupingBy { it.id }.eachCount().any { it.value > 1 }
 }
 
 /** One row that can be ticked: the song [song] of the list [list], its [copy]th there. */
@@ -120,8 +131,7 @@ class SongTicks {
         if (list.name !in order) order += list.name
         lists[list.name] = list
         if (ticked.any { it.list == list.name }) {
-            val there = list.ticks.toHashSet()
-            ticked = ticked.filterTo(LinkedHashSet()) { it.list != list.name || it in there }
+            ticked = ticked.filterTo(LinkedHashSet()) { it.list != list.name || it in list.tickSet }
         }
     }
 
@@ -185,7 +195,7 @@ class SongTicks {
         now.to = place
         val range = list.ticks.subList(minOf(start, place), maxOf(start, place) + 1)
         // Songs that left the page meanwhile took their ticks with them.
-        val still = now.before.filterTo(LinkedHashSet()) { it in ticked || it.list == list.name && it in list.ticks }
+        val still = now.before.filterTo(LinkedHashSet()) { it in ticked || it.list == list.name && it in list.tickSet }
         ticked = if (now.ticks) still + range else still - range.toSet()
         return true
     }
@@ -315,7 +325,7 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
     private fun playNext() = act("Play next") { say(playNextWords(graph.player.playNext(it))) }
 
     private fun download() = act("Download") { songs ->
-        songs.forEach { graph.downloads.choose(it.offlineItem(), listOf(it)) }
+        graph.downloads.chooseEach(songs)
         say("Downloading ${songsWord(songs.size)}")
     }
 

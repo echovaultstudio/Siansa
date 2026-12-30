@@ -303,12 +303,15 @@ class PlayerConnection(
         onMoved(true)
     }
 
-    /** Takes the songs at [indices] out of the queue at once (ticked ones, issue #2083), as [removeFromQueue] does one. */
-    fun removeFromQueue(indices: List<Int>) = withController { c ->
+    /**
+     * Takes the songs at [indices] out of the queue at once (ticked ones, issue #2083), as [removeFromQueue] does one.
+     * [onRemoved] is called once they're out: not while the player can't be reached.
+     */
+    fun removeFromQueue(indices: List<Int>, onRemoved: () -> Unit) = withController { c ->
         val ranges = queueRemoveRanges(indices, c.mediaItemCount)
-        if (ranges.isEmpty()) return@withController
-        AppLog.i("Queue", "Removed ${ranges.sumOf { it.count() }} of ${c.mediaItemCount} songs from the queue")
+        if (ranges.isNotEmpty()) AppLog.i("Queue", "Removed ${ranges.sumOf { it.count() }} of ${c.mediaItemCount} songs from the queue")
         ranges.forEach { c.removeMediaItems(it.first, it.last + 1) }
+        onRemoved()
     }
 
     /**

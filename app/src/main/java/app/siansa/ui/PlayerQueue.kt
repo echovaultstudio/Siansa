@@ -69,7 +69,7 @@ internal fun QueueView(state: PlayerState, onDjBar: (DjBarSpot, Boolean) -> Unit
 @Composable
 private fun QueueList(state: PlayerState, listState: LazyListState, ticks: SongTicks, onDjBar: (DjBarSpot, Boolean) -> Unit) {
     val graph = LocalGraph.current
-    val tickList = rememberTickList("queue", state.queue) { places, done -> graph.player.removeFromQueue(places); done() }
+    val tickList = rememberTickList("queue", state.queue) { places, done -> graph.player.removeFromQueue(places, onRemoved = done) }
     val tickActions = rememberTickActions(ticks)
     TicksBack(ticks)
     tickActions.Sheets(inQueue = true)

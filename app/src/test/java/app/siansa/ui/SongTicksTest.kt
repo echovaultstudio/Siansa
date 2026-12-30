@@ -105,6 +105,14 @@ class SongTicksTest {
         assertEquals(listOf("x"), ticks.ids())
     }
 
+    @Test fun aSongWithCopiesIsToldFromOneWithout() {
+        val songs = list("songs", "a", "b", "a", "c").songs
+        assertTrue(anyHasCopies(songs, listOf(0)))
+        assertTrue(anyHasCopies(songs, listOf(1, 2)))
+        assertFalse(anyHasCopies(songs, listOf(1, 3)))
+        assertFalse("not in the list any more", anyHasCopies(songs, listOf(9)))
+    }
+
     @Test fun whatIsTickedWhileSongsAreRemovedStays() {
         val ticks = SongTicks()
         val list = list("songs", "a", "b", "c")

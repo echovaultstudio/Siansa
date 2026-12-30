@@ -278,6 +278,8 @@ fun PlaylistScreen(nav: NavController, id: String) {
                 .onSuccess { gone -> launcher.notify("Removed ${songs.singleOrNull()?.first?.title ?: songsWord(gone)}"); done() }
                 .onFailure {
                     launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
+                    // They stay ticked to try again, unless one has copies: some may be gone, and its tick on another copy.
+                    if (anyHasCopies(shownSongs.orEmpty(), places)) done()
                 }
             // Also when it failed: some may be gone, or the playlist isn't what the page shows.
             readAgain()
