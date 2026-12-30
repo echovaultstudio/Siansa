@@ -78,7 +78,10 @@ import app.siansa.mix.VibeTuning
 import app.siansa.mix.FlowMood
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -436,6 +439,7 @@ fun VibeScreen(nav: NavController, id: String) {
         offer = graph.generator.mixOffer(v.songs)
     }
     var retuning by remember { mutableStateOf(false) }
+    var tuneJob by remember { mutableStateOf<Job?>(null) }
     // Why the mix couldn't be made again: said in the sheet, which covers the page's own messages.
     var problem by remember { mutableStateOf<String?>(null) }
     // What's picked: the AI's own sounds and mine, never a fixed list (picked with +, 15 Nov).
@@ -462,21 +466,25 @@ fun VibeScreen(nav: NavController, id: String) {
 
     fun retune(with: VibeTuning) {
         val v = vibe ?: return
+        // Only the last dials count: a search still running for earlier ones neither saves its songs nor says it failed.
+        tuneJob?.cancel()
         problem = null
-        if (with.set == v.tuning.set) return  // the same dials set the same: nothing to search again
-        retuning = true
-        scope.launch {
+        retuning = with.set != v.tuning.set
+        if (!retuning) return  // the same dials set the same: nothing to search again
+        tuneJob = scope.launch {
             try {
                 val songs = graph.generator.vibeSongs(v.query, v.steered, with)
                 graph.savedVibes.save(v.copy(songs = songs, tuning = with, madeAt = System.currentTimeMillis()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()  // a cancelled request can fail in its own words
                 AppLog.w("Vibe", "Couldn't tune \"${v.title}\": ${e.message}")
                 val why = e.message ?: "Couldn't tune the vibe"
                 if (tuneOpen) problem = why else launch.notify(why)
             } finally {
-                retuning = false
+                // One that was cancelled leaves the wheel to the one after it.
+                if (isActive) retuning = false
             }
         }
     }

@@ -149,6 +149,12 @@ private fun DockSlot(content: @Composable () -> Unit) {
     Box(Modifier.width(DOCK_SLOT), contentAlignment = Alignment.Center) { content() }
 }
 
+/** The bar's ink for a button's picture: fainter while there's nothing for it to do. */
+@Composable
+private fun dockInk(enabled: Boolean) = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else DOCK_OFF)
+
+private const val DOCK_OFF = 0.38f
+
 /**
  * The heart on a page's dock, the same on every page (an artist's, an album's, a radio's, a genre's): as big as the
  * bar's other buttons, an outline in the bar's ink, filled red when [on]. A page says what its heart does and how it's
@@ -160,7 +166,7 @@ internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifie
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier.testTag(tag)) {
         Icon(
             if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, says,
-            tint = if (on) HeartRed else MaterialTheme.colorScheme.onSurface,
+            tint = if (on) HeartRed else dockInk(enabled),
             modifier = Modifier.size(IconSize.Big),
         )
     }
@@ -173,6 +179,6 @@ internal fun DockHeart(on: Boolean, says: String, tag: String, modifier: Modifie
 @Composable
 internal fun DockButton(icon: androidx.compose.ui.graphics.painter.Painter, says: String, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(tag)) {
-        Icon(icon, says, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Big))
+        Icon(icon, says, tint = dockInk(enabled), modifier = Modifier.size(IconSize.Big))
     }
 }
