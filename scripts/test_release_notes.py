@@ -162,6 +162,54 @@ class DevBuilds(unittest.TestCase):
         unknown = rn.dev_notes(main="main", since="0" * 40)
         self.assertIn("- New · Fixed · **One.**", unknown)
 
+    def test_an_experiment_lists_its_own_changes_apart_from_devs(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("from-dev.md", "### Fixed\n- **From dev.**\n", when=1_762_900_000)
+        self.add("reworded.md", "### Added\n- **First words.**\n", when=1_762_900_100)
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        last_build = self.add("own.md", "### Added\n- **Own.**\n", when=1_763_000_000)
+        self.add("reworded.md", "### Added\n- **Better words.**\n", when=1_763_000_100)
+        self.add("own-too.md", "### Changed\n- **Own too.**\n", when=1_763_000_200)
+        # dev moves on: what the experiment doesn't have isn't listed.
+        self.run_git("checkout", "-q", "dev")
+        self.add("later.md", "### Fixed\n- **Later on dev.**\n", when=1_763_100_000)
+        self.run_git("checkout", "-q", "experiment/x")
+
+        out = rn.dev_notes(main="main", since=last_build, released="1.1.0", dev="dev")
+        self.assertTrue(out.startswith("## Only in this experiment\n"))
+        own, shared = out.split("## Also in it, from Siansa Dev since Siansa 1.1.0")
+        self.assertIn("- Added · **Own.**", own)
+        self.assertIn("- New · Changed · **Own too.**", own)
+        self.assertIn("Better words.", own)
+        self.assertNotIn("From dev.", own)
+        self.assertIn("- Fixed · **From dev.**", shared)
+        self.assertNotIn("Own", shared)
+        self.assertNotIn("Later on dev.", out)
+
+    def test_an_experiment_without_notes_lists_its_commits(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("dev-code.kt", "a", when=1_762_900_000)
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        nothing = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+        self.assertIn("all of it is in Siansa Dev already", nothing)
+        self.add("try-out.kt", "a", when=1_763_000_000)
+        out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+        self.assertIn("\n- try-out.kt\n", out)
+        self.assertNotIn("dev-code.kt", out)
+        self.assertNotIn("Also in it", out)
+
+    def test_an_experiment_merged_into_dev_has_nothing_of_its_own(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        self.add("own.md", "### Added\n- **Own.**\n", when=1_763_000_000)
+        self.run_git("checkout", "-q", "dev")
+        self.run_git("merge", "-q", "--squash", "experiment/x")
+        self.run_git("commit", "-q", "-m", "squashed")
+        self.run_git("checkout", "-q", "experiment/x")
+        out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+        self.assertIn("## Also in it, from Siansa Dev since Siansa 1.1.0", out)
+        self.assertLess(out.index("Also in it"), out.index("**Own.**"))
+
 
 if __name__ == "__main__":
     unittest.main()
