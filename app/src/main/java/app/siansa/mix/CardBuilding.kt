@@ -77,11 +77,11 @@ val CardRule.sentence: List<RuleWord>
 /** Days that have a name of their own. */
 private val AGES = mapOf("7" to "week", "30" to "month", "90" to "3 months", "365" to "year")
 
-/** What a card comes to as it's being made: the first of what it [content] shows, how many it [shown], and where they come from. */
-data class CardPreview(val content: CardContent, val shown: Int, val picked: Int, val matching: Int)
+/** How many a card has as it's being made: all that's [shown], those [picked] by hand, and what its rules find in all ([matching]). */
+data class CardCount(val shown: Int, val picked: Int, val matching: Int)
 
 /** "40 albums · 2 picked, 38 by rules", and how many match when the card shows fewer. */
-fun CardPreview.words(card: PinnedCard): String {
+fun CardCount.words(card: PinnedCard): String {
     fun things(n: Int) = "$n " + if (card.contents == CardContents.ALBUMS) (if (n == 1) "album" else "albums") else if (n == 1) "song" else "songs"
     if (card.notice) return "${things(matching)} ${if (matching == 1) "matches" else "match"}"
     val ruled = shown - picked

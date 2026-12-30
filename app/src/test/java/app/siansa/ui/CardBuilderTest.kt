@@ -21,6 +21,7 @@ import app.siansa.data.Album
 import app.siansa.data.LibraryRepository
 import app.siansa.data.Song
 import app.siansa.mix.CardContents
+import app.siansa.mix.CardCount
 import app.siansa.mix.CardRule
 import app.siansa.mix.CardSort
 import app.siansa.mix.PinnedCard
@@ -94,19 +95,20 @@ class CardBuilderTest {
         assertEquals("A playlist that's gone has nothing on it, at once", emptyList<String>(), albumsOf(inGym))
     }
 
-    @Test fun thePreviewIsWhatHomeShows() {
+    @Test fun theCountIsWhatHomeShows() {
         val picked = card(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz")).copy(size = 3, sort = CardSort.RANDOM, picks = runBlocking { graph.library.album("a5") }.let { card().withPick(it!!).picks })
-        val preview = runBlocking { graph.pinnedCards.preview(picked, RuleLibrary(graph)) }
-        assertEquals(albumsOf(picked), preview.content.albums.map { it.id })
-        assertEquals("a5", preview.content.albums.first().id)
-        assertEquals(listOf(3, 1, 3), listOf(preview.shown, preview.picked, preview.matching))
+        val on = albumsOf(picked)
+        assertEquals("a5", on.first())
+        assertEquals(CardCount(on.size, 1, 3), runBlocking { RuleLibrary(graph).count(picked) })
     }
 
     @Test fun aCardIsBuiltFromARuleAGroupAndPickedAlbums() {
         editor("new")
         settle("pinnedTitle")
         compose.onNodeWithTag("pinnedTitle").performTextInput("Mine")
+        tap("cardShowsLine")
         tap("contents-ALBUMS")
+        settle("contents-ALBUMS", there = false)
         // A genre by its name is a whole rule at once.
         tap("addRule")
         settle("ruleSearch")
@@ -127,17 +129,22 @@ class CardBuilderTest {
         says("ruleCount", "2 albums match, 1 without this rule")
         tap("ruleDone")
         settle("ruleSheet", there = false)
-        tap("pickAlbums")
+        tap("cardPicksLine")
         settle("albumPickerSearch")
         compose.onNodeWithTag("albumPickerSearch").performTextInput("Album 5")
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); compose.onAllNodesWithTag("mediaRow").fetchSemanticsNodes().size == 1 }
         tap("mediaRow")
         tap("albumPickerDone")
         says("cardCount", "3 albums · 1 picked, 2 by rules")
+        settle("pickedAlbum")
+        tap("cardOrderLine")
+        settle("pickedAlbum", there = false)
+        tap("sort-NAME")
         tap("cardEditorSave")
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); runBlocking { graph.pinnedCards.all() }.isNotEmpty() }
         val saved = runBlocking { graph.pinnedCards.all() }.single()
         assertEquals(listOf("a5"), saved.picks.map { it.id })
+        assertEquals(CardSort.NAME, saved.sort)
         assertEquals(listOf(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz")), saved.rules)
         assertEquals(listOf(RuleGroup(listOf(CardRule(RuleField.YEAR, RuleOp.IS, "2002"), CardRule(RuleField.FILE_TYPE, RuleOp.CONTAINS, "mp3")))), saved.groups)
         assertEquals(setOf("a5", "a2", "a4"), albumsOf(saved).toSet())

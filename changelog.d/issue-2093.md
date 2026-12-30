@@ -5,5 +5,6 @@
   be put in a group, where any one of them is enough.
 
 ### Changed
-- **Making a custom card is easier to follow.** You see the card as it will be on Home while you make it, with how many
-  albums or songs are on it. Rules read as sentences, and a search finds the rule, genre or playlist you're after.
+- **Making a custom card is easier to follow.** It fits on about one screen: a line for each setting, its choices
+  opening under it, then the rules, which read as sentences with how many albums or songs they find. A search finds the
+  rule, genre or playlist you're after.

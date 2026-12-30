@@ -51,6 +51,12 @@ class RuleLibrary(private val graph: AppGraph) {
         RuleAnswer(orderSongs(matching, card, random, albums = albums, stats = stats), 0, matching.size)
     }
 
+    /** How many [card] comes to. */
+    suspend fun count(card: PinnedCard): CardCount {
+        val found = if (card.contents == CardContents.ALBUMS) albums(card, Random) else songs(card, Random)
+        return CardCount(found.shown.size, found.picked, found.matching)
+    }
+
     /** What the play history and the server's counts say about each song's plays. */
     private suspend fun songStats(): Map<String, PlayStats> =
         once("songStats") { playStats(graph.history.bySong(), serverPlays(graph.library.songPlays(), graph.playCounts.latest())) }

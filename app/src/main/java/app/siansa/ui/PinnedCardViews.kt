@@ -124,7 +124,7 @@ private fun pageVersion(card: PinnedCard): Int {
 }
 
 @Composable
-internal fun PinnedCardLook(card: PinnedCard, whole: CardContent, open: () -> Unit, play: (List<Song>, Int, Boolean) -> Unit, nav: NavController) {
+private fun PinnedCardLook(card: PinnedCard, whole: CardContent, open: () -> Unit, play: (List<Song>, Int, Boolean) -> Unit, nav: NavController) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     val look = card.homeLook

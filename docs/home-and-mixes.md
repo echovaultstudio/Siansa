@@ -496,8 +496,8 @@ show or hide it under Arrange Home like any row. A card you make goes first on H
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
 "(copy)", right under it, and opens it to change.
 
-The page has the card at the top as Home will draw it, with how many are on it ("40 albums · 2 picked, 38 by rules").
-It follows every change you make; tap it, or **Change look**, for its look. A card by sound is not drawn there. Under it:
+The page has the card's name, a line for each thing to set up with what's chosen, and its rules. Tap a line and its
+choices open under it; **Look** opens the same sheet as the row's cog. **Add** or **Save** is at the top right:
 
 - **Shows**: **Songs**, or whole **Albums**. Playing an album card plays its first albums in turn; its page lists
   every album. With Audiobookshelf set up, also **Audiobooks**, **Podcast episodes** (the newest few of your
@@ -506,14 +506,15 @@ It follows every change you make; tap it, or **Change look**, for its look. A ca
 - **Comes from** (songs only): **From your library**, by rules, **By sound**: describe a sound ("rainy jazz
   piano") to get the songs that match (only with Siansa Beats or AudioMuse-AI), or **A favourite radio**: one of the
   radios you hearted (below), its songs new each day.
-- **Always first** (albums only): albums you pick by hand. **Pick albums** finds them in your library; drag the handle
+- **Always first** (albums only): albums you pick by hand. The line finds them in your library; drag the handle
   to set their order, × takes one off. They come first on the card, in that order, and Play goes through them that way.
   A card can be made of picked albums alone, or have rules as well: what the rules find comes after them, never twice.
   An album's **+** menu has **Add to a card** too, for a card you have or a new one.
 - **Rules**: each says what to keep or leave out, and reads as a sentence: "Genre is Jazz or Soul". Tap one to change
   it, × to take it off. With two or more, the card keeps what matches **every rule** or **any rule**. **Add a rule**
   lists them by what they ask, with a search that also finds your own genres, labels, file types and playlists by name.
-  While you change a rule, a line says how many match now.
+  While you change a rule, a line says how many match now, and under the rules is how many are on the card ("40 albums ·
+  2 picked, 38 by rules").
 - **Groups**: a few rules that count as one. On a card of **every rule**, one of the group is enough ("Genre is Jazz,
   and any of these: Stars at least 4, Favourite yes"); on a card of **any rule**, all of the group must match.
 

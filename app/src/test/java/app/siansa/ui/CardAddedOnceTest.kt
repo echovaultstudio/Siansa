@@ -58,9 +58,8 @@ class CardAddedOnceTest {
         compose.runOnUiThread { nav.navigate("arrange"); nav.navigate("editor") }
         compose.onNodeWithTag("pinnedTitle").performTextInput("Mine")
         val top = compose.onNodeWithTag("cardEditorSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        val bottom = compose.onNodeWithTag("cardEditorSaveBottom").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
         // Before the first tap's card is written, as two quick taps are.
-        compose.runOnUiThread { top(); top(); bottom() }
+        compose.runOnUiThread { top(); top() }
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); nav.currentDestination?.route != "editor" }
         // Room for a second save, were there one, to be written and to go back once more.
         repeat(20) { Thread.sleep(10); shadowOf(Looper.getMainLooper()).idle() }

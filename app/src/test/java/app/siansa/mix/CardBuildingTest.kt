@@ -127,10 +127,9 @@ class CardBuildingTest {
         assertEquals("Albums · 1 picked", card.withPick(albums[0]).detail)
         val grouped = card.copy(rules = listOf(jazz), groups = listOf(RuleGroup(listOf(rule(RuleField.STARS, RuleOp.AT_LEAST, "4"), rule(RuleField.FAVOURITE, RuleOp.YES)))))
         assertEquals("Albums · Genre is Jazz · (Stars at least 4 or Favourite: yes)", grouped.detail)
-        val none = CardContent(emptyList(), emptyList())
-        assertEquals("40 albums · 2 picked, 38 by rules · 118 match", CardPreview(none, 40, 2, 118).words(grouped.withPick(albums[0])))
-        assertEquals("1 album", CardPreview(none, 1, 1, 0).words(card.withPick(albums[0])))
-        assertEquals("12 songs", CardPreview(none, 12, 0, 12).words(PinnedCard("s", "S", rules = listOf(jazz))))
+        assertEquals("40 albums · 2 picked, 38 by rules · 118 match", CardCount(40, 2, 118).words(grouped.withPick(albums[0])))
+        assertEquals("1 album", CardCount(1, 1, 0).words(card.withPick(albums[0])))
+        assertEquals("12 songs", CardCount(12, 0, 12).words(PinnedCard("s", "S", rules = listOf(jazz))))
     }
 
     @Test fun aCardIsKeptWholeAndOneFromBeforeStillReads() {

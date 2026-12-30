@@ -588,23 +588,6 @@ class PinnedCards(private val graph: AppGraph, context: Context) {
         return contentOf(card, round, shown).onPhone(only, graph.bookDownloads::isDownloaded)
     }
 
-    /**
-     * What a library card comes to while it's being made ([library]: what its page read already): the first of it, as
-     * Home shows it today, with the songs of its first album alone, as nothing plays here.
-     */
-    suspend fun preview(card: PinnedCard, library: RuleLibrary): CardPreview {
-        val random = Random(daySeed(card.id, LocalDate.now()))
-        if (card.contents == CardContents.ALBUMS) {
-            val found = library.albums(card, random)
-            val first = found.shown.firstOrNull()?.let { graph.library.songsOf(it) }.orEmpty()
-            return CardPreview(CardContent(first, found.shown.take(PinnedCard.SIZE)), found.shown.size, found.picked, found.matching)
-        }
-        val found = library.songs(card, random)
-        val songs = graph.library.songs(found.shown.take(PinnedCard.SIZE).map { it.id })
-        val albums = if (card.showsAlbums) albumIdsOf(songs).take(ALBUMS).mapNotNull { graph.library.album(it) } else emptyList()
-        return CardPreview(CardContent(songs, albums), found.shown.size, 0, found.matching)
-    }
-
     private suspend fun contentOf(card: PinnedCard, round: Int, shown: String): CardContent {
         // A Siansa Beats card shows its mixes, not songs of its own.
         if (card.source == CardSource.BEATS) return CardContent(emptyList(), emptyList())

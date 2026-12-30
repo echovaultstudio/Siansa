@@ -2864,12 +2864,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 val card = app.siansa.mix.PinnedCard("c1", "Sunday albums", contents = app.siansa.mix.CardContents.ALBUMS, picks = picks,
                     rules = listOf(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz, Soul, Rhythm and Blues, Downtempo"), CardRule(RuleField.PLAYED, RuleOp.NOT_WITHIN, "30")),
                     groups = listOf(app.siansa.mix.RuleGroup(listOf(CardRule(RuleField.STARS, RuleOp.AT_LEAST, "4"), CardRule(RuleField.FAVOURITE, RuleOp.YES)))))
-                Column(Modifier.padding(vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                    app.siansa.ui.CardOnHome(card, app.siansa.mix.CardPreview(app.siansa.mix.CardContent(emptyList(), emptyList()), 40, 2, 118), onLook = {}) {}
-                    Column(Modifier.padding(horizontal = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
-                        CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) { app.siansa.ui.PicksBox(picks, {}) {} }
-                        app.siansa.ui.RulesBox(card, {}, {}) {}
-                    }
+                Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) { app.siansa.ui.PicksBox(picks, {}) {} }
+                    app.siansa.ui.RulesPart(card, app.siansa.mix.CardCount(40, 2, 118), {}, {}) {}
                 }
             },
             Scene("card_rule") {

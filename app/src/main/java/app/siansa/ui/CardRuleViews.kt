@@ -111,11 +111,6 @@ internal fun BuilderBox(modifier: Modifier = Modifier, content: @Composable () -
     Surface(color = glassBoxFill, shape = glassCardShape, modifier = modifier.fillMaxWidth().glassBoxEdge(glassCardShape)) { content() }
 }
 
-/** A rule read as a sentence, what was chosen standing out. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun RuleSentence(rule: CardRule, modifier: Modifier = Modifier) = Sentence(rule.sentence.map { it.text to it.strong }, modifier)
-
 /** Words in a line that wraps, the strong ones on the accent's tint. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -145,20 +140,18 @@ private const val WORD_TINT = 0.24f
 internal fun RulesBox(card: PinnedCard, onOpen: (RuleSpot) -> Unit, onRemove: (RuleSpot) -> Unit, onAdd: (group: Int?) -> Unit) {
     val join = if (card.matchAll) "and" else "or"
     BuilderBox(Modifier.testTag("rulesBox")) {
-        Column(Modifier.padding(vertical = Space.Medium), verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+        Column(Modifier.padding(vertical = Space.Small)) {
             card.rules.forEachIndexed { i, rule ->
-                if (i > 0) Join(join)
-                RuleLine(rule, "rule-$i", { onOpen(RuleSpot(i)) }) { onRemove(RuleSpot(i)) }
+                RuleLine(rule, "rule-$i", join.takeIf { i > 0 }, { onOpen(RuleSpot(i)) }) { onRemove(RuleSpot(i)) }
             }
             card.groups.forEachIndexed { g, group ->
-                if (g > 0 || card.rules.isNotEmpty()) Join(join)
-                GroupLines(group, g, card.matchAll, onOpen, onRemove, onAdd)
+                GroupLines(group, g, card.matchAll, join.takeIf { g > 0 || card.rules.isNotEmpty() }, onOpen, onRemove, onAdd)
             }
-            if (!card.hasRule) Box(Modifier.padding(horizontal = Space.Medium)) { Hint("No rules yet. Add one: a genre, a record label, years, a playlist…") }
+            if (!card.hasRule) Box(Modifier.padding(horizontal = Space.Medium).padding(top = Space.Tight, bottom = Space.Small)) { Hint("No rules yet. Add one: a genre, a record label, years, a playlist…") }
             FlowRow(Modifier.padding(horizontal = Space.Medium), horizontalArrangement = Arrangement.spacedBy(Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 AddButton("Add a rule", "addRule") { onAdd(null) }
                 // A group says something only beside another rule.
-                if (card.hasRule) AddButton("Add a group", "addGroup") { onAdd(card.groups.size) }
+                if (card.hasRule) TextButton(onClick = { onAdd(card.groups.size) }, modifier = Modifier.testTag("addGroup")) { Text("Add a group") }
             }
         }
     }
@@ -172,33 +165,30 @@ internal fun AddButton(text: String, tag: String, onClick: () -> Unit) {
     }
 }
 
+/** A rule on its line; [join], "and" or "or", before one that follows another. */
 @Composable
-private fun Join(word: String) =
-    Text(word, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = Space.Medium))
-
-@Composable
-private fun RuleLine(rule: CardRule, tag: String, onOpen: () -> Unit, onRemove: () -> Unit) {
+private fun RuleLine(rule: CardRule, tag: String, join: String?, onOpen: () -> Unit, onRemove: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Change the rule", onClick = onOpen).padding(start = Space.Medium).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RuleSentence(rule, Modifier.weight(1f).padding(vertical = Space.Small))
+        Sentence(listOfNotNull(join?.let { it to false }) + rule.sentence.map { it.text to it.strong }, Modifier.weight(1f).padding(vertical = Space.Small))
         IconButton(onClick = onRemove) { Icon(Icons.Rounded.Close, "Remove the rule: ${rule.text}", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
 @Composable
 private fun GroupLines(
-    group: RuleGroup, g: Int, matchAll: Boolean, onOpen: (RuleSpot) -> Unit, onRemove: (RuleSpot) -> Unit, onAdd: (Int?) -> Unit,
+    group: RuleGroup, g: Int, matchAll: Boolean, join: String?, onOpen: (RuleSpot) -> Unit, onRemove: (RuleSpot) -> Unit, onAdd: (Int?) -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(start = Space.Medium).testTag("group-$g")) {
         Box(Modifier.width(GROUP_LINE).fillMaxHeight().clip(Corner.Round).background(Accent))
         Column(Modifier.weight(1f)) {
             Text(
-                if (matchAll) "any of these" else "all of these", style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                listOfNotNull(join, if (matchAll) "any of these" else "all of these").joinToString(" "), style = TextStyles.Detail, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = Space.Medium),
             )
-            group.rules.forEachIndexed { i, rule -> RuleLine(rule, "group-$g-rule-$i", { onOpen(RuleSpot(i, g)) }) { onRemove(RuleSpot(i, g)) } }
+            group.rules.forEachIndexed { i, rule -> RuleLine(rule, "group-$g-rule-$i", null, { onOpen(RuleSpot(i, g)) }) { onRemove(RuleSpot(i, g)) } }
             TextButton(onClick = { onAdd(g) }, modifier = Modifier.testTag("addToGroup-$g")) { Text("Add to this group") }
         }
     }
