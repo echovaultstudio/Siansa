@@ -25,9 +25,8 @@ class SettingsNamesTest {
         val pages = File(ui, "SettingsPages.kt").readText()
         val home = pages.substringAfter("fun HomeSettingsScreen(").substringBefore("fun NoticeKinds(")
         assertTrue(home.contains("RelatedLink(\"Your cards\", \"Mixes\""))
-        assertTrue("Arrange Home isn't a page of Home settings", home.contains("nav.navigate(\"settings/home/arrange\")"))
+        assertTrue("Arrange Home isn't a page of Home settings", home.contains("nav.navigate(ARRANGE_HOME_ROUTE)"))
         assertFalse("Settings › Home still links the source filter", home.contains("\"Source filter\""))
-        assertFalse("Settings › Home still opens Home's panel", home.contains("HomeSettingsSheet"))
     }
 
     @Test fun noArrowsOnSettingsPages() {

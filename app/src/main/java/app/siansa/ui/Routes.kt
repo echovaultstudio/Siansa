@@ -29,7 +29,6 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     page("dscvr") { PortalScreen(nav) }
     page("vibe/{id}") { VibeScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("settings/cards") { CardsSettingsScreen(nav) }
-    page(NewCard.PICK_ROUTE) { CardPagePickerScreen(nav) }
     page("settings/cards/edit/{id}") { CardEditorScreen(nav, it.arguments?.getString("id") ?: "new") }
     page("card/{id}") { CardScreen(nav, it.arguments?.getString("id").orEmpty()) }
     page("pinned/{id}") { PinnedCardScreen(nav, it.arguments?.getString("id").orEmpty()) }
@@ -90,7 +89,7 @@ fun NavGraphBuilder.siansaRoutes(nav: NavController, except: Set<String> = empty
     // Book skips are in Playback now.
     page("settings/books") { CrossfadeScreen(nav) }
     page("settings/discovery") { DiscoveryScreen(nav) }
-    page("settings/home/arrange") { ArrangeHomePage(nav) }
+    page(ARRANGE_HOME_ROUTE) { ArrangeHomePage(nav) }
     page("settings/home") { HomeSettingsScreen(nav) }
     page("settings/home/notices") { HomeSettingsScreen(nav) }
     page("downloads") { DownloadsScreen(nav) }

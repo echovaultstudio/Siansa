@@ -178,10 +178,10 @@ class RowLinesTest {
         assertTrue(RowColour.NONE in rowColours(day, CardRow(HomeLook.STORIES, picture = PictureStyle.COVER)))
         val both = alone.withColour(PictureColours.NONE)
         assertEquals(PictureColours.COVERS, both.colourDrawn(PictureColours.GLOW))
-        assertEquals(PictureColours.COVERS, rowColourShown(both))
+        assertEquals(PictureColours.COVERS, rowColourShown(day, both))
         // As Home, where Home has none.
         assertEquals(PictureColours.COVERS, alone.colourDrawn(PictureColours.NONE))
-        assertEquals(null, rowColourShown(alone))
+        assertEquals(null, rowColourShown(day, alone))
         assertEquals(PictureColours.GLOW, alone.colourDrawn(PictureColours.GLOW))
         assertEquals(PictureColours.GLOW, alone.withColour(PictureColours.GLOW).colourDrawn(PictureColours.NONE))
         // With pictures, None stays None.
@@ -217,13 +217,35 @@ class RowLinesTest {
             assertNull("$section", own.title)
             assertNull("$section: its layout is one of its Hero's", own.layout)
             assertTrue("$section", listOf(own.descriptions, own.amount, own.names).none { it == null })
-            for (look in HomeLook.OFFERED - HomeLook.BANNER) assertEquals("$section $look", lines(if (section == HomeSection.TIME_MACHINE) albums else mixes, look).copy(pictures = null), lines(section, look).copy(pictures = null))
+            for (look in cardTypes(RowOf(section)) - HomeLook.BANNER) assertEquals("$section $look", lines(if (section == HomeSection.TIME_MACHINE) albums else mixes, look).copy(pictures = null, amount = null), lines(section, look).copy(pictures = null, amount = null))
         }
         assertNull(lines(HomeSection.TIME_MACHINE, HomeLook.BANNER).colour)
         // The map's colours are its sides'.
         assertEquals("Each side its own", lines(HomeSection.PORTAL_MAP, HomeLook.BANNER).colour)
         assertEquals("Each side its own", lines(HomeSection.SHOWN_MAP, HomeLook.BANNER).colour)
         assertNull(lines(HomeSection.PORTAL_HEADING, HomeLook.BANNER).colour)
+    }
+
+    /** The Portal's parts have five things at most, so there's nothing to hold them to; one mix has no next three, and no type made for several. */
+    @Test fun aRowOfAFewThingsHasFewerChoices() {
+        val portal = HomeSection.entries.filter { it.portal }
+        for (section in portal) for (look in cardTypes(RowOf(section)).filter(::swiped)) assertEquals("$section $look", "All of them", lines(section, look).amount)
+        assertEquals(setOf(HomeSection.TODAY, HomeSection.PORTAL_HEADING, HomeSection.SHOWN_HEADING), HomeSection.entries.filter { cardTypes(RowOf(it)) != HomeLook.OFFERED }.toSet())
+        assertEquals(listOf(LookVariant.OWN, LookVariant.HERO), layoutChoices(RowOf(HomeSection.PORTAL_HEADING), HomeLook.BANNER))
+        assertEquals("On its own", lines(HomeSection.TODAY, HomeLook.BANNER).layout)
+        // The two of then and now are one row of tiles, whatever number of rows.
+        assertEquals("All of them", lines(HomeSection.PORTAL_THEN, HomeLook.GRID).amount)
+        assertNull(lines(HomeSection.PORTAL_CHARTS, HomeLook.GRID).amount)
+    }
+
+    /** Your listening's own card always has a colour, so None isn't a choice there; as another card type it is. */
+    @Test fun yourListeningsOwnCardIsOfferedNoNone() {
+        val of = RowOf(HomeSection.TIME_MACHINE)
+        val bare = CardRow(HomeLook.BANNER, LookVariant.OWN).withColour(PictureColours.NONE)
+        assertFalse(RowColour.NONE in rowColours(of, bare))
+        assertEquals(PictureColours.COVERS, rowColourShown(of, bare))
+        assertTrue(RowColour.NONE in rowColours(of, bare.copy(look = HomeLook.TILES, variant = null)))
+        assertTrue(RowColour.NONE in rowColours(RowOf(HomeSection.PORTAL_HEADING), bare))
     }
 
     /** What the log says of a change: only what changed, in the cog's own words. */

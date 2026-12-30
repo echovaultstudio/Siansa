@@ -24,36 +24,46 @@ enum class CardContents(val label: String, val hint: String, val fromBooks: Bool
     SONGS("Songs", "Single songs that match the rules"),
     ALBUMS("Albums", "Whole albums that match the rules; playing the card plays them in turn"),
     // From Audiobookshelf (issue #782): no rules, just the order.
-    BOOKS("Audiobooks", "Your audiobooks from Audiobookshelf", fromBooks = true),
-    EPISODES("Podcast episodes", "The newest episodes of your podcasts", fromBooks = true),
-    LISTENING("Keep listening", "Books and episodes you're partway through, the most recent first", fromBooks = true),
+    BOOKS("Books", "Your audiobooks from Audiobookshelf", fromBooks = true),
+    EPISODES("Podcasts", "The newest episodes of your podcasts", fromBooks = true),
+    LISTENING("In progress", "Books and episodes you're partway through, the most recent first", fromBooks = true),
 }
 
 /** The kind of value a rule checks, which decides the ways it can compare. */
-enum class RuleKind { TEXT, NUMBER, FLAG, AGE }
+enum class RuleKind { TEXT, NUMBER, FLAG, AGE, LIST }
 
 /**
  * What a rule looks at. [songs] and [albums] say what it can be used for: a song's album details (its label, its
  * release type, when it was added) come from the album it's on.
  */
 enum class RuleField(val label: String, val kind: RuleKind, val songs: Boolean, val albums: Boolean, val unit: String = "") {
-    TITLE("Song title", RuleKind.TEXT, songs = true, albums = false),
+    TITLE("Title", RuleKind.TEXT, songs = true, albums = false),
     ALBUM("Album", RuleKind.TEXT, songs = true, albums = true),
     ARTIST("Artist", RuleKind.TEXT, songs = true, albums = true),
     GENRE("Genre", RuleKind.TEXT, songs = true, albums = true),
-    LABEL("Record label", RuleKind.TEXT, songs = true, albums = true),
-    RELEASE_TYPE("Release type", RuleKind.TEXT, songs = true, albums = true),
+    LABEL("Label", RuleKind.TEXT, songs = true, albums = true),
+    RELEASE_TYPE("Type", RuleKind.TEXT, songs = true, albums = true),
     YEAR("Year", RuleKind.NUMBER, songs = true, albums = true),
     LENGTH("Length", RuleKind.NUMBER, songs = true, albums = true, unit = "minutes"),
-    SONG_COUNT("Songs on it", RuleKind.NUMBER, songs = false, albums = true),
+    SONG_COUNT("Songs", RuleKind.NUMBER, songs = false, albums = true),
     /** A song's own plays (issue #678), an album's as the server counts them. */
-    PLAYS("Play count", RuleKind.NUMBER, songs = true, albums = true),
+    PLAYS("Plays", RuleKind.NUMBER, songs = true, albums = true),
     /** How often this phone saw the song skipped, over its history (about two months). */
-    SKIPS("Times skipped", RuleKind.NUMBER, songs = true, albums = false),
+    SKIPS("Skips", RuleKind.NUMBER, songs = true, albums = false),
     PLAYED("Played", RuleKind.AGE, songs = true, albums = true, unit = "days"),
     ADDED("Added", RuleKind.AGE, songs = true, albums = true, unit = "days"),
     FAVOURITE("Favourite", RuleKind.FLAG, songs = true, albums = true),
-    COMPILATION("Compilation", RuleKind.FLAG, songs = true, albums = true);
+    COMPILATION("Compilation", RuleKind.FLAG, songs = true, albums = true),
+    /** Your own stars, 1 to 5; 0 without any. */
+    STARS("Stars", RuleKind.NUMBER, songs = true, albums = true),
+    /** When its heart was given: an album's is the latest of its songs'. */
+    LIKED("Favourited", RuleKind.AGE, songs = true, albums = true, unit = "days"),
+    /** The playlists it's on: [CardRule.value] has their ids, [CardRule.value2] their names to show. An album is on one with any of its songs. */
+    PLAYLIST("Playlist", RuleKind.LIST, songs = true, albums = true),
+    /** On the phone: an album with any of its songs, as with only downloaded music showing. */
+    DOWNLOADED("Downloaded", RuleKind.FLAG, songs = true, albums = true),
+    /** "flac", "mp3"…, where the server says; an album's are its songs'. */
+    FILE_TYPE("File type", RuleKind.TEXT, songs = true, albums = true);
 
     /** The rule fields for [contents], in the order the editor offers them. */
     companion object {
@@ -74,10 +84,15 @@ enum class RuleOp(val label: String, val kinds: Set<RuleKind>, val negative: Boo
     YES("yes", setOf(RuleKind.FLAG)),
     NO("no", setOf(RuleKind.FLAG), negative = true),
     WITHIN("in the last", setOf(RuleKind.AGE)),
-    NOT_WITHIN("not in the last", setOf(RuleKind.AGE), negative = true);
+    NOT_WITHIN("not in the last", setOf(RuleKind.AGE), negative = true),
+    IN("in", setOf(RuleKind.LIST)),
+    NOT_IN("not in", setOf(RuleKind.LIST), negative = true);
 
     companion object {
         fun forKind(kind: RuleKind): List<RuleOp> = entries.filter { kind in it.kinds }
+
+        /** The ways [field] can be compared: stars are few enough to do without isn't and between. */
+        fun forField(field: RuleField): List<RuleOp> = if (field == RuleField.STARS) listOf(AT_LEAST, AT_MOST, IS) else forKind(field.kind)
     }
 }
 
@@ -92,6 +107,7 @@ data class CardRule(val field: RuleField, val op: RuleOp, val value: String = ""
     val text: String
         get() = when {
             this.field.kind == RuleKind.FLAG -> "${this.field.label}: ${op.label}"
+            this.field.kind == RuleKind.LIST -> "${op.label.replaceFirstChar { it.uppercase() }} ${value2.trim()}"
             op == RuleOp.BETWEEN -> "${this.field.label} between ${value.trim()} and ${value2.trim()}${unitText()}"
             else -> "${this.field.label} ${op.label} ${value.trim()}${unitText()}"
         }
@@ -103,6 +119,7 @@ data class CardRule(val field: RuleField, val op: RuleOp, val value: String = ""
         get() = when {
             this.field.kind !in op.kinds -> "${this.field.label} can't be compared with \"${op.label}\"."
             this.field.kind == RuleKind.FLAG -> null
+            this.field.kind == RuleKind.LIST -> if (value.isBlank()) "Pick a playlist." else null
             value.isBlank() -> "Give ${this.field.label.lowercase()} a value."
             this.field.kind == RuleKind.TEXT -> null
             value.trim().toDoubleOrNull() == null -> "${this.field.label} takes a number."
@@ -112,8 +129,32 @@ data class CardRule(val field: RuleField, val op: RuleOp, val value: String = ""
 
     companion object {
         /** A new rule for [field], with its first way of comparing. */
-        fun of(field: RuleField): CardRule = CardRule(field, RuleOp.forKind(field.kind).first())
+        fun of(field: RuleField): CardRule = CardRule(field, if (field == RuleField.STARS) RuleOp.AT_LEAST else RuleOp.forKind(field.kind).first())
     }
+}
+
+/**
+ * Rules that count as one on a card: on a card that keeps what matches every rule, any of these is enough; on one that
+ * keeps what matches any rule, all of these must match.
+ */
+@Serializable
+data class RuleGroup(val rules: List<CardRule> = emptyList())
+
+/**
+ * What the rules ask that a song or an album doesn't say itself, by its id: your [stars], the day its heart was given
+ * ([likedDays]), what's on each playlist asked for ([playlists], by the playlist's id), what's [downloaded], and an
+ * album's [fileTypes].
+ */
+data class RuleFacts(
+    val stars: Map<String, Int> = emptyMap(),
+    val likedDays: Map<String, Long> = emptyMap(),
+    val playlists: Map<String, Set<String>> = emptyMap(),
+    val downloaded: Set<String> = emptySet(),
+    val fileTypes: Map<String, Set<String>> = emptyMap(),
+) {
+    fun playlistsOf(id: String): Set<String> = playlists.filterValues { id in it }.keys
+
+    fun likedDaysAgo(id: String, today: LocalDate): Long? = likedDays[id]?.let { (today.toEpochDay() - it).coerceAtLeast(0) }
 }
 
 /** What the rules can ask of a song or an album. */
@@ -123,6 +164,8 @@ interface RuleSubject {
     fun flag(field: RuleField): Boolean
     /** Days since it was added or last played ([field]), or null when that isn't known (never played). */
     fun ageDays(field: RuleField): Long?
+    /** The ids of the playlists it's on, of those the rules ask for. */
+    fun playlists(): Set<String>
 }
 
 /**
@@ -188,6 +231,7 @@ class SongSubject(
     private val album: Album?,
     private val stats: PlayStats? = null,
     private val today: LocalDate = LocalDate.now(),
+    private val facts: RuleFacts = RuleFacts(),
 ) : RuleSubject {
     override fun texts(field: RuleField): List<String> = when (field) {
         RuleField.TITLE -> listOf(song.title)
@@ -196,6 +240,7 @@ class SongSubject(
         RuleField.GENRE -> listOfNotNull(song.genre)
         RuleField.LABEL -> album?.labels.orEmpty()
         RuleField.RELEASE_TYPE -> album?.let(::releaseTypesOf).orEmpty()
+        RuleField.FILE_TYPE -> listOfNotNull(song.suffix)
         else -> emptyList()
     }
 
@@ -204,19 +249,24 @@ class SongSubject(
         RuleField.LENGTH -> song.durationSec / 60.0
         RuleField.PLAYS -> (stats?.plays ?: 0).toDouble()
         RuleField.SKIPS -> (stats?.skips ?: 0).toDouble()
+        RuleField.STARS -> (facts.stars[song.id] ?: 0).toDouble()
         else -> null
     }
 
     override fun flag(field: RuleField): Boolean = when (field) {
         RuleField.FAVOURITE -> song.starred
         RuleField.COMPILATION -> album?.isCompilation == true
+        RuleField.DOWNLOADED -> song.id in facts.downloaded
         else -> false
     }
 
     override fun ageDays(field: RuleField): Long? = when (field) {
         RuleField.PLAYED -> stats?.lastPlayed?.let { (today.toEpochDay() - it).coerceAtLeast(0) }
+        RuleField.LIKED -> facts.likedDaysAgo(song.id, today)
         else -> album?.created?.let { addedDaysAgo(it, today) }
     }
+
+    override fun playlists(): Set<String> = facts.playlistsOf(song.id)
 }
 
 /** [album] for the rules; [favourite] when any of its songs is a favourite; [stats] from its songs' plays. */
@@ -225,6 +275,7 @@ class AlbumSubject(
     private val favourite: Boolean = false,
     private val stats: PlayStats? = null,
     private val today: LocalDate = LocalDate.now(),
+    private val facts: RuleFacts = RuleFacts(),
 ) : RuleSubject {
     override fun texts(field: RuleField): List<String> = when (field) {
         RuleField.ALBUM -> listOf(album.name)
@@ -232,6 +283,7 @@ class AlbumSubject(
         RuleField.GENRE -> listOfNotNull(album.genre)
         RuleField.LABEL -> album.labels
         RuleField.RELEASE_TYPE -> releaseTypesOf(album)
+        RuleField.FILE_TYPE -> facts.fileTypes[album.id].orEmpty().toList()
         else -> emptyList()
     }
 
@@ -240,20 +292,25 @@ class AlbumSubject(
         RuleField.LENGTH -> album.durationSec / 60.0
         RuleField.SONG_COUNT -> album.songCount.toDouble()
         RuleField.PLAYS -> maxOf(album.playCount, stats?.plays ?: 0).toDouble()
+        RuleField.STARS -> (facts.stars[album.id] ?: 0).toDouble()
         else -> null
     }
 
     override fun flag(field: RuleField): Boolean = when (field) {
         RuleField.FAVOURITE -> favourite
         RuleField.COMPILATION -> album.isCompilation
+        RuleField.DOWNLOADED -> album.id in facts.downloaded
         else -> false
     }
 
     override fun ageDays(field: RuleField): Long? = when (field) {
         RuleField.PLAYED -> listOfNotNull(stats?.lastPlayed, album.played?.let { addedDaysAgo(it, today) }?.let { today.toEpochDay() - it })
             .maxOrNull()?.let { (today.toEpochDay() - it).coerceAtLeast(0) }
+        RuleField.LIKED -> facts.likedDaysAgo(album.id, today)
         else -> album.created?.let { addedDaysAgo(it, today) }
     }
+
+    override fun playlists(): Set<String> = facts.playlistsOf(album.id)
 }
 
 /** An album's release types as words people use: "Album", "EP", "Single", "Compilation"… */
@@ -294,6 +351,10 @@ fun CardRule.matches(subject: RuleSubject): Boolean = when (field.kind) {
             else -> false
         }
     }
+    RuleKind.LIST -> {
+        val on = subject.playlists()
+        value.split(',').any { it.trim() in on } != op.negative
+    }
     RuleKind.FLAG -> if (op == RuleOp.NO) !subject.flag(field) else subject.flag(field)
     RuleKind.AGE -> {
         val days = subject.ageDays(field)
@@ -305,16 +366,23 @@ fun CardRule.matches(subject: RuleSubject): Boolean = when (field.kind) {
 /** Numbers compare as whole numbers for "is" (a 3:40 song is 4 minutes, not 3.67). */
 private fun Double.roundTo(): Long = Math.round(this)
 
-/** Whether [subject] passes [rules]: all of them, or with [matchAll] off any of them. No rules: everything. */
-fun matchesAll(rules: List<CardRule>, matchAll: Boolean, subject: RuleSubject): Boolean =
-    rules.isEmpty() || if (matchAll) rules.all { it.matches(subject) } else rules.any { it.matches(subject) }
+/**
+ * Whether [subject] passes [rules] and [groups]: all of them, or with [matchAll] off any of them. A group counts as one
+ * rule, met the other way round ([RuleGroup]). No rules: everything.
+ */
+fun matchesAll(rules: List<CardRule>, matchAll: Boolean, subject: RuleSubject, groups: List<RuleGroup> = emptyList()): Boolean {
+    val asked = groups.filter { it.rules.isNotEmpty() }
+    if (rules.isEmpty() && asked.isEmpty()) return true
+    return if (matchAll) rules.all { it.matches(subject) } && asked.all { g -> g.rules.any { it.matches(subject) } }
+    else rules.any { it.matches(subject) } || asked.any { g -> g.rules.all { it.matches(subject) } }
+}
 
 /** The order a card's songs or albums come in. */
 enum class CardSort(val label: String) {
-    RANDOM("Random, new each day"),
-    NEWEST("Newest first"),
-    OLDEST("Oldest first"),
-    ADDED("Recently added"),
-    PLAYED("Most played"),
+    RANDOM("Random"),
+    NEWEST("Newest"),
+    OLDEST("Oldest"),
+    ADDED("Added"),
+    PLAYED("Played"),
     NAME("A to Z"),
 }

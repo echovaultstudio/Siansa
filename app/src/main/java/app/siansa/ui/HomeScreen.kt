@@ -54,7 +54,6 @@ import app.siansa.data.RecentPlay
 import app.siansa.data.Selector
 import app.siansa.data.cover
 import app.siansa.log.AppLog
-import app.siansa.mix.ArtistRadioPicks
 import app.siansa.mix.MixException
 import app.siansa.mix.BeatsToday
 import app.siansa.mix.MixGenerator
@@ -137,8 +136,7 @@ private fun HomeContent(nav: NavController) {
     LaunchedEffect(timeCardShown, ownHidden, shownUsers, synced) {
         if (timeCardShown) withContext(Dispatchers.IO) { runCatching { graph.timeCards.refresh() } }
     }
-    // The Home settings panel, open on Sources (true) or Arrange (false); null while closed.
-    var panel by remember { mutableStateOf<Boolean?>(null) }
+    var sourcesOpen by remember { mutableStateOf(false) }
     // Home's menu (Roll the dice, Play on…, Sources, Arrange Home) and the Play on sheet it opens.
     val menu = rememberHomeMenuState()
     val menuInfo = rememberHomeMenuInfo()
@@ -150,8 +148,8 @@ private fun HomeContent(nav: NavController) {
         when (item) {
             HomeMenuItem.DICE -> dice.roll()
             HomeMenuItem.PLAY_ON -> castOpen = true
-            HomeMenuItem.SOURCES -> panel = true
-            HomeMenuItem.ARRANGE -> panel = false
+            HomeMenuItem.SOURCES -> sourcesOpen = true
+            HomeMenuItem.ARRANGE -> nav.navigate(ARRANGE_HOME_ROUTE) { launchSingleTop = true }
         }
     }
 
@@ -501,7 +499,7 @@ private fun HomeContent(nav: NavController) {
                 modifier = Modifier.statusBarsPadding().padding(top = Space.Medium),
                 menuOpen = menuOpen,
                 menuBar = { HomeMenuBar(menu, menuInfo, homeSettings.homeMenu, open = menuOpen, onPick = ::pick) },
-                onDownloadedOnly = if (homeSettings.downloadedOnly) ({ panel = true }) else null,
+                onDownloadedOnly = if (homeSettings.downloadedOnly) ({ sourcesOpen = true }) else null,
             ) {
                 HomeMenuButton(
                     menu, casting = menuInfo.playOn.active, filterActive = menuInfo.filterActive, onPick = ::pick,
@@ -812,10 +810,7 @@ private fun HomeContent(nav: NavController) {
     HomeMenuOverlay(menu)
     }
     }
-    panel?.let { sources ->
-        // The same panel opens from Settings › Home (issue #780).
-        HomeSettingsSheet(nav, startOnSources = sources) { panel = null }
-    }
+    if (sourcesOpen) SourcesSheet { sourcesOpen = false }
     if (castOpen) CastSheet(onDismiss = { castOpen = false })
     // Once after an update: what it brought, in short.
     WhatsNewAfterUpdate()

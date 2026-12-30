@@ -21,21 +21,15 @@ class CreateCardTest {
 
     /** Every card takes its colour from its own picture: Arrange Home has no colour for them all. */
     @Test fun homeHasNoColourOfItsOwnToChoose() {
-        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {}) } }
+        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onCreateCard = {}) } }
         compose.onNodeWithTag("homeCardColour").assertDoesNotExist()
         compose.onNodeWithTag("homeCardColours").assertDoesNotExist()
     }
 
-    @Test fun createACardOffersItsKinds() {
-        val made = mutableListOf<String>()
-        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = { made += it }) } }
+    @Test fun newCardOpensItsPageStraightAway() {
+        var made = 0
+        compose.setContent { SiansaTheme { ArrangeHomeSheet(app.siansa.data.HomeSection.default.map(app.siansa.data.HomeRow::of), emptySet(), onChange = {}, onHiddenChange = {}, onCreateCard = { made++ }) } }
         compose.onNodeWithTag("createCard").performClick()
-        for (kind in NewCard.entries) compose.onNodeWithTag("createCard-${kind.id}").assertExists()
-        compose.onNodeWithTag("createCard-beats").performClick()
-        assertEquals(listOf("beats"), made)
-        // A second Shortcuts card is left out for the time being.
-        assertEquals(listOf("new", "beats", "library"), NewCard.entries.map { it.id })
-        assertEquals(listOf("settings/cards/edit/new", "settings/cards/edit/beats", "settings/cards/pick"), NewCard.entries.map { it.route })
-        compose.onNodeWithTag("createCardKinds").assertDoesNotExist()
+        assertEquals(1, made)
     }
 }

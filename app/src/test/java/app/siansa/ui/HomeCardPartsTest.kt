@@ -1,6 +1,12 @@
 package app.siansa.ui
 
 import android.app.Application
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
@@ -82,10 +88,11 @@ class HomeCardPartsTest {
         compose.onAllNodesWithTag("progressLine", useUnmergedTree = true).assertCountEquals(1)
     }
 
-    /** A card kept with five columns is drawn with three on a phone, and its cog says so. */
+    /** A card kept with five columns is drawn with three on a phone, and its page says so. */
     @Test fun aCardsGridSizeIsTheOneOnHome() {
-        var kept = PinnedCard("c1", "Mine", row = CardRow(HomeLook.COVER_GRID, columns = 5, rows = 3))
-        compose.setContent { SiansaTheme { CardRowSheet(kept, PictureColours.COVERS, onChange = { kept = it }, onDismiss = {}, sheet = false, opened = setOf("amount")) } }
+        var kept by mutableStateOf(PinnedCard("c1", "Mine", row = CardRow(HomeLook.COVER_GRID, columns = 5, rows = 3)))
+        compose.setContent { SiansaTheme { Column(Modifier.verticalScroll(rememberScrollState())) { CardLookLines(kept, PictureColours.COVERS) { kept = it } } } }
+        compose.onNodeWithTag("rowAmount").performScrollTo().performClick()
         compose.onNodeWithText(CoverGridSize(3, 5).label).assertExists()
         compose.onNodeWithText("15 covers.").assertExists()
         compose.onNodeWithTag("coverGridRows-more").performScrollTo().performClick()
