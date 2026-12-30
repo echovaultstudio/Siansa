@@ -374,7 +374,7 @@ light, charging and your headphones or car into account. See [AI features](ai.md
 
 ## Saving a mix as a playlist
 
-Every mix, radio and Made for you card has **Save as playlist** in the sheet behind its **+** (see
+Every mix, radio, vibe, song path and Made for you card, and the songs of a search or **Similar songs**, has **Save as playlist** in the sheet behind its **+** (see
 [The buttons under the picture](#the-buttons-under-the-picture)). Name it (the mix's name to start with) and
 choose **On your server**, so it syncs with your other apps, or **On this phone only**. You can save the play queue
 the same way, from the button next to **Up next** in now playing.
@@ -558,8 +558,8 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Mood radios** are searches by sound, kept varied. Their page has the radio's name on its cover, and its
   Play takes the cover's colour. Every page whose cover Siansa draws is the same: a radio, a
   mood playlist, a vibe, a Made for you card, your own cards and a song path.
-- **New picks** (⟳ on the bar, right of Play) picks the songs again, on every page that can: radios, "More like" a
-  playlist, mood playlists and cards.
+- **New picks** (⟳) picks the songs again, on every page that can: on the bar, right of Play, on radios and "More like" a
+  playlist; in the **+** on mood playlists and cards.
 - **Favourite radios**: the heart on a radio's page (on the bar, left of Play; on a genre's, right of it) (a mood radio, a genre, "More like" a playlist) keeps it in Your
   Library under **Favourites**. Right after you heart one, **Make a Home card** makes a custom card of it, or pick it
   later under **Comes from › A favourite radio** in a card.
@@ -619,14 +619,14 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture and the name (an artist's name is on the picture): **Play** in
 the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
 **heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
-between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design Lab › Shapes and surfaces**
+between Play and Shuffle, on the pages that have them. There, radios have **New picks**. The bar is glass or a solid colour, as **Design Lab › Shapes and surfaces**
 says.
 
 The **+** opens one sheet with the same lines on every page, in the same order: **Add to Shortcuts** and **Pin as a card**
 (two ways to [pin it to Home](#pinning-to-home); tap again to take it off), **Download** (or **Downloaded**, tap to remove), **Add to queue** and
 **Add to playlist** (one of yours, or a new one). The pins show only where the page can be pinned, and
 **Download** only when it has songs. A mix's songs are downloaded one by one. After those come what only
-that page has: **Save as playlist** on a mix, radio or card, **Shuffle** on a genre, or a playlist's or an album's lines below.
+that page has: **New picks** on a card or mood playlist, **Save as playlist** on a mix, radio, card, vibe, song path, similar songs or a search's songs, **Shape your sound**, **Rename** and **Delete vibe** on a vibe, **Shuffle** on a genre, or a playlist's or an album's lines below.
 
 ## A playlist's page
 

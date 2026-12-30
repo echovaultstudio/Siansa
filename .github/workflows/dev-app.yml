@@ -89,16 +89,20 @@ jobs:
           break, change or disappear without warning, and it may lose its settings. For everyday listening, get Siansa from
           its F-Droid repo or Google Play.
 
-          The test build of the new audio engine. It installs next to Siansa (purple icon) and keeps its own settings,
-          library and sign-ins. Not for F-Droid or Google Play.
+          It installs next to Siansa (purple icon) and keeps its own settings, library and sign-ins. Not for F-Droid or
+          Google Play.
 
           Latest change: $(git log -1 --format=%s)"
           # What's in it: every change since the last release, in the order added, the ones since the last build
-          # marked New (scripts/release_notes.py dev; the rule is in CLAUDE.md). The tag still points at that build until it's moved below.
-          git fetch -q origin +refs/heads/main:refs/remotes/origin/main "+refs/tags/$tag:refs/tags/$tag" 2>/dev/null || true
+          # marked New (scripts/release_notes.py dev; the rule is in CLAUDE.md). A build of another branch
+          # lists what that branch adds first, apart from what it has from dev. The tag still points at that build until it's moved below.
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main +refs/heads/dev:refs/remotes/origin/dev || true
+          git fetch -q origin "+refs/tags/$tag:refs/tags/$tag" 2>/dev/null || true
+          dev=""
+          if [ "$GITHUB_REF_NAME" != dev ]; then dev=origin/dev; fi
           since=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
           printf '%s\n\n' "$notes" > notes.md
-          python3 scripts/release_notes.py dev --main origin/main ${since:+--since "$since"} >> notes.md \
+          python3 scripts/release_notes.py dev --main origin/main ${dev:+--dev "$dev"} ${since:+--since "$since"} >> notes.md \
             || echo "_The changelog couldn't be listed for this build._" >> notes.md
           git tag -f "$tag"
           git push -f origin "$tag"
