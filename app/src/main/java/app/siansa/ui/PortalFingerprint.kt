@@ -46,9 +46,12 @@ internal fun FingerprintPart(nav: NavController, ready: Boolean) {
     }
     val profile = shown ?: return
     // Its songs come after it: one that isn't in the phone's copy of the library is asked of the server.
-    val songs by produceState(emptyList<Song>(), profile.songIds, only) {
-        value = withContext(Dispatchers.IO) { only.keep(graph.generator.resolveSongs(profile.songIds)) }
+    // Kept with what they were looked up for, so another fingerprint's never play under this one.
+    val asked = profile.songIds to only
+    val found by produceState<Pair<Any, List<Song>>?>(null, asked) {
+        value = asked to withContext(Dispatchers.IO) { only.keep(graph.generator.resolveSongs(profile.songIds)) }
     }
+    val songs = found?.takeIf { it.first == asked }?.second.orEmpty()
     if (!fingerprintShows(profile, songs, onlyDownloaded = only != null)) return
     Column(Modifier.fillMaxWidth()) {
         PartTitle(FINGERPRINT_NAME, pin = null)

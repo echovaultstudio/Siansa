@@ -79,10 +79,15 @@ class SonicFingerprint(private val graph: AppGraph) {
             throw e
         } catch (e: Exception) {
             AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${e.message}")
-            if (kept?.known == true) { if (force) throw e else return kept }
+            if (kept?.known == true && force) throw e
             emptyList()
         }
         val profile = FingerprintProfile.of(date, features, ids)
+        // Not read, or none of the songs analysed (any more): an earlier one that's known isn't lost to it.
+        if (!profile.known && kept?.known == true) {
+            if (force) throw MixException("The sound of these songs isn't known right now. Try again later.")
+            return kept
+        }
         AppLog.i(
             "Fingerprint",
             "${ids.size} songs, ${features.size} analysed · moods ${profile.moods.joinToString { "${it.first} ${"%.2f".format(it.second)}" }} · " +
