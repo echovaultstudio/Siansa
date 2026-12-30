@@ -46,6 +46,7 @@ fun SimilarSongsScreen(nav: NavController, songId: String) {
         coverId = song?.cover,
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message ?: (seed as? Load.Err)?.message,
+        saveAsPlaylist = true,
         cover = { m -> BigCover(song?.cover, song?.albumId, m, RoundedCornerShape(Corner.Piece)) },
         header = {
             CollectionByline(

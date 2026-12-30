@@ -157,10 +157,6 @@ private fun rememberAppearsOn(route: String, page: Load<ArtistPage>): List<Album
     return albums
 }
 
-// Shorter than it first was (too much empty space above the songs), then a little taller again
-// (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
-private val HERO = 308.dp
-
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
 private const val THEIR_SONGS = 50
 
@@ -341,9 +337,10 @@ private fun ArtistContent(nav: NavController, id: String) {
         colourOf, pageBackdrop(MaterialTheme.colorScheme.surface, tint), where = "Artist page", tint = tint,
         pending = colourOf == null && picture != ArtistPicture.None,
     )
+    val heroHeight = heroHeight()
     HeroPage(
         title = pageTitle(artist?.name, page, "Artist"),
-        heroHeight = HERO,
+        heroHeight = heroHeight,
         scrolledPx = scrolled,
         onBack = { nav.back() },
         color = tint,
@@ -359,7 +356,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         plain = picture == null || picture == ArtistPicture.None,
     ) { cardModifier ->
         if (p == null) {
-            Box(Modifier.statusBarsPadding().padding(top = HERO)) { LoadBox(page) { } }
+            Box(Modifier.statusBarsPadding().padding(top = heroHeight)) { LoadBox(page) { } }
             return@HeroPage
         }
         val groups = p.albums.groupBy { it.category }.toList().sortedBy { it.first.ordinal }
@@ -382,7 +379,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
                 modifier = Modifier.fillMaxSize().then(cardModifier),
             ) {
-                full { HeroSpacer(HERO) }
+                full { HeroSpacer(heroHeight) }
                 full {
                     // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
                     // sliding over it to the top.
@@ -735,7 +732,7 @@ internal fun ArtistButtons(
     PlayDock(
         onPlus = onPlus,
         heart = heart,
-        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onRadio) },
+        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onClick = onRadio) },
         onShuffle = onShuffle,
         play = onPlay?.let { play ->
             {

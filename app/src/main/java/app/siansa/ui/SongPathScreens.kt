@@ -29,24 +29,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,7 +51,6 @@ import app.siansa.data.Song
 import app.siansa.data.cover
 import app.siansa.mix.songPathLengths
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** [fromNowPlaying]: the song is playing, so the path is queued after it once ready instead of waiting for Play (#212). */
 fun NavController.openSongPath(songId: String, fromNowPlaying: Boolean = false) =
@@ -201,7 +196,6 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
 fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int, fromNowPlaying: Boolean = false) {
     val graph = LocalGraph.current
     val snack = LocalSnack.current
-    val scope = rememberCoroutineScope()
     val result by loadState(listOf(fromId, toId, length)) { graph.songPath.build(fromId, toId, length) }
     val songs = result.valueOrNull()
     // Started from now playing (#212): once the path is ready, the song keeps playing and the rest of the path
@@ -219,45 +213,19 @@ fun SongPathScreen(nav: NavController, fromId: String, toId: String, length: Int
     val to = songs?.lastOrNull()
     val title = if (from != null && to != null) graph.songPath.name(from, to) else "Finding a path…"
     val colors = tileColors("path-$fromId-$toId")
-    var saved by rememberSaveable(fromId, toId, length) { mutableStateOf(false) }
-    var saving by rememberSaveable { mutableStateOf(false) }
     CollectionPage(
         nav = nav,
         title = title,
         color = CoverPaint.page(colors.first),
         songs = songs,
         error = (result as? Load.Err)?.message,
+        saveAsPlaylist = true,
         cover = { m -> GeneratedCover(title, colors, m) },
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
         header = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CollectionByline(null, null, null, "Song path" + (songs?.let { " · ${it.size} songs" } ?: "") + if (queued) " · queued" else "")
-                Spacer(Modifier.weight(1f))
-                if (songs != null && from != null && to != null) {
-                    TextButton(
-                        enabled = !saved && !saving,
-                        onClick = {
-                            saving = true
-                            scope.launch {
-                                val name = runCatching { graph.songPath.save(from, to, songs) }
-                                saving = false
-                                name.onSuccess {
-                                    saved = true
-                                    snack.showSnackbar("Saved as playlist “$it”")
-                                }.onFailure {
-                                    snack.showSnackbar("Couldn't save the playlist: ${it.message}")
-                                }
-                            }
-                        },
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null)
-                        Spacer(Modifier.width(Space.Tight))
-                        Text(if (saved) "Saved" else "Save as playlist", fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
+            CollectionByline(null, null, null, "Song path" + (songs?.let { " · ${it.size} songs" } ?: "") + if (queued) " · queued" else "")
         },
     )
 }

@@ -710,7 +710,7 @@ class SpacingHomeTest : SpacingCheck() {
     @Test fun mixDockLinesUp() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {})
             }
         }
         val plus = compose.onNodeWithTag("pagePlus").getBoundsInRoot()

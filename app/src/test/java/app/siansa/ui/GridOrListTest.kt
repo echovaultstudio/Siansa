@@ -1,20 +1,18 @@
 package app.siansa.ui
 
-import androidx.compose.foundation.lazy.grid.GridCells
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Grids of albums and the like are three across; the list is one per row (issue #289). */
 class GridOrListTest {
-    @Test fun gridIsThreeAcrossAndListIsOne() {
+    @Test fun aPhoneIsThreeAcross() {
         assertEquals(3, GRID_COLUMNS)
-        assertEquals(GridCells.Fixed(3), gridCells(grid = true))
-        assertEquals(GridCells.Fixed(1), gridCells(grid = false))
+        assertEquals(3, columnsFor(411))
     }
 
     /** On the TV's wide screen, six across, as its own Library (issue #980). */
     @Test fun theTvIsSixAcross() {
-        assertEquals(6, gridColumns(tv = true))
-        assertEquals(3, gridColumns(tv = false))
+        assertEquals(6, gridColumns(960, tv = true))
+        assertEquals(3, gridColumns(411, tv = false))
     }
 }

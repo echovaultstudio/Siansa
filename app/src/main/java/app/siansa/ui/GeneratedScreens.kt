@@ -299,6 +299,8 @@ fun MoodScreen(nav: NavController, text: String) {
             }
             CollectionByline(null, null, null, "From “$text”" + (r?.let { " · ${it.songs.size} songs" } ?: ""))
         },
+        // Pinned by its name, which it has once it's made.
+        pinRoute = if (r == null) "" else null,
         onNewPicks = { round++ },
     )
 }

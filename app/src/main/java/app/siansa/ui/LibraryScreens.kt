@@ -471,7 +471,8 @@ fun AlbumScreen(nav: NavController, id: String) {
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
         offline = album?.offlineItem(),
         // A heart for favourite albums, starred in Navidrome (issue #275): beside Play on the dock.
-        rowExtras = { album?.let { FavouriteAlbumButton(it) } },
+        // Before the album is read, or when it can't be, the heart is there but does nothing: never an empty place.
+        rowExtras = { FavouriteAlbumButton(album) },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
         onSimilar = d?.songs?.firstOrNull()?.id?.takeIf { graph.settings.current.soundReady }?.let { id -> { nav.openSimilarAlbums(id) } },
@@ -639,13 +640,13 @@ internal fun SongSortPicker(selected: ListSort, defaultLabel: String, onPick: (L
 
 /** The heart on an album page (issue #275): marks it as a favourite, in Navidrome too. */
 @Composable
-internal fun FavouriteAlbumButton(album: Album) {
+internal fun FavouriteAlbumButton(album: Album?) {
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val ids by graph.favouriteAlbums.ids.collectAsStateWithLifecycle()
-    val on = isFavouriteAlbum(album, ids)
-    DockHeart(on, if (on) "Remove from favourite albums" else "Add to favourite albums", "favouriteAlbum") {
-        graph.favouriteAlbums.toggle(album) { launcher.notify(it) }
+    val on = album != null && isFavouriteAlbum(album, ids)
+    DockHeart(on, if (on) "Remove from favourite albums" else "Add to favourite albums", "favouriteAlbum", enabled = album != null) {
+        if (album != null) graph.favouriteAlbums.toggle(album) { launcher.notify(it) }
     }
 }
 

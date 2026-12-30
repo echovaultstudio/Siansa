@@ -12,7 +12,6 @@ import app.siansa.data.cover
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.animateDpAsState
@@ -50,6 +49,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -228,7 +228,7 @@ internal fun SeekBar(state: PlayerState, modifier: Modifier = Modifier, onTrackW
                 // Where its line is, for the slide's up choice to sit on (issue #963), and how wide, for the DJ mix
                 // bar's places (issue #1033).
                 .onGloballyPositioned {
-                    onTrackCentre(it.positionInRoot().y + it.size.height / 2f)
+                    onTrackCentre(it.middleInRoot())
                     onTrackWidth(it.size.width)
                 }
                 .pointerInput(duration) {
@@ -327,6 +327,8 @@ internal fun Controls(
         val slides = settings.playSlides.let { if (onSlide == null || song == null || OutsideMedia.isOutside(song.id)) it.copy(on = false) else it }
         // The up choice sits on the seek bar's line when there is one (issue #963).
         var playCentre by remember { mutableStateOf<Float?>(null) }
+        // How much smaller the buttons are drawn on a low screen ([shrinkToFit]): the slide is measured on the button itself.
+        var drawnAt by remember { mutableFloatStateOf(1f) }
         // Up is the DJ mix bar (issues #1033, #1035): while a DJ mix plays, a radio's shapes and Stop, a list's own mix only
         // Stop; with none playing, the shapes and Start, when up starts a DJ mix and one can start (else up is as set).
         val djRadio = radioSeed != null && graph.songRadio.mode == app.siansa.mix.ContinuousMode.DJ
@@ -337,8 +339,8 @@ internal fun Controls(
         val canStart = slides.on && slides.up == PlaySlide.DJ_MIX && djProblem == null
         val barPlaces = djBarPlaces(settings.djBarOrder, djRadio, listMix, canStart).takeIf { djBarWidthPx != null }
         PlayButton(
-            modifier = Modifier.onGloballyPositioned { playCentre = it.positionInRoot().y + it.size.height / 2f },
-            upReachPx = upReach(playCentre, upTo),
+            modifier = Modifier.onGloballyPositioned { playCentre = it.middleInRoot(); drawnAt = it.scaleInRoot() },
+            upReachPx = upReach(playCentre, upTo, drawnAt),
             playing = state.isPlaying,
             slides = slides,
             djMix = djRadio || listMix,

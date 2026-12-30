@@ -93,7 +93,9 @@ fun CardScreen(nav: NavController, id: String) {
         header = {
             CollectionByline(null, null, null, listOfNotNull("Made for you", c?.detail, songs.valueOrNull()?.let { "${it.size} songs" }).joinToString(" · "))
         },
-        onNewPicks = { round++ },
+        // A card that was removed can't be pinned or picked again.
+        pinRoute = if (c == null) "" else null,
+        onNewPicks = if (c != null) ({ round++ }) else null,
     )
 }
 
