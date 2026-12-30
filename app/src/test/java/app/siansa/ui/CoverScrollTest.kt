@@ -44,4 +44,26 @@ class CoverScrollTest {
         assertEquals(0f, CoverScroll.progress(-20f, 600f), 0f)
         assertEquals(0f, CoverScroll.progress(100f, 0f), 0f)
     }
+
+    /** The bar ends at 200, the buttons are 60 tall. */
+    @Test fun thePagesButtonsFadeOnlyAtTheTitleBar() {
+        // Down the page, and until they're their own height from the bar: all of them.
+        assertEquals(1f, CoverScroll.buttons(900f, 60f, 200f, 900f), 0f)
+        assertEquals(1f, CoverScroll.buttons(260f, 60f, 200f, 900f), 0f)
+        assertEquals(0.5f, CoverScroll.buttons(215f, 60f, 200f, 900f), 1e-6f)
+        // Half under the bar, and past it: none.
+        assertEquals(0f, CoverScroll.buttons(170f, 60f, 200f, 900f), 0f)
+        assertEquals(0f, CoverScroll.buttons(-500f, 60f, 200f, 900f), 0f)
+        // Not measured yet.
+        assertEquals(1f, CoverScroll.buttons(Float.MAX_VALUE, 0f, 200f, 900f), 0f)
+    }
+
+    /** On a very low window the buttons rest near the bar: all of them show there, and they fade over what's left. */
+    @Test fun buttonsThatRestNearTheBarStartWhole() {
+        assertEquals(1f, CoverScroll.buttons(230f, 60f, 200f, 230f), 0f)
+        assertEquals(0.5f, CoverScroll.buttons(200f, 60f, 200f, 230f), 1e-6f)
+        assertEquals(0f, CoverScroll.buttons(170f, 60f, 200f, 230f), 0f)
+        // Under it from the start: nothing to fade over.
+        assertEquals(1f, CoverScroll.buttons(150f, 60f, 200f, 150f), 0f)
+    }
 }

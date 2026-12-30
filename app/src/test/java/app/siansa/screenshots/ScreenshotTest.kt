@@ -2,6 +2,11 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -2313,6 +2318,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                                 Box(Modifier.size(160.dp).clip(app.siansa.ui.glassCardShape).background(Color(0xFFD8452E)))
                             }
                             Text("A Song With a Very Long Name Indeed", style = app.siansa.ui.TextStyles.Headline, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            },
+            // A page's buttons near the title bar: not there yet, almost under it and nearly gone.
+            Scene("buttons_fade") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(88.dp, 35.dp, (-18).dp).forEach { toBar ->
+                        val toBarPx = with(androidx.compose.ui.platform.LocalDensity.current) { toBar.toPx() }
+                        var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                        app.siansa.ui.ScrollingButtons({ top - toBarPx }, { 1_000f }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
+                            app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                                heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
                         }
                     }
                 }
