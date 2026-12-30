@@ -150,7 +150,8 @@ nothing to play shows the bar without its bump; an album, playlist or mix with n
 
 On an album, playlist, mix, radio, card or genre page, the head sits under the picture, centred: the name, the line under it (the artist, year and songs,
 **Continue from 8**) and a description. The bar comes after it, then what belongs
-to the list, at the left edge: the sort, the songs and the sections. As the page scrolls, the head and the bar go up behind the picture; on an artist's page, where the picture is
+to the list, at the left edge: the sort, the songs and the sections. As the page scrolls, the head
+pushes the picture up while it shrinks and fades, with the same 16 between them all the way; on an artist's page, where the picture is
 behind the page, the bar fades out going up into it.
 
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
