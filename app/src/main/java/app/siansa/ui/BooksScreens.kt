@@ -198,7 +198,7 @@ internal fun BookPageHeader(
             BookPositionBar(p)
         }
         Spacer(Modifier.height(Space.Tight))
-        ScrollingButtons(barPx) { actions() }
+        ScrollingButtons(barPx, scrolledPx) { actions() }
     }
 }
 

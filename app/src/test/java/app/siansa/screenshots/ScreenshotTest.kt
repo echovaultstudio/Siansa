@@ -2328,7 +2328,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     listOf(88.dp, 35.dp, (-18).dp).forEach { toBar ->
                         val toBarPx = with(androidx.compose.ui.platform.LocalDensity.current) { toBar.toPx() }
                         var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-                        app.siansa.ui.ScrollingButtons({ top - toBarPx }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
+                        app.siansa.ui.ScrollingButtons({ top - toBarPx }, { 1_000f }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
                             app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
                                 heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
                         }
