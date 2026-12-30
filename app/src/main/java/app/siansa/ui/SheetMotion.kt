@@ -2,24 +2,34 @@ package app.siansa.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
  * Now playing and the book player as one motion (#600): a sheet whose [progress] runs from 0 (closed, below the
  * screen) to 1 (open). The finger drives it in both directions, dragging the player down or the mini player up,
  * and letting go hands the finger's speed to a spring, so a hard swipe closes fast and a gentle one settles.
- * While it moves, the mini player fades and shrinks away underneath and the sheet's own content fades in, so
- * one becomes the other instead of one sliding over the other.
+ * The mini player is gone while the sheet is up, and comes back up from behind the tabs as it leaves ([MiniLift]).
  */
 class PlayerSheet(private val scope: CoroutineScope = CoroutineScope(Dispatchers.Main.immediate)) {
     /** 0 closed … 1 open; what the screen draws. */
@@ -130,4 +140,56 @@ internal fun GraphicsLayerScope.sheetCard(progress: Float, cornerMaxPx: Float) {
     alpha = sheetAlpha(progress)
     shape = sheetShape(progress, size.height, cornerMaxPx)
     clip = true
+}
+
+/** How far down the sheet has to be for the mini player to come back; higher up than this, it's away. */
+const val MINI_BACK_BELOW = 0.3f
+
+/** Whether the mini player is out with its sheet at [progress]. */
+internal fun miniIsOut(progress: Float): Boolean = progress < MINI_BACK_BELOW
+
+/** The mini player's size while it's away; it grows to its own as it comes up. */
+private const val MINI_AWAY_SCALE = 0.86f
+
+/** The mini player's opacity at [lift] (0 away, 1 in its place): solid before it's halfway up. */
+internal fun miniLiftAlpha(lift: Float): Float = (lift * 2.5f).coerceIn(0f, 1f)
+
+/** The mini player's size at [lift]: never larger than its own, also while the landing goes past its place. */
+internal fun miniLiftScale(lift: Float): Float = MINI_AWAY_SCALE + (1f - MINI_AWAY_SCALE) * lift.coerceIn(0f, 1f)
+
+/** How far under its place a mini player [height] tall is at [lift]; a little above it as the landing goes past. */
+internal fun miniLiftPx(lift: Float, height: Float): Float = (1f - lift) * height
+
+/**
+ * A mini player ([content]) that goes with its [sheet]: it sinks behind the tabs as the player opens, and once the
+ * player has nearly left the screen it comes up again and lands with a small bounce ([Motion.bounce]).
+ *
+ * Put it inside what takes the drag up, never around it: a finger's moves are measured from where that is, so it has
+ * to stay still while this moves. The mini player keeps its room, so the page doesn't move.
+ */
+@Composable
+internal fun MiniLift(sheet: PlayerSheet, content: @Composable () -> Unit) {
+    val lift = remember(sheet) { Animatable(if (miniIsOut(sheet.progress.value)) 1f else 0f) }
+    LaunchedEffect(sheet) {
+        snapshotFlow { miniIsOut(sheet.progress.value) }.collectLatest { out ->
+            if (out) lift.animateTo(1f, Motion.bounce()) else lift.animateTo(0f, Motion.fast())
+        }
+    }
+    Box(
+        Modifier.graphicsLayer {
+            translationY = miniLiftPx(lift.value, size.height)
+            alpha = miniLiftAlpha(lift.value)
+            scaleX = miniLiftScale(lift.value)
+            scaleY = scaleX
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        },
+    ) { content() }
+}
+
+/**
+ * Hides what's drawn below this one's bottom edge, for the Classic bar: its tabs have no surface of their own, so the
+ * mini player would show between them as it comes up. Above the edge nothing is cut, so the bounce shows whole.
+ */
+internal fun Modifier.cutBelow(): Modifier = drawWithContent {
+    clipRect(left = 0f, top = -size.height, right = size.width, bottom = size.height) { this@drawWithContent.drawContent() }
 }

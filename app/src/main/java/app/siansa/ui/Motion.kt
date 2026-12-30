@@ -129,7 +129,7 @@ object Motion {
     /** A menu or a dot moving to a new place: soft, with a hint of bounce. */
     fun <T> gentle(): SpringSpec<T> = spring(dampingRatio = 0.8f, stiffness = 380f)
 
-    /** The one bouncy landing, kept for play: the dice, and the playing bars coming to rest. */
+    /** The one bouncy landing, kept for play: the dice, the playing bars coming to rest, the mini player coming back. */
     fun <T> bounce(): SpringSpec<T> = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
 
     /** Follows the finger exactly: no animation at all. */
