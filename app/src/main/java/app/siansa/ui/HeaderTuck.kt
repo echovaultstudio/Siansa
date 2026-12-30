@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -185,11 +186,16 @@ private fun Modifier.underHeader(state: ScrollableState, scrolledPx: () -> Float
         if (!state.canScrollBackward && inView()) header.show()
         snapshotFlow { state.canScrollBackward }.drop(1).collect { if (!it && inView()) header.show() }
     }
-    val moves = remember(header, state) {
+    // What scrolled makes way for something that may not (nothing found, a search still running): the title comes back.
+    DisposableEffect(header, state, inView) { onDispose { if (inView()) header.show() } }
+    val moves = remember(header, state, inView) {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource) = Offset(0f, header.drag(available.y, more = state.canScrollForward))
+            // A part swiped away may still be gliding.
+            override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+                if (inView()) Offset(0f, header.drag(available.y, more = state.canScrollForward)) else Offset.Zero
+
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                header.settle()
+                if (inView()) header.settle()
                 return Velocity.Zero
             }
         }

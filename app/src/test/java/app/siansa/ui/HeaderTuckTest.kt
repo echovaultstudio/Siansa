@@ -12,6 +12,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -94,6 +98,62 @@ class HeaderTuckTest {
         compose.onNodeWithText("The title").assertIsNotDisplayed()
         compose.runOnIdle { runBlocking { scroll.scrollTo(0) } }
         compose.waitForIdle()
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
+    /** Just far enough for the title to go, with the list still at its top. */
+    @Test fun aTapOnTheTabBringsTheTitleBack() {
+        val list = LazyListState()
+        compose.setContent {
+            Screen("The title", nav = null) { padding ->
+                OnTabTappedAgain("tuck-test") { list.animateScrollToItem(0) }
+                LazyColumn(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page").underHeader(list), list) {
+                    items(60) { Box(Modifier.fillMaxWidth().height(60.dp)) }
+                }
+            }
+        }
+        tuckOnly()
+        assertEquals(0, list.firstVisibleItemIndex + list.firstVisibleItemScrollOffset)
+        TabScrollToTop.request("tuck-test")
+        compose.waitForIdle()
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
+    /** A list that gives way to a line of text, as a search that finds nothing. */
+    @Test fun theTitleIsBackWhenTheListGoes() {
+        var found by mutableStateOf(true)
+        compose.setContent {
+            Screen("The title", nav = null) { padding ->
+                Box(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page")) {
+                    if (found) Column(Modifier.fillMaxSize().pageScroll(scroll)) { Box(Modifier.fillMaxWidth().height(3_000.dp)) }
+                }
+            }
+        }
+        tuckOnly()
+        compose.runOnIdle { found = false }
+        compose.waitForIdle()
+        compose.onNodeWithText("The title").assertIsDisplayed()
+    }
+
+    private fun tuckOnly() {
+        // The finger's first bit is the slop, which moves nothing.
+        drag(-55)
+        compose.onNodeWithText("The title").assertIsNotDisplayed()
+    }
+
+    /** A part swiped away while it glides leaves the name of the next one alone. */
+    @Test fun aPartOutOfViewLeavesTheHeader() {
+        var inView by mutableStateOf(true)
+        compose.setContent {
+            CompositionLocalProvider(LocalPageInView provides { inView }) {
+                Screen("The title", nav = null) { padding ->
+                    Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("page").pageScroll(scroll)) { Box(Modifier.fillMaxWidth().height(3_000.dp)) }
+                }
+            }
+        }
+        compose.runOnIdle { inView = false }
+        drag(-300)
+        assertTrue(scroll.value > 0)
         compose.onNodeWithText("The title").assertIsDisplayed()
     }
 
