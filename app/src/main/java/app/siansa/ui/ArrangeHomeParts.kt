@@ -54,26 +54,31 @@ private fun GridStepper(label: String, value: Int, range: IntRange, tag: String,
 /** Where a card of your own is made. A Shortcuts card (a second grid of pins) is left out for the time being. */
 internal const val NEW_CARD_ROUTE = "settings/cards/edit/new"
 
-/** What a row taken off Home is, and what's said about it before it goes ([words], with its name). */
-internal enum class TakeOff(val words: (String) -> String) {
+/** What a row taken off Home is: its button at the foot of what its cog opens ([button]), and what's asked before it goes ([title], [words] with its name, [yes]). */
+internal enum class TakeOff(val button: String, val title: String, val yes: String, val words: (String) -> String) {
     /** The card of a pinned page. */
-    PAGE({ "Only the card of \"$it\" goes, with its look. It stays in your library, and you can pin it again." }),
+    PAGE("Take off Home", "Take it off Home?", "Take off", { "Only the card of \"$it\" goes, with its look. It stays in your library, and you can pin it again." }),
 
     /** A card made here: by rules, by a sound, of Siansa Beats' mixes. */
-    CARD({ "\"$it\" is your own card: it's deleted, with its rules and its look. Your music stays as it is." }),
+    CARD("Delete card", "Delete this card?", "Delete", { "\"$it\" is your own card: it's deleted, with its rules and its look. Your music stays as it is." }),
 
     /** A part of the Portal, pinned there. */
-    PORTAL({ "\"$it\" stays on the Portal. Tap its pin there to put it back." }),
+    PORTAL("Take off Home", "Take it off Home?", "Take off", { "\"$it\" stays on the Portal. Tap its pin there to put it back." }),
 }
+
+/** The button at the foot of a card's page or a row's cog that takes it off Home. */
+@Composable
+internal fun TakeOffButton(what: TakeOff, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    TextButton(onClick, modifier.fillMaxWidth().testTag("takeOff")) { Text(what.button, color = MaterialTheme.colorScheme.error) }
 
 /** Asks before the row called [name] goes off Home. */
 @Composable
 internal fun TakeOffHomeDialog(name: String, what: TakeOff, onDismiss: () -> Unit, onTakeOff: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Take it off Home?") },
+        title = { Text(what.title) },
         text = { Text(what.words(name)) },
-        confirmButton = { TextButton(onClick = { onDismiss(); onTakeOff() }, modifier = Modifier.testTag("takeOffHome")) { Text("Take off") } },
+        confirmButton = { TextButton(onClick = { onDismiss(); onTakeOff() }, modifier = Modifier.testTag("takeOffHome")) { Text(what.yes) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
     )
 }

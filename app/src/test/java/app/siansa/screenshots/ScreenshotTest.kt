@@ -1259,13 +1259,13 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     cardColours = mapOf("c1" to app.siansa.data.PictureColours.NONE),
                 )
             },
-            // What was pinned or made can be taken off Home from its row, shown or hidden: cards, and a part of the Portal.
+            // Your cards among the rows, shown or hidden: a handle, an eye and a cog each, as every row.
             Scene("arrange_home_pinned") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK),
                         app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES), app.siansa.data.HomeRow.card("c2"), app.siansa.data.HomeRow.card("c3")),
                     cardTitles = mapOf("c1" to "Sunday mornings, slow coffee and records nobody else likes", "c2" to "Your Sound", "c3" to "Gym"),
-                    hiddenCards = setOf("c3"), pinned = (listOf("c1", "c2", "c3").map(app.siansa.data.HomeRow::card) + app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES)).toSet(),
+                    hiddenCards = setOf("c3"),
                     hidden = emptySet(), onChange = {}, onHiddenChange = {},
                 )
             },

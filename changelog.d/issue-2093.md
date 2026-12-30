@@ -13,3 +13,5 @@
 - **A row's cog shows only what changes something.** A choice that would leave the row as it is, as many did on the
   Portal's cards, is no longer there.
 - **Arrange Home is a page of its own**, so a card's page opens from it smoothly and Back returns to it.
+- **Delete card is on the card's own page.** Its row in Arrange Home has no × any more: tap its cog, and Delete card (or
+  Take off Home, for a pinned page) is at the foot. A row pinned on the Portal has it at the foot of its cog.

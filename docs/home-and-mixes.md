@@ -95,7 +95,7 @@ Hero, Spotlight, Wide and List.
 what's pinned to Shortcuts stay.
 
 **Your cards** are each a line of their own, by their names, tagged **Your card**: moved, shown and hidden like any row,
-and its cog opens the card's own page, with all of it. Each has an **×** as well, to take it off Home. So has every row with a pin on the [Portal](discovery.md#your-sound): it leaves the list, and its pin there puts it back.
+and its cog opens the card's own page, with all of it. **Delete card** is at the foot of that page; for a pinned page it's **Take off Home**. A row with a pin on the [Portal](discovery.md#your-sound) has **Take off Home** at the foot of its cog: it leaves the list, and its pin there puts it back.
 
 ### Card types
 
@@ -253,8 +253,8 @@ The **+** of a page has two ways to put it on Home, and you can use either or bo
 - **Pin as a card** makes it a row of its own, first on Home. For an artist, album, playlist, mix, radio, genre or Liked songs.
 
 On a book's page, and on the pages of your **Favourite albums** and **Favourite artists**, both are under the pin at the top.
-Tap a line again to take it off. A shortcut can also be removed in Shortcuts' cog, and a card in **Arrange Home**: tap the
-**×** on its row. Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
+Tap a line again to take it off. A shortcut can also be removed in Shortcuts' cog, and a card in **Arrange Home**: tap its
+cog, then **Take off Home** at the foot of the page. Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
 
 A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any other of Siansa Beats' or this
 phone's mixes, and its shortcut or card always has the newest one.

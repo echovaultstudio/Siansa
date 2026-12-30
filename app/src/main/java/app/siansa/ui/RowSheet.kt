@@ -45,7 +45,7 @@ internal fun cameAs(of: RowOf, came: AppSettings = AppSettings()): CardRow = cam
  * the row is there: what its card type, or what it holds, settles by itself has no line.
  *
  * [row] is how it's set and [onRow] is given each change as it's made. [came] is how it came, for Reset this row
- * ([onReset]); [needs] says what the row can't do without, while that's missing. As a sheet over the page, or with
+ * ([onReset]); [onTakeOff], for a row pinned on the Portal, takes it off Home; [needs] says what the row can't do without, while that's missing. As a sheet over the page, or with
  * [sheet] off its contents alone with [opened] of its lines open, for the screenshot tests.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +60,7 @@ internal fun RowSheet(
     homeColour: PictureColours = PictureColours.COVERS,
     came: CardRow = cameAs(of),
     onReset: () -> Unit = {},
+    onTakeOff: (() -> Unit)? = null,
     needs: String? = null,
     own: RowOwnLines? = null,
     sheet: Boolean = true,
@@ -91,6 +92,7 @@ internal fun RowSheet(
                 onClick = { now = asDrawn(of, came); open = emptySet(); onReset() },
                 modifier = Modifier.fillMaxWidth().padding(top = Space.Page).testTag("rowReset"),
             ) { Text("Reset this row", color = MaterialTheme.colorScheme.error) }
+            if (onTakeOff != null) TakeOffButton(TakeOff.PORTAL, onClick = onTakeOff)
             Spacer(Modifier.height(Space.Section))
         }
     }

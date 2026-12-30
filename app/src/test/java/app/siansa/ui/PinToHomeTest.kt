@@ -107,28 +107,6 @@ class PinToHomeTest {
         assertEquals(true to true, shortcut to card)
     }
 
-    @Test fun aPinnedPageIsTakenOffFromItsRowInArrangeHome() {
-        var order by mutableStateOf(listOf(HomeRow.card("c1"), HomeRow.of(HomeSection.QUICK), HomeRow.card("c2")))
-        var asked by mutableStateOf<HomeRow?>(null)
-        compose.setContent {
-            SiansaTheme {
-                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {},
-                    cardTitles = mapOf("c1" to "Gym", "c2" to "By rules"), pinned = setOf(HomeRow.card("c1")), onTakeOff = { asked = it })
-                asked?.let { row -> TakeOffHomeDialog("Gym", TakeOff.PAGE, { asked = null }) { order = order - row } }
-            }
-        }
-        // Only the pinned page has the button; Keep keeps it.
-        compose.onNodeWithTag("arrangeTakeOff").performClick()
-        compose.onNodeWithText("Keep").performClick()
-        compose.onNodeWithText("Gym").assertExists()
-        // Taken off, its row leaves the open list; the others stay.
-        compose.onNodeWithTag("arrangeTakeOff").performClick()
-        compose.onNodeWithTag("takeOffHome").performClick()
-        compose.onNodeWithText("Gym").assertDoesNotExist()
-        compose.onNodeWithTag("arrangeTakeOff").assertDoesNotExist()
-        compose.onNodeWithText("By rules").assertExists()
-    }
-
     @Test fun aRowThatsBackReturnsToTheOpenList() {
         val all = listOf(HomeRow.card("c1"), HomeRow.card("c2"), HomeRow.card("c3"))
         var order by mutableStateOf(all - all[1])
@@ -156,15 +134,21 @@ class PinToHomeTest {
         val part = HomeRow.of(HomeSection.PORTAL_TIMES)
         var order by mutableStateOf(listOf(part, HomeRow.of(HomeSection.QUICK)))
         var hidden by mutableStateOf(emptySet<HomeSection>())
-        var takenOff: HomeRow? = null
+        var takenOff: HomeSection? = null
         compose.setContent {
             SiansaTheme {
                 ArrangeHomeSheet(order, hidden, onChange = {}, onHiddenChange = { hidden = it },
-                    pinned = setOf(part), onTakeOff = { takenOff = it; order = order - it; hidden = hidden + it.section })
+                    pinned = setOf(part.section), onTakeOff = { takenOff = it; order = order - HomeRow.of(it); hidden = hidden + it })
             }
         }
-        compose.onNodeWithTag("arrangeTakeOff").performClick()
-        assertEquals(part, takenOff)
+        // Under its cog; a row that isn't pinned there has no such button.
+        compose.onAllNodesWithTag("homeLookCog")[1].performClick()
+        compose.onNodeWithTag("takeOff").assertDoesNotExist()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("homeLookCog")[0].performClick()
+        compose.onNodeWithTag("takeOff").performScrollTo().performClick()
+        assertEquals(part.section, takenOff)
         compose.onNodeWithText("Forgotten favourites").assertDoesNotExist()
         // Hiding another row afterwards doesn't bring it back.
         compose.onNodeWithContentDescription("Hide Shortcuts").performClick()

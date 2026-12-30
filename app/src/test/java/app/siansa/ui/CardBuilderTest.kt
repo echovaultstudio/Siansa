@@ -114,6 +114,29 @@ class CardBuilderTest {
         assertTrue(top("rowLook") < top("kind-SONGS"))
     }
 
+    /** Delete card is at the foot of a card's own page, asks first, and isn't there on a new one. */
+    @Test fun aCardIsDeletedOnItsPage() {
+        runBlocking { graph.pinnedCards.add(card(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz"))) }
+        editor("c")
+        settle("takeOff")
+        compose.onNodeWithTag("takeOff").performScrollTo()
+        compose.onNodeWithText("Delete card").assertExists()
+        tap("takeOff")
+        settle("takeOffHome")
+        compose.onNodeWithText("Keep").performSemanticsAction(SemanticsActions.OnClick)
+        settle("takeOffHome", there = false)
+        assertEquals("Kept", 1, runBlocking { graph.pinnedCards.all() }.size)
+        tap("takeOff")
+        tap("takeOffHome")
+        compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); runBlocking { graph.pinnedCards.all() }.isEmpty() }
+    }
+
+    @Test fun aNewCardHasNothingToDelete() {
+        editor("new")
+        settle("rowLook")
+        compose.onNodeWithTag("takeOff").assertDoesNotExist()
+    }
+
     @Test fun aCardIsBuiltFromARuleAGroupAndPickedAlbums() {
         editor("new")
         settle("pinnedTitle")

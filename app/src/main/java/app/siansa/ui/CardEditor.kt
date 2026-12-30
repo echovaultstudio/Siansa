@@ -122,6 +122,18 @@ fun CardEditorScreen(nav: NavController, id: String) {
         }
     }
 
+    // Asked before a card goes; its page goes with it.
+    var takingOff by remember { mutableStateOf(false) }
+    val takeOff = if (card?.source == CardSource.PAGE) TakeOff.PAGE else TakeOff.CARD
+    if (takingOff) TakeOffHomeDialog(card?.title?.ifBlank { null } ?: "Your card", takeOff, onDismiss = { takingOff = false }) {
+        if (!saving) {
+            saving = true
+            AppLog.i("Cards", "Card taken off Home on its page")
+            graph.scope.launch { graph.pinnedCards.remove(id) }
+            nav.back()
+        }
+    }
+
     Screen(
         title = when {
             card?.notice == true -> if (isNew) "New notice" else "Edit notice"
@@ -277,6 +289,8 @@ fun CardEditorScreen(nav: NavController, id: String) {
                     }
                 }
             }
+            // Last, as Reset is in a row's cog. A notice of your own goes from Notices, where they're listed.
+            if (!isNew && !c.notice) TakeOffButton(takeOff, Modifier.padding(top = Space.Page)) { takingOff = true }
         }
         }
     }
