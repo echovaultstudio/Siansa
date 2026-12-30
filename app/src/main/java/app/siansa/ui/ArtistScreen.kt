@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import app.siansa.data.AlbumCategory
 import kotlinx.coroutines.launch
@@ -67,9 +66,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import app.siansa.data.picture
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.ContentScale
@@ -156,10 +152,6 @@ private fun rememberAppearsOn(route: String, page: Load<ArtistPage>): List<Album
     }
     return albums
 }
-
-// Shorter than it first was (too much empty space above the songs), then a little taller again
-// (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
-private val HERO = 308.dp
 
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
 private const val THEIR_SONGS = 50
@@ -341,9 +333,10 @@ private fun ArtistContent(nav: NavController, id: String) {
         colourOf, pageBackdrop(MaterialTheme.colorScheme.surface, tint), where = "Artist page", tint = tint,
         pending = colourOf == null && picture != ArtistPicture.None,
     )
+    val heroHeight = heroHeight()
     HeroPage(
         title = pageTitle(artist?.name, page, "Artist"),
-        heroHeight = HERO,
+        heroHeight = heroHeight,
         scrolledPx = scrolled,
         onBack = { nav.back() },
         color = tint,
@@ -359,7 +352,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         plain = picture == null || picture == ArtistPicture.None,
     ) { cardModifier ->
         if (p == null) {
-            Box(Modifier.statusBarsPadding().padding(top = HERO)) { LoadBox(page) { } }
+            Box(Modifier.statusBarsPadding().padding(top = heroHeight)) { LoadBox(page) { } }
             return@HeroPage
         }
         val groups = p.albums.groupBy { it.category }.toList().sortedBy { it.first.ordinal }
@@ -373,6 +366,14 @@ private fun ArtistContent(nav: NavController, id: String) {
         val shownGroups = onlyReleaseType(groups, type)
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
+        // No releases of their own: the songs they're on, in place of Popular.
+        val theirs = remember(p) { if (p.albums.isEmpty()) playable else emptyList() }
+        // Popular songs, on All only: a release type shows just its releases.
+        val topSongs = top.takeIf { everything && theirs.isEmpty() } ?: emptyList()
+        // Select all takes the songs shown, not the ones behind Show more.
+        val theirTicks = rememberTickList("theirs", remember(theirs) { theirs.take(THEIR_SONGS) })
+        val topTicks = rememberTickList("top", remember(topSongs, topExpanded) { topSongs.take(topRowsShown(topSongs.size, topExpanded)) })
+
         // The picture's room and the buttons under it (Play among them): no bar over them (issue #1790).
         GridScrollBox(gridState, Modifier.fillMaxSize(), headerItems = 2) {
             LazyVerticalGrid(
@@ -382,22 +383,10 @@ private fun ArtistContent(nav: NavController, id: String) {
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
                 modifier = Modifier.fillMaxSize().then(cardModifier),
             ) {
-                full { HeroSpacer(HERO) }
+                full { HeroSpacer(heroHeight) }
                 full {
-                    // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
-                    // sliding over it to the top.
-                    // Gone, it takes no taps: they'd play or open its sheet unseen.
-                    var dockHeight by remember { mutableIntStateOf(0) }
-                    val dockGone by remember {
-                        derivedStateOf { dockAlpha(gridState.layoutInfo.visibleItemsInfo, dockHeight.toFloat()) <= 0f }
-                    }
-                    Column(
-                        Modifier
-                            .onSizeChanged { dockHeight = it.height }
-                            .graphicsLayer { alpha = dockAlpha(gridState.layoutInfo.visibleItemsInfo, size.height) }
-                            .then(if (dockGone) Modifier.takesNoTaps() else Modifier)
-                            .padding(start = Space.Page, end = Space.Page, top = Space.Medium),
-                    ) {
+                    // Straight under the picture. As the page scrolls it fades out as it reaches the title bar.
+                    ScrollingButtons({ barPx }, { scrolled }, Modifier.padding(start = Space.Page, end = Space.Page, top = Space.Medium)) {
                         // The dock (style kit › Page buttons): + and the heart on the left, the radio and Shuffle on the right,
                         // Play in the middle; the +'s sheet has the pins, Download, Add to queue and Add to playlist.
                         val playback = rememberListPlayback(playable)
@@ -430,8 +419,6 @@ private fun ArtistContent(nav: NavController, id: String) {
                     }
                 }
 
-                // No releases of their own: the songs they're on, in place of Popular.
-                val theirs = if (p.albums.isEmpty()) playable else emptyList()
                 if (theirs.isNotEmpty()) {
                     full {
                         Text(
@@ -443,12 +430,10 @@ private fun ArtistContent(nav: NavController, id: String) {
                     }
                     full { SectionTitle("Their songs") }
                     itemsIndexed(theirs.take(THEIR_SONGS), key = { i, s -> "theirs-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
-                        SongRow(song = song, onClick = { graph.player.play(theirs, index) })
+                        SongRow(song = song, tick = TickSpot(theirTicks, index), onClick = { graph.player.play(theirs, index) })
                     }
                 }
 
-                // Popular songs, on All only: a release type shows just its releases.
-                val topSongs = top.takeIf { everything && theirs.isEmpty() } ?: emptyList()
                 if (everything && top == null && theirs.isEmpty()) {
                     // Keeps the section's place while the first answer comes in, so the page doesn't jump.
                     full { SectionTitle("Popular") }
@@ -459,7 +444,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                     itemsIndexed(topSongs.take(topRowsShown(topSongs.size, topExpanded)), key = { i, s -> "top-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
                         // Fades when Navidrome's list replaces the first one (issue #398), rather than jumping.
                         Box(Modifier.animateItem(fadeInSpec = Motion.medium(), placementSpec = null, fadeOutSpec = Motion.fast())) {
-                            SongRow(song = song, onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
+                            SongRow(song = song, tick = TickSpot(topTicks, index), onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
                         }
                     }
                     if (topSongs.size > TOP_ROWS_SHORT) {
@@ -735,7 +720,7 @@ internal fun ArtistButtons(
     PlayDock(
         onPlus = onPlus,
         heart = heart,
-        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onRadio) },
+        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onClick = onRadio) },
         onShuffle = onShuffle,
         play = onPlay?.let { play ->
             {
@@ -747,33 +732,3 @@ internal fun ArtistButtons(
         below = below,
     )
 }
-
-/**
- * How much of the artist's buttons shows, from where their row's top is ([top], null once scrolled off) and where it
- * rests, under the picture ([restPx]): all of it at rest, less as it goes up into the picture, gone once it has gone up
- * [DOCK_FADE_SPAN] times its own [height].
- */
-internal fun dockFade(top: Int?, restPx: Float, height: Float): Float {
-    if (top == null) return 0f
-    if (height <= 0f) return 1f
-    return (1f - (restPx - top) / (height * DOCK_FADE_SPAN)).coerceIn(0f, 1f)
-}
-
-/** [dockFade] for the grid's items as they are: the buttons are its second item, under the picture's room (the first). */
-private fun dockAlpha(seen: List<androidx.compose.foundation.lazy.grid.LazyGridItemInfo>, height: Float): Float {
-    val rest = seen.firstOrNull { it.index == 0 }?.size?.height ?: return 0f
-    return dockFade(seen.firstOrNull { it.index == 1 }?.offset?.y, rest.toFloat(), height)
-}
-
-/** Every touch stops here, before what's inside sees it, and TalkBack skips it: for controls faded out of sight. */
-private fun Modifier.takesNoTaps(): Modifier = this
-    .clearAndSetSemantics { }
-    .pointerInput(Unit) {
-        awaitPointerEventScope {
-            while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
-        }
-    }
-
-/** How far, in its own heights, the artist's buttons go up into the picture while fading out. */
-internal const val DOCK_FADE_SPAN = 1.5f
-

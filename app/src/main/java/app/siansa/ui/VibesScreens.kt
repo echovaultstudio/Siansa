@@ -503,8 +503,8 @@ internal fun DayChips(days: Set<Int>, onAllWeek: (() -> Unit)? = null, onToggle:
 }
 
 @Composable
-fun Hint(text: String) {
-    Text(text, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = TextStyles.Small, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

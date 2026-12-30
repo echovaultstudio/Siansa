@@ -21,7 +21,7 @@ class ScreensEndBehindBarsTest {
     private val ends = listOf(
         Regex("""\.verticalScroll\([^()]*(?:\([^()]*\))?[^()]*\)\s*\.endBehindBars\(\)"""),
         Regex("""contentPadding = [\w.]*PaddingValues\([^{}]{0,240}?bottom = [^,\n]*bottomBarPadding\("""),
-        Regex("""(?<![\w.])(AlbumsGridOrList|ArtistsGridOrList|CoverRowsPage|HomeSettingsSheet)\("""),
+        Regex("""(?<![\w.])(AlbumsGridOrList|ArtistsGridOrList|CoverRowsPage|SavedArrangeHome)\("""),
     )
 
     /** Pages with nothing to scroll: a line of text. */
@@ -59,7 +59,7 @@ class ScreensEndBehindBarsTest {
         val grid = File(ui, "GridOrList.kt").readText()
         assertTrue(Regex("""bottom = bottomBarPadding\(""").findAll(grid).count() >= 2)
         assertTrue("bottom = bottomBarPadding(" in File(ui, "CoverRowsCard.kt").readText())
-        assertTrue("if (asPage) androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)" in File(ui, "ArrangeHome.kt").readText())
+        assertTrue("contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)" in File(ui, "ArrangeHome.kt").readText())
         // Search's results, its recent searches and its genres.
         assertTrue(Regex("""contentPadding = PaddingValues\([^)]*bottom = bottomBarPadding\(""").findAll(File(ui, "SearchScreen.kt").readText()).count() >= 3)
     }

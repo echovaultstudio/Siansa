@@ -84,6 +84,17 @@ enum class HomeSection(val id: String, val label: String) {
      */
     val ownCard: Boolean get() = this == TIME_MACHINE || part == PORTAL_HEADING || part == PORTAL_MAP
 
+    /**
+     * The most things the row can have, where that's always a few: Today's mix is one mix and so is where you're heading, then
+     * and now are two, and Siansa Beats finds up to five sides, times and charts. Null: as many as there are.
+     */
+    val few: Int? get() = when {
+        this == TODAY || part == PORTAL_HEADING -> 1
+        part == PORTAL_THEN -> 2
+        portal -> 5
+        else -> null
+    }
+
     /** It shows the look back lists the phone makes each day ([app.siansa.mix.TimeCards]). */
     val usesTimeCard: Boolean get() = this == TIME_MACHINE || this == ON_THIS_DAY
 
@@ -203,7 +214,7 @@ enum class HomeLook(val id: String, val label: String, val hint: String) {
         /** The other rows Siansa Beats fills when it makes Home's mixes ([beats]): they come as its carousel. */
         private val BEATS_ROWS = setOf(HomeSection.MADE_FOR_YOU, HomeSection.MORE_OF_YOU) + HomeSection.SHOWN
 
-        /** The types a row can be, as its cog lists them, three across: covers to look at, cards to swipe through, and many at once. */
+        /** The types a row can be, in the order to swipe through them: covers to look at, cards to swipe through, and many at once. */
         val OFFERED: List<HomeLook> = listOf(BANNER, CAROUSEL, TILES, STORIES, SPOTLIGHT, WIDE, COVER_GRID, LIST, GRID, BROWSE, STRIP, CENTRE, LEAD, PLAIN)
 
         /** Material 3's own types: they take nothing from Home's Colour, its Intensity or a row's picture and names choices. */

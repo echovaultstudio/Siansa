@@ -152,11 +152,15 @@ class SettingsRepository(context: Context, user: Int = Users.active) {
 
     /**
      * Siansa Beats' address alone, kept now (issue #1737): adding the phone asks the Siansa Beats that's kept, and a
-     * fresh install's Add waited for a Save. The key and the rest of the services stay as they are.
+     * fresh install's Add waited for a Save. Another server's address forgets the key kept, which is the old one's: the
+     * phone gets a new one there. Both change in one step, so nothing asks the new address with the old key. The rest of
+     * the services stay as they are.
      */
     fun setBeatsAddress(url: String) {
-        shared.edit().putString("beats_url", url).apply()
-        _state.value = _state.value.copy(beatsUrl = url)
+        val now = _state.value
+        val same = url == now.beatsUrl || UserFiles.serverKey(url).let { it != null && it == UserFiles.serverKey(now.beatsUrl) }
+        shared.edit().putString("beats_url", url).apply { if (!same) putString("beats_key", "") }.apply()
+        _state.value = now.copy(beatsUrl = url, beatsKey = if (same) now.beatsKey else "")
     }
 
     /** Switches one thing the app asks Siansa Beats for ([BeatsUse]) on or off. */

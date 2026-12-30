@@ -225,8 +225,10 @@ data class SongAlbumRow(val id: String, val albumId: String)
 /** What the rules of a card go by (issue #663): one can be about any song, so they're read light. */
 data class SongRuleRow(
     override val place: Long, val id: String, val title: String, val artist: String, val album: String, val albumId: String?, val genre: String?, val year: Int?,
-    val durationSec: Int, val starred: Boolean, val credits: String,
+    val durationSec: Int, val starred: Boolean, val credits: String, val suffix: String?,
 ) : Placed
+/** A type of file ([suffix]) an album's songs have. */
+data class AlbumSuffixRow(val albumId: String, val suffix: String)
 
 @Dao
 interface LibraryDao {
@@ -360,10 +362,17 @@ interface LibraryDao {
     suspend fun songPlays(): List<SongPlaysRow>
 
     @Query(
-        "SELECT rowid AS place, id, title, artist, album, albumId, genre, year, durationSec, starred, credits FROM songs WHERE rowid > :after" +
+        "SELECT rowid AS place, id, title, artist, album, albumId, genre, year, durationSec, starred, credits, suffix FROM songs WHERE rowid > :after" +
             FOUND_VISIBLE_SONG + " ORDER BY rowid LIMIT :count",
     )
     suspend fun songsForRules(after: Long, count: Int): List<SongRuleRow>
+
+    @Query("SELECT DISTINCT albumId, suffix FROM songs WHERE albumId IS NOT NULL AND suffix IS NOT NULL AND suffix != ''")
+    suspend fun albumSuffixes(): List<AlbumSuffixRow>
+
+    /** Each album that's another library's copy ([SongAlbumRow.id]), and the one that stands for it in lists. */
+    @Query("SELECT copy.id AS id, shown.id AS albumId FROM albums copy JOIN albums shown ON shown.groupKey = copy.groupKey AND shown.isPrimary = 1 WHERE copy.isPrimary = 0")
+    suspend fun albumCopies(): List<SongAlbumRow>
 
     /** The genres with the most songs; one spelled in several ways ("Hip-Hop", "hip-hop") is one, as most of its songs spell it ([GenreRow.most]). */
     @Query(

@@ -4,7 +4,7 @@ Everything you need to know about Siansa: how to set it up, what each part of th
 the hood, and what to do when something goes wrong.
 
 > These pages follow the newest version of Siansa. When something here doesn't match your app, check
-> [What changed](../CHANGELOG.md) or update the app. The TV app is still in beta.
+> [What changed](../CHANGELOG.md) or update the app. The TV app is in open beta.
 
 ## Start here
 
@@ -23,7 +23,7 @@ the hood, and what to do when something goes wrong.
 - [Your listening](your-listening.md): your month and year, Time Machine, Your sound, scrobbling.
 - [Audiobooks and podcasts](books.md): Audiobookshelf, the Books panel and chips, the book player.
 - [Your Stations](stations.md): internet radio from your server and your own links, and podcasts by their feed.
-- [Siansa on your TV](tv.md): the Android TV and Google TV app (in beta), signing in from your phone, audio passthrough.
+- [Siansa on your TV](tv.md): the Android TV and Google TV app (in open beta), signing in from your phone, audio passthrough.
 - [AI features](ai.md): what the optional AI does, what it's sent, and Use the moment.
 - [Settings](settings.md): every settings page, one by one.
 

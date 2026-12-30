@@ -3,8 +3,7 @@
 echovaultstudio/siansa-beats, reading the showcase's Navidrome, with a stand-in for the beat model (PyTorch and the
 model files would take the run's time and disk). The stand-in gives every song a steady grid, four beats a bar, at
 one of a few close tempos, so DJ mixes can be started and blended. Loudness, fades and keys are measured for real.
-The sound models are stood in for too (Hearer): each song gets vectors of its own. Genres aren't in it: the app
-takes those from the songs' tags.
+The sound models are stood in for too (Hearer): songs of a genre sound alike. Genres come from the songs' tags.
 
     python3 beats_service.py <siansa-beats checkout>/beats <port> <Navidrome address> <data folder>
 
@@ -12,12 +11,25 @@ Then it switches every library on and waits until all songs are analysed.
 """
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
 import urllib.request
 
 TEMPOS = [120.0, 122.0, 124.0, 126.0]
+# How lively the library's genres are (catalog.py's), from 0 to 1.
+ENERGY = {"Ambient": 0.1, "Modern Classical": 0.15, "Lo-Fi": 0.25, "Indie Folk": 0.3, "Singer-Songwriter": 0.3,
+          "Dream Pop": 0.35, "Jazz": 0.4, "Downtempo": 0.4, "Chillwave": 0.4, "Post-Rock": 0.45, "Soul": 0.5,
+          "Neo-Soul": 0.5, "Synthwave": 0.7, "Indie Pop": 0.7, "Indie Rock": 0.75, "Afrobeat": 0.8,
+          "Electropop": 0.8, "House": 0.85, "Techno": 0.9}
+
+
+def genre_of(path):
+    """The genre in the tag of the song at [path]."""
+    found = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format_tags=genre", "-of", "default=nk=1:nw=1", path],
+                           capture_output=True, text=True, check=True)
+    return found.stdout.strip()
 
 
 class Tracker:
@@ -32,7 +44,8 @@ class Tracker:
 
 class Hearer:
     """A stand-in for the models that hear a song's sound (MusiCNN and CLAP, hundreds of megabytes): each song gets
-    vectors of its own, from its file, and a middling energy. A DJ mix needs the songs' sound to put them in order."""
+    its genre's vectors with some of its own, from its file, and its genre's energy. So the songs of a genre sound
+    alike, as DJ mixes, the mixes from the listening and Your Sound need."""
 
     available, loaded, load_seconds = True, True, 0.0
 
@@ -41,14 +54,19 @@ class Hearer:
 
         import numpy as np
 
+        def drawn(data):
+            return np.random.default_rng(int.from_bytes(hashlib.sha256(data).digest()[:8], "little"))
+
+        genre = genre_of(path)
         with open(path, "rb") as f:
-            seed = int.from_bytes(hashlib.sha256(f.read()).digest()[:8], "little")
-        rng = np.random.default_rng(seed)
-        clap = rng.normal(size=512).astype(np.float32)
+            own, shared = drawn(f.read()), drawn(genre.encode())
+        clap = (shared.normal(size=512) + 0.5 * own.normal(size=512)).astype(np.float32)
         clap /= np.linalg.norm(clap)
-        return {"musicnn": rng.normal(size=200).astype(np.float32).tobytes(), "clap": clap.tobytes(),
+        musicnn = (shared.normal(size=200) + 0.5 * own.normal(size=200)).astype(np.float32)
+        energy = min(0.95, max(0.05, ENERGY.get(genre, 0.5) + float(own.uniform(-0.08, 0.08))))
+        return {"musicnn": musicnn.tobytes(), "clap": clap.tobytes(),
                 "moods": "electronic:0.500,chillout:0.400", "other": "danceable:0.50,happy:0.50,relaxed:0.50",
-                "energy": float(rng.uniform(0.35, 0.75))}
+                "energy": energy}
 
     def unload(self):
         return False
@@ -62,6 +80,15 @@ def call(base, path, body=None):
                                      headers={"Content-Type": "application/json"}, method="GET" if body is None else "POST")
     with urllib.request.urlopen(request, timeout=30) as answer:
         return json.loads(answer.read() or b"null")
+
+
+def score(store):
+    """Each song's energy and mood on Essentia's scale (about 1 to 9), from the energy its genre gave it: a stand-in for
+    its emoMusic model. The mixes are named by them."""
+    with store._write():
+        store.db.execute("INSERT OR REPLACE INTO arousal (song_id, value, valence, sound_at) "
+                         "SELECT song_id, 1 + 8 * energy, 3 + 4 * energy, at FROM sound WHERE energy IS NOT NULL")
+    store.energy_changes += 1
 
 
 def main(code, port, navidrome, data):
@@ -102,6 +129,7 @@ def main(code, port, navidrome, data):
         if wanted and min(grids, loud, heard) >= wanted - 2:
             break
         time.sleep(5)
+    score(app.store)
     print("Siansa Beats ready", flush=True)
     while True:
         time.sleep(3600)

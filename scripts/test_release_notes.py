@@ -151,6 +151,55 @@ class DevBuilds(unittest.TestCase):
         self.assertNotIn("Before.", out)
         self.assertIn("- New · Added · **After.**", out)
 
+    def test_a_release_that_reached_main_in_a_merge_counts(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("before.md", "### Fixed\n- **Before.**\n", when=1_762_900_000)
+        self.run_git("checkout", "-q", "-b", "experiment/old")
+        # The release's branch takes the note out itself, so main never holds it: git's short history shows no removal.
+        self.run_git("checkout", "-q", "dev")
+        self.run_git("rm", "-q", "changelog.d/before.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.run_git("checkout", "-q", "main")
+        self.run_git("merge", "-q", "--no-ff", "dev", "-m", "dev into main")
+        self.run_git("checkout", "-q", "experiment/old")
+        self.assertEqual(self.run_git("log", "main", "--diff-filter=D", "--format=%H", "--", "changelog.d/before.md"), "")
+        self.assertNotIn("Before.", rn.dev_notes(main="main", released="1.2.0", dev="dev"))
+
+    def test_a_merge_that_takes_the_note_out_itself_counts(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("before.md", "### Fixed\n- **Before.**\n", when=1_762_900_000)
+        # Only main's second parent holds the note, and no commit of its own removes it.
+        self.run_git("checkout", "-q", "main")
+        self.run_git("merge", "-q", "--no-ff", "--no-commit", "dev")
+        self.run_git("rm", "-q", "-f", "changelog.d/before.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.run_git("checkout", "-q", "dev")
+        self.assertNotIn("Before.", rn.dev_notes(main="main", released="1.2.0"))
+
+    def test_a_released_notes_name_used_again_is_a_new_change(self):
+        self.add("issue-42.md", "### Fixed\n- **Released.**\n", when=1_762_900_000)
+        self.run_git("rm", "-q", "changelog.d/issue-42.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("issue-42.md", "### Fixed\n- **Follow-up.**\n", when=1_763_000_000)
+        self.assertIn("**Follow-up.**", rn.dev_notes(main="main", released="1.2.0"))
+
+    def test_a_released_note_stays_released_when_main_uses_its_name_again(self):
+        self.add("issue-42.md", "### Fixed\n- **Released.**\n", when=1_762_900_000)
+        self.run_git("branch", "dev")
+        self.run_git("rm", "-q", "changelog.d/issue-42.md")
+        self.run_git("commit", "-q", "-m", "release 1.2.0")
+        self.add("issue-42.md", "### Fixed\n- **Next on main.**\n", when=1_763_000_000)
+        self.run_git("checkout", "-q", "dev")
+        self.assertNotIn("Released.", rn.dev_notes(main="main", released="1.2.0"))
+
+    def test_a_note_main_only_reworded_is_not_released(self):
+        self.add("issue-42.md", "### Fixed\n- **First words.**\n", when=1_762_900_000)
+        self.run_git("branch", "dev")
+        self.add("issue-42.md", "### Fixed\n- **Better words.**\n", when=1_763_000_000)
+        self.run_git("checkout", "-q", "dev")
+        self.assertIn("**First words.**", rn.dev_notes(main="main", released="1.2.0"))
+
     def test_without_notes_or_a_known_last_build(self):
         self.run_git("checkout", "-q", "-b", "dev")
         self.assertIn("Nothing yet", rn.dev_notes(main="main", since=None, released="1.1.0"))
@@ -161,6 +210,71 @@ class DevBuilds(unittest.TestCase):
         # A last build git doesn't know (history too short): every note counts as new, none is lost.
         unknown = rn.dev_notes(main="main", since="0" * 40)
         self.assertIn("- New · Fixed · **One.**", unknown)
+
+    def test_an_experiment_lists_its_own_changes_apart_from_devs(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("from-dev.md", "### Fixed\n- **From dev.**\n", when=1_762_900_000)
+        self.add("reworded.md", "### Added\n- **First words.**\n", when=1_762_900_100)
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        last_build = self.add("own.md", "### Added\n- **Own.**\n", when=1_763_000_000)
+        self.add("reworded.md", "### Added\n- **Better words.**\n", when=1_763_000_100)
+        self.add("own-too.md", "### Changed\n- **Own too.**\n", when=1_763_000_200)
+        # dev moves on: what the experiment doesn't have isn't listed.
+        self.run_git("checkout", "-q", "dev")
+        self.add("later.md", "### Fixed\n- **Later on dev.**\n", when=1_763_100_000)
+        self.run_git("checkout", "-q", "experiment/x")
+
+        out = rn.dev_notes(main="main", since=last_build, released="1.1.0", dev="dev")
+        self.assertTrue(out.startswith("## Only in this experiment\n"))
+        own, shared = out.split("## Also in it, from the dev branch since Siansa 1.1.0")
+        self.assertIn("- Added · **Own.**", own)
+        self.assertIn("- New · Changed · **Own too.**", own)
+        self.assertIn("since the build before is marked New", own)
+        self.assertIn("Better words.", own)
+        self.assertNotIn("From dev.", own)
+        self.assertIn("- Fixed · **From dev.**", shared)
+        self.assertNotIn("Own", shared)
+        self.assertNotIn("Later on dev.", out)
+
+    def test_an_experiment_without_notes_lists_its_commits(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.add("dev-code.kt", "a", when=1_762_900_000)
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        nothing = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+        self.assertIn("all of it is on the dev branch already", nothing)
+        self.add("try-out.kt", "a", when=1_763_000_000)
+        out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+        self.assertIn("\n- try-out.kt\n", out)
+        self.assertNotIn("dev-code.kt", out)
+        self.assertNotIn("Also in it", out)
+
+    def test_an_experiment_merged_into_dev_has_nothing_of_its_own(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        self.add("own.md", "### Added\n- **Own.**\n", when=1_763_000_000)
+        self.run_git("checkout", "-q", "dev")
+        self.run_git("merge", "-q", "--squash", "experiment/x")
+        self.run_git("commit", "-q", "-m", "squashed")
+        self.run_git("checkout", "-q", "experiment/x")
+        # As merged, then with dev's note reworded: in both the experiment's own words are dev's work by now.
+        for reword in (False, True):
+            if reword:
+                self.run_git("checkout", "-q", "dev")
+                self.add("own.md", "### Added\n- **Reworded.**\n", when=1_763_000_200)
+                self.run_git("checkout", "-q", "experiment/x")
+            out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+            own, shared = out.split("## Also in it, from the dev branch since Siansa 1.1.0")
+            self.assertIn("Nothing: all of it is on the dev branch already.", own)
+            self.assertIn("**Own.**", shared)
+
+    def test_an_experiment_lists_no_more_than_its_newest_commits(self):
+        self.run_git("checkout", "-q", "-b", "dev")
+        self.run_git("checkout", "-q", "-b", "experiment/x")
+        for i in range(rn.MAX_COMMITS + 2):
+            self.add(f"try-{i}.kt", "a", when=1_763_000_000 + i)
+        out = rn.dev_notes(main="main", released="1.1.0", dev="dev")
+        self.assertIn("- … and 2 more", out)
+        self.assertNotIn("- try-1.kt", out.splitlines())
 
 
 if __name__ == "__main__":

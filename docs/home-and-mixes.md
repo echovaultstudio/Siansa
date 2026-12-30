@@ -63,10 +63,8 @@ Arrange is a sheet of its own (the Sources sheet is another), in three parts: **
 - **All as Home** shows when some rows have a colour of their own, with how many. It puts them all back to Home's. In the
   list, such a row says so under its name ("Its own colour: Glow").
 
-Under it, **Create a card** makes a card of your own, first on Home and its own line here: **Songs or albums** (by rules,
-a sound or a favourite radio) or **Siansa Beats mixes**, which open the card's page to name it and set it up (see
-[Your cards](#your-cards)), or **Something from your library**, a playlist, album, artist or your favourites as a card
-(see [Pinning to Home](#pinning-to-home)).
+Under it, **New card** opens the page for a card of your own, which goes first on Home and gets its own line here (see
+[Your cards](#your-cards)).
 
 **Spacing** sets the gap between every section at once, from Tight to Airy, on Portal › Your Sound too. **Sections** is a row per section, with
 the handle at the left to move it, the eye to hide it and the cog for its look. The rows on Home come first, in the
@@ -74,30 +72,30 @@ order Home shows them; hidden ones move under a **Hidden** heading at the foot, 
 place. **Reset** puts the order, the hidden
 sections, the spacing, the looks and the cards' colour back. It moves every row alike, Shortcuts and Today's mix too, and rows sit evenly whatever their look: the same distance from a title to what it heads, one gap in every grid, and tiles of one width. The gap is measured to what you see: to a title's letters, and to the top of a card with no title over it (Your listening, a hero, a row with its title hidden), so both look the same.
 
-The **cog** on a section opens its settings: one sheet, the same for every row, with the same lines in the same places.
+The **cog** on a section opens its settings: one sheet for every row, with only what changes something for that row.
 A line is a switch, or a choice with what's chosen on it: tap it to open its options under it, and again to close them. A
-line that the row's card type settles by itself stays where it is, quiet, and says how it is ("Names: On the card").
-There's nothing to pick there.
+line that would change nothing isn't there: **Names** where the card type has them on the card, say. Today's mix and
+the Portal's **Where you're heading** are one mix, so they have only the card types that draw one card another way:
+Hero, Spotlight, Wide and List.
 
-| Part | Line | What it sets |
-|---|---|---|
-| **Show** | **On Home** | Shows or hides the row, as the eye does. |
-| | **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
-| | **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so there it says **They have none**. |
-| **Look** | **Card type** | One of fourteen, for every row ([below](#card-types)). |
-| | **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play (not for radios, genres and artist radios, where a tap on the card plays it). |
-| | **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
-| **Cards** | **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
-| | **Black and white** | Shows the row's covers and artist photos without their colour ([below](#pictures-and-names)). Off as every row comes. |
-| | **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
-| | **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. |
-| **This row** | | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time**, Artist radios' **Artists from**, and the **Name** and **Contents** of a card of yours. |
+| Line | What it sets |
+|---|---|
+| **On Home** | Shows or hides the row, as the eye does. |
+| **Look** | The card types, each as a small grey example: swipe through them and tap one. Fourteen, fewer for a row of one mix ([below](#card-types)). |
+| **Layout** | The card type's own ways to stand: tiles big or small, a hero alone or with the next three, wide cards with or without Play (not for radios, genres and artist radios, where a tap on the card plays it). |
+| **How many** | The most cards a row you swipe has, from 5 to 50; its title opens the rest. Recently played comes with 15, Recently added and Random picks with 20, Artist radios with 10, and every other row with all it has, up to 50. For Shortcuts its rows, and for a grid its columns and rows. On this day has four cards at most, picked under **Which cards**. |
+| **Pictures** | For a row of mixes: which picture each card has ([below](#pictures-and-names)). |
+| **Names** | In tiles, a carousel and a grid: under the picture, or on it. A round photo in tiles or a grid keeps its name under it. |
+| **Colour** | **As Home** (as every row comes: it follows the colour at the top of Arrange Home), or one of its own: **None**, **From the cover** or **Glow**. Glow isn't offered where a cover fills its card with the name on it (Browse, Strip, Centre, Lead, a featured grid): there's no room for its lights there. Shortcuts come with **None**. **Black and white** is under it too: it shows the row's covers and artist photos without their colour ([below](#pictures-and-names)), whatever colour the cards have. Off as every row comes. |
+| **Title** | The row's name over its cards, or on a hero. Without it, the gap over the row stays where it was. Shortcuts as its own small tiles comes without. |
+| **Descriptions** | Each card's small line: what's in a mix, an album's artist. Names stay. A radio and a genre are a name alone, so theirs have no such line. |
+| **This row** | Only where a row has something no other has: Shortcuts' **Pinned** and **Filled with**, On this day's **Which cards**, Your listening's **Time** and Artist radios' **Artists from**. |
 
 **Reset this row** at its foot puts everything under the cog back as it came. Where the row is on Home, whether it shows and
 what's pinned to Shortcuts stay.
 
 **Your cards** are each a line of their own, by their names, tagged **Your card**: moved, shown and hidden like any row,
-with the same cog. Each has an **×** as well, to take it off Home. So has every row with a pin on the [Portal](discovery.md#your-sound): it leaves the list, and its pin there puts it back. **Contents** there opens the card's page (what it shows, where from, its rules).
+and its cog opens the card's own page, with all of it. **Delete card** is at the foot of that page; for a pinned page it's **Take off Home**. A row with a pin on the [Portal](discovery.md#your-sound) has **Take off Home** at the foot of its cog: it leaves the list, and its pin there puts it back.
 
 ### Card types
 
@@ -255,8 +253,8 @@ The **+** of a page has two ways to put it on Home, and you can use either or bo
 - **Pin as a card** makes it a row of its own, first on Home. For an artist, album, playlist, mix, radio, genre or Liked songs.
 
 On a book's page, and on the pages of your **Favourite albums** and **Favourite artists**, both are under the pin at the top.
-Tap a line again to take it off. A shortcut can also be removed in Shortcuts' cog, and a card in **Arrange Home**: tap the
-**×** on its row (or **Take off Home** under its cog). Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
+Tap a line again to take it off. A shortcut can also be removed in Shortcuts' cog, and a card in **Arrange Home**: tap its
+cog, then **Take off Home** at the foot of the page. Only the card goes, what it shows stays in your library. A card you made yourself is deleted with its rules, so Siansa asks first.
 
 A mix is pinned by its kind: pin **Rediscover**, **New for you**, **On repeat** or any other of Siansa Beats' or this
 phone's mixes, and its shortcut or card always has the newest one.
@@ -272,8 +270,8 @@ A pinned card is one of [your cards](#your-cards): move it, hide it, rename it a
 | Favourite albums, Favourite artists | **Tiles** | Each one, by name |
 | Book or podcast | **Hero** | How far you are, and **Play** to carry on |
 
-You can also start from **Arrange Home › Create a card › Something from your library**: pick one of your favourites or
-playlists, or search for an artist or album.
+You can also start from **Arrange Home › New card › Pin**: pick one of your favourites or playlists, or search for an
+artist or album.
 
 ### Play on tap
 
@@ -374,7 +372,7 @@ light, charging and your headphones or car into account. See [AI features](ai.md
 
 ## Saving a mix as a playlist
 
-Every mix, radio and Made for you card has **Save as playlist** in the sheet behind its **+** (see
+Every mix, radio, vibe, song path and Made for you card, and the songs of a search or **Similar songs**, has **Save as playlist** in the sheet behind its **+** (see
 [The buttons under the picture](#the-buttons-under-the-picture)). Name it (the mix's name to start with) and
 choose **On your server**, so it syncs with your other apps, or **On this phone only**. You can save the play queue
 the same way, from the button next to **Up next** in now playing.
@@ -494,40 +492,56 @@ same day; Siansa tells you which one already has them.
 Custom cards you make yourself (**Settings › Mixes › Your cards › Custom cards**), each a row of its own on Home: move it,
 show or hide it under Arrange Home like any row. A card you make goes first on Home, so you see it at once. **Add a custom card** or tap one to change it,
 on a page of its own. **Duplicate** (the two-sheets button under a card) makes a copy with everything it has, named
-"(copy)", right under it, and opens it to change:
+"(copy)", right under it, and opens it to change.
 
-- **Shows**: **Songs**, or whole **Albums**. Playing an album card plays its first albums in turn; its page lists
-  every album. With Audiobookshelf set up, also **Audiobooks**, **Podcast episodes** (the newest few of your
-  podcasts) or **Keep listening** (books and episodes you're partway through, the most recent first). These have no
-  rules, only an order (recently added, A to Z or random) and how many. They come as a List.
-- **Comes from** (songs only): **From your library**, by rules, **By sound**: describe a sound ("rainy jazz
-  piano") to get the songs that match (only with Siansa Beats or AudioMuse-AI), or **A favourite radio**: one of the
-  radios you hearted (below), its songs new each day.
-- **Rules**: each says what to keep or leave out, and the card keeps what matches **every rule** or **any rule**.
-  Add one with **Add a rule**, then pick how it compares and the value:
+Everything about a card is on that one page. **Add** or **Save** is at the top right. Under its name:
+
+- **Look**: any of the fourteen [card types](#card-types), as grey examples to swipe through, and under them the other choices of a row's cog. A **Hero** and a **Slim**
+  card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
+  an album's opens it.
+- **Media**: what the card is made of.
+  - **Songs** or whole **Albums** from your library, by rules. Playing an album card plays its first albums in turn; its
+    page lists every album.
+  - **Mixes**: Siansa Beats' mixes you pick (below).
+  - **Radio**: one of the radios you hearted (below), its songs new each day.
+  - **Sound**: describe a sound ("rainy jazz piano") to get the songs that match (only with Siansa Beats or AudioMuse-AI).
+  - **Pin**: a playlist, an album, an artist or your favourites, as they are (see [Pinning to Home](#pinning-to-home)).
+  - With Audiobookshelf set up, **Books**, **Podcasts** (the newest episodes) or **In progress** (books and episodes
+    you're partway through, the most recent first). These have no rules, and come as a List.
+- **Picks** (albums only): albums you choose yourself. Search for one and tap it; drag the handle to set their order, ×
+  takes one off. They come first on the card, in that order, and Play goes through them that way. A card can be made of
+  picked albums alone, or have rules as well: what the rules find comes after them, never twice. An album's **+** menu has
+  **Add to a card** too, for a card you have or a new one.
+- **Rules**: each says what to keep or leave out, and reads as a sentence: "Genre is Jazz or Soul". Tap one to change it
+  right under its line, × to take it off. With two or more, the card keeps what matches **All** of them or **Any**.
+  **+ Rule** lists what a rule can go by, with a search that also finds your own genres, labels, file types and playlists
+  by name. While you change a rule, a line says how many match now, and how many without it. Under the rules is how many
+  are on the card ("40 albums · 2 picked").
+- **Groups**: a few rules that count as one. With **All**, one of the group is enough ("Genre is Jazz,
+  and any of these: Stars at least 4, Favourite yes"); with **Any**, all of the group must match.
 
   | Rule | Compares |
   |---|---|
-  | Song title, Album, Artist, Genre, Record label, Release type | contains, doesn't contain, is, isn't |
-  | Year, Length (minutes), Songs on it, Play count, Times skipped | is, isn't, at least, at most, between |
-  | Added, Played (days) | in the last, not in the last |
-  | Favourite, Compilation | yes, no |
+  | Title, Album, Artist, Genre, Label (the record label), Type (album, EP, single, live…), File type | contains, doesn't contain, is, isn't |
+  | Year, Length (minutes), Songs (how many are on it), Plays, Skips | is, isn't, at least, at most, between |
+  | Stars | at least, at most, is |
+  | Added, Played, Favourited (days) | in the last, not in the last |
+  | Playlist | in, not in: one or more of your playlists |
+  | Favourite, Compilation, Downloaded | yes, no |
 
-  Text takes several values separated by commas: "Genre contains House, Techno" keeps either, "Release type doesn't
+  Text takes several values separated by commas: "Genre contains House, Techno" keeps either, "Type doesn't
   contain Live, Remix" leaves both out. The genres, record labels and release types in your library are there to
-  tap. A song's record label, release type and date added are its album's. Song title and Times skipped are for
-  song cards only; Songs on it for album cards. For example, an album card with **Record label contains Ninja Tune**
+  tap. A song's record label, release type and date added are its album's. Title and Skips are for
+  song cards only; Songs for album cards. For example, an album card with **Label contains Ninja Tune**
   and **Year is 2024** shows every 2024 album on that label.
 
-  **Play count** and **Played** (when it was last played) for a song are your server's, as Siansa last read them,
+  **Plays** and **Played** (when it was last played) for a song are your server's, as Siansa last read them,
   and this phone's own history, whichever says more. **Played not in the last 90 days** also keeps songs never played,
-  so it makes a "not heard in a while" card. **Times skipped** counts the skips on this phone. An album's play count is
-  the server's, or its songs' added up when that's higher.
-- **Order**: random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
-  added, most played (a song's own plays first), or A to Z; and **How many, at most** (up to 500).
-- **Look**: any of the fourteen [card types](#card-types), with the choices a row has under its cog. A **Hero** and a **Slim**
-  card are the card itself: its name, how many songs, and Play for all of them (of books or episodes, the first one's). In a **List**, a song's line plays it and
-  an album's opens it.
+  so it makes a "not heard in a while" card. **Skips** counts the skips on this phone. An album's play count is
+  the server's, or its songs' added up when that's higher. **Stars** is there when you rate with stars. An album is in a
+  **Playlist** when one of its songs is, and has a **File type** when one of its songs does.
+- **Order** (for what the rules find): random (a new set every day, with a few songs per artist at most), newest or oldest first, recently
+  added, most played (a song's own plays first), or A to Z; and **Max**, how many at most (up to 500).
 
 What a line says in a **List**:
 
@@ -547,8 +561,8 @@ first time you change it. A random card's page has a button for a new set right 
 anywhere but its ▶) for everything on it, ready to play or save as a playlist. A card can be kept but taken off
 Home with its switch in Settings.
 
-**A Siansa Beats card** (with Siansa Beats making Home's mixes): under **Comes from**, pick **Siansa Beats**, then
-switch on the mixes it shows: **For now**, **Made for you**, **On repeat**, **Rediscover**, **New for you** and
+**A Siansa Beats card** (with Siansa Beats making Home's mixes): under **Media**, pick **Mixes**, then
+the ones it shows: **For now**, **Made for you**, **On repeat**, **Rediscover**, **New for you** and
 **Deep cuts** (a new one starts with the last four). They come from Siansa Beats' answer, new as it makes them, as
 one row in the card's name and look: **Carousel** as it comes, or any other look. Make a few (a "Daily" one, a "Deep
 listening" one) and **Duplicate** one to start the next. Forgotten artists are in Artist radios.
@@ -558,16 +572,17 @@ listening" one) and **Duplicate** one to start the next. Forgotten artists are i
 - **Mood radios** are searches by sound, kept varied. Their page has the radio's name on its cover, and its
   Play takes the cover's colour. Every page whose cover Siansa draws is the same: a radio, a
   mood playlist, a vibe, a Made for you card, your own cards and a song path.
-- **New picks** (⟳ on the bar, right of Play) picks the songs again, on every page that can: radios, "More like" a
-  playlist, mood playlists and cards.
+- **New picks** (⟳) picks the songs again, on every page that can: on the bar, right of Play, on radios and "More like" a
+  playlist; in the **+** on mood playlists and cards.
 - **Favourite radios**: the heart on a radio's page (on the bar, left of Play; on a genre's, right of it) (a mood radio, a genre, "More like" a playlist) keeps it in Your
   Library under **Favourites**. Right after you heart one, **Make a Home card** makes a custom card of it, or pick it
-  later under **Comes from › A favourite radio** in a card.
+  later under **Media › Radio** in a card.
 - **On every page with a cover or a picture** (albums, playlists, mixes, radios, genres, liked songs, artists, books
   and podcasts), the title bar comes in as the page's title scrolls under it, in one step: a flat bar in the cover's
   colour with a thin line under it, the title small in the middle. The songs are cut clean at that line: none shows
-  through the bar. The page's own title fades out as the bar's fades in. Play and the heart stay
-  on the page; the bar has only the back arrow, the title and, while a playlist is brought up to date, a small turning cog.
+  through the bar. The page's own title fades out as the bar's fades in. On the way there the title pushes the cover up,
+  which shrinks and fades with the same gap between them all the way (an artist's photo moves up together with the name on it). The row of
+  buttons with Play fades out as it reaches the title bar, and is back as you scroll back; the bar has only the back arrow, the title and, while a playlist is brought up to date, a small turning cog.
 - **Genres** open a page with every song of the genre on your phone, to look
   through. With Siansa Beats (0.19 or later), it says what the genre is, with a little of its history: the opening of
   its Wikipedia article, linked under it. Under that, how many songs it has, then the bar: **+** (**Add to Shortcuts**, **Pin as a card** and **Shuffle**,
@@ -612,20 +627,22 @@ and **Stations**. **Favourites** has Liked songs, your favourite albums and arti
 - **Each view keeps its own list or grid** (the button next to the sort) until you change it, also after Siansa
   restarts: Playlists can be a grid while Music's Artists stay a list. Albums, Artists and Songs under Music each
   keep their own.
+- **A grid is three across on a phone**, and more on a wider screen: five on an upright tablet, eight on one on its
+  side. Home's cover grids get more columns there the same way, as long as the row has cards to fill them.
 
 ## The buttons under the picture
 
 Artists, albums, playlists, mixes, radios and cards have the same buttons, on a slim bar under the picture and the name (an artist's name is on the picture): **Play** in
 the middle, in a round bump of the bar; **+** always at the far left; **Shuffle** always at the far right. The
 **heart** (a favourite artist or album) sits between + and Play, and **Similar albums** (or an artist's **Radio**)
-between Play and Shuffle, on the pages that have them. The bar is glass or a solid colour, as **Design Lab › Shapes and surfaces**
+between Play and Shuffle, on the pages that have them. There, radios have **New picks**. The bar is glass or a solid colour, as **Design Lab › Shapes and surfaces**
 says.
 
 The **+** opens one sheet with the same lines on every page, in the same order: **Add to Shortcuts** and **Pin as a card**
 (two ways to [pin it to Home](#pinning-to-home); tap again to take it off), **Download** (or **Downloaded**, tap to remove), **Add to queue** and
 **Add to playlist** (one of yours, or a new one). The pins show only where the page can be pinned, and
 **Download** only when it has songs. A mix's songs are downloaded one by one. After those come what only
-that page has: **Save as playlist** on a mix, radio or card, **Shuffle** on a genre, or a playlist's or an album's lines below.
+that page has: **New picks** on a card or mood playlist, **Save as playlist** on a mix, radio, card, vibe, song path, similar songs or a search's songs, **Shape your sound**, **Rename** and **Delete vibe** on a vibe, **Shuffle** on a genre, or a playlist's or an album's lines below.
 
 ## A playlist's page
 

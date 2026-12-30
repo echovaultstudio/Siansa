@@ -2,6 +2,16 @@
 
 package app.siansa.screenshots
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
@@ -60,8 +70,10 @@ import app.siansa.mix.RuleField
 import app.siansa.mix.RuleOp
 import app.siansa.playback.dlna.DlnaDevice
 import app.siansa.ui.PlaylistActionLines
+import app.siansa.ui.VibeActionLines
 import app.siansa.ui.ArrangeList
 import app.siansa.ui.BottomTabs
+import app.siansa.ui.floatingBarSurface
 import app.siansa.ui.ChromecastSettingsContent
 import app.siansa.ui.DlnaSettingsContent
 import app.siansa.ui.GradientTile
@@ -88,7 +100,6 @@ import app.siansa.ui.SettingsGroup
 import app.siansa.ui.SwitchRow
 import app.siansa.ui.TuningRow
 import app.siansa.data.DailyMix
-import app.siansa.ui.RuleCard
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.SourceCardForTest
 import app.siansa.ui.Space
@@ -175,7 +186,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
          * (PlayerScreen) and its white text (Root, around the player's sheet).
          */
         @Composable
-        private fun OnPlayer(content: @Composable () -> Unit) {
+        internal fun OnPlayer(content: @Composable () -> Unit) {
             MaterialTheme(colorScheme = playerColors(), typography = MaterialTheme.typography) {
                 CompositionLocalProvider(LocalContentColor provides Color.White) {
                     Box(Modifier.fillMaxWidth().background(Color(0xFF221C2E))) { content() }
@@ -300,8 +311,15 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             // Lead, the carousel with one large picture from the page's edge and a small one after it, the same way.
             Scene("home_lead_carousel") { LeadCarouselScene(1f) },
             Scene("home_lead_carousel_wide") { LeadCarouselScene(0.4f, wide = true) },
-            // Every card type as its cog lists them, three across, Centre chosen.
-            Scene("home_card_types") { app.siansa.ui.LookCards(HomeLook.CENTRE, Modifier.padding(Space.Page)) {} },
+            // Every card type's example, as a cog has them to swipe through.
+            Scene("home_card_types") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+                    for (two in HomeLook.OFFERED.chunked(2).take(6)) app.siansa.ui.LookStrip(two[0], Space.Page) {}
+                }
+            },
+            // The Portal's own cards' cogs: where you're heading, one mix, has the few card types that draw it another way; the sound map as it comes.
+            Scene("row_settings_portal_heading") { CogScene(app.siansa.data.HomeSection.PORTAL_HEADING, beats = true, opened = setOf("layout")) },
+            Scene("row_settings_portal_map") { CogScene(app.siansa.data.HomeSection.PORTAL_MAP, beats = true) },
             // One wide card (issue #730): only its ▶ plays. A row of albums, by the row's name; a mix, by its own, playing; and
             // something with no cover that only opens.
             Scene("home_wide_cards") {
@@ -1028,6 +1046,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // Several songs ticked (issue #2083): the heading, rows with a number and with a cover, and both bars.
+            Scene("song_ticks") { SongTicksScene() },
+            Scene("song_ticks_more") {
+                app.siansa.ui.TickMore(TICKED_SONGS, onPlay = {}, onPlayNext = {}, onPlaylist = {}, onDownload = {}, onRemove = {})
+            },
             Scene("album_cover_sheet") {
                 app.siansa.ui.AlbumCoverChoices("Grand Theft Auto VI: The Album (Original Soundtrack, Deluxe Edition)") {}
             },
@@ -1081,7 +1104,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("arrange_home_shown_users") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.SHOWN_NOW, app.siansa.data.HomeSection.SHOWN_MADE, app.siansa.data.HomeSection.SHOWN_MORE).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true) + app.siansa.ui.shownRows(true),
                     names = app.siansa.ui.shownNames(listOf("Kids", "Christopherson")),
                     whose = app.siansa.ui.rowOwners(app.siansa.ui.beatsRows(true).keys + app.siansa.ui.shownRows(true).keys, "Max", listOf("Kids", "Christopherson")),
@@ -1091,7 +1114,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("arrange_home_beats_rows") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.CAROUSEL, app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.data.HomeSection.MORE_OF_YOU, app.siansa.data.HomeSection.ON_THIS_DAY, app.siansa.data.HomeSection.PODCASTS).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true, memories = true),
                 )
             },
@@ -1199,22 +1222,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("arrange_home_time_machine") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TIME_MACHINE, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
-                    // With Create a card, under the colours folded to one line.
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
+                    // With New card, under the colours folded to one line.
                     onCreateCard = {},
                 )
             },
-            // Create a card's kinds.
-            Scene("create_card") { app.siansa.ui.CreateCardDialog(onPick = {}, onDismiss = {}) },
-            // Create a card › Something from your library: your favourites, a playlist with a long name, and one that's there already.
+            // A new card's pages to pin: your favourites, a playlist with a long name, and one that's there already.
             Scene("card_pages") {
                 CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ ->
                     androidx.compose.foundation.layout.Box(m.clip(shape).background(androidx.compose.ui.graphics.Color(0xFF0E7490)))
                 }) {
-                    app.siansa.ui.CardPageChoices("", {}, app.siansa.ui.firstChoices(listOf(
+                    Column { app.siansa.ui.CardPageChoices("", {}, app.siansa.ui.firstChoices(listOf(
                         app.siansa.data.Playlist("p1", "Sunday mornings, slow coffee and records nobody else likes", 48),
                         app.siansa.data.Playlist("p2", "Gym", 1),
-                    )), onHome = { it == "playlist/p2" }) {}
+                    )), onHome = { it == "playlist/p2" }) {} }
                 }
             },
             // Pages pinned to Home as cards: a playlist with a long name and its first songs, and a genre in its own colours.
@@ -1232,17 +1253,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // A pinned page's cog: with a way to take it off Home.
-            Scene("pinned_page_cog") {
-                val card = app.siansa.mix.PinnedCard.ofPage("playlist/p1", "Sunday mornings, slow coffee and records", null)!!.copy(id = "c1")
-                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = {}, sheet = false)
-            },
-            // A card's cog: the sheet every row has, with its name open under This row.
-            Scene("card_cog") {
-                val card = app.siansa.mix.PinnedCard("c1", "Your Sound for a long slow Sunday", source = app.siansa.mix.CardSource.BEATS, beats = listOf("repeat", "deep"),
-                    row = app.siansa.mix.CardRow(app.siansa.data.HomeLook.CAROUSEL))
-                app.siansa.ui.CardRowSheet(card, app.siansa.data.PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, sheet = false, opened = setOf("name"))
-            },
             // A row of one thing: one big card, in place of one tile, or a carousel of one.
             Scene("row_of_one") {
                 val one = listOf(app.siansa.ui.HomeItem("o1", "Deep cuts with a name that runs on", "Unplayed songs from albums you love", open = {}))
@@ -1259,20 +1269,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     order = listOf(app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK), app.siansa.data.HomeRow.card("c1"),
                         app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.MORE_OF_YOU), app.siansa.data.HomeRow.card("c2")),
                     cardTitles = mapOf("c1" to "Your Sound", "c2" to "Sunday morning songs for a slow start"), hiddenCards = setOf("c2"),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                     holds = app.siansa.ui.beatsRows(true),
                     rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.QUICK }) },
                     cardColours = mapOf("c1" to app.siansa.data.PictureColours.NONE),
                 )
             },
-            // What was pinned or made can be taken off Home from its row, shown or hidden: cards, and a part of the Portal.
+            // Your cards among the rows, shown or hidden: a handle, an eye and a cog each, as every row.
             Scene("arrange_home_pinned") {
                 app.siansa.ui.ArrangeHomeSheet(
                     order = listOf(app.siansa.data.HomeRow.card("c1"), app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.QUICK),
                         app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES), app.siansa.data.HomeRow.card("c2"), app.siansa.data.HomeRow.card("c3")),
                     cardTitles = mapOf("c1" to "Sunday mornings, slow coffee and records nobody else likes", "c2" to "Your Sound", "c3" to "Gym"),
-                    hiddenCards = setOf("c3"), pinned = (listOf("c1", "c2", "c3").map(app.siansa.data.HomeRow::card) + app.siansa.data.HomeRow.of(app.siansa.data.HomeSection.PORTAL_TIMES)).toSet(),
-                    hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
+                    hiddenCards = setOf("c3"),
+                    hidden = emptySet(), onChange = {}, onHiddenChange = {},
                 )
             },
             Scene("take_off_home") { app.siansa.ui.TakeOffHomeDialog("Sunday mornings, slow coffee and records nobody else likes", app.siansa.ui.TakeOff.PAGE, {}) {} },
@@ -1290,7 +1300,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides draw) {
                     app.siansa.ui.ArrangeHomeSheet(
                         order = listOf(app.siansa.data.HomeSection.QUICK, app.siansa.data.HomeSection.TODAY, app.siansa.data.HomeSection.RADIOS, app.siansa.data.HomeSection.RECENT).map(app.siansa.data.HomeRow::of),
-                        hidden = emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, onCreateCard = {},
+                        hidden = emptySet(), onChange = {}, onHiddenChange = {}, onCreateCard = {},
                         homeIntensity = 60, rowOf = { section -> app.siansa.mix.CardRow().withColour(app.siansa.data.PictureColours.GLOW.takeIf { section == app.siansa.data.HomeSection.RADIOS }) },
                         colourSamples = listOf("Portishead", "An Extraordinarily Long Album Name", "Sunday").mapIndexed { i, t -> app.siansa.ui.ColourSample(t, "ac-${i + 1}") },
                         colourOpened = true,
@@ -1305,6 +1315,9 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.HomeColourPart(app.siansa.data.PictureColours.NONE, 0, {}, {}, apart = 1, opened = true)
                 }
             },
+            // A tablet on its side: now playing with the cover beside the buttons, and Home's grids with more across.
+            Scene("tablet_player") { TabletPlayerScene() },
+            Scene("tablet_grids") { TabletGridsScene() },
             // A row as a grid (#1263): 3 columns with names (round artists among them, a long name), then 2.
             Scene("home_cover_grid") {
                 val items = (1..15).map { i ->
@@ -1995,7 +2008,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             Scene("row_settings_open") {
                 CogScene(app.siansa.data.HomeSection.MADE_FOR_YOU, app.siansa.mix.CardRow(HomeLook.BANNER, lines = false, picture = app.siansa.data.PictureStyle.COVER).withColour(app.siansa.data.PictureColours.NONE),
-                    opened = setOf("look", "layout", "pictures"))
+                    opened = setOf("layout", "pictures", "colour"))
             },
             // One colour list whatever the card type; As Home shows Home's own, Glow here.
             Scene("row_settings_colours_all") {
@@ -2295,6 +2308,33 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A page's cover as it scrolls: at rest, part of the way and nearly gone, the same gap to the title each time.
+            Scene("cover_makes_way") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(0f, 0.4f, 0.75f).forEach { way ->
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            val side = with(androidx.compose.ui.platform.LocalDensity.current) { 160.dp.toPx() }
+                            app.siansa.ui.ScrollingCover({ side * way }) {
+                                Box(Modifier.size(160.dp).clip(app.siansa.ui.glassCardShape).background(Color(0xFFD8452E)))
+                            }
+                            Text("A Song With a Very Long Name Indeed", style = app.siansa.ui.TextStyles.Headline, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            },
+            // A page's buttons near the title bar: not there yet, almost under it and nearly gone.
+            Scene("buttons_fade") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(88.dp, 35.dp, (-18).dp).forEach { toBar ->
+                        val toBarPx = with(androidx.compose.ui.platform.LocalDensity.current) { toBar.toPx() }
+                        var top by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                        app.siansa.ui.ScrollingButtons({ top - toBarPx }, { 1_000f }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
+                            app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                                heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
+                        }
+                    }
+                }
+            },
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     // Centred over the dock, as on the page.
@@ -2307,11 +2347,11 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
                         CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
                             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {}, heart = heart)
-                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {}, heart = heart,
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {}, heart = heart)
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {}, heart = heart,
                                     resume = app.siansa.ui.PlayResume(9, "10") to 24)
-                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {})
-                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, heart = heart)
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {})
+                                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, heart = heart)
                             }
                         }
                     }
@@ -2332,6 +2372,41 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                             app.siansa.ui.ActionLine(Icons.Rounded.AddCircle, "Save as playlist", "A new playlist named like this one", tag = "saveAsPlaylist") {}
                         }
                     }
+                }
+            },
+            // A vibe's + sheet: every page's lines (its pin is among Home's mixes), Save as playlist, then its own.
+            Scene("vibe_actions") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    app.siansa.ui.PageActions(
+                        "Rainy Sunday with nowhere to be and nothing to say about it", "40 songs", null, false,
+                        shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false, app.siansa.ui.CardPinWords.AMONG_MIXES) {},
+                        download = app.siansa.ui.AlbumDownload(false, 0, 40), onDownload = {}, onQueue = {}, onPlaylist = {},
+                    ) {
+                        app.siansa.ui.SaveAsPlaylistLine {}
+                        VibeActionLines(onShape = {}, onRename = {}, onDelete = {})
+                    }
+                }
+            },
+            // A card's bar and its + sheet (a mood playlist's too): no heart, so New picks is in the +.
+            Scene("card_bar_and_actions") {
+                Column(Modifier.padding(top = Space.Page)) {
+                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onNewPicks = {})
+                    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                        app.siansa.ui.PageActions(
+                            "Songs nobody has played since the summer before last", "30 songs", null, false,
+                            shortcut = app.siansa.ui.PinToggle(false) {}, card = app.siansa.ui.PinToggle(false) {},
+                            download = app.siansa.ui.AlbumDownload(false, 0, 30), onDownload = {}, onQueue = {}, onPlaylist = {},
+                        ) {
+                            app.siansa.ui.NewPicksLine {}
+                            app.siansa.ui.SaveAsPlaylistLine {}
+                        }
+                    }
+                }
+            },
+            // A vibe's mix controls, as their sheet holds them.
+            Scene("vibe_shape") {
+                app.siansa.ui.ShapeSound(busy = false, canReset = true, onReset = {}) {
+                    app.siansa.ui.MoodShaper(app.siansa.mix.VibeTuning(energy = 1, tempo = -1), app.siansa.ui.MoodLook(0.5f, -0.5f), app.siansa.ui.MoodHold(), onChange = {}, traits = false, picker = {})
                 }
             },
             // A playlist's + sheet: every page's lines, then its own, all of them (one on this phone, with a sound service).
@@ -2629,7 +2704,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                 }
             },
             // A list's sort (liked songs, playlists): Your Library's arrows and menu, not chips; a radio's details and its
-            // dock, the heart left of Play and New picks right of it (the same on mood playlists and cards); and a genre's
+            // dock, the heart left of Play and New picks right of it; and a genre's
             // dock, Play in its colour in the middle, the heart beside it.
             Scene("song_sort_and_picks") {
                 Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Small), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
@@ -2642,7 +2717,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.ui.CollectionByline(null, null, null, "Made for you · supercalifragilistic expialidocious sounds · 30 songs")
                         // A radio's dock: the heart left of Play, New picks right of it.
                         app.siansa.ui.ActionButtons(
-                            enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
+                            enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
                             heart = { androidx.compose.material3.IconButton(onClick = {}) { androidx.compose.material3.Icon(Icons.Rounded.FavoriteBorder, "Favourite") } },
                         )
                         app.siansa.ui.PlayDock(
@@ -2856,10 +2931,31 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("discover_needs_beats") {
                 Column(Modifier.padding(vertical = Space.Page)) { app.siansa.ui.DiscoverNeedsBeats {} }
             },
-            Scene("card_rule") {
-                Column(Modifier.padding(Space.Page)) {
-                    RuleCard(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), suggestions = listOf("Ninja Tune", "Warp", "Hospital Records"), onChange = {}, onRemove = {})
+            // A custom card's page: albums picked by hand, rules as sentences with a group, and what's said under them.
+            Scene("card_builder") {
+                val picks = listOf(
+                    app.siansa.mix.CardPick("1", "Radio Los Santos", "Various artists", "sea"),
+                    app.siansa.mix.CardPick("2", "The Longest Album Name Anybody Ever Gave a Record, Remastered", "An artist with a long name as well", "sea"),
+                )
+                val card = app.siansa.mix.PinnedCard("c1", "Sunday albums", contents = app.siansa.mix.CardContents.ALBUMS, picks = picks,
+                    rules = listOf(CardRule(RuleField.GENRE, RuleOp.IS, "Jazz, Soul, Rhythm and Blues, Downtempo"), CardRule(RuleField.PLAYED, RuleOp.NOT_WITHIN, "30")),
+                    groups = listOf(app.siansa.mix.RuleGroup(listOf(CardRule(RuleField.STARS, RuleOp.AT_LEAST, "4"), CardRule(RuleField.FAVOURITE, RuleOp.YES)))))
+                Column(Modifier.padding(horizontal = Space.Page, vertical = Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides PRETEND_COVERS) { app.siansa.ui.PicksBox(card, {}) { emptyList() } }
+                    app.siansa.ui.RulesPart(card, app.siansa.mix.CardCount(40, 2, 118), {})
                 }
+            },
+            Scene("card_rule") {
+                val choices = app.siansa.ui.RuleChoices(labels = listOf("Ninja Tune", "Warp", "Hospital Records"))
+                app.siansa.ui.RuleEditor(CardRule(RuleField.LABEL, RuleOp.CONTAINS, "Ninja Tune"), choices, "38 albums · 52 without", onChange = {}) {}
+            },
+            Scene("card_rule_picker") {
+                val choices = app.siansa.ui.RuleChoices(genres = listOf("Jazz", "Acid Jazz"), fileTypes = listOf("flac"), playlists = listOf("p" to "Jazz nights"))
+                app.siansa.ui.RulePicker(app.siansa.mix.CardContents.SONGS, choices, onClose = {}) {}
+            },
+            Scene("card_rule_found") {
+                val choices = app.siansa.ui.RuleChoices(genres = listOf("Jazz", "Acid Jazz"), playlists = listOf("p" to "Jazz nights"))
+                app.siansa.ui.RulePicker(app.siansa.mix.CardContents.SONGS, choices, first = "jazz", onClose = {}) {}
             },
             // Every other piece of the glass look, as the gallery shows them: the top bar with a name too long for it,
             // the search box, chips, rows, the dialog, messages, the empty page and the loading shapes.
@@ -3097,7 +3193,7 @@ private val PRETEND_COVERS: app.siansa.ui.CoverDraw = { id, _, modifier, shape, 
 }
 
 /** Your Sound as Siansa Beats would send it: five sides, one with a long name and long genres, one with nothing more known of it. */
-private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
+internal val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
     fun mix(id: String, name: String, vararg genres: String) =
         app.siansa.net.BeatsMixes.BeatsMix(id, name, "", false, genres.toList(), emptyList(), 0.5, listOf("s1"), 1, about = "Faster, darker, mostly new to you")
     fun side(n: Int, mix: app.siansa.net.BeatsMixes.BeatsMix, share: Double, at: Pair<Float, Float>, tempo: Double?, energy: Double?, said: String) =
@@ -3117,4 +3213,33 @@ private val PRETEND_PORTAL: app.siansa.net.BeatsPortal.Portal = run {
             .map { (genre, share) -> app.siansa.net.BeatsPortal.Chart(genre, share, mix("chart", "$genre, your way", genre)) },
         dots = (0 until 48).map { n -> app.siansa.net.BeatsPortal.Dot(0.1f, 0.15f, n % 5, "s$n") }, all = 0.4f to 0.5f, lately = 0.7f to 0.3f, askedAt = 0L,
     )
+}
+
+private val TICKED_SONGS = listOf("Low Tide", "Saltwater Letters (Extended Night Mix, Remastered Unbelievably Long)", "Paper Boats")
+    .mapIndexed { i, title -> app.siansa.data.Song("tick$i", title, artist = "Glass Harbour", album = "Low Tide", durationSec = 240 + i) }
+
+/** What ticking looks like: how many, the marks beside a number's place and on a cover, and the bar of a page and of the queue. */
+@androidx.compose.runtime.Composable
+private fun SongTicksScene() {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
+        app.siansa.ui.TickHeading(2, onStop = {}, onAll = {})
+        Row(Modifier.padding(horizontal = Space.Page), horizontalArrangement = Arrangement.spacedBy(Space.Medium)) {
+            for (on in listOf(true, false)) {
+                app.siansa.ui.TickMark(on, overCover = false)
+                Box(Modifier.background(Color(0xFF444444)).padding(Space.Small)) { app.siansa.ui.TickMark(on, overCover = true) }
+            }
+        }
+        val next = Icons.AutoMirrored.Rounded.PlaylistPlay
+        val page = listOf("Like" to Icons.Rounded.FavoriteBorder, "Queue" to Icons.AutoMirrored.Rounded.QueueMusic,
+            "Playlist" to Icons.AutoMirrored.Rounded.PlaylistAdd, "More" to Icons.Rounded.MoreHoriz)
+        val queue = listOf("Remove" to Icons.Rounded.RemoveCircleOutline, "Play next" to next, "Unlike" to Icons.Rounded.Favorite, "More" to Icons.Rounded.MoreHoriz)
+        for (buttons in listOf(page, queue)) {
+            Box(Modifier.padding(horizontal = Space.Medium)) {
+                app.siansa.ui.TickButtons(
+                    buttons.map { (label, icon) -> app.siansa.ui.TickButton(icon, label, label, tint = if (label == "Unlike") app.siansa.ui.HeartRed else null) {} },
+                    Modifier.floatingBarSurface(0f, null),
+                )
+            }
+        }
+    }
 }

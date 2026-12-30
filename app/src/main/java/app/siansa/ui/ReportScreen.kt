@@ -39,6 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +80,8 @@ private fun ReportPage(nav: NavController, rangeId: String) {
     // no spinner in between and nothing jumping. The spinner only shows the first time.
     val shownReport = rememberSettled(report)
     val waiting = report is Load.Loading && shownReport !is Load.Loading
+    // Also once the new period is there: the last one's songs can be ticked until then.
+    EndTicksOnChange(range, waiting)
     val bodyAlpha by animateFloatAsState(if (waiting) WAITING_ALPHA else 1f, Motion.fast(), label = "report-body")
 
     // The period's top artist behind the header, as on the time machine (one look for all the
@@ -222,10 +225,11 @@ internal fun ReportBody(r: ListeningReport, nav: NavController, songs: (@Composa
                 }
             }
         }
+        val tickList = rememberTickList("top", remember(r) { r.topTracks.take(10).mapNotNull { it.song } }, scrolls = true)
         r.topTracks.take(10).forEachIndexed { i, t ->
             val song = t.song
             if (song != null) {
-                SongRow(song = song, onClick = { graph.player.play(r.topTracks.mapNotNull { it.song }, r.topTracks.take(i).count { it.song != null }) }, leading = "${i + 1}")
+                SongRow(song = song, tick = TickSpot(tickList, r.topTracks.take(i).count { it.song != null }), onClick = { graph.player.play(r.topTracks.mapNotNull { it.song }, r.topTracks.take(i).count { it.song != null }) }, leading = "${i + 1}")
             } else {
                 Row(Modifier.fillMaxWidth().padding(horizontal = Space.Page, vertical = Space.Medium), verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", style = TextStyles.Heading, modifier = Modifier.width(28.dp))

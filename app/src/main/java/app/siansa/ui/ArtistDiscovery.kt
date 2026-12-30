@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -722,6 +723,8 @@ private const val PHOTO_DP = 60f
 /** A suggestion's box at its widest; narrower on a narrow map, so six never touch ([NODE_SHARE] of the map). */
 private const val NODE_W = 92f
 private const val NODE_SHARE = 0.28f
+/** The map at its widest, in the middle of its box on a tablet. */
+private val MAP_WIDEST = 440.dp
 
 /**
  * The map: [focus], one of your artists, in the middle; the artists like it around it, each a photo with its name, a
@@ -734,7 +737,7 @@ private fun FocusMap(focus: Discover.Seed, artist: Artist?, around: List<Suggest
         Modifier.padding(horizontal = Space.Page).fillMaxWidth().glassBox(glassCardShape).padding(bottom = Space.Page).testTag("discoverMap"),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        BoxWithConstraints(Modifier.widthIn(max = MAP_WIDEST).fillMaxWidth().aspectRatio(1f)) {
             val w = maxWidth.value
             val places = remember(around.size) { Discover.ring(around.size) }
             val nodeW = minOf(NODE_W, w * NODE_SHARE)

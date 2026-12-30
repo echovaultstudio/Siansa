@@ -151,3 +151,44 @@ fun queuePlayNextIndex(index: Int, current: Int, count: Int): Int? = when {
     index < current -> current
     else -> current + 1
 }
+
+/** The songs at [indices] of a queue of [count] as ranges to take out, the last first, so the places before stay right. */
+fun queueRemoveRanges(indices: List<Int>, count: Int): List<IntRange> {
+    val ranges = ArrayList<IntRange>()
+    for (i in indices.filter { it in 0 until count }.distinct().sortedDescending()) {
+        val last = ranges.lastOrNull()
+        if (last != null && last.first == i + 1) ranges[ranges.lastIndex] = i..last.last else ranges += i..i
+    }
+    return ranges
+}
+
+/** [count] songs of the queue from place [from] on, moved together so that the first of them is at [to]. */
+data class QueueMove(val from: Int, val count: Int, val to: Int)
+
+/**
+ * The moves, one after the other, that put the songs at [indices] straight after the one at [current], in their order.
+ * The song playing stays where it is, songs in their place already aren't moved, and neighbours move together: the
+ * player tells everyone of each move.
+ */
+fun queuePlayNextMoves(indices: List<Int>, current: Int, count: Int): List<QueueMove> {
+    if (current !in 0 until count) return emptyList()
+    val ticked = indices.filter { it in 0 until count && it != current }.distinct().sorted()
+    val before = ticked.filter { it < current }
+    val moves = ArrayList<QueueMove>()
+    // From before the one playing, the last run first: the places of the runs before it stay right, and each run comes
+    // straight after the one playing, before the run moved there last.
+    var playing = current
+    for (run in queueRemoveRanges(before, count)) {
+        val n = run.count()
+        playing -= n
+        moves += QueueMove(run.first, n, playing + 1)
+    }
+    // From after it, the first run first: each comes behind all that are there already, whose places don't change.
+    var to = current + 1
+    for (run in queueRemoveRanges(ticked - before.toSet(), count).asReversed()) {
+        val n = run.count()
+        if (run.first != to) moves += QueueMove(run.first, n, to)
+        to += n
+    }
+    return moves
+}

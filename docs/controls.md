@@ -10,7 +10,7 @@ counts every control in the app, whether made from a piece or by hand with a rol
 | On or off | **Switch** | `SiansaSwitch`, on a row through `SwitchRow` or `SwitchLine` | Material's switch, a checkbox |
 | Pick one of a few | **Choice bar** | `PickBar` (through `PickOne`), `GlassPickBar` on glass, `MoodSegment` in Create a Vibe | Material's segmented or radio buttons |
 | Pick one of many, or with a line on each | **Pick list** | Rows with `PickMark` | Material's radio button |
-| Pick many rows in a list | **Checkbox** | Material's `Checkbox` | Anywhere but a list |
+| Pick many rows in a list | **Checkbox** | Material's `Checkbox`; `TickMark` on a song row | Anywhere but a list |
 | An amount | **Slider** | `SliderRow`, or `SheetSlider` on one line of a sheet | |
 
 ## The pill
@@ -38,11 +38,13 @@ The knob stretches as it slides and lands round (docs/motion.md). Its colours ch
 
 ## A row's cog
 
-Every row of Home has the same cog: one sheet (`RowSheet`), with the same lines in the same places, built from `SwitchLine`
-and `ValueLine`. `RowSheetTest` measures where each line is for every row and every card type, in large text too.
+Every row of Home has the same cog: one sheet (`RowSheet`), with the lines that change something for that row, in one order, built from the
+card types' strip (`LookStrip`), `SwitchLine` and `ValueLine`. A card of your own has no sheet: its cog opens its page,
+with the same strip and lines (`CardLookLines`). `RowSheetTest` checks which lines are there for every row and every card type, in large text too, and
+`RowChoicesDrawnTest` draws each row with every choice its cog offers: one that changes nothing fails it.
 
-- A new choice is a line for every row. Where a card type settles it, the line stays and says how in a few words, quiet and
-  with nothing to press (`rowLines`).
+- A new choice is a line for every row it does something for. Where a card type or what the row holds settles it, the line
+  is left out (`rowLines`), and so is a card type that draws the row as another does (`cardTypes`).
 - What only one row has goes in the last part, **This row** (`RowOwn`).
 - A line's words fit one line at 130 % text.
 

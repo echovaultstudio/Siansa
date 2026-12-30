@@ -40,7 +40,7 @@ class PlayerPagesSwipeTest {
     private lateinit var pages: PlayerPages
 
     /** Now playing's two pages with the name under them, as the player lays them out. */
-    private fun player(moves: Boolean = true) {
+    private fun player(moves: Boolean = true, name: Modifier = Modifier.height(80.dp)) {
         compose.setContent {
             val scope = rememberCoroutineScope()
             pages = remember { PlayerPages(scope) }
@@ -48,7 +48,7 @@ class PlayerPagesSwipeTest {
             pages.slidePx = SLIDE
             Column(Modifier.fillMaxSize()) {
                 CoverPages(pages, cover = { Box(Modifier.fillMaxSize()) }) { Box(Modifier.fillMaxSize().testTag("info")) }
-                Box(Modifier.fillMaxWidth().height(80.dp).pageDrag(pages).testTag("name"))
+                Box(name) { Box(Modifier.fillMaxWidth().height(80.dp).pageDrag(pages).testTag("name")) }
             }
         }
         compose.waitForIdle()
@@ -131,6 +131,19 @@ class PlayerPagesSwipeTest {
         touch("name") { up() }
         compose.mainClock.autoAdvance = true
         restsOn(0, "let go to the right")
+    }
+
+    @Test fun drawnSmallerThePagesStayUnderTheFinger() {
+        // Drawn at half its size, the name itself measures twice what the finger does on the screen.
+        player(name = Modifier.height(40.dp).shrinkToFit())
+        touch("name") { down(Offset(width * 0.9f, centerY)); moveBy(Offset(-200f, 0f), 60) }
+        val before = pages.at
+        touch("name") { moveBy(Offset(-200f, 0f), 60) }
+        compose.runOnIdle { assertEquals(200f / SLIDE, pages.at - before, 0.002f) }
+        touch("name") { up() }
+        settle()
+        swipe(-280f, steps = 8, ms = 60)
+        restsOn(0, "a slow short swipe is no flick")
     }
 
     @Test fun withoutMotionItIsThereAtOnce() {

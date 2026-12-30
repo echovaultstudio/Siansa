@@ -59,6 +59,37 @@ class PinToHomeTest {
         assertEquals(true to false, shortcut to card)
     }
 
+    /** A vibe's pin is among Home's mixes: in the card's place, in its own words, also on a sheet it closes. */
+    @Test fun aVibesPinSaysWhereItGoes() {
+        var closed = 0
+        show {
+            PageActions("Rainy Sunday", "40 songs", null, false, shortcut = PinToggle(shortcut) { shortcut = !shortcut },
+                card = PinToggle(card, CardPinWords.AMONG_MIXES) { card = !card }.closing { closed++ },
+                download = null, onDownload = {}, onQueue = {}, onPlaylist = {})
+        }
+        assertEquals(1, compose.onAllNodesWithTag("pageCard").fetchSemanticsNodes().size)
+        compose.onNodeWithText("Pin to Home").performClick()
+        assertEquals(false to true, shortcut to card)
+        assertEquals(1, closed)
+        compose.onNodeWithText("On Home").assertExists()
+    }
+
+    /** A vibe's bar is a playlist's (+, Play, Shuffle): its mix controls are a line of its +. */
+    @Test fun aVibesOwnLinesDoWhatTheySay() {
+        val tapped = mutableListOf<String>()
+        show { androidx.compose.foundation.layout.Column { VibeActionLines({ tapped += "shape" }, { tapped += "rename" }, { tapped += "delete" }) } }
+        listOf("Shape your sound", "Rename", "Delete vibe").forEach { compose.onNodeWithText(it).performClick() }
+        assertEquals(listOf("shape", "rename", "delete"), tapped)
+    }
+
+    /** The mix controls say in their own sheet why the mix couldn't be made again: it covers the page's messages. */
+    @Test fun theMixControlsSayWhatWentWrong() {
+        show { ShapeSound(busy = false, canReset = true, onReset = { shortcut = true }, problem = "No songs like that") {} }
+        compose.onNodeWithText("No songs like that").assertExists()
+        compose.onNodeWithTag("vibeReset").performClick()
+        assertEquals(true, shortcut)
+    }
+
     @Test fun aPageThatCantBeACardHasOnlyTheShortcut() {
         sheet(canBeACard = false)
         compose.onNodeWithTag("pagePin").assertExists()
@@ -76,42 +107,12 @@ class PinToHomeTest {
         assertEquals(true to true, shortcut to card)
     }
 
-    @Test fun aPinnedPagesCogTakesItOffHome() {
-        var removed = 0
-        val pinned = PinnedCard.ofPage("playlist/1", "Gym", null)!!
-        compose.setContent { SiansaTheme { CardRowSheet(pinned, PictureColours.COVERS, onChange = {}, onDismiss = {}, onContents = {}, onRemove = { removed++ }, sheet = false) } }
-        compose.onNodeWithTag("cardRemove").performScrollTo().performClick()
-        assertEquals(1, removed)
-    }
-
-    @Test fun aPinnedPageIsTakenOffFromItsRowInArrangeHome() {
-        var order by mutableStateOf(listOf(HomeRow.card("c1"), HomeRow.of(HomeSection.QUICK), HomeRow.card("c2")))
-        var asked by mutableStateOf<HomeRow?>(null)
-        compose.setContent {
-            SiansaTheme {
-                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true,
-                    cardTitles = mapOf("c1" to "Gym", "c2" to "By rules"), pinned = setOf(HomeRow.card("c1")), onTakeOff = { asked = it })
-                asked?.let { row -> TakeOffHomeDialog("Gym", TakeOff.PAGE, { asked = null }) { order = order - row } }
-            }
-        }
-        // Only the pinned page has the button; Keep keeps it.
-        compose.onNodeWithTag("arrangeTakeOff").performClick()
-        compose.onNodeWithText("Keep").performClick()
-        compose.onNodeWithText("Gym").assertExists()
-        // Taken off, its row leaves the open list; the others stay.
-        compose.onNodeWithTag("arrangeTakeOff").performClick()
-        compose.onNodeWithTag("takeOffHome").performClick()
-        compose.onNodeWithText("Gym").assertDoesNotExist()
-        compose.onNodeWithTag("arrangeTakeOff").assertDoesNotExist()
-        compose.onNodeWithText("By rules").assertExists()
-    }
-
     @Test fun aRowThatsBackReturnsToTheOpenList() {
         val all = listOf(HomeRow.card("c1"), HomeRow.card("c2"), HomeRow.card("c3"))
         var order by mutableStateOf(all - all[1])
         compose.setContent {
             SiansaTheme {
-                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, onDismiss = {}, asPage = true, cardTitles = mapOf("c1" to "Gym", "c2" to "Sunday", "c3" to "Rain"))
+                ArrangeHomeSheet(order, emptySet(), onChange = {}, onHiddenChange = {}, cardTitles = mapOf("c1" to "Gym", "c2" to "Sunday", "c3" to "Rain"))
             }
         }
         compose.onNodeWithText("Sunday").assertDoesNotExist()
@@ -133,15 +134,21 @@ class PinToHomeTest {
         val part = HomeRow.of(HomeSection.PORTAL_TIMES)
         var order by mutableStateOf(listOf(part, HomeRow.of(HomeSection.QUICK)))
         var hidden by mutableStateOf(emptySet<HomeSection>())
-        var takenOff: HomeRow? = null
+        var takenOff: HomeSection? = null
         compose.setContent {
             SiansaTheme {
-                ArrangeHomeSheet(order, hidden, onChange = {}, onHiddenChange = { hidden = it }, onDismiss = {}, asPage = true,
-                    pinned = setOf(part), onTakeOff = { takenOff = it; order = order - it; hidden = hidden + it.section })
+                ArrangeHomeSheet(order, hidden, onChange = {}, onHiddenChange = { hidden = it },
+                    pinned = setOf(part.section), onTakeOff = { takenOff = it; order = order - HomeRow.of(it); hidden = hidden + it })
             }
         }
-        compose.onNodeWithTag("arrangeTakeOff").performClick()
-        assertEquals(part, takenOff)
+        // Under its cog; a row that isn't pinned there has no such button.
+        compose.onAllNodesWithTag("homeLookCog")[1].performClick()
+        compose.onNodeWithTag("takeOff").assertDoesNotExist()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("homeLookCog")[0].performClick()
+        compose.onNodeWithTag("takeOff").performScrollTo().performClick()
+        assertEquals(part.section, takenOff)
         compose.onNodeWithText("Forgotten favourites").assertDoesNotExist()
         // Hiding another row afterwards doesn't bring it back.
         compose.onNodeWithContentDescription("Hide Shortcuts").performClick()
@@ -158,8 +165,8 @@ class PinToHomeTest {
 
     @Test fun aPickIsAddedOnceAndOneThatsThereIsnt() {
         val picked = mutableListOf<String>()
-        show { CardPageChoices("", {}, firstChoices(listOf(Playlist("p1", "Gym", 2))), onHome = { it == "liked" }) { picked += it.route } }
-        compose.onNodeWithText("On Home as a card").performClick()
+        show { androidx.compose.foundation.layout.Column { CardPageChoices("", {}, firstChoices(listOf(Playlist("p1", "Gym", 2))), onHome = { it == "liked" }) { picked += it.route } } }
+        compose.onNodeWithText("On Home").performClick()
         compose.onNodeWithText("Gym").performClick()
         assertEquals(listOf("playlist/p1"), picked)
     }

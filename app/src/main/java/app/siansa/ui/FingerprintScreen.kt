@@ -80,6 +80,7 @@ private fun FingerprintPage(nav: NavController) {
         p?.songIds?.let { graph.generator.resolveSongs(it) }.orEmpty()
     }
     val list = songs.valueOrNull().orEmpty()
+    val tickList = rememberTickList("songs", songs.valueOrNull())
 
     // The header, as the time machine's: the covers of the songs played most, blurred into a mix
     // of their colours. A few small covers the lists already show, read
@@ -142,7 +143,7 @@ private fun FingerprintPage(nav: NavController) {
             if (list.isNotEmpty()) {
                 item { SectionTitle("The songs") }
                 itemsIndexed(list, key = { i, s -> "$i-${s.id}" }) { i, song ->
-                    SongRow(song = song, onClick = { graph.player.play(list, i) }, leading = "${i + 1}")
+                    SongRow(song = song, tick = TickSpot(tickList, i), onClick = { graph.player.play(list, i) }, leading = "${i + 1}")
                 }
             }
         }

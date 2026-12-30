@@ -38,16 +38,16 @@ jobs:
     timeout-minutes: 40
     steps:
       # The whole history, main's too: the release notes list the changelog notes main hasn't released yet.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: "8.14.9"
 
@@ -99,11 +99,15 @@ jobs:
 
           Latest change: $(git log -1 --format=%s)"
           # What's in it: every change since the last release, in the order added, the ones since the last build
-          # marked New (scripts/release_notes.py dev; the rule is in CLAUDE.md). The tag still points at that build until it's moved below.
-          git fetch -q origin +refs/heads/main:refs/remotes/origin/main "+refs/tags/$tag:refs/tags/$tag" 2>/dev/null || true
+          # marked New (scripts/release_notes.py dev; the rule is in CLAUDE.md). A build of another branch
+          # lists what that branch adds first, apart from what it has from dev. The tag still points at that build until it's moved below.
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main +refs/heads/dev:refs/remotes/origin/dev || true
+          git fetch -q origin "+refs/tags/$tag:refs/tags/$tag" 2>/dev/null || true
+          dev=""
+          if [ "$GITHUB_REF_NAME" != dev ]; then dev=origin/dev; fi
           since=$(git rev-parse -q --verify "refs/tags/$tag^{commit}" || true)
           printf '%s\n\n' "$notes" > notes.md
-          python3 scripts/release_notes.py dev --main origin/main ${since:+--since "$since"} >> notes.md \
+          python3 scripts/release_notes.py dev --main origin/main ${dev:+--dev "$dev"} ${since:+--since "$since"} >> notes.md \
             || echo "_The changelog couldn't be listed for this build._" >> notes.md
           git tag -f "$tag"
           git push -f origin "$tag"

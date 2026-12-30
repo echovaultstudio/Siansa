@@ -7,7 +7,6 @@ import app.siansa.data.came
 import app.siansa.data.homeRow
 import app.siansa.mix.CardRow
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import app.siansa.data.PictureColours
@@ -18,7 +17,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Visibility
@@ -59,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.zIndex
-import app.siansa.data.HomeLook
 import app.siansa.data.HomeSection
 import app.siansa.data.HomeRow
 import androidx.compose.material3.OutlinedButton
@@ -69,25 +65,9 @@ import app.siansa.log.AppLog
 import app.siansa.data.moved
 import app.siansa.data.movesFirstVisible
 
-/**
- * Home's settings panel with the saved settings, from Home's button or Settings › Home (issue #780): Sources
- * ([startOnSources]) or Arrange. A card's cog closes it and opens the card's own page.
- */
-@Composable
-fun HomeSettingsSheet(nav: androidx.navigation.NavController, startOnSources: Boolean, asPage: Boolean = false, onDismiss: () -> Unit) {
-    // Sources is a sheet of its own: Arrange isn't part of it.
-    if (startOnSources) {
-        SourcesSheet(onDismiss)
-        return
-    }
-    val s by LocalGraph.current.settings.state.collectAsStateWithLifecycle()
-    // Its sample cards, and a row's in its cog, are as strong as Home's own.
-    androidx.compose.runtime.CompositionLocalProvider(LocalCardStrength provides CardStrength.of(s.homeIntensity)) { SavedArrangeHome(nav, s, asPage, onDismiss) }
-}
-
 /** Arrange Home with the saved settings ([s]): each change is saved as it's made. */
 @Composable
-private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSettings, asPage: Boolean, onDismiss: () -> Unit) {
+private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSettings) {
     val graph = LocalGraph.current
     // A row set to another look here is that size at once: Home doesn't keep the height it had (keepRowHeight).
     androidx.compose.runtime.LaunchedEffect(s) { HomeRowHeights.clear() }
@@ -115,32 +95,15 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     if (cards == null) return
     val rows = HomeRow.of(s.homeOrder, s.homeRows, cards.map { it.id })
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var cardCog by remember { mutableStateOf<String?>(null) }
-    // The row being taken off Home, asked about before it goes.
-    var takingOff by remember { mutableStateOf<HomeRow?>(null) }
-    takingOff?.let { row ->
-        val card = cards.firstOrNull { it.id == row.card }
-        when {
-            card != null -> TakeOffHomeDialog(card.title.ifBlank { "Your card" }, if (card.source == app.siansa.mix.CardSource.PAGE) TakeOff.PAGE else TakeOff.CARD, onDismiss = { takingOff = null }) {
-                graph.scope.launch { graph.pinnedCards.remove(card.id) }
-            }
-            row.card == null -> TakeOffHomeDialog(shownNames(others)[row.section] ?: row.section.label, TakeOff.PORTAL, onDismiss = { takingOff = null }) {
-                AppLog.i("Home", "Taken off: ${row.section.id}")
-                graph.settings.takeOffHome(row.section)
-            }
+    // Once, however often it's tapped until the page is there.
+    fun open(page: String) = nav.navigate(page) { launchSingleTop = true }
+    // The Portal's row being taken off Home, asked about before it goes. A card of yours is deleted on its own page.
+    var takingOff by remember { mutableStateOf<HomeSection?>(null) }
+    takingOff?.let { section ->
+        TakeOffHomeDialog(shownNames(others)[section] ?: section.label, TakeOff.PORTAL, onDismiss = { takingOff = null }) {
+            AppLog.i("Home", "Taken off: ${section.id}")
+            graph.settings.takeOffHome(section)
         }
-    }
-    cards.firstOrNull { it.id == cardCog }?.let { card ->
-        CardRowSheet(card, s.homeColour, onChange = { scope.launch { graph.pinnedCards.update(it) } }, onDismiss = { cardCog = null },
-            onContents = {
-                cardCog = null
-                onDismiss()
-                nav.navigate("settings/cards/edit/${card.id}")
-            },
-            onRemove = {
-                cardCog = null
-                takingOff = HomeRow.card(card.id)
-            })
     }
     // The Portal's parts are rows here only while Siansa Beats makes a Portal: without it they have nothing to show.
     val portalRows = beatsOn && app.siansa.net.BeatsSound.portal.collectAsStateWithLifecycle().value
@@ -156,11 +119,11 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             AppLog.i("Home", "Card \"${card.title}\": ${if (shown) "shown" else "hidden"}")
             scope.launch { graph.pinnedCards.update(card.copy(shown = shown)) }
         },
-        // A card's cog: the same sheet as any row's.
-        onOpenCard = { id -> cardCog = id },
-        // Your cards, and what the Portal has a pin for while there is a Portal to pin it on again.
-        pinned = (cards.map { HomeRow.card(it.id) } + if (portalRows) HomeSection.PINNED_ON_PORTAL.map(HomeRow::of) else emptyList()).toSet(),
-        onTakeOff = { row -> takingOff = row },
+        // A card's cog: its page, which has all of it, its look too.
+        onOpenCard = { id -> open("settings/cards/edit/$id") },
+        // What the Portal has a pin for, while there is a Portal to pin it on again.
+        pinned = if (portalRows) HomeSection.PINNED_ON_PORTAL else emptySet(),
+        onTakeOff = { takingOff = it },
         gap = s.homeGap, onGapChange = {
         AppLog.i("Home", "Spacing: ${homeGapLabel(it)}")
         graph.settings.setHomeGap(it)
@@ -172,7 +135,7 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
     }, onHiddenChange = {
         AppLog.i("Home", "Hidden: ${HomeSection.formatHidden(it).ifEmpty { "none" }}")
         graph.settings.setHomeHidden(it)
-    }, onDismiss = onDismiss, asPage = asPage,
+    }, 
         rowOf = { section -> s.homeRow(section, beats(section)) },
         onRowChange = { section, row ->
             AppLog.i("Home", "${section.label}: ${rowChanges(section, graph.settings.current.homeRow(section, beats(section)), row)}")
@@ -232,16 +195,12 @@ private fun SavedArrangeHome(nav: androidx.navigation.NavController, s: AppSetti
             AppLog.i("Home", "Every row back in its own look, every card in its cover's colour")
             graph.settings.resetHomeLooks()
         },
-        onCreateCard = { kind ->
-            AppLog.i("Home", "Create a card: $kind")
-            onDismiss()
-            NewCard.entries.firstOrNull { it.id == kind }?.let { nav.navigate(it.route) }
-        },
+        onCreateCard = { open(NEW_CARD_ROUTE) },
     )
 }
 
 /**
- * Arrange Home, from Home's menu (Sources has a sheet of its own, [SourcesSheet]).
+ * What's on Arrange Home's page ([ArrangeHomePage]), without the saved settings, for tests too.
  *
  * Arrange is a short list of Home's sections to drag into a new order: hold a row, or grab its handle, and move it.
  * Only the row being dragged follows the finger; the others slide out of the way. The order is saved
@@ -253,9 +212,6 @@ fun ArrangeHomeSheet(
     hidden: Set<HomeSection>,
     onChange: (List<HomeRow>) -> Unit,
     onHiddenChange: (Set<HomeSection>) -> Unit,
-    onDismiss: () -> Unit,
-    // Drawn as a page of its own (Settings › Home › Arrange Home) rather than a sheet.
-    asPage: Boolean = false,
     // What another service puts in a row instead of its own (Siansa Beats' mixes), said under it.
     holds: Map<HomeSection, String> = emptyMap(),
     // A row's name in place of its section's (the shown users' rows: "Made for Kids", issue #1624).
@@ -266,7 +222,7 @@ fun ArrangeHomeSheet(
     gap: Int = AppSettings.HOME_GAP_DEFAULT,
     onGapChange: (Int) -> Unit = {},
     // How each row is set (issue #655), what its cog does to that, and back to how it came. The same for every row; a
-    // card of yours has the same sheet, opened by [onOpenCard].
+    // card of yours opens its page instead ([onOpenCard]).
     rowOf: (HomeSection) -> CardRow = { cameAs(RowOf(it)) },
     // The settings Home came with, which Reset goes back to.
     came: AppSettings = AppSettings(),
@@ -275,8 +231,8 @@ fun ArrangeHomeSheet(
     // What single rows have of their own under their cogs.
     own: RowOwn = RowOwn(),
     onResetLooks: () -> Unit = {},
-    // Create a card: opens a new card of the kind picked ([NewCard.id]); null shows no button.
-    onCreateCard: ((String) -> Unit)? = null,
+    // New card: opens its page; null shows no button.
+    onCreateCard: (() -> Unit)? = null,
     // The rows listed here, in Reset's order: all but the notices, which are the top of Home (issue #872), your cards
     // where Your cards was.
     sections: List<HomeRow> = (HomeSection.default - HomeSection.NOTICES - HomeSection.CARDS).map(HomeRow::of),
@@ -285,9 +241,9 @@ fun ArrangeHomeSheet(
     hiddenCards: Set<String> = emptySet(),
     onCardShown: (String, Boolean) -> Unit = { _, _ -> },
     onOpenCard: (String) -> Unit = {},
-    // The rows that were pinned or made, which can be taken off Home; the others can only be hidden.
-    pinned: Set<HomeRow> = emptySet(),
-    onTakeOff: (HomeRow) -> Unit = {},
+    // The rows pinned on the Portal, which can be taken off Home under their cogs; the others can only be hidden.
+    pinned: Set<HomeSection> = emptySet(),
+    onTakeOff: (HomeSection) -> Unit = {},
     // Where Home's cards take their colour from and how strong it is, set at the top; and the cards of yours (by their ids)
     // with a colour of their own, set in their cogs. [colourSamples] are what the colour is tried on.
     homeColour: PictureColours = PictureColours.COVERS,
@@ -304,8 +260,8 @@ fun ArrangeHomeSheet(
     // The hidden rows by their keys: sections' and cards'.
     var hiddenItems by remember(hiddenCards, hidden) { mutableStateOf(hidden.map { it.id }.toSet() + hiddenCards.map { HomeRow.CARD + it }) }
     fun hiddenSections() = HomeSection.entries.filter { it.id in hiddenItems }.toSet()
-    // The Portal's rows are Siansa Beats' mixes too.
-    fun of(section: HomeSection) = RowOf(section, names[section] ?: section.label, beats = section in holds || section.portal)
+    // The Portal's rows are Siansa Beats' mixes too. Today's mix is drawn as the phone's own whoever makes it, with no cover of Beats'.
+    fun of(section: HomeSection) = RowOf(section, names[section] ?: section.label, beats = (section in holds && section != HomeSection.TODAY) || section.portal)
     picking?.let { section ->
         // The sheet stays open: a look's own choices are in it too.
         RowSheet(
@@ -313,11 +269,11 @@ fun ArrangeHomeSheet(
             onHome = section.id !in hiddenItems,
             onOnHome = { hiddenItems = if (it) hiddenItems - section.id else hiddenItems + section.id; onHiddenChange(hiddenSections()) },
             homeColour = homeColour, onReset = { onResetRow(section) }, needs = own.needsOf(section), own = own.linesOf(section),
-            came = cameAs(of(section), came),
+            came = cameAs(of(section), came), onTakeOff = if (section in pinned) ({ picking = null; onTakeOff(section) }) else null,
         )
     }
     // The colour of its own a row or a card of yours has, as its cog says it ([rowColourShown]); null: Home's.
-    fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowColourShown(rowOf(row.section))
+    fun ownColour(row: HomeRow): PictureColours? = if (row.card != null) cardColours[row.card] else rowColourShown(of(row.section), rowOf(row.section))
     var items by remember { mutableStateOf(order) }
     // A row taken off Home while this is open leaves the list too, and one that's back (its service answers again) returns.
     LaunchedEffect(order) { items = keepUnlisted(items.filter { it in order }, order) }
@@ -401,178 +357,164 @@ fun ArrangeHomeSheet(
     val listed = sections.filter { it.card == null }.map { it.key }.toSet()
     val hiddenAtFirst = came.homeHidden.map { it.id }.toSet() intersect listed
     val rehidden = (hiddenItems intersect listed) != hiddenAtFirst
-    SheetOrPage(asPage, onDismiss) {
-        androidx.compose.foundation.layout.BoxWithConstraints {
-        // With Colour open, or in large letters, what's above the list scrolls by itself: the list keeps its room.
-        val topMost = maxHeight * ABOVE_LIST_MOST
-        Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small)) {
-            Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    // As a page, its title is the page's (Arrange Home has its own page in Home page).
-                    if (!asPage) Text("Arrange Home", style = TextStyles.Title, fontWeight = FontWeight.Bold)
+    androidx.compose.foundation.layout.BoxWithConstraints {
+    // With Colour open, or in large letters, what's above the list scrolls by itself: the list keeps its room.
+    val topMost = maxHeight * ABOVE_LIST_MOST
+    Column(Modifier.navigationBarsPadding().padding(bottom = Space.Small)) {
+        Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Small), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "What's on Home, in what order, and how its cards look.",
+                    style = TextStyles.Small,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(
+                onClick = {
+                    if (items != sections) {
+                        list.requestScrollToItem(0)  // the reset order shows from its top (#614)
+                        items = sections
+                        onChange(items)
+                    }
+                    // Only what's listed here shows or hides as it came: notices hidden in Settings stay hidden; your
+                    // cards stay as you set them.
+                    if (rehidden) {
+                        hiddenItems = hiddenItems - listed + hiddenAtFirst
+                        onHiddenChange(hiddenSections())
+                    }
+                    if (gap != came.homeGap) onGapChange(came.homeGap)
+                    if (relooked) onResetLooks()
+                },
+                enabled = items != sections || rehidden || gap != came.homeGap || relooked,
+            ) { Text("Reset") }
+        }
+        Column(Modifier.heightIn(max = topMost).verticalScroll(rememberScrollState()).testTag("arrangeAbove")) {
+        SheetLabel("Cards")
+        HomeColourPart(
+            homeColour, homeIntensity, onHomeColour, onHomeIntensity, Modifier.padding(horizontal = Space.Page),
+            samples = colourSamples, apart = items.count { ownColour(it) != null }, onAllAsHome = onAllAsHome, opened = colourOpened,
+        )
+        // A card of your own.
+        if (onCreateCard != null) {
+            OutlinedButton(onClick = onCreateCard, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
+                Icon(Icons.Rounded.Add, null)
+                Text("New card", Modifier.padding(start = Space.Small))
+            }
+        }
+        SheetLabel("Spacing")
+        SpacingRow(gap, onGapChange)
+        }
+        @Composable
+        fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(row: HomeRow, first: Boolean) {
+                val section = row.section
+                // One of your cards: its own name.
+                val label = row.card?.let { cardTitles[it] ?: "Your card" } ?: names[section] ?: section.label
+                val lifted = row == dragging
+                val isHidden = row.key in hiddenItems
+                // Plain rows: only the one being held is a lifted card.
+                Surface(
+                    color = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent,
+                    shape = RoundedCornerShape(Corner.Card),
+                    modifier = Modifier
+                        .then(
+                            if (lifted) Modifier.animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null) // motion: exact (the lifted row follows the finger)
+                            else Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.drag(), fadeOutSpec = null)
+                        )
+                        .zIndex(if (lifted) 1f else 0f)
+                        .graphicsLayer { translationY = if (lifted) offset else 0f }
+                        .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(Corner.Card)) else Modifier)
+                        .fillMaxWidth()
+                        .pointerInput(row) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { start(row) },
+                                onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
+                                onDragEnd = { end() },
+                                onDragCancel = { end() },
+                            )
+                        },
+                ) {
+                    // At least a row's height, taller when the line under the name wraps (it was cut off).
+                    Row(Modifier.heightIn(min = 52.dp).padding(start = Space.Small).then(if (!lifted && !first) Modifier.hairlineAbove() else Modifier), verticalAlignment = Alignment.CenterVertically) {
+                        // The handle moves straight away, without the hold.
+                        Icon(
+                            Icons.Rounded.DragIndicator,
+                            contentDescription = "Move $label",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .pointerInput(row) {
+                                    detectDragGestures(
+                                        onDragStart = { start(row) },
+                                        onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
+                                        onDragEnd = { end() },
+                                        onDragCancel = { end() },
+                                    )
+                                }
+                                .padding(horizontal = Space.Small, vertical = Space.Page)
+                                .size(IconSize.Normal),
+                        )
+                        // Hidden rows stay in the list, dimmed, so they keep their place and can come back.
+                        Column(Modifier.weight(1f).padding(start = Space.Tight, top = Space.Small, bottom = Space.Small).alpha(if (isHidden) 0.6f else 1f)) {
+                            Text(
+                                label,
+                                style = TextStyles.Body,
+                                // A page's name can be long: two lines of it at most.
+                                maxLines = if (row.card != null) 2 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                            )
+                            // Rows Siansa Beats fills carry a small tag, and Today's mix, empty then, says so.
+                            val who = whose[section]
+                            if (row.card == null && who != null && section in holds) WhoseRowTag(arrangeTag(section, holds) ?: "Siansa Beats", who)
+                            else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
+                            // A row that doesn't follow Home's Colour says which one it has.
+                            ownColour(row)?.let { OwnColour(it) }
+                        }
+                        IconButton(onClick = {
+                            hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
+                            if (row.card != null) onCardShown(row.card, isHidden) else onHiddenChange(hiddenSections())
+                        }) {
+                            Icon(
+                                if (isHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                contentDescription = if (isHidden) "Show $label" else "Hide $label",
+                                tint = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        // Every row's cog opens the same choices (#1261), Your cards' too.
+                        IconButton(onClick = { if (row.card != null) onOpenCard(row.card) else picking = section }, modifier = Modifier.testTag("homeLookCog")) {
+                            Icon(
+                                Icons.Rounded.Settings,
+                                contentDescription = "Look of $label",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+        }
+        SheetLabel("Sections", "hold to move")
+        // One grouped list: the rows on a raised surface, a hairline between them.
+        LazyColumn(
+            state = list, userScrollEnabled = dragging == null,
+            modifier = Modifier.padding(horizontal = Space.Page).glassBox(glassCardShape).testTag("arrangeSections"),
+            // It runs on behind the mini player and the tabs, its last row scrolling clear of them (issue #1674).
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current),
+        ) {
+            // The rows on Home in their order, then the hidden ones under their own heading. Each keeps its place in the order, so one
+            // shown again goes back where it was.
+            val onHome = items.filter { it.key !in hiddenItems }
+            val off = items.filter { it.key in hiddenItems }
+            items(onHome, key = { it.key }) { row -> SectionLine(row, first = row == onHome.firstOrNull()) }
+            if (off.isNotEmpty()) {
+                item(key = "hiddenHeading") {
                     Text(
-                        "What's on Home, in what order, and how its cards look.",
-                        style = TextStyles.Small,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        "Hidden".uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em),
+                        modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.drag(), fadeOutSpec = null).fillMaxWidth().hairlineAbove()
+                            .padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small).testTag("arrangeHiddenHeading"),
                     )
                 }
-                TextButton(
-                    onClick = {
-                        if (items != sections) {
-                            list.requestScrollToItem(0)  // the reset order shows from its top (#614)
-                            items = sections
-                            onChange(items)
-                        }
-                        // Only what's listed here shows or hides as it came: notices hidden in Settings stay hidden; your
-                        // cards stay as you set them.
-                        if (rehidden) {
-                            hiddenItems = hiddenItems - listed + hiddenAtFirst
-                            onHiddenChange(hiddenSections())
-                        }
-                        if (gap != came.homeGap) onGapChange(came.homeGap)
-                        if (relooked) onResetLooks()
-                    },
-                    enabled = items != sections || rehidden || gap != came.homeGap || relooked,
-                ) { Text("Reset") }
-            }
-            Column(Modifier.heightIn(max = topMost).verticalScroll(rememberScrollState()).testTag("arrangeAbove")) {
-            SheetLabel("Cards")
-            HomeColourPart(
-                homeColour, homeIntensity, onHomeColour, onHomeIntensity, Modifier.padding(horizontal = Space.Page),
-                samples = colourSamples, apart = items.count { ownColour(it) != null }, onAllAsHome = onAllAsHome, opened = colourOpened,
-            )
-            // A card of your own.
-            if (onCreateCard != null) {
-                var creating by remember { mutableStateOf(false) }
-                OutlinedButton(onClick = { creating = true }, modifier = Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Page, top = Space.Small).testTag("createCard")) {
-                    Icon(Icons.Rounded.Add, null)
-                    Text("Create a card", Modifier.padding(start = Space.Small))
-                }
-                if (creating) CreateCardDialog(onPick = { creating = false; onCreateCard(it) }) { creating = false }
-            }
-            SheetLabel("Spacing")
-            SpacingRow(gap, onGapChange)
-            }
-            @Composable
-            fun androidx.compose.foundation.lazy.LazyItemScope.SectionLine(row: HomeRow, first: Boolean) {
-                    val section = row.section
-                    // One of your cards: its own name.
-                    val label = row.card?.let { cardTitles[it] ?: "Your card" } ?: names[section] ?: section.label
-                    val lifted = row == dragging
-                    val isHidden = row.key in hiddenItems
-                    // Plain rows: only the one being held is a lifted card.
-                    Surface(
-                        color = if (lifted) MaterialTheme.colorScheme.surfaceContainerHighest else androidx.compose.ui.graphics.Color.Transparent,
-                        shape = RoundedCornerShape(Corner.Card),
-                        modifier = Modifier
-                            .then(
-                                if (lifted) Modifier.animateItem(fadeInSpec = null, placementSpec = null, fadeOutSpec = null) // motion: exact (the lifted row follows the finger)
-                                else Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.drag(), fadeOutSpec = null)
-                            )
-                            .zIndex(if (lifted) 1f else 0f)
-                            .graphicsLayer { translationY = if (lifted) offset else 0f }
-                            .then(if (lifted) Modifier.shadow(6.dp, RoundedCornerShape(Corner.Card)) else Modifier)
-                            .fillMaxWidth()
-                            .pointerInput(row) {
-                                detectDragGesturesAfterLongPress(
-                                    onDragStart = { start(row) },
-                                    onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
-                                    onDragEnd = { end() },
-                                    onDragCancel = { end() },
-                                )
-                            },
-                    ) {
-                        // At least a row's height, taller when the line under the name wraps (it was cut off).
-                        Row(Modifier.heightIn(min = 52.dp).padding(start = Space.Small).then(if (!lifted && !first) Modifier.hairlineAbove() else Modifier), verticalAlignment = Alignment.CenterVertically) {
-                            // The handle moves straight away, without the hold.
-                            Icon(
-                                Icons.Rounded.DragIndicator,
-                                contentDescription = "Move $label",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .pointerInput(row) {
-                                        detectDragGestures(
-                                            onDragStart = { start(row) },
-                                            onDrag = { change, amount -> change.consume(); dragBy(amount.y) },
-                                            onDragEnd = { end() },
-                                            onDragCancel = { end() },
-                                        )
-                                    }
-                                    .padding(horizontal = Space.Small, vertical = Space.Page)
-                                    .size(IconSize.Normal),
-                            )
-                            // Hidden rows stay in the list, dimmed, so they keep their place and can come back.
-                            Column(Modifier.weight(1f).padding(start = Space.Tight, top = Space.Small, bottom = Space.Small).alpha(if (isHidden) 0.6f else 1f)) {
-                                Text(
-                                    label,
-                                    style = TextStyles.Body,
-                                    // A page's name can be long: two lines of it at most.
-                                    maxLines = if (row.card != null) 2 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                    color = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                                )
-                                // Rows Siansa Beats fills carry a small tag, and Today's mix, empty then, says so.
-                                val who = whose[section]
-                                if (row.card == null && who != null && section in holds) WhoseRowTag(arrangeTag(section, holds) ?: "Siansa Beats", who)
-                                else (if (row.card != null) "Your card" else arrangeTag(section, holds))?.let { RowTag(it) }
-                                // A row that doesn't follow Home's Colour says which one it has.
-                                ownColour(row)?.let { OwnColour(it) }
-                            }
-                            // Before the eye, so the eyes and cogs stay under each other.
-                            if (row in pinned) {
-                                IconButton(onClick = { onTakeOff(row) }, modifier = Modifier.testTag("arrangeTakeOff")) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Take $label off Home", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                            IconButton(onClick = {
-                                hiddenItems = if (isHidden) hiddenItems - row.key else hiddenItems + row.key
-                                if (row.card != null) onCardShown(row.card, isHidden) else onHiddenChange(hiddenSections())
-                            }) {
-                                Icon(
-                                    if (isHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (isHidden) "Show $label" else "Hide $label",
-                                    tint = if (isHidden) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                            // Every row's cog opens the same choices (#1261), Your cards' too.
-                            IconButton(onClick = { if (row.card != null) onOpenCard(row.card) else picking = section }, modifier = Modifier.testTag("homeLookCog")) {
-                                Icon(
-                                    Icons.Rounded.Settings,
-                                    contentDescription = "Look of $label",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-            }
-            SheetLabel("Sections", "hold to move")
-            // One grouped list: the rows on a raised surface, a hairline between them.
-            LazyColumn(
-                state = list, userScrollEnabled = dragging == null,
-                modifier = Modifier.padding(horizontal = Space.Page).glassBox(glassCardShape).testTag("arrangeSections"),
-                // As a page, it runs on behind the mini player and the tabs, its last row scrolling clear of them (issue
-                // #1674); as a sheet, it's above them already and stays as it was.
-                contentPadding = if (asPage) androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)
-                else androidx.compose.foundation.layout.PaddingValues(),
-            ) {
-                // The rows on Home in their order, then the hidden ones under their own heading. Each keeps its place in the order, so one
-                // shown again goes back where it was.
-                val onHome = items.filter { it.key !in hiddenItems }
-                val off = items.filter { it.key in hiddenItems }
-                items(onHome, key = { it.key }) { row -> SectionLine(row, first = row == onHome.firstOrNull()) }
-                if (off.isNotEmpty()) {
-                    item(key = "hiddenHeading") {
-                        Text(
-                            "Hidden".uppercase(), style = TextStyles.Small.medium, fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, letterSpacing = androidx.compose.ui.unit.TextUnit(0.08f, androidx.compose.ui.unit.TextUnitType.Em),
-                            modifier = Modifier.animateItem(fadeInSpec = null, placementSpec = Motion.drag(), fadeOutSpec = null).fillMaxWidth().hairlineAbove()
-                                .padding(start = Space.Page, end = Space.Page, top = Space.Page, bottom = Space.Small).testTag("arrangeHiddenHeading"),
-                        )
-                    }
-                    items(off, key = { it.key }) { row -> SectionLine(row, first = row == off.first()) }
-                }
+                items(off, key = { it.key }) { row -> SectionLine(row, first = row == off.first()) }
             }
         }
-        }
+    }
     }
 }
 
@@ -687,23 +629,20 @@ internal fun <T> keepUnlisted(arranged: List<T>, before: List<T>): List<T> {
     return out
 }
 
-/** A sheet over the page, or the same as a page of its own ([asPage]). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SheetOrPage(asPage: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    if (asPage) content()
-    else SiansaSheet(onDismiss = onDismiss) { content() }
-}
+/** The page Arrange Home is on, from Home's menu and from Settings › Home. */
+internal const val ARRANGE_HOME_ROUTE = "settings/home/arrange"
 
 /**
- * Settings › Home › Arrange Home (a page of its own in Home settings, not a link): the same as
- * the sheet behind Home's button, the order, what shows, each row's look and title, the cards' colours and the spacing.
+ * Arrange Home: Home's order, what shows, each row's look and title, the cards' colours and the spacing. A page and not a
+ * sheet over Home, so a card's own page opens from it as any page does, and it's there again on the way back.
  */
 @Composable
 fun ArrangeHomePage(nav: androidx.navigation.NavController) {
+    val s by LocalGraph.current.settings.state.collectAsStateWithLifecycle()
     Screen(title = "Arrange Home", nav = nav) { padding ->
         Box(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().testTag("arrangeHomePage")) {
-            HomeSettingsSheet(nav, startOnSources = false, onDismiss = { nav.back() }, asPage = true)
+            // Its sample cards, and a row's in its cog, are as strong as Home's own.
+            androidx.compose.runtime.CompositionLocalProvider(LocalCardStrength provides CardStrength.of(s.homeIntensity)) { SavedArrangeHome(nav, s) }
         }
     }
 }

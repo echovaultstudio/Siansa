@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -37,6 +38,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -343,14 +346,18 @@ private fun GenresPage(range: ListenRange, genres: List<CardGenre>, actions: Lis
     }
 }
 
+/** A look back list's square at its widest on a wide screen; on a phone the lists share its width. */
+private val BACK_WIDEST = 160.dp
+
 /** The look back lists side by side: its date on a square in its own colour, its name and how many songs. A tap opens it. */
 @Composable
 private fun BackPage(lists: List<TimeCardList>, actions: ListeningActions) {
     Text("From your Time Machine", Modifier.padding(top = Space.Tight, bottom = Space.Page), style = TextStyles.Small, color = Color.White.copy(alpha = 0.6f), maxLines = 1)
+    val widest = if (LocalConfiguration.current.screenWidthDp < WIDE_SCREEN) Dp.Unspecified else BACK_WIDEST
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         lists.forEach { list ->
             val colours = timeListColours(list.kind)
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${list.title}") { actions.openList(list.kind) }.testTag("listeningBack"),
+            Column(Modifier.weight(1f, fill = false).widthIn(max = widest).clip(RoundedCornerShape(Corner.Piece)).clickable(onClickLabel = "Open ${list.title}") { actions.openList(list.kind) }.testTag("listeningBack"),
                 verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(Corner.Piece)).background(Brush.linearGradient(listOf(colours.first, colours.second))),
                     contentAlignment = Alignment.Center) {

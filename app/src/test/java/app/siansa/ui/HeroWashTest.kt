@@ -118,6 +118,26 @@ class HeroWashTest {
         }
     }
 
+    /** The picture rides up with the name: scrolled anywhere, the name is on the same spot of it. */
+    @Test fun theNameKeepsItsPlaceOnThePicture() {
+        var scrolled by mutableStateOf(0f)
+        compose.setContent {
+            SiansaTheme(ThemeChoice(mode = ThemeMode.DARK)) {
+                HeroPage("Name", 308.dp, scrolled, {}, Color.DarkGray, image = { m -> Box(m.testTag("photo")) }, about = "7 releases") { page -> Box(page.fillMaxSize()) }
+            }
+        }
+        fun top(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        compose.waitForIdle()
+        val rest = top("photo")
+        val apart = top("heroName") - rest
+        for (by in listOf(40f, 200f, 500f)) {
+            scrolled = by
+            compose.waitForIdle()
+            assertEquals("The picture moves with the page, at $by", rest - by, top("photo"), 1f)
+            assertEquals("The name on the same spot of it, at $by", apart, top("heroName") - top("photo"), 1f)
+        }
+    }
+
     @Test fun noLineOnADarkPage() = noLines(ThemeMode.DARK, carry = true)
     @Test fun noLineOnALightPage() = noLines(ThemeMode.LIGHT, carry = true)
     /** Split screen: shorter than the picture. */

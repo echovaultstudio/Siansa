@@ -186,7 +186,7 @@ class RowColourTest {
     @Test fun theColourIsTriedOnWhatYouPlayedLast() {
         val recent = listOf(RecentPlay("album/1", "One", "a"), RecentPlay("liked", "Liked songs"), RecentPlay("mix/1", "Two", "a"), RecentPlay("album/2", "Three", "b"),
             RecentPlay("album/3", "Four", "c"), RecentPlay("album/4", "Five", "d"))
-        assertEquals(listOf("One", "Three", "Four"), colourSamples(recent).map { it.title })
+        assertEquals("Each cover once, and nothing without one", listOf("One", "Three", "Four"), colourSamples(recent).map { it.title })
         assertEquals(emptyList<ColourSample>(), colourSamples(emptyList()))
     }
 }

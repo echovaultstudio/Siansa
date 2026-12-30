@@ -85,7 +85,7 @@ private const val MAX_PICTURE_BYTES = 10 * 1024 * 1024
  * [onDone] gets the message to show, or null when nothing was done.
  */
 @Composable
-fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
+fun AddToPlaylistDialog(songs: List<Song>, onAdded: () -> Unit = {}, onDone: (String?) -> Unit) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
     var naming by remember { mutableStateOf(false) }
@@ -155,6 +155,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
                 }
             } else null
             skipped?.let { AppLog.w("Playlist", it) }
+            if (result.isSuccess) onAdded()
             onDone(skipped ?: if (result.isSuccess) "Added to ${playlist.name}" else failure ?: "Couldn't add it to ${playlist.name}")
         }
     }
@@ -190,6 +191,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDone: (String?) -> Unit) {
                     busy = true
                     scope.launch {
                         val result = graph.playlists.create(name, songs, onPhone)
+                        if (result.isSuccess) onAdded()
                         onDone(result.fold({ "Added to $name" }, { it.message ?: "Couldn't make the playlist" }))
                     }
                 }

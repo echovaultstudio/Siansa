@@ -104,7 +104,7 @@ See [Playback](playback.md).
 | Setting | What it does |
 |---|---|
 | **Home's mixes** | Who makes For now, Made for you and More of you: **Siansa Beats** (from your listening) or **This phone** (what it can make without Siansa Beats, from your songs' tags and what you play: Today's mix, On repeat and the genre radios). While Siansa Beats makes them, the phone makes none of its own. Under it, the settings of who makes them, one panel at a time. With Siansa Beats: **Mix settings** (what goes into its mixes), **Use the moment** and **Today's mix** (from Siansa Beats 1.8 it makes that too, and your vibes wait, kept as they are; with an older one it's **Today's mix and vibes**, made on this phone). With this phone: **Today's mix and vibes** and **Use the moment** (and **Smooth run in More of you** with AudioMuse-AI and no Siansa Beats). **Use the moment** is a page of its own, the same switches for both (weather, movement, light, charging, the listening device), its line saying how many are on; see [Situation](ai.md#situation). See [Home and your mixes](home-and-mixes.md#mixes-from-siansa-beats). |
-| **Your cards** | Opens the cards' page: **Made for you** (cards of your own on Home's Made for you; each gets new songs every day; tap a name to change it) and **Custom cards** (cards pinned to Home's **Your cards** section, each with a name, a look and its songs, from your library by tags or by a sound described in words; the switch takes it off Home without removing it). See [Your cards](home-and-mixes.md#your-cards). |
+| **Your cards** | Opens the cards' page: **Made for you** (cards of your own on Home's Made for you; each gets new songs every day; tap a name to change it) and **Custom cards** (cards pinned to Home's **Your cards** section, each with a name, a look and its songs, from your library by rules, albums picked by hand, or a sound described in words; the switch takes it off Home without removing it). See [Your cards](home-and-mixes.md#your-cards). |
 | **Radios** | **Radio wandering**: how far a song radio may wander: Stay close, A little, Wander. |
 | **Wind down** | How many calm songs Wind down plays without a sleep timer: 10, 20 or 30. |
 
@@ -275,10 +275,10 @@ back.
 - **Taps and holds**: **Play on tap** sets whether a tap on a card on Home plays it (hold to open) or opens it (hold to play).
 
 <p>
-<img src="screenshots/home.png" alt="Home with the Classic bar, fixed along the bottom" width="220">
-<img src="screenshots/floating-bar.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player above it" width="220">
+<img src="screenshots/home.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player above it" width="220">
+<img src="screenshots/classic-bar.png" alt="Home with the Classic bar, fixed along the bottom" width="220">
 <img src="screenshots/navigation.png" alt="Settings, Navigation, with Floating chosen and its settings" width="220">
-<br><sub>Classic, Floating, and the Floating bar's settings</sub>
+<br><sub>Floating, Classic, and the Floating bar's settings</sub>
 </p>
 
 **Bar**: its **Style**, **Classic**, fixed along the bottom as before, or **Floating**, a rounded bar over the page

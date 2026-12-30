@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** A song's card (issue #1771): from its ⋮ or by holding the song, in every list. */
+/** A song's card (issue #1771): from its ⋮, in every list. Holding the song ticks it ([SongTicksOnScreenTest]). */
 class SongCardTest {
     private fun song(artist: String = "Glass Harbour", album: String = "Low Tide", seconds: Int = 218) =
         Song(id = "s1", title = "Harbour Lights", artist = artist, album = album, durationSec = seconds)
@@ -26,14 +26,14 @@ class SongCardTest {
         assertEquals(SongDownload.WITH_ANOTHER, songDownload(chosen = false, done = false, waiting = true))
     }
 
-    @Test fun aSongRowOpensTheCardFromItsDotsAndFromAHold() {
+    @Test fun aSongRowOpensTheCardFromItsDotsAndAHoldTicksIt() {
         val ui = listOf(File("src/main/java/app/siansa/ui"), File("app/src/main/java/app/siansa/ui")).first { it.isDirectory }
         val code = File(ui, "SongRows.kt").readText()
         val row = code.substring(code.indexOf("fun SongRow("), code.indexOf("internal fun playPauseLabel("))
         assertFalse("A song row has no dropdown menu: its ⋮ opens the card", row.contains("DropdownMenu("))
         assertTrue(
-            "Held, a song row buzzes (holdClickable, ui/Hold.kt), then opens the card (issue #1794)",
-            row.contains("holdClickable(") && row.contains("onLongClick = { menu = true }"),
+            "Held, a song row buzzes (holdClickable, ui/Hold.kt), then is ticked (issue #2083)",
+            row.contains("holdClickable(") && row.contains("onLongClick = tick?.let {") && row.contains("ticks.startSlide(it, tickRow)"),
         )
         assertTrue("The card opens for the row", row.contains("SongCardSheet("))
     }

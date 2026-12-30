@@ -66,7 +66,7 @@ class CoverRowsTest {
         assertNull("no rules needed", pinnedCardProblem(card, audioMuseReady = false, booksReady = true))
         assertEquals("Set up Audiobookshelf in Settings › Services first.", pinnedCardProblem(card, false, booksReady = false))
         assertEquals("Books and episodes show as Cover rows.", pinnedCardProblem(card.copy(look = CardLook.TILES), false, booksReady = true))
-        assertEquals("Audiobooks · Recently added", card.copy(sort = CardSort.ADDED).detail)
+        assertEquals("Books · Added", card.copy(sort = CardSort.ADDED).detail)
     }
 
     /** Review of #783: an episode heard before isn't "new", whatever episode of its podcast was played last. */

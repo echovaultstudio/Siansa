@@ -30,7 +30,14 @@ import app.siansa.data.HomeSection
 import app.siansa.data.LookVariant
 import app.siansa.data.PictureColours
 import app.siansa.data.PictureStyle
+import app.siansa.data.Song
+import app.siansa.mix.CardArtist
 import app.siansa.mix.CardRow
+import app.siansa.mix.ListenRange
+import app.siansa.mix.RangeData
+import app.siansa.mix.TimeCard
+import app.siansa.mix.TimeCardList
+import app.siansa.screenshots.PRETEND_PORTAL
 import app.siansa.screenshots.memories
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.RoborazziTaskType
@@ -69,6 +76,10 @@ class RowChoicesDrawnTest {
         ALBUMS(RowOf(HomeSection.RECENT)), ARTISTS(RowOf(HomeSection.ARTIST_RADIOS)), RADIOS(RowOf(HomeSection.RADIOS)),
         ON_THIS_DAY(RowOf(HomeSection.ON_THIS_DAY)), ON_THIS_DAY_BY_BEATS(RowOf(HomeSection.ON_THIS_DAY, beats = true)),
         SHORTCUTS(RowOf(HomeSection.QUICK)),
+        // The Portal's parts, and the other rows of a few things or with a card of their own.
+        HEADING(RowOf(HomeSection.PORTAL_HEADING, beats = true)), MAP(RowOf(HomeSection.PORTAL_MAP, beats = true)), SIDES(RowOf(HomeSection.PORTAL_SIDES, beats = true)),
+        THEN(RowOf(HomeSection.PORTAL_THEN, beats = true)), TIMES(RowOf(HomeSection.PORTAL_TIMES, beats = true)), CHARTS(RowOf(HomeSection.PORTAL_CHARTS, beats = true)),
+        TODAY(RowOf(HomeSection.TODAY)), LISTENING(RowOf(HomeSection.TIME_MACHINE)),
     }
 
     private data class Case(val kind: Kind, val row: CardRow)
@@ -103,6 +114,12 @@ class RowChoicesDrawnTest {
         }
     }
 
+    private val mapSongs = listOf("a", "b", "c").map { Song("s$it", "Song $it", artist = "Artist $it", coverArt = it) }
+    private val listening = TimeCard("2026-12-23", emptyList(), ranges = listOf(RangeData(ListenRange.MONTH.id,
+        TimeCardList("top", "Top songs", "", "Last 30 days", listOf("sa", "sb", "sc"), listOf(9, 5, 3), listOf("a"), year = 2026),
+        listOf("face1", "face2", "face3").map { CardArtist("Artist $it", 9, it, it) }, emptyList())))
+    private val listeningActions = ListeningActions({ mapSongs }, { _, _, _ -> }, {}, {}, {})
+
     /** On this day's cards for [pictures], each artist's photo a picture of its own. */
     private fun memoryCards(pictures: PictureStyle, beats: Boolean) =
         memories(pictures, kinds = OnThisDay.KINDS, beats = beats).mapIndexed { i, card -> if (card.round) card.copy(coverArt = "face${i % 3 + 1}") else card }
@@ -121,6 +138,16 @@ class RowChoicesDrawnTest {
                     Kind.ON_THIS_DAY -> MemoryCards("On this day", memoryCards(row.picture, beats = false), row, beats = false)
                     Kind.ON_THIS_DAY_BY_BEATS -> MemoryCards("On this day", memoryCards(row.picture, beats = true), row, beats = true)
                     Kind.SHORTCUTS -> if (row.look != HomeLook.GRID) HomeLookRow(row.look, "quick", "Shortcuts", shortcuts.map { it.asItem() }) else QuickShortcuts(shortcuts.take(row.gridSize))
+                    Kind.HEADING -> if (row.layout(case.kind.of.section) == LookVariant.OWN) HeadingCard("Where you're heading", PRETEND_PORTAL.heading!!, beatsMixes[0], pin = null)
+                        else BeatsMixCards("row", "Where you're heading", beatsMixes.take(1), row.look) {}
+                    Kind.MAP -> if (row.layout(case.kind.of.section) == LookVariant.OWN) SoundMap("Your sound map", PRETEND_PORTAL, pin = null, PRETEND_PORTAL.sides.indices.map { beatsMixes[it] }, PRETEND_PORTAL.sides.map { mapSongs }) {}
+                        else BeatsMixCards("row", "Your sound map", beatsMixes.take(5), row.look) {}
+                    Kind.SIDES, Kind.CHARTS -> BeatsMixCards("row", "Your sides", beatsMixes.take(5), row.look) {}
+                    Kind.TIMES -> BeatsMixCards("row", "Forgotten favourites", beatsMixes.take(4), row.look) {}
+                    Kind.THEN -> BeatsMixCards("row", "Then and now", beatsMixes.take(2), row.look) {}
+                    Kind.TODAY -> HomeLookRow(row.look, "today", "Today's mix", mixes.take(1), play = {})
+                    Kind.LISTENING -> if (row.layout(case.kind.of.section) == LookVariant.OWN) ListeningCard(listening, ListenRange.MONTH, listeningActions)
+                        else HomeLookRow(row.look, "time-machine", "Your listening", listeningItems(listening, ListenRange.MONTH, {}, {}, {}))
                 }
             }
         }
@@ -178,7 +205,7 @@ class RowChoicesDrawnTest {
     private fun idle(kind: Kind, look: HomeLook): List<String> {
         val of = kind.of
         val idle = mutableListOf<String>()
-        val layouts = LookVariant.of(look, of.section).ifEmpty { listOf(null) }
+        val layouts = layoutChoices(of, look).ifEmpty { listOf(null) }
         // Each layout is a row of its own, where the cog lets one be chosen and there's a picture to lay out.
         if (rowLines(of, CardRow(look, layouts.first())).layout == null) for ((i, a) in layouts.withIndex()) for (b in layouts.drop(i + 1)) {
             val noPicture = kind == Kind.RADIOS && setOf(a, b) == setOf(LookVariant.TWO, LookVariant.INSET)
@@ -208,7 +235,10 @@ class RowChoicesDrawnTest {
                 offered("black and white", lines.blackWhite, base.copy(blackWhite = true))
                 // Colour alone has no None to choose: its cards would be left with nothing, so one saved that way is drawn in its colour.
                 val bare = style == PictureStyle.PLAIN
-                if (bare) {
+                // Your listening's own card has a colour always, and no None either.
+                if (kind == Kind.LISTENING && layout == LookVariant.OWN) {
+                    if (RowColour.NONE in rowColours(of, base)) idle += "$at: colour None"
+                } else if (bare) {
                     if (RowColour.NONE in rowColours(of, base)) idle += "$at: None offered, which leaves nothing on the cards"
                     if (differ(Case(kind, base.withColour(PictureColours.NONE)), Case(kind, base.withColour(PictureColours.COVERS)))) idle += "$at: colour None leaves the cards without their colour"
                 } else offered("colour None", lines.colour, base.withColour(PictureColours.NONE))
@@ -236,7 +266,27 @@ class RowChoicesDrawnTest {
 
     @Test fun everyChoiceACogOffersChangesItsRow() {
         start()
-        val idle = Kind.entries.flatMap { kind -> HomeLook.OFFERED.flatMap { look -> idle(kind, look) } }
+        nothingIdle(Kind.entries.filter { it < Kind.HEADING })
+    }
+
+    /** The same for the Portal's cards, Today's mix and Your listening: a row of one or two things has fewer choices that do anything. */
+    @Test fun everyChoiceThePortalsCogsOfferChangesTheirRow() {
+        start()
+        nothingIdle(listOf(Kind.HEADING, Kind.MAP, Kind.SIDES, Kind.THEN))
+    }
+
+    @Test fun everyChoiceTheOtherSmallRowsCogsOfferChangesTheirRow() {
+        start()
+        nothingIdle(listOf(Kind.TIMES, Kind.TODAY, Kind.LISTENING))
+    }
+
+    private fun nothingIdle(kinds: List<Kind>) {
+        val idle = kinds.flatMap { kind ->
+            val types = cardTypes(kind.of)
+            // Each card type it's offered draws the row another way.
+            val alike = types.flatMapIndexed { i, a -> types.drop(i + 1).filter { b -> !differ(Case(kind, CardRow(a)), Case(kind, CardRow(b))) }.map { b -> "$kind: card types $a and $b" } }
+            alike + types.flatMap { look -> idle(kind, look) }
+        }
         assertEquals("choices that change nothing, of ${pictures.size} rows drawn", "", idle.joinToString("\n"))
     }
 

@@ -76,11 +76,4 @@ class SongPath(private val graph: AppGraph) {
 
     /** A playlist name like "Song A → Song B". */
     fun name(from: Song, to: Song): String = "${from.title} → ${to.title}"
-
-    suspend fun save(from: Song, to: Song, songs: List<Song>): String {
-        val name = name(from, to)
-        graph.source.createPlaylist(name, songs.map { it.id })
-        AppLog.i("SongPath", "Saved \"$name\" with ${songs.size} songs as a playlist")
-        return name
-    }
 }

@@ -56,7 +56,10 @@ class ControlsPolicyTest {
     private val toggles = mapOf(
         "BackupScreen.kt" to 1,
         "BeatsMixSettingsScreen.kt" to 2,
-        "CardEditor.kt" to 2,
+        // Whether a notice says how many.
+        "CardEditor.kt" to 1,
+        // Every row's cog and a card's own page: the title and the descriptions.
+        "CardLookLines.kt" to 2,
         "CardScreens.kt" to 1,
         "CastSheet.kt" to 1,
         "ConnectionsHub.kt" to 3,
@@ -70,8 +73,8 @@ class ControlsPolicyTest {
         "HomeSources.kt" to 2,
         "ProblemReportScreen.kt" to 2,
         "RowSettingsParts.kt" to 1,
-        // Every row's cog: whether it's on Home, its title, its cards' descriptions, and its pictures in black and white.
-        "RowSheet.kt" to 4,
+        // Every row's cog: whether it's on Home, and its pictures in black and white.
+        "RowSheet.kt" to 2,
         "ScrobblingScreen.kt" to 5,
         // Help: whether crashes are sent, debug logs and full requests; and the hub's own.
         "SettingsHub.kt" to 5,
@@ -117,6 +120,8 @@ class ControlsPolicyTest {
 
     private val checkboxes = mapOf(
         "DownloadsScreens.kt" to 3,
+        // The mark on each row while songs are ticked, in every song list.
+        "SongTicks.kt" to 1,
         "SyncScreen.kt" to 1,
     )
 
@@ -141,14 +146,18 @@ class ControlsPolicyTest {
         // The swatches of a colour, in Arrange Home and in every cog.
         "HomeColour.kt" to 1,
         "HomeSources.kt" to 2,
+        // The card types' examples to swipe through, one of them the row's: in place of the cards three across they were.
+        "LookStrip.kt" to 1,
         "Motion.kt" to 1,
         "NoticeColours.kt" to 2,
         "PlaylistEditing.kt" to 1,
         "ProblemReportScreen.kt" to 1,
         "ReleaseTypeFilter.kt" to 1,
-        "RowSettingsParts.kt" to 3,
+        "RowSettingsParts.kt" to 2,
         "SettingsKit.kt" to 2,
         "SettingsPages.kt" to 1,
+        // A song's row while songs are ticked.
+        "SongRows.kt" to 1,
         "ThemesScreen.kt" to 3,
         "TvSetupSheet.kt" to 2,
         "VibesScreens.kt" to 2,

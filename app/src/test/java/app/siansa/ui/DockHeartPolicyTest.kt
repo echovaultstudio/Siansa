@@ -15,7 +15,7 @@ class DockHeartPolicyTest {
     /** Where a heart's outline may be drawn: the dock's own, and the hearts that aren't on a dock (a song's). */
     private val drawn = setOf(
         "PlayDock.kt",  // the dock's heart
-        "NowPlayingParts.kt", "PlayerControls.kt", "Root.kt", "SongCard.kt",  // a song's heart: now playing, the mini player, a song card
+        "NowPlayingParts.kt", "PlayerControls.kt", "Root.kt", "SongCard.kt", "SongTicks.kt",  // a song's heart: now playing, the mini player, a song card, ticked songs
         "StyleScreens.kt",  // the Design Lab's picture of the mini player's buttons
     )
 

@@ -208,7 +208,8 @@ class TvShowcaseTest {
                 idle(800)
             }
             step("now playing") {
-                if (graph.player.state.value.current?.title != "Harbour Lights") play(20_000)
+                // From its first lines again, so the lyrics have some to follow.
+                play(20_000)
                 click("Now playing")
                 waitTag("tvRemoteHint")
                 idle(3000)

@@ -142,9 +142,9 @@ grid / list switch at its end (with one type, its title and the switch are there
 for a list of the types the artist has (**Albums**, **EPs**, **Singles**, **Live**, **DJ-mixes**…), each with how many
 there are, and pick one to see only those releases. **All releases** shows the whole page: popular songs, every
 release (each type under its own title), **Appears on**, **About** and **Fans also like**. As you scroll down, the
-page slides softly over the artist's picture, the buttons fade out going up into it, and the releases heading stays
+artist's picture moves up with the page and fades, the buttons fade out as they reach the title bar, and the releases heading stays
 pinned under the title bar once it gets there (with one type, its title scrolls away with the page). The artist's name, large at the foot of the picture with their releases and songs under it, moves
-up with the page (both of them, never behind it); as the name goes under the
+up with the picture and stays on the same spot of it; as the name goes under the
 title bar it fades out and the bar comes in, in one step: a flat bar in the picture's colour with a thin line under it,
 the name small in its middle; the page is cut clean at that line. Scroll back and it all goes the other way. The heart and Play stay on the
 page, not in the bar.
@@ -265,9 +265,11 @@ when you stop playback or play something else; pausing keeps it. While it plays:
 - the queue's **Shape your mix** is hidden, as the Create a Vibe page shapes this mix, unless a DJ mix is running.
 
 **Reset** puts everything back. Every mix is kept under **Your vibes**, where it can be opened, renamed or
-deleted. On a vibe's own page, the sliders button next to Pin to Home opens the same shaping for that mix: each
+deleted. A vibe's own page has [the same buttons as every list](home-and-mixes.md#the-buttons-under-the-picture). **Shape
+your sound**, in its **+**, opens the same shaping for that mix in a sheet: each
 small dot on the pad is one of its songs, the list of genres starts with the ones in this mix, and the mix is made
-again as soon as you change something.
+again as soon as you change something. **Pin to Home** (among your mixes there), **Save as playlist**, **Rename** and
+**Delete vibe** are in its **+**.
 
 ## Search
 
