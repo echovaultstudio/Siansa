@@ -2296,6 +2296,20 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // A page's cover as it scrolls: at rest, part of the way and nearly gone, the same gap to the title each time.
+            Scene("cover_makes_way") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(0f, 0.4f, 0.75f).forEach { way ->
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            val side = with(androidx.compose.ui.platform.LocalDensity.current) { 160.dp.toPx() }
+                            app.siansa.ui.ScrollingCover({ side * way }) {
+                                Box(Modifier.size(160.dp).clip(app.siansa.ui.glassCardShape).background(Color(0xFFD8452E)))
+                            }
+                            Text("A Song With a Very Long Name Indeed", style = app.siansa.ui.TextStyles.Headline, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            },
             Scene("album_bar") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
                     // Centred over the dock, as on the page.

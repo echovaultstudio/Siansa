@@ -57,7 +57,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.zIndex
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -102,7 +101,7 @@ import androidx.compose.ui.geometry.Size
 
 /**
  * The page used for albums, playlists, mixes and radios: the cover's colour runs down from the top
- * into the page, the cover shrinks and fades away as you scroll, and the title bar takes on the
+ * into the page, the title pushes the cover up as you scroll while it shrinks and fades ([ScrollingCover]), and the title bar takes on the
  * cover's colour once the cover is gone. With [coverId], its buttons take that cover's colour while
  * Style's Dynamic colours on pages is on (issue #1028).
  */
@@ -301,29 +300,15 @@ fun CollectionPage(
                         .statusBarsPadding()
                         .padding(top = 56.dp, start = Space.Page, end = Space.Page),  // spacing: exact (below the top bar)
                 ) {
-                    // The cover stays a little behind the scroll, shrinking and fading as it goes.
-                    // Over what follows it, so the title and the dock go behind the picture as they scroll up.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .zIndex(1f)
-                            .graphicsLayer {
-                                translationY = scrolled.coerceAtMost(coverPx) * 0.45f
-                                val scale = 1f - progress * 0.22f
-                                scaleX = scale
-                                scaleY = scale
-                                alpha = 1f - progress * progress
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    // The title pushes the cover up as it shrinks and fades, a page's gap between them all the way.
+                    ScrollingCover({ scrolled }) {
                         // The page's picture has a card's corner, from the look.
-                        Box(Modifier.size(coverSize).shadow(18.dp, glassCardShape).clip(glassCardShape)) {
+                        Box(Modifier.size(coverSize).shadow(18.dp, glassCardShape).clip(glassCardShape).testTag("collectionCover")) {
                             cover(Modifier.size(coverSize))
                         }
                     }
                     // The title and details under the picture, then the dock (style kit › Page buttons), then what
                     // belongs to the list (its sort). A genre's dock stays under its details.
-                    Spacer(Modifier.height(Space.Page))
                     // The head (title, details) is centred on the dock under it.
                     val centred = true
                     CompositionLocalProvider(LocalHeadCentred provides centred) {

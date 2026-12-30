@@ -108,8 +108,8 @@ the accent, the others softer, changing over with the finger. It's only for whol
 - **A page's top**, on an album, playlist, artist, mix, radio, card or book page: the picture large and centred over the
   page's own soft colour, then the name, the line of details and a description, centred, then the Play
   bar (Play in its middle; on a radio, New picks right of it; never an empty place). The sort stays at the left, under the bar; an artist's release types are on the releases
-  heading. As the page scrolls, the head and the bar go behind the picture. A genre has the same; a book page keeps its
-  own layout.
+  heading. As the page scrolls, the head pushes the picture up while it shrinks and fades, 16 between them all the way.
+  A genre has the same; a book page keeps its own layout, and its cover moves the same way.
 
 ## Sheets, dialogs and messages
 
