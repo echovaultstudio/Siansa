@@ -148,8 +148,7 @@ fun booksForCarousel(shelved: List<Pair<String, Book>>, progress: Map<String, Bo
  * The top of a book's or podcast's page, laid out like an album's (issue #626): the cover's colour fading down
  * behind it all, the cover centred (a portrait for a book, a square for a podcast), then the title, the author in
  * bold, the details, Audiobookshelf's description (folded to a few lines until tapped), where you are, and the
- * album page's row of buttons. The title pushes the cover up as the page
- * scrolls ([ScrollingCover]).
+ * album page's row of buttons. The title pushes the cover up as the page scrolls ([ScrollingCover]).
  */
 @Composable
 internal fun BookPageHeader(
@@ -163,7 +162,7 @@ internal fun BookPageHeader(
     // How much of the page's colour is left as it scrolls ([pageWash]).
     there: () -> Float = ALL_THERE,
     // How far the page has scrolled, in pixels.
-    scrolledPx: () -> Float = { 0f },
+    scrolledPx: () -> Float,
     actions: @Composable () -> Unit,
 ) {
     val width = LocalConfiguration.current.screenWidthDp

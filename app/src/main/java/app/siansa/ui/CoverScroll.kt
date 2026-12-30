@@ -36,12 +36,13 @@ internal object CoverScroll {
 
 /**
  * A page's [cover] in the middle, with the gap to the title under it, making way as the page scrolls ([CoverScroll]).
- * [scrolledPx] is read only as it's drawn. The gap is part of the layer, so the cover's shadow isn't cut off as it fades.
+ * [scrolledPx] is read only as it's drawn. The gap is part of the layer, so there's room for the shadow
+ * under the cover as it fades.
  */
 @Composable
-internal fun ScrollingCover(scrolledPx: () -> Float, modifier: Modifier = Modifier, cover: @Composable BoxScope.() -> Unit) {
+internal fun ScrollingCover(scrolledPx: () -> Float, cover: @Composable BoxScope.() -> Unit) {
     Box(
-        modifier
+        Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 val coverPx = size.height - CoverScroll.GAP.toPx()

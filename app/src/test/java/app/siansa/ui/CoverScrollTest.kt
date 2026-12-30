@@ -22,6 +22,19 @@ class CoverScrollTest {
 
     @Test fun itIsStillWholeWhileItStartsToShrink() = assertEquals(1f, CoverScroll.alpha(0.3f), 0f)
 
+    /** The title starts the bar once the cover has scrolled its whole height, as the gap is the bar's lead. */
+    @Test fun itIsGoneBeforeTheTitleReachesTheBar() {
+        val cover = 600f
+        val bar = 240f
+        val gap = CoverScroll.GAP.value * 3
+        val lead = GlassBar.LEAD.value * 3
+        for (scrolled in 0..900) {
+            // At rest the cover starts right under the bar, and the title a gap below the cover.
+            val step = GlassBar.step(bar + cover + gap - scrolled, 90f, bar, lead)
+            if (step > 0f) assertEquals("At $scrolled", 0f, CoverScroll.alpha(CoverScroll.progress(scrolled.toFloat(), cover)), 0f)
+        }
+    }
+
     @Test fun itsProgressIsTheScrollOverItsHeight() {
         assertEquals(0f, CoverScroll.progress(0f, 600f), 0f)
         assertEquals(0.5f, CoverScroll.progress(300f, 600f), 1e-6f)

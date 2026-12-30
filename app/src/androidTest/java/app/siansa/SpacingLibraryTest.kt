@@ -579,11 +579,12 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun bookPageIsLaidOutLikeAnAlbum() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val book = app.siansa.data.Book(id = "b1", title = "A long title", authors = listOf("An author"), narrators = listOf("A reader"), description = "About the book.", durationSec = 3600)
+        var scrolled by androidx.compose.runtime.mutableFloatStateOf(0f)
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalGraph provides graph) {
                 SiansaTheme {
                     Box(Modifier.width(360.dp).testTag("bookHeader")) {
-                        app.siansa.ui.BookPageHeader(book, Color.DarkGray, Color.Black, "Audiobook · 1 h", null) {
+                        app.siansa.ui.BookPageHeader(book, Color.DarkGray, Color.Black, "Audiobook · 1 h", null, scrolledPx = { scrolled }) {
                             app.siansa.ui.PlayButtonRow { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); app.siansa.ui.BigPlayButton(true) {} }
                         }
                     }
@@ -597,6 +598,14 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("The cover is centred", cover.left - header.left, header.right - cover.right, 1.dp)
         assertEven("A page's gap left of the words", words.left - header.left, Space.Page, 1.dp)
         assertEven("A page's gap right of Play", header.right - play.right, Space.Page, 1.dp)
+        assertEven("A page's gap between cover and words", words.top - cover.bottom, Space.Page, 1.dp)
+        // As the page scrolls the cover shrinks towards the words, which push it up: the gap stays.
+        val half = with(compose.density) { ((cover.bottom - cover.top) / 2).toPx() }
+        compose.runOnIdle { scrolled = half }
+        compose.waitForIdle()
+        val smaller = compose.onNodeWithTag("bookCover", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("The cover gets smaller", smaller.right - smaller.left < cover.right - cover.left)
+        assertEven("The same gap once scrolled", words.top - smaller.bottom, Space.Page, 1.dp)
     }
 
     /**
