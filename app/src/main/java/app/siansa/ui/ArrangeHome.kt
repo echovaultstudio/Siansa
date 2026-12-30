@@ -561,7 +561,7 @@ fun ArrangeHomeSheet(
 /** How much of the page what's above the list of rows may take, at most. */
 private const val ABOVE_LIST_MOST = 0.55f
 
-/** What Home's Colour is tried on: what you played last that has a cover, each cover once. */
+/** What Home's Colour and the card types' examples are drawn with: what you played last that has a cover, each cover once. */
 internal fun colourSamples(recent: List<app.siansa.data.RecentPlay>): List<ColourSample> =
     recent.filter { it.cover != null }.distinctBy { it.cover }.take(COLOUR_SAMPLES).map { ColourSample(it.title, it.cover) }
 
