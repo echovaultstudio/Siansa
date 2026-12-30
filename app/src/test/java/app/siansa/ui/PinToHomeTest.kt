@@ -74,6 +74,14 @@ class PinToHomeTest {
         compose.onNodeWithText("On Home").assertExists()
     }
 
+    /** A vibe's bar is a playlist's (+, Play, Shuffle): its mix controls are a line of its +. */
+    @Test fun aVibesOwnLinesDoWhatTheySay() {
+        val tapped = mutableListOf<String>()
+        show { androidx.compose.foundation.layout.Column { VibeActionLines({ tapped += "shape" }, { tapped += "rename" }, { tapped += "delete" }) } }
+        listOf("Shape your sound", "Rename", "Delete vibe").forEach { compose.onNodeWithText(it).performClick() }
+        assertEquals(listOf("shape", "rename", "delete"), tapped)
+    }
+
     /** The mix controls say in their own sheet why the mix couldn't be made again: it covers the page's messages. */
     @Test fun theMixControlsSayWhatWentWrong() {
         show { ShapeSound(busy = false, canReset = true, onReset = { shortcut = true }, problem = "No songs like that") {} }

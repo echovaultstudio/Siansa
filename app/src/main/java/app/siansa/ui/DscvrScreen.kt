@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
@@ -413,8 +414,8 @@ internal fun RenameVibeDialog(vibe: SavedVibe, onDismiss: () -> Unit, onRename: 
 }
 
 /**
- * A vibe from Dscvr (issue #339): its songs under the dock every list has. The dock's button right of Play opens the mood
- * pad to shape it again; saving, pinning, renaming and deleting it are in its +.
+ * A vibe from Dscvr (issue #339): its songs under the dock every list has. Its + has the rest: saving, pinning, the mood
+ * pad to shape it again, renaming and deleting.
  */
 @Composable
 fun VibeScreen(nav: NavController, id: String) {
@@ -496,7 +497,6 @@ fun VibeScreen(nav: NavController, id: String) {
         showTitle = false,
         coverColour = colors.first,
         saveAsPlaylist = true,
-        onShape = if (vibe != null) ({ tuneOpen = true }) else null,
         // Among Home's mixes, where the vibes pinned from the Portal are too.
         homePin = vibe?.let {
             PinToggle(it.pinned, CardPinWords.AMONG_MIXES) {
@@ -504,9 +504,9 @@ fun VibeScreen(nav: NavController, id: String) {
                 launch.notify(if (it.pinned) "Taken off Home" else "Pinned to Home")
             }
         },
-        // Rename or delete the vibe (issue #369).
+        // Shape it again, or rename or delete it (issue #369).
         sheetExtras = if (vibe == null) null else ({ close ->
-            VibeActionLines(onRename = { close(); renaming = true }, onDelete = { close(); deleting = true })
+            VibeActionLines(onShape = { close(); tuneOpen = true }, onRename = { close(); renaming = true }, onDelete = { close(); deleting = true })
         }),
         header = {
             if (vibe != null) {
@@ -539,7 +539,8 @@ fun VibeScreen(nav: NavController, id: String) {
 
 /** A vibe's own lines in its page's + sheet, after the ones every page has. */
 @Composable
-internal fun ColumnScope.VibeActionLines(onRename: () -> Unit, onDelete: () -> Unit) {
+internal fun ColumnScope.VibeActionLines(onShape: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    ActionLine(Icons.Rounded.Tune, "Shape your sound", "Its mood, sounds and artists", tag = "vibeShape", more = true, onClick = onShape)
     ActionLine(Icons.Rounded.Edit, "Rename", tag = "vibeRename", onClick = onRename)
     // Set apart at the foot, as a playlist's.
     HorizontalDivider(Modifier.padding(horizontal = Space.Section, vertical = Space.Tight))

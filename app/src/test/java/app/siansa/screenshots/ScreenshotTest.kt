@@ -2335,16 +2335,6 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
-            // A vibe's page: its dock, with the button that opens the mood pad right of Play (glass, then solid).
-            Scene("vibe_bar") {
-                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Page)) {
-                    listOf(app.siansa.data.PillStyle.GLASS, app.siansa.data.PillStyle.SOLID).forEach { pills ->
-                        CompositionLocalProvider(app.siansa.ui.LocalGlassLook provides app.siansa.data.GlassLook.Default.copy(pills = pills)) {
-                            app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onShape = {})
-                        }
-                    }
-                }
-            },
             // A vibe's + sheet: every page's lines (its pin is among Home's mixes), Save as playlist, then its own.
             Scene("vibe_actions") {
                 CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
@@ -2354,7 +2344,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         download = app.siansa.ui.AlbumDownload(false, 0, 40), onDownload = {}, onQueue = {}, onPlaylist = {},
                     ) {
                         app.siansa.ui.SaveAsPlaylistLine {}
-                        VibeActionLines(onRename = {}, onDelete = {})
+                        VibeActionLines(onShape = {}, onRename = {}, onDelete = {})
                     }
                 }
             },

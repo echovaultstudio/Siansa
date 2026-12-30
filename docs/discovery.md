@@ -265,8 +265,8 @@ when you stop playback or play something else; pausing keeps it. While it plays:
 - the queue's **Shape your mix** is hidden, as the Create a Vibe page shapes this mix, unless a DJ mix is running.
 
 **Reset** puts everything back. Every mix is kept under **Your vibes**, where it can be opened, renamed or
-deleted. A vibe's own page has [the same buttons as every list](home-and-mixes.md#the-buttons-under-the-picture). The
-mix controls, right of Play, open the same shaping for that mix in a sheet: each
+deleted. A vibe's own page has [the same buttons as every list](home-and-mixes.md#the-buttons-under-the-picture). **Shape
+your sound**, in its **+**, opens the same shaping for that mix in a sheet: each
 small dot on the pad is one of its songs, the list of genres starts with the ones in this mix, and the mix is made
 again as soon as you change something. **Pin to Home** (among your mixes there), **Save as playlist**, **Rename** and
 **Delete vibe** are in its **+**.

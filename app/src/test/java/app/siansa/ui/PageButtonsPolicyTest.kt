@@ -67,7 +67,7 @@ class PageButtonsPolicyTest {
         val calls = pages.values.sumOf { Regex("""(?<!fun )\bCollectionPage\(""").findAll(it).count() }
         assertEquals("The check reads every page's head", calls, pages.values.sumOf { handed(it, "header").size })
         val found = pages.mapValues { ownPageButtons(it.value) }.filterValues { it.isNotEmpty() }
-        assertEquals("A page has a button beside its dock: put it in the + (sheetExtras, saveAsPlaylist, homePin) or on the dock (onSimilar, onNewPicks, onShape)", emptyMap<String, List<String>>(), found)
+        assertEquals("A page has a button beside its dock: put it in the + (sheetExtras, saveAsPlaylist, homePin) or on the dock (onSimilar, onNewPicks)", emptyMap<String, List<String>>(), found)
     }
 
     @Test fun theCheckFindsAButtonInAPagesHead() {

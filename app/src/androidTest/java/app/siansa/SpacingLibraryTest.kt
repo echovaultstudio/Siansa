@@ -237,24 +237,6 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("New picks on Play's middle line", (newPicks.top + newPicks.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
     }
 
-    /** A vibe's dock: the mix controls right of Play, in New picks' place, and Play still in the middle. */
-    @Test fun vibeDockHasItsMixControlsRightOfPlay() {
-        var opened = 0
-        compose.setContent {
-            SiansaTheme {
-                Column(Modifier.width(360.dp)) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onShape = { opened++ }) }
-            }
-        }
-        val play = compose.onNodeWithTag("bigPlay").getBoundsInRoot()
-        val shape = compose.onNodeWithTag("shapeSound").getBoundsInRoot()
-        val shuffle = compose.onNodeWithTag("shuffleAll", useUnmergedTree = true).getBoundsInRoot()
-        assertEven("Play in the middle", (play.left + play.right) / 2, 180.dp, 1.dp)
-        assertTrue("Play, the mix controls, then Shuffle", play.right <= shape.left + 0.5.dp && shape.right <= shuffle.left + 0.5.dp)
-        assertEven("On Play's middle line", (shape.top + shape.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
-        compose.onNodeWithTag("shapeSound").performClick()
-        compose.runOnIdle { assertEquals("They open", 1, opened) }
-    }
-
     /** The mix controls' sheet: the heading, the pad and what's under it start on the page's left edge, Reset ends inside it. */
     @Test fun vibeMixControlsLineUp() {
         compose.setContent {
