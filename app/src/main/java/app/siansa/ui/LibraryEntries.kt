@@ -402,6 +402,13 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
     RowEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { StationMenu(onEdit = if (podcast) null else { {} }, onRemove = {}) })
 }
 
+/** A playlist's row in Your Library with its ⋮, for the spacing and screenshot tests. */
+@Composable
+internal fun LibraryPlaylistRowForTest(title: String, subtitle: String, pinned: Boolean = false) {
+    val e = LibraryEntry(key = title, kind = LibraryKind.PLAYLIST, title = title, subtitle = subtitle, route = "", gradient = tileColors(title), playlist = title)
+    RowEntry(e, pinned = pinned, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { PlaylistMoreButton(PlaylistMore(), title) })
+}
+
 /** A mix in Your Library, as a row or a tile, for the screenshot tests: [own] the cover Siansa Beats drew, [covers] its albums'. */
 @Composable
 internal fun LibraryMixForTest(title: String, own: String?, covers: List<String>, grid: Boolean) {

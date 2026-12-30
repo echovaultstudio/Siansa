@@ -104,6 +104,27 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("Station row's ⋮", menu.top - cover.top, cover.bottom - menu.bottom)
     }
 
+    /** Playlists in a list: even room over and under the picture, and the ⋮ centred with it, at the same place in both lists. */
+    @Test fun playlistRowsHaveTheirDotsInTheMiddle() {
+        compose.setContent {
+            SiansaTheme {
+                Column {
+                    app.siansa.ui.LibraryPlaylistRowForTest("Mornings", "Playlist · 12 songs")
+                    app.siansa.ui.PlaylistRow(app.siansa.data.Playlist("p1", "Mornings", songCount = 12), onClick = {},
+                        menu = { app.siansa.ui.PlaylistMoreButton(app.siansa.ui.PlaylistMore(), "p1") })
+                }
+            }
+        }
+        val dots = listOf(0, 1).map { compose.onAllNodesWithTag("playlistMore")[it].getBoundsInRoot() }
+        listOf("libraryRow", "playlistRow").forEachIndexed { i, tag ->
+            val row = compose.onNodeWithTag(tag).getBoundsInRoot()
+            val cover = compose.onNodeWithTag("${tag}Cover", useUnmergedTree = true).getBoundsInRoot()
+            assertEven("$tag", cover.top - row.top, row.bottom - cover.bottom)
+            assertEven("$tag's ⋮", dots[i].top - cover.top, cover.bottom - dots[i].bottom)
+        }
+        assertEven("The ⋮ as far from the edge in both", dots[0].right, dots[1].right, 1.dp)
+    }
+
     /** Downloads: Pause sits on the same line as the totals, centred with them, not squeezed into the buttons. */
     @Test fun downloadPauseSitsWithTheTotals() {
         compose.setContent {

@@ -174,6 +174,9 @@ gone, it takes no taps.
 An artist's release types are on their releases heading, not in the head: **All releases ▾** (or the type shown) with
 the grid / list switch at its end. Tapped, it opens a pick list of the types, each with how many there are.
 
+A playlist's row in a list ends in the three dots (`PlaylistMoreButton`), which open the **+** sheet of its page, never a
+menu of their own. A tile in a grid has none.
+
 The **+** sheet has the same lines in the same order on every page: **Add to Shortcuts** and **Pin as a card** (where the page can be pinned),
 **Download** (when it has songs), **Add to queue**, **Add to playlist**. A genre's has only the two pins of these: its list
 is too long to download, queue or add whole. What only one page has (an album's Play next, rating and images; **Save as playlist** on every
