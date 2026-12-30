@@ -804,9 +804,10 @@ private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppS
     val join by app.siansa.pairing.BeatsJoin.state.collectAsStateWithLifecycle()
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val address = beatsAddressToAdd(draft.beatsUrl)
-    // The key that came, in the box too, once.
-    LaunchedEffect(join) {
-        if (join !is app.siansa.pairing.BeatsJoin.State.Added) return@LaunchedEffect
+    // The key that came, in the box too, once; not beside another address typed since, as it's the kept one's.
+    val itsAddress = address != null && address == saved.beatsUrl
+    LaunchedEffect(join, itsAddress) {
+        if (join !is app.siansa.pairing.BeatsJoin.State.Added || !itsAddress) return@LaunchedEffect
         app.siansa.pairing.BeatsJoin.takeKey()?.let { key ->
             val added = draft.copy(beatsKey = key)
             if (draft.beatsKey != key) onChange(added)
@@ -824,7 +825,12 @@ private fun AddPhoneToBeats(graph: AppGraph, draft: AppSettings, onChange: (AppS
         } else {
             // The address in the box is the one asked: kept now, so no Save is needed first.
             if (address != null && address != saved.beatsUrl) {
+                val oldKey = saved.beatsKey
+                // No longer waiting for a key from the old address, which would be kept beside the new one.
+                app.siansa.pairing.BeatsJoin.stop()
                 graph.settings.setBeatsAddress(address)
+                // The old server's key goes from the box too, or a Save before the new one comes would bring it back.
+                if (draft.beatsKey == oldKey && graph.settings.current.beatsKey != oldKey) onChange(draft.copy(beatsKey = ""))
                 AppLog.i("Beats", "Siansa Beats' address kept, to add this phone: $address")
             }
             app.siansa.pairing.BeatsJoin.prepare(graph, android.os.Build.MODEL.orEmpty())

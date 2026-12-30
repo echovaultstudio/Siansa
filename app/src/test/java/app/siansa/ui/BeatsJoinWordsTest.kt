@@ -37,4 +37,11 @@ class BeatsJoinWordsTest {
         assertEquals(BeatsJoin.State.Added("Siansa (Pixel 8)", "k"), BeatsJoin.state.value)
         BeatsJoin.cameTo(BeatsJoin.State.Idle)
     }
+
+    @Test fun stoppedThereIsNoKeyForTheBox() {
+        BeatsJoin.cameTo(BeatsJoin.State.Added("Siansa (Pixel 8)", "k"), key = "k")
+        BeatsJoin.stop()
+        assertEquals(BeatsJoin.State.Idle, BeatsJoin.state.value)
+        assertNull(BeatsJoin.takeKey())
+    }
 }
