@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.cover
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -195,13 +196,16 @@ internal class PlayerPages(private val scope: CoroutineScope) {
 
 /**
  * A drag here moves now playing's two pages with the finger, and lets go onto the nearer one ([pageAfterDrag]): on the
- * name, and on the second page itself. A screen reader gets the same as an action.
+ * name, and on the second page itself. A screen reader gets the same as an action. Drawn smaller ([shrinkToFit]), a drag
+ * is measured on what it's on, so it's brought back to the screen's own pixels: the pages stay under the finger.
  */
 @Composable
 internal fun Modifier.pageDrag(pages: PlayerPages): Modifier {
-    val drag = rememberDraggableState { dx -> pages.dragBy(dx) }
+    var drawnAt by remember { mutableFloatStateOf(1f) }
+    val drag = rememberDraggableState { dx -> pages.dragBy(dx * drawnAt) }
     return this
-        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.letGo(velocity) })
+        .onGloballyPositioned { drawnAt = it.scaleInRoot() }
+        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.letGo(velocity * drawnAt) })
         .semantics {
             customActions = listOf(
                 CustomAccessibilityAction(if (pages.onSecond) "Show the cover" else "About the artist and this song") {

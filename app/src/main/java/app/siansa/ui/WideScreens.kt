@@ -61,6 +61,9 @@ private const val HERO_OF_HEIGHT = 0.5f
 
 private const val TILE_WIDTH = 160
 
+/** The fewest columns a featured grid has room for on a wide screen: the featured card's two, and three small ones a line. */
+private const val FEATURED_LEAST = 5
+
 /**
  * The side of the cover at the top of an album's, playlist's, mix's, radio's or podcast's page: most of an upright
  * phone's width, and never so tall that the title and Play under it are off the screen.
@@ -106,11 +109,12 @@ fun coverGridFit(chosen: Int, rows: Int, width: Int, items: Int): Pair<Int, Int>
 /**
  * The columns of a featured cover grid on a window [width] wide, and how many small squares each line beside the featured one
  * has: one on a phone (the rest go under). On a wide screen all of them stand beside it in two lines, as many as there's room
- * for or as [items] fill; with few cards the squares are bigger, so the row is filled.
+ * for or as [items] fill, but room for the six cards a phone shows; with few cards the squares are bigger, so the row is
+ * filled.
  */
 internal fun featuredFit(width: Int, items: Int): Pair<Int, Int> {
     if (width < WIDE_SCREEN) return GRID_COLUMNS to 1
-    val most = columnsFor(width)
+    val most = maxOf(columnsFor(width), FEATURED_LEAST)
     val beside = (items / 2).coerceIn(1, most - 2)
     return (beside + 2).coerceAtLeast(fewestColumns(most)) to beside
 }
