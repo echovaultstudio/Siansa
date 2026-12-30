@@ -177,4 +177,19 @@ class PlaylistMoreTest {
         compose.runOnUiThread { more.changed() }
         wait { compose.onAllNodesWithText("Evenings").fetchSemanticsNodes().isNotEmpty() }
     }
+
+    @Test fun aPlaylistAskedForAsAnotherGoesIsReadOnItsOwn() {
+        val made = made()
+        val other = runBlocking { graph.localPlaylists.create("Evenings", listOf(Song("s3", "Three"))) }
+        list(other.id)
+        compose.runOnUiThread { more.open(made.id) }
+        wait { there("pageActions") }
+        // Both before the list is drawn again.
+        compose.runOnUiThread {
+            more.gone(made.id)
+            more.open(other.id)
+        }
+        wait { compose.onAllNodesWithText("Evenings").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("playlistMore").assertIsEnabled()
+    }
 }

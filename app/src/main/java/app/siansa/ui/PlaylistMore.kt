@@ -27,8 +27,8 @@ import kotlinx.coroutines.CoroutineScope
  * page, with the same lines. One for a whole list ([rememberPlaylistMore]), so what the sheet asks next (a new name,
  * a picture) and a change on its way stay when the row goes or moves.
  */
-internal class PlaylistMore(asked: Asked? = null) {
-    /** One tap on a playlist's dots, the [turn]th of its list. */
+internal class PlaylistMore(asked: Asked? = null, private var turns: Int = 0) {
+    /** One tap on a playlist's dots, the [turn]th of its list: no two have the same, also after one is [gone]. */
     data class Asked(val id: String, val turn: Int)
 
     var asked by mutableStateOf(asked)
@@ -44,7 +44,7 @@ internal class PlaylistMore(asked: Asked? = null) {
 
     fun open(id: String) {
         reading = id
-        asked = Asked(id, (asked?.turn ?: 0) + 1)
+        asked = Asked(id, ++turns)
     }
 
     /** The playlist of [which] is read, or can't be. */
@@ -64,9 +64,9 @@ internal class PlaylistMore(asked: Asked? = null) {
 
     companion object {
         /** Whose sheet it is outlives the screen, so a picture picked while Android made the screen anew still arrives. */
-        val Saver = listSaver<PlaylistMore, Any>(
-            save = { more -> more.asked?.let { listOf(it.id, it.turn) }.orEmpty() },
-            restore = { PlaylistMore(Asked(it[0] as String, it[1] as Int)) },
+        val Saver = listSaver<PlaylistMore, Any?>(
+            save = { more -> listOf(more.turns, more.asked?.id, more.asked?.turn) },
+            restore = { (turns, id, turn) -> PlaylistMore(id?.let { Asked(it as String, turn as Int) }, turns as Int) },
         )
     }
 }
