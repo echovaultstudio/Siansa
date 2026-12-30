@@ -60,8 +60,10 @@ class LocalPlaylists(private val context: Context) {
 
     suspend fun rename(id: String, name: String) = change(id) { it.copy(name = name) }
 
-    suspend fun remove(id: String, index: Int) = change(id) { p ->
-        if (index !in p.songs.indices) p else p.copy(songs = p.songs.filterIndexed { i, _ -> i != index })
+    suspend fun remove(id: String, index: Int) = remove(id, listOf(index))
+
+    suspend fun remove(id: String, places: List<Int>) = places.toHashSet().let { gone ->
+        change(id) { p -> p.copy(songs = p.songs.filterIndexed { i, _ -> i !in gone }) }
     }
 
     suspend fun delete(id: String) {

@@ -304,6 +304,43 @@ class PlayerConnection(
     }
 
     /**
+     * Takes the songs at [indices] out of the queue at once (ticked ones, issue #2083), as [removeFromQueue] does one.
+     * [onRemoved] is called once they're out: not while the player can't be reached.
+     */
+    fun removeFromQueue(indices: List<Int>, onRemoved: () -> Unit) = withTickedPlaces { c ->
+        val ranges = queueRemoveRanges(indices, c.mediaItemCount)
+        if (ranges.isNotEmpty()) AppLog.i("Queue", "Removed ${ranges.sumOf { it.count() }} of ${c.mediaItemCount} songs from the queue")
+        ranges.forEach { c.removeMediaItems(it.first, it.last + 1) }
+        onRemoved()
+    }
+
+    /** How often something was asked of ticked places in the queue. */
+    private var tickedAsks = 0
+
+    /**
+     * [withController], for what goes by the places of ticked songs in the queue. While the player can't be reached the
+     * queue on the screen stays as it was, so of all that's asked then only the last counts: after an earlier one the
+     * same places would be other songs.
+     */
+    private fun withTickedPlaces(block: (MediaController) -> Unit) {
+        val mine = ++tickedAsks
+        withController { c -> if (mine == tickedAsks) block(c) }
+    }
+
+    /**
+     * Moves the queued songs at [indices] to play after the one playing, in their order (ticked ones, issue #2083).
+     * [onMoved] gets how many of them come next now: not the one playing.
+     */
+    fun moveToPlayNext(indices: List<Int>, onMoved: (Int) -> Unit) = withTickedPlaces { c ->
+        // Counted before anything moves: the one playing is at another place after.
+        val next = indices.count { it in 0 until c.mediaItemCount && it != c.currentMediaItemIndex }
+        val moves = queuePlayNextMoves(indices, c.currentMediaItemIndex, c.mediaItemCount)
+        AppLog.i("Queue", "Moved ${moves.sumOf { it.count }} of ${indices.size} songs to play next")
+        moves.forEach { c.moveMediaItems(it.from, it.from + it.count, it.to) }
+        onMoved(next)
+    }
+
+    /**
      * "Remove songs up to here" on a queue row: every song before it goes, so it becomes the first in the queue.
      * When the song playing is among them, the row's song starts playing.
      */

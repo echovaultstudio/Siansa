@@ -260,25 +260,34 @@ fun PlaylistScreen(nav: NavController, id: String) {
     }
     val shownSongs = remember(d, order) { d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs } }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
-    val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, song, close ->
-        SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) {
-            // One at a time, until the page shows the playlist without the last one: a second tap on a song that's
-            // already gone would take out its other copy.
-            val loaded = detail.valueOrNull()?.playlist
-            if (loaded == null || removing || readVersion != version) launcher.notify("One moment, the playlist is still loading")
-            else {
-                removing = true
-                scope.launch {
-                    graph.playlists.remove(loaded.id, song, order?.getOrNull(index) ?: index)
-                        .onSuccess { launcher.notify("Removed ${song.title}"); readAgain() }
-                        .onFailure {
-                            launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
-                            if (it is PlaylistEditor.NotInPlaylist) readAgain()
-                        }
-                    removing = false
-                }
-            }
+    // The songs at these places of the list shown, from a song's card or ticked (issue #2083); then the
+    // second is called, once they're gone.
+    val removeSongs: (List<Int>, () -> Unit) -> Unit = remove@{ places, done ->
+        val songs = places.mapNotNull { at -> shownSongs?.getOrNull(at)?.let { it to (order?.getOrNull(at) ?: at) } }
+        if (songs.isEmpty()) return@remove
+        // One at a time, until the page shows the playlist without the last one: a second tap on a song that's
+        // already gone would take out its other copy.
+        val loaded = detail.valueOrNull()?.playlist
+        if (loaded == null || removing || readVersion != version) {
+            launcher.notify("One moment, the playlist is still loading")
+            return@remove
         }
+        removing = true
+        scope.launch {
+            graph.playlists.remove(loaded.id, songs, page = d?.songs.orEmpty())
+                .onSuccess { gone -> launcher.notify("Removed ${songs.singleOrNull()?.first?.title ?: songsWord(gone)}"); done() }
+                .onFailure {
+                    launcher.notify(it.message?.takeIf { m -> m.isNotBlank() } ?: "Couldn't remove it")
+                    // They stay ticked to try again, unless one has copies: some may be gone, and its tick on another copy.
+                    if (anyHasCopies(shownSongs.orEmpty(), places)) done()
+                }
+            // Also when it failed: some may be gone, or the playlist isn't what the page shows.
+            readAgain()
+            removing = false
+        }
+    }
+    val removeFromPlaylist: @Composable (Int, Song, () -> Unit) -> Unit = { index, _, close ->
+        SongCardLine(Icons.Rounded.RemoveCircleOutline, "Remove from this playlist", "playlistRemoveSong", close) { removeSongs(listOf(index)) {} }
     }
     // Its own lines in the page's +, once it's loaded.
     val ownLines = if (d == null) null else playlistActions(d.playlist, editable, notify = launcher::notify, onChanged = ::readAgain, onDeleted = { nav.back() }, onMoved = { made ->
@@ -318,6 +327,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
         actions = { if (checking) CheckingCog() },
         sheetExtras = ownLines,
         songMenu = if (editable) removeFromPlaylist else null,
+        onRemoveSongs = if (editable) removeSongs else null,
         scrollLabel = { _, song -> FastScroll.songLabel(sort, song, SongFactsCache[song.id], heard.valueOrNull()?.get(song.id)) },
     )
 }
@@ -471,7 +481,8 @@ fun AlbumScreen(nav: NavController, id: String) {
         resume = d?.let { album -> pick?.let { PlayResume(it.continueIndex, PickUps.trackLabel(album.songs, it.continueIndex)) } },
         offline = album?.offlineItem(),
         // A heart for favourite albums, starred in Navidrome (issue #275): beside Play on the dock.
-        rowExtras = { album?.let { FavouriteAlbumButton(it) } },
+        // Before the album is read, or when it can't be, the heart is there but does nothing: never an empty place.
+        rowExtras = { FavouriteAlbumButton(album) },
         onAlbumPlus = if (d != null) ({ albumSheet = true }) else null,
         // "Find similar albums" beside Shuffle (issue #228), through any of its songs; needs AudioMuse.
         onSimilar = d?.songs?.firstOrNull()?.id?.takeIf { graph.settings.current.soundReady }?.let { id -> { nav.openSimilarAlbums(id) } },
@@ -639,13 +650,13 @@ internal fun SongSortPicker(selected: ListSort, defaultLabel: String, onPick: (L
 
 /** The heart on an album page (issue #275): marks it as a favourite, in Navidrome too. */
 @Composable
-internal fun FavouriteAlbumButton(album: Album) {
+internal fun FavouriteAlbumButton(album: Album?) {
     val graph = LocalGraph.current
     val launcher = rememberPlayLauncher()
     val ids by graph.favouriteAlbums.ids.collectAsStateWithLifecycle()
-    val on = isFavouriteAlbum(album, ids)
-    DockHeart(on, if (on) "Remove from favourite albums" else "Add to favourite albums", "favouriteAlbum") {
-        graph.favouriteAlbums.toggle(album) { launcher.notify(it) }
+    val on = album != null && isFavouriteAlbum(album, ids)
+    DockHeart(on, if (on) "Remove from favourite albums" else "Add to favourite albums", "favouriteAlbum", enabled = album != null) {
+        if (album != null) graph.favouriteAlbums.toggle(album) { launcher.notify(it) }
     }
 }
 

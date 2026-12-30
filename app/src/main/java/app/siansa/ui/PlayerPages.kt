@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import app.siansa.data.cover
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -27,9 +28,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -50,10 +49,11 @@ import app.siansa.data.Song
 
 /**
  * The big cover. Swipe it left for the next song and right for the previous one: it follows the finger,
- * slides out, and the new cover slides in from the other side. Tap opens the album.
+ * slides out, and the new cover slides in from the other side. Tap opens the album. [roomPx] is how wide its room is: where
+ * the cover is narrower than that, it still goes all the way out.
  */
 @Composable
-internal fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? = null, onHold: (() -> Unit)? = null) {
+internal fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? = null, onHold: (() -> Unit)? = null, roomPx: Float = 0f) {
     val fade = LocalCoverFade.current
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
@@ -62,16 +62,17 @@ internal fun SwipeCover(song: Song?, onTap: () -> Unit, slideLabel: SlideLabel? 
     val blur by androidx.compose.animation.core.animateDpAsState(slideBlur(slideLabel), Motion.fast(), label = "coverBlur")
     // The cover's corners follow the look's (the Design lab's Corners), as a card's do.
     val coverShape = glassCardShape
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
+    BoxWithConstraints(Modifier.biggestSquare()) {
         val width = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val away by rememberUpdatedState(maxOf(width * 1.15f, roomPx))
 
         suspend fun change(forward: Boolean) {
             val before = currentId
-            offset.animateTo(if (forward) -width * 1.15f else width * 1.15f, Motion.exit())
+            offset.animateTo(if (forward) -away else away, Motion.exit())
             if (forward) graph.player.next() else graph.player.previousTrack()
             // Wait for the new song before bringing a cover back in, so the old one doesn't flash.
             withTimeoutOrNull(600) { snapshotFlow { currentId }.first { it != before } }
-            offset.snapTo(if (forward) width * 1.15f else -width * 1.15f)
+            offset.snapTo(if (forward) away else -away)
             offset.animateTo(0f, Motion.enter())
         }
 
@@ -195,13 +196,16 @@ internal class PlayerPages(private val scope: CoroutineScope) {
 
 /**
  * A drag here moves now playing's two pages with the finger, and lets go onto the nearer one ([pageAfterDrag]): on the
- * name, and on the second page itself. A screen reader gets the same as an action.
+ * name, and on the second page itself. A screen reader gets the same as an action. Drawn smaller ([shrinkToFit]), a drag
+ * is measured on what it's on, so it's brought back to the screen's own pixels: the pages stay under the finger.
  */
 @Composable
 internal fun Modifier.pageDrag(pages: PlayerPages): Modifier {
-    val drag = rememberDraggableState { dx -> pages.dragBy(dx) }
+    var drawnAt by remember { mutableFloatStateOf(1f) }
+    val drag = rememberDraggableState { dx -> pages.dragBy(dx * drawnAt) }
     return this
-        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.letGo(velocity) })
+        .onGloballyPositioned { drawnAt = it.scaleInRoot() }
+        .draggable(drag, Orientation.Horizontal, onDragStopped = { velocity -> pages.letGo(velocity * drawnAt) })
         .semantics {
             customActions = listOf(
                 CustomAccessibilityAction(if (pages.onSecond) "Show the cover" else "About the artist and this song") {
@@ -221,7 +225,7 @@ internal fun Modifier.pageDrag(pages: PlayerPages): Modifier {
 internal fun CoverPages(pages: PlayerPages, cover: @Composable () -> Unit, info: @Composable () -> Unit) {
     // The second page is only there once it starts to come in.
     val infoShown by remember { derivedStateOf { pages.at > 0f } }
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).testTag("playerPages")) {
+    Box(Modifier.biggestSquare().testTag("playerPages")) {
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = -pages.at * pages.slidePx }) { cover() }
         if (infoShown) {
             Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - pages.at) * pages.slidePx }.pageDrag(pages)) { info() }

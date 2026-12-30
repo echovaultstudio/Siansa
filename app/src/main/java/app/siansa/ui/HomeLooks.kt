@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -197,14 +198,15 @@ val LocalCoverGridSize = androidx.compose.runtime.compositionLocalOf { app.sians
 
 /**
  * Any row as a grid (#1263): its first cards in [size]'s columns and rows across the screen, as many as a phone has room
- * for with their names ([CoverGridSize.onPhone]), each a square as wide as a column, with its own picture: an album its
+ * for with their names ([CoverGridSize.onPhone]) and more on a tablet ([coverGridFit]), each a square as wide as a column, with its own picture: an album its
  * cover, a mix its own or four of its covers, an artist its round photo, one without a cover its colours. Each name is
  * under its picture, or on it as the row's Names says; a picture with its name on it says it too ([contentDescription]).
  */
 @Composable
 fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.CoverGridSize, onOpenAll: (() -> Unit)? = null) {
-    val columns = size.onPhone.columns
-    val shown = items.take(size.onPhone.count)
+    val wide = LocalConfiguration.current.screenWidthDp
+    val (columns, count) = coverGridFit(size.onPhone.columns, size.onPhone.rows, wide, items.size)
+    val shown = items.take(count)
     if (shown.isEmpty()) return
     // A round photo has its name under it wherever the row's names go, so a row of them is spaced as one with names under.
     val named = LocalCardNames.current != app.siansa.data.CardNames.ON || shown.all { it.round }
@@ -224,13 +226,17 @@ fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.Co
 
 /**
  * A cover grid with one featured: the row's first card two by two, its name and line on it over a
- * soft fade, and the next five small around it (two beside it, three under), each named on its cover.
+ * soft fade, and the next five small around it (two beside it, three under), each named on its cover. On a tablet they're
+ * all beside it, in two lines.
  */
 @Composable
 fun HomeFeaturedGrid(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)? = null) {
     if (items.isEmpty()) return
     val first = items.first()
-    val rest = items.drop(1).take(FEATURED_AROUND)
+    val width = LocalConfiguration.current.screenWidthDp
+    val wide = width >= WIDE_SCREEN
+    val (across, beside) = featuredFit(width, items.size)
+    val rest = items.drop(1).take(if (wide) beside * 2 else FEATURED_AROUND)
     Column(Modifier.testTag("homeFeaturedGrid")) {
         RowTitle(title, onOpenAll)
         // Every gap the same: the squares are sized from the three-column cell, the featured one two
@@ -240,19 +246,23 @@ fun HomeFeaturedGrid(title: String, items: List<HomeItem>, onOpenAll: (() -> Uni
             val density = androidx.compose.ui.platform.LocalDensity.current
             // The grids' one gap: as an even cover grid's.
             val gapPx = with(density) { Space.Small.roundToPx() }
-            val (cellPx, bigPx) = featuredSquares(constraints.maxWidth, gapPx)
+            val (cellPx, bigPx) = featuredSquares(constraints.maxWidth, gapPx, across)
             val cell = with(density) { cellPx.toDp() }
             val big = with(density) { bigPx.toDp() }
             Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                     NamedSquare(first, featured = true, Modifier.size(big))
                     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        rest.take(2).forEach { NamedSquare(it, featured = false, Modifier.size(cell)) }
+                        rest.take(beside * 2).chunked(beside).forEach { line ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
+                                line.forEach { NamedSquare(it, featured = false, Modifier.size(cell)) }
+                            }
+                        }
                     }
                 }
-                if (rest.size > 2) {
+                if (rest.size > beside * 2) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
-                        rest.drop(2).forEach { NamedSquare(it, featured = false, Modifier.size(cell)) }
+                        rest.drop(beside * 2).forEach { NamedSquare(it, featured = false, Modifier.size(cell)) }
                     }
                 }
             }
@@ -262,10 +272,10 @@ fun HomeFeaturedGrid(title: String, items: List<HomeItem>, onOpenAll: (() -> Uni
 
 /**
  * The sides of a featured cover grid's squares, in px, for a row [width] wide with [gap] between squares: a cell of the
- * three columns, and the featured one, two cells and the gap between them.
+ * [columns] (three on a phone), and the featured one, two cells and the gap between them.
  */
-internal fun featuredSquares(width: Int, gap: Int): Pair<Int, Int> {
-    val cell = ((width - 2 * gap) / 3).coerceAtLeast(0)
+internal fun featuredSquares(width: Int, gap: Int, columns: Int = GRID_COLUMNS): Pair<Int, Int> {
+    val cell = ((width - (columns - 1) * gap) / columns).coerceAtLeast(0)
     return cell to 2 * cell + gap
 }
 

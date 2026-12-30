@@ -157,10 +157,6 @@ private fun rememberAppearsOn(route: String, page: Load<ArtistPage>): List<Album
     return albums
 }
 
-// Shorter than it first was (too much empty space above the songs), then a little taller again
-// (the same day: at 260 dp the picture was cut off, faces lost their top), three quarters of a phone's width.
-private val HERO = 308.dp
-
 /** The songs listed for an artist with no releases of their own; Play plays them all. */
 private const val THEIR_SONGS = 50
 
@@ -341,9 +337,10 @@ private fun ArtistContent(nav: NavController, id: String) {
         colourOf, pageBackdrop(MaterialTheme.colorScheme.surface, tint), where = "Artist page", tint = tint,
         pending = colourOf == null && picture != ArtistPicture.None,
     )
+    val heroHeight = heroHeight()
     HeroPage(
         title = pageTitle(artist?.name, page, "Artist"),
-        heroHeight = HERO,
+        heroHeight = heroHeight,
         scrolledPx = scrolled,
         onBack = { nav.back() },
         color = tint,
@@ -359,7 +356,7 @@ private fun ArtistContent(nav: NavController, id: String) {
         plain = picture == null || picture == ArtistPicture.None,
     ) { cardModifier ->
         if (p == null) {
-            Box(Modifier.statusBarsPadding().padding(top = HERO)) { LoadBox(page) { } }
+            Box(Modifier.statusBarsPadding().padding(top = heroHeight)) { LoadBox(page) { } }
             return@HeroPage
         }
         val groups = p.albums.groupBy { it.category }.toList().sortedBy { it.first.ordinal }
@@ -373,6 +370,14 @@ private fun ArtistContent(nav: NavController, id: String) {
         val shownGroups = onlyReleaseType(groups, type)
         var topExpanded by rememberSaveable(id) { mutableStateOf(false) }
 
+        // No releases of their own: the songs they're on, in place of Popular.
+        val theirs = remember(p) { if (p.albums.isEmpty()) playable else emptyList() }
+        // Popular songs, on All only: a release type shows just its releases.
+        val topSongs = top.takeIf { everything && theirs.isEmpty() } ?: emptyList()
+        // Select all takes the songs shown, not the ones behind Show more.
+        val theirTicks = rememberTickList("theirs", remember(theirs) { theirs.take(THEIR_SONGS) })
+        val topTicks = rememberTickList("top", remember(topSongs, topExpanded) { topSongs.take(topRowsShown(topSongs.size, topExpanded)) })
+
         // The picture's room and the buttons under it (Play among them): no bar over them (issue #1790).
         GridScrollBox(gridState, Modifier.fillMaxSize(), headerItems = 2) {
             LazyVerticalGrid(
@@ -382,10 +387,10 @@ private fun ArtistContent(nav: NavController, id: String) {
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
                 modifier = Modifier.fillMaxSize().then(cardModifier),
             ) {
-                full { HeroSpacer(HERO) }
+                full { HeroSpacer(heroHeight) }
                 full {
-                    // Straight under the picture. As the page scrolls it fades out going up into the picture, rather than
-                    // sliding over it to the top.
+                    // Straight under the picture. As the page scrolls it fades out on its way up, before it gets to the
+                    // title bar.
                     // Gone, it takes no taps: they'd play or open its sheet unseen.
                     var dockHeight by remember { mutableIntStateOf(0) }
                     val dockGone by remember {
@@ -430,8 +435,6 @@ private fun ArtistContent(nav: NavController, id: String) {
                     }
                 }
 
-                // No releases of their own: the songs they're on, in place of Popular.
-                val theirs = if (p.albums.isEmpty()) playable else emptyList()
                 if (theirs.isNotEmpty()) {
                     full {
                         Text(
@@ -443,12 +446,10 @@ private fun ArtistContent(nav: NavController, id: String) {
                     }
                     full { SectionTitle("Their songs") }
                     itemsIndexed(theirs.take(THEIR_SONGS), key = { i, s -> "theirs-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
-                        SongRow(song = song, onClick = { graph.player.play(theirs, index) })
+                        SongRow(song = song, tick = TickSpot(theirTicks, index), onClick = { graph.player.play(theirs, index) })
                     }
                 }
 
-                // Popular songs, on All only: a release type shows just its releases.
-                val topSongs = top.takeIf { everything && theirs.isEmpty() } ?: emptyList()
                 if (everything && top == null && theirs.isEmpty()) {
                     // Keeps the section's place while the first answer comes in, so the page doesn't jump.
                     full { SectionTitle("Popular") }
@@ -459,7 +460,7 @@ private fun ArtistContent(nav: NavController, id: String) {
                     itemsIndexed(topSongs.take(topRowsShown(topSongs.size, topExpanded)), key = { i, s -> "top-$i-${s.id}" }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { index, song ->
                         // Fades when Navidrome's list replaces the first one (issue #398), rather than jumping.
                         Box(Modifier.animateItem(fadeInSpec = Motion.medium(), placementSpec = null, fadeOutSpec = Motion.fast())) {
-                            SongRow(song = song, onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
+                            SongRow(song = song, tick = TickSpot(topTicks, index), onClick = { graph.player.play(topSongs, index) }, leading = "${index + 1}")
                         }
                     }
                     if (topSongs.size > TOP_ROWS_SHORT) {
@@ -735,7 +736,7 @@ internal fun ArtistButtons(
     PlayDock(
         onPlus = onPlus,
         heart = heart,
-        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onRadio) },
+        similar = { DockButton(rememberVectorPainter(SiansaIcons.ArtistRadio), "Radio", "artistRadio", onClick = onRadio) },
         onShuffle = onShuffle,
         play = onPlay?.let { play ->
             {
@@ -750,7 +751,7 @@ internal fun ArtistButtons(
 
 /**
  * How much of the artist's buttons shows, from where their row's top is ([top], null once scrolled off) and where it
- * rests, under the picture ([restPx]): all of it at rest, less as it goes up into the picture, gone once it has gone up
+ * rests, under the picture ([restPx]): all of it at rest, less as it goes up with the page, gone once it has gone up
  * [DOCK_FADE_SPAN] times its own [height].
  */
 internal fun dockFade(top: Int?, restPx: Float, height: Float): Float {

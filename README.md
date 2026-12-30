@@ -10,14 +10,18 @@ Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICEN
 
 <p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design Lab › Colours</b></sub></p>
 
-> ⭐ **Like Siansa? Give it a star.** Navidrome lists open-source apps on its website once they have 15 stars on
-> GitHub, so every star helps more people find Siansa. It takes one click, at the top of this page. Thank you!
+> ⭐ **Like Siansa? Please leave a star here, or a review on Google Play.** Both help more people find Siansa. A star
+> takes one click, at the top of this page, and Navidrome lists open-source apps on its website once they have 15.
+> Thank you!
 
 ## Get Siansa
 
-**Help bring Siansa to Google Play, free for everyone.** Before a new developer can publish an app for everyone, Google
-asks for a closed test: 12 testers who keep it installed for 14 days in a row. Siansa isn't there yet, so every tester
-counts. Joining takes a minute, with no waiting: [three steps](https://siansa.app/#join).
+**Siansa is coming to Google Play for everyone, thanks to all the testers.** Google asks a new developer for a closed
+test first, and the people who joined it, kept Siansa installed and said what was wrong made this possible. Thank you!
+If you don't find it on Google Play yet, get it early: [three steps](https://siansa.app/#join).
+
+**Siansa for TV is in open beta.** Anyone with an Android TV or Google TV can
+[join on Google Play](https://play.google.com/apps/testing/app.siansa), with no group to join first.
 
 <p align="center">
 <a href="https://siansa.app/#join"><img src="docs/brand/play-beta.svg" alt="Join the test on Google Play" width="220" height="66"></a>
@@ -25,10 +29,10 @@ counts. Joining takes a minute, with no waiting: [three steps](https://siansa.ap
 <a href="https://siansa.app/fdroid/repo"><img src="docs/brand/get-fdroid.svg" alt="Get it on F-Droid" width="140" height="42"></a>
 </p>
 
-- **Google Play**: the closed test above. Siansa updates on its own, and your feedback shapes the app.
+- **Google Play**: Siansa updates on its own, and your feedback shapes the app.
 - **F-Droid**, open to everyone, no sign-up, if you'd rather not use Google Play: in the F-Droid app, go to
   **Settings › Repositories › +** and add `https://siansa.app/fdroid/repo`, then search for Siansa.
-- **On your TV**: Siansa for Android TV and Google TV, in beta. See [Siansa on your TV](docs/tv.md).
+- **On your TV**: Siansa for Android TV and Google TV, in open beta, from Google Play or F-Droid. See [Siansa on your TV](docs/tv.md).
 
 More in [Getting started](docs/getting-started.md).
 
@@ -43,26 +47,26 @@ More in [Getting started](docs/getting-started.md).
   Your Sound (your sides, where you're heading and a sound map of what you play), Create a Vibe (describe a sound, set
   the dials) and Time Machine. **Discover**, on Search, shows music you don't have yet: artists like the ones you play,
   their new releases and the albums you're missing, with 30-second previews. See [Discovery](docs/discovery.md).
-- **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads and a song cache,
-  a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
+- **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads you can watch
+  arrive, a song cache, a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
 - **Your listening**: your month and your year, Time Machine, your sound, your whole play history on your phone, and scrobbling to Siansa Beats,
   Last.fm or Koito. See [Your listening](docs/your-listening.md).
-- **Audiobooks and podcasts** from Audiobookshelf, and **internet radio and podcast feeds** in Your Stations.
-- **On your TV**: Siansa for Android TV and Google TV ([in beta](docs/tv.md)). Scan one code with your phone and
+- **Audiobooks and podcasts** from Audiobookshelf, downloaded books playing offline too, and **internet radio and podcast feeds** in Your Stations.
+- **On your TV**: Siansa for Android TV and Google TV ([in open beta](docs/tv.md)). Scan one code with your phone and
   your servers, libraries and services come across. Home with Siansa Beats' mixes, playlists, lyrics, books and
   podcasts, and audio passthrough.
 - **Yours to arrange**: a **Design Lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
-  and colours part by part), two bottom bars to pick from (Classic, or a Floating one the page shows through), Home's
-  rows with fourteen card types and one colour for all, several servers and users, and a source filter.
+  and colours part by part), two bottom bars to pick from (a Floating one the page shows through, or Classic), Home's
+  rows with fourteen card types, in colour or black and white, anything you like pinned as its own card, several servers and users, and a source filter.
 
-The smart parts come from [Siansa Beats](docs/siansa-beats.md), which runs next to your music server: your music
-never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
+The smart parts come from [Siansa Beats](docs/siansa-beats.md), the companion for Siansa, which runs next to your
+music server: your music never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
 
 ## A look around
 
 <table align="center">
 <tr>
-<td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home in the morning: shortcuts and Today's mix" width="240"><br><sub><b>Home</b>: a mix for each part of the day</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/home.png" alt="Home in the morning: On this day, shortcuts and Today's mix" width="240"><br><sub><b>Home</b>: a mix for each part of the day</sub></td>
 <td align="center" width="33%"><img src="docs/screenshots/flow.png" alt="Create a Vibe on the Portal: rainy jazz piano described, with the energy and tempo dials" width="240"><br><sub><b>Create a Vibe</b>: describe a sound, set the dials</sub></td>
 <td align="center" width="33%"><img src="docs/screenshots/vibe.png" alt="The vibe made from it, named by the AI" width="240"><br><sub><b>The vibe</b> it makes, named by AI</sub></td>
 </tr>
@@ -79,7 +83,7 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 <tr>
 <td align="center"><img src="docs/screenshots/search.png" alt="Search, with a radio for each mood" width="240"><br><sub><b>Search</b>: a sound, or a mood radio</sub></td>
 <td align="center"><img src="docs/screenshots/arrange.png" alt="Arrange Home: show, hide and style each section" width="240"><br><sub><b>Arrange Home</b> your way</sub></td>
-<td align="center"><img src="docs/screenshots/home-more.png" alt="More of Home: recently added, your genres and random picks" width="240"><br><sub><b>More of Home</b>: genres, random picks</sub></td>
+<td align="center"><img src="docs/screenshots/home-more.png" alt="More of Home: podcasts, what was played lately and artist radios" width="240"><br><sub><b>More of Home</b>: podcasts, artist radios</sub></td>
 </tr>
 <tr>
 <td align="center"><img src="docs/screenshots/dj-start.png" alt="Sliding up from the play button: Start a DJ mix" width="240"><br><sub><b>Slide up</b> for a DJ mix</sub></td>
@@ -90,13 +94,14 @@ never leaves your servers, and nothing is changed on them. Without it, Siansa is
 
 ### Two bottom bars
 
-Every picture in the grid above has the **Classic** bar. Under **Settings › Navigation** you can switch to the **Floating** one: a
-rounded bar over the page, with the mini player just above it and the page showing through both.
+Every picture in the grid above has the **Floating** bar: a rounded bar over the page, with the mini player just above it
+and the page showing through both. Under **Settings › Navigation** you can switch to the **Classic** one, fixed along the
+bottom.
 
 <table align="center">
 <tr>
-<td align="center" width="33%"><img src="docs/screenshots/floating-bar.png" alt="Home with the Floating bar: a rounded bar over the page, the mini player floating above it" width="240"><br><sub><b>Floating bar</b> on Home</sub></td>
-<td align="center" width="33%"><img src="docs/screenshots/floating-library.png" alt="Your Library under the Floating bar: the covers run on behind it" width="240"><br><sub>The page <b>runs on behind it</b></sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/classic-bar.png" alt="Home with the Classic bar, fixed along the bottom, the mini player on top of it" width="240"><br><sub><b>Classic bar</b> on Home</sub></td>
+<td align="center" width="33%"><img src="docs/screenshots/floating-scrolled.png" alt="Home scrolled down with the Floating bar: smaller, with the page running on behind it" width="240"><br><sub><b>Floating bar</b>, smaller as you scroll</sub></td>
 <td align="center" width="33%"><img src="docs/screenshots/navigation.png" alt="Settings, Navigation: Classic or Floating, names under the icons, Shrink while scrolling and Opacity" width="240"><br><sub><b>Settings › Navigation</b>: yours to tune</sub></td>
 </tr>
 </table>
@@ -130,12 +135,18 @@ rounded bar over the page, with the mini player just above it and the page showi
 
 - An Android phone (8.0 or newer), or an Android TV or Google TV.
 - A music server your phone can reach: Navidrome (or another OpenSubsonic server), Jellyfin (10.9 or later) or Emby.
-- For the mixes, radios, levelling and DJ blends: [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), one
-  Docker container. [AudioMuse-AI](docs/audiomuse.md) works too.
+- For the mixes, radios, levelling and DJ blends: [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), the
+  companion for Siansa, one Docker container. [AudioMuse-AI](docs/audiomuse.md) works too.
 - Optional: an AI service for mix titles ([AI features](docs/ai.md)), Last.fm or Koito for scrobbling, and
   Audiobookshelf.
 
 [Getting started](docs/getting-started.md) walks through it. Everything else is in the [docs](docs/README.md).
+
+## What's next: built together
+
+With Siansa on its way to everyone, what comes next is making it better together. Tell us what you miss: the feature
+requests in this repository steer what gets built, and a 👍 on someone else's shows how many want it. What's
+done and what's coming is on the [roadmap](https://siansa.app/tracking).
 
 ## Contributing and reporting
 

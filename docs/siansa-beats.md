@@ -1,6 +1,6 @@
 # Siansa Beats
 
-[Siansa Beats](https://github.com/echovaultstudio/siansa-beats) is Siansa's companion service: a Docker container
+[Siansa Beats](https://github.com/echovaultstudio/siansa-beats) is the companion for Siansa, made for the app: a Docker container
 next to your music server that listens to every song once and tells the app what it heard. Siansa works without it
 as a plain player; with it, everything "smart" in the app comes from one place. Your music never leaves your
 servers, and nothing is ever changed on them.

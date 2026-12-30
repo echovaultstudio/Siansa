@@ -62,8 +62,10 @@ jobs:
           yes | "$sdk/sdkmanager" --licenses > /dev/null || true
           "$sdk/sdkmanager" --install "$TV_IMAGE" emulator platform-tools > /dev/null
           echo no | "$sdk/avdmanager" create avd -n siansa-tv -k "$TV_IMAGE" -d tv_1080p --force
+          # Drawn with "software", as the emulator tests are (device-tests.yml): the old "swiftshader_indirect" driver
+          # crashes the emulator now and then (issue #1964).
           "$ANDROID_HOME/emulator/emulator" -avd siansa-tv -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            -gpu software -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb="$ANDROID_HOME/platform-tools/adb"
           timeout 300 "$adb" wait-for-device || { echo "::error::The TV emulator didn't start"; tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
           for i in $(seq 1 120); do
@@ -72,6 +74,8 @@ jobs:
           done
           "$adb" shell getprop sys.boot_completed | grep -q 1 || { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
           "$adb" shell wm size
+          # What the emulator said it draws with, for the log.
+          grep -iE "gpu|graphics|renderer|angle|lavapipe|swiftshader" "$RUNNER_TEMP/emulator.log" | head -8 || true
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global $s 0; done
           "$adb" logcat -c
 

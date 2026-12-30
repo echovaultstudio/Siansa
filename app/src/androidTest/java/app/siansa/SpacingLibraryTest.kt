@@ -34,6 +34,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.composable
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.siansa.data.AlbumCategory
@@ -50,6 +51,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import org.junit.runner.RunWith
@@ -122,7 +124,8 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun findSimilarSitsBesideShuffle() {
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
+                    heart = { Box(Modifier.size(40.dp)) })
             }
         }
         val similar = compose.onNodeWithTag("findSimilarAlbums").getBoundsInRoot()
@@ -143,7 +146,7 @@ class SpacingLibraryTest : SpacingCheck() {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
                     app.siansa.ui.ActionButtons(
-                        enabled = true, onPlus = {}, onSimilar = {}, onShuffle = {}, onPlay = {},
+                        enabled = true, onPlus = {}, onSimilar = {}, onQueue = {}, onShuffle = {}, onPlay = {},
                         resume = app.siansa.ui.PlayResume(7, "8") to 12,
                         heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp).testTag("heart")) },
                     )
@@ -170,9 +173,9 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column(Modifier.width(360.dp)) {
-                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}) }
+                    Box(Modifier.testTag("playlist")) { app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}) }
                     Box(Modifier.testTag("album")) {
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {},
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {},
                             heart = { androidx.compose.foundation.layout.Box(Modifier.size(40.dp)) })
                     }
                 }
@@ -220,9 +223,10 @@ class SpacingLibraryTest : SpacingCheck() {
                 Column(Modifier.width(360.dp).padding(horizontal = Space.Page)) {
                     androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalHeadCentred provides true) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                            app.siansa.ui.CollectionByline(null, null, null, "Made for you · 30 songs")
+                            app.siansa.ui.CollectionByline(null, null, null, "Mood radio · 30 songs")
                         }
-                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onNewPicks = {})
+                        app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onNewPicks = {},
+                            heart = { Box(Modifier.size(40.dp)) })
                     }
                 }
             }
@@ -237,12 +241,32 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("New picks on Play's middle line", (newPicks.top + newPicks.bottom) / 2, (play.top + play.bottom) / 2, 1.dp)
     }
 
+    /** The mix controls' sheet: the heading, the pad and what's under it start on the page's left edge, Reset ends inside it. */
+    @Test fun vibeMixControlsLineUp() {
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.width(360.dp)) {
+                    app.siansa.ui.ShapeSound(busy = true, canReset = true, onReset = {}) {
+                        app.siansa.ui.MoodShaper(app.siansa.mix.VibeTuning(), app.siansa.ui.MoodLook(0f, 0f), app.siansa.ui.MoodHold(), onChange = {}, traits = false, picker = {})
+                    }
+                }
+            }
+        }
+        val heading = compose.onNodeWithText("Shape your sound").getBoundsInRoot()
+        val pad = compose.onNodeWithTag("soundPad").getBoundsInRoot()
+        val reset = compose.onNodeWithTag("vibeReset").getBoundsInRoot()
+        assertEven("The heading over the pad's left edge", heading.left, pad.left, 1.dp)
+        assertEven("The same room at both sides", pad.left, 360.dp - pad.right, 1.dp)
+        assertEven("Reset ends at the pad's right edge", reset.right, pad.right, 1.dp)
+        assertTrue("The heading's row is over the pad", reset.bottom <= pad.top + 0.5.dp)
+    }
+
     /** The dock's + opens the page's sheet, and Download lives there, not on the dock. */
     @Test fun plusOpensTheSheetAndDownloadIsNotOnTheDock() {
         var opened = 0
         compose.setContent {
             SiansaTheme {
-                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onShuffle = {}, onPlay = {})
+                app.siansa.ui.ActionButtons(enabled = true, onPlus = { opened++ }, onQueue = {}, onShuffle = {}, onPlay = {})
             }
         }
         compose.onNodeWithTag("pagePlus").performClick()
@@ -283,7 +307,7 @@ class SpacingLibraryTest : SpacingCheck() {
         compose.setContent {
             SiansaTheme {
                 Column {
-                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
+                    app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {})
                     Box(Modifier.fillMaxWidth().height(60.dp).testTag("firstSong"))
                 }
             }
@@ -417,9 +441,9 @@ class SpacingLibraryTest : SpacingCheck() {
     }
 
     /**
-     * A song's card (issue #1771): holding the row opens it, with a buzz first (issue #1794), and so does its ⋮.
+     * Holding a song ticks it, with a buzz (issue #2083), and nothing in the row moves; its ⋮ opens its card (issue #1771).
      */
-    @Test fun holdingASongOrItsDotsOpensItsCard() {
+    @Test fun holdingASongTicksItAndItsDotsOpenItsCard() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val song = app.siansa.data.Song("1", "Harbour Lights", artist = "Glass Harbour", album = "Low Tide", durationSec = 218)
         val buzzes = mutableListOf<androidx.compose.ui.hapticfeedback.HapticFeedbackType>()
@@ -433,18 +457,26 @@ class SpacingLibraryTest : SpacingCheck() {
                 app.siansa.ui.LocalNav provides androidx.navigation.compose.rememberNavController(),
                 app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
             ) {
-                SiansaTheme { Column { app.siansa.ui.SongRow(song, onClick = {}, showCover = false) } }
+                SiansaTheme {
+                    val list = app.siansa.ui.rememberTickList("songs", listOf(song))
+                    Column { app.siansa.ui.SongRow(song, onClick = {}, tick = app.siansa.ui.TickSpot(list, 0), leading = "1", showCover = false) }
+                }
             }
         }
+        val title = compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).getBoundsInRoot()
         compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { longClick() }
         compose.waitForIdle()
         assertTrue("A buzz on the hold: $buzzes", androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress in buzzes)
-        val afterHold = buzzes.size
-        compose.onNodeWithTag("songCard").assertExists()
-        compose.onNodeWithTag("songPlayNext", useUnmergedTree = true).assertExists()
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithTag("songTick", useUnmergedTree = true).assertExists()
+        assertEquals("No card", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
+        val ticked = compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).getBoundsInRoot()
+        assertEquals("The title stays where it is", title.left.value, ticked.left.value, 0.5f)
+        assertEquals("And as high", title.top.value, ticked.top.value, 0.5f)
+        // A tap unticks the only one, which ends it.
+        compose.onNodeWithText("Harbour Lights", useUnmergedTree = true).performTouchInput { click() }
         compose.waitForIdle()
-        assertEquals("Closed", 0, compose.onAllNodesWithTag("songCard").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithTag("songTick", useUnmergedTree = true).fetchSemanticsNodes().size)
+        val afterHold = buzzes.size
         compose.onNodeWithTag("songMore").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("songCard").assertExists()
@@ -578,11 +610,12 @@ class SpacingLibraryTest : SpacingCheck() {
     @Test fun bookPageIsLaidOutLikeAnAlbum() {
         val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
         val book = app.siansa.data.Book(id = "b1", title = "A long title", authors = listOf("An author"), narrators = listOf("A reader"), description = "About the book.", durationSec = 3600)
+        var scrolled by androidx.compose.runtime.mutableFloatStateOf(0f)
         compose.setContent {
             androidx.compose.runtime.CompositionLocalProvider(app.siansa.ui.LocalGraph provides graph) {
                 SiansaTheme {
                     Box(Modifier.width(360.dp).testTag("bookHeader")) {
-                        app.siansa.ui.BookPageHeader(book, Color.DarkGray, Color.Black, "Audiobook · 1 h", null) {
+                        app.siansa.ui.BookPageHeader(book, Color.DarkGray, Color.Black, "Audiobook · 1 h", null, scrolledPx = { scrolled }) {
                             app.siansa.ui.PlayButtonRow { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)); app.siansa.ui.BigPlayButton(true) {} }
                         }
                     }
@@ -596,6 +629,14 @@ class SpacingLibraryTest : SpacingCheck() {
         assertEven("The cover is centred", cover.left - header.left, header.right - cover.right, 1.dp)
         assertEven("A page's gap left of the words", words.left - header.left, Space.Page, 1.dp)
         assertEven("A page's gap right of Play", header.right - play.right, Space.Page, 1.dp)
+        assertEven("A page's gap between cover and words", words.top - cover.bottom, Space.Page, 1.dp)
+        // As the page scrolls the cover shrinks towards the words, which push it up: the gap stays.
+        val half = with(compose.density) { ((cover.bottom - cover.top) / 2).toPx() }
+        compose.runOnIdle { scrolled = half }
+        compose.waitForIdle()
+        val smaller = compose.onNodeWithTag("bookCover", useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("The cover gets smaller", smaller.right - smaller.left < cover.right - cover.left)
+        assertEven("The same gap once scrolled", words.top - smaller.bottom, Space.Page, 1.dp)
     }
 
     /**
@@ -886,6 +927,48 @@ class SpacingLibraryTest : SpacingCheck() {
         assertTrue("What was under the title comes up under the bar: ${byline.value} dp vs bar ${bar.bottom.value} dp",
             byline - bar.bottom <= Space.Section * 2)
         compose.onNodeWithText("The only song").assertIsDisplayed()
+    }
+
+    /**
+     * An album's page as it scrolls: the title pushes the cover up, a page's gap between them at every step, while the
+     * cover gets smaller; the title never crosses it.
+     */
+    @Test fun theTitleNeverCrossesTheCoverAsThePageScrolls() {
+        val graph = (androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as SiansaApp).graph
+        val songs = (1..40).map { app.siansa.data.Song(id = "c-$it", title = "Song $it", artist = "Artist", album = "Album") }
+        compose.setContent {
+            val nav = androidx.navigation.compose.rememberNavController()
+            androidx.compose.runtime.CompositionLocalProvider(
+                app.siansa.ui.LocalGraph provides graph,
+                app.siansa.ui.LocalNav provides nav,
+                app.siansa.ui.LocalSnack provides androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() },
+            ) {
+                SiansaTheme {
+                    app.siansa.ui.CollectionPage(
+                        nav = nav,
+                        title = "Album",
+                        color = Color(0xFF3A3A44),
+                        songs = songs,
+                        cover = { m -> Box(m.background(Color.Gray)) },
+                        header = { androidx.compose.material3.Text("Artist") },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val list = compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction())
+        val whole = compose.onNodeWithTag("collectionCover", useUnmergedTree = true).getBoundsInRoot()
+        val step = with(compose.density) { ((whole.bottom - whole.top) / 6).toPx() }
+        var last = whole.right - whole.left
+        repeat(4) { i ->
+            list.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.ScrollBy) { it(0f, step) }
+            compose.waitForIdle()
+            val cover = compose.onNodeWithTag("collectionCover", useUnmergedTree = true).getBoundsInRoot()
+            val title = compose.onNodeWithTag("collectionTitle", useUnmergedTree = true).getBoundsInRoot()
+            assertEven("The gap between cover and title, step ${i + 1}", title.top - cover.bottom, Space.Page, 1.dp)
+            assertTrue("The cover gets smaller, step ${i + 1}", cover.right - cover.left < last)
+            last = cover.right - cover.left
+        }
     }
 
     /**

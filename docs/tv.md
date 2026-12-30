@@ -6,7 +6,7 @@ SHIELD, or a TV with Google TV built in). It plays from your server on its own, 
 It's an app of its own, **Siansa** on the TV's home screen. It doesn't replace the phone app or change anything on
 your phone: install it on the TV, and both keep their own settings, library and sign-ins.
 
-> The TV app is in beta: it does most of what the phone app does, and it's still growing. Problems and ideas are very
+> The TV app is in open beta, so anyone can use it: it does most of what the phone app does, and it's still growing. Problems and ideas are very
 > welcome: **Settings › Help › Report or suggest** on the TV sends one with its log.
 > If the TV feels slow, its log says where: how long each screen took to show and to settle, and each press of the
 > remote to show, with what held it up. Use the TV the way that felt slow for a minute, then send a report.
@@ -18,9 +18,9 @@ The TV app is the same Siansa as on your phone, in the same places: your TV gets
 - **F-Droid:** install an F-Droid app on the TV (F-Droid itself, or one made for TVs), add Siansa's repository
   `https://siansa.app/fdroid/repo` as for the phone, and install Siansa. On a TV it installs the TV app, whose
   versions end in **-tv** (such as 1.11.0-tv).
-- **Google Play:** while Siansa is a closed test on Google Play, [join the test](https://siansa.app/#join) with
-  your TV's Google account. Then open [Siansa on Google Play](https://play.google.com/store/apps/details?id=app.siansa)
-  on a phone or computer, tap Install and pick your TV (searching on the TV may not find it during the test).
+- **Google Play:** the TV app is an open beta, with no group to join.
+  [Join the beta](https://play.google.com/apps/testing/app.siansa) with your TV's Google account. Then open [Siansa on Google Play](https://play.google.com/store/apps/details?id=app.siansa)
+  on a phone or computer, tap Install and pick your TV (searching on the TV may not find it during the beta).
 
 ## Signing in
 

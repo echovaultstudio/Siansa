@@ -4,9 +4,13 @@ import app.siansa.data.AppJson
 import app.siansa.data.AppSettings
 import app.siansa.log.AppLog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -118,8 +122,19 @@ class BeatsApi(
 
     /** What this Siansa Beats can do and how far it is ([Capabilities]), for the songs of the server this app plays from. */
     suspend fun capabilities(): Capabilities {
-        val all = Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer"))
-        val mine = remember(all).id
+        // What waits to know the server ([pick]) takes it from this answer, or from its failure when nothing is known yet.
+        val (all, mine) = asking.withLock {
+            try {
+                val all = Capabilities.parse(askWhatItCanDo() as? JsonObject ?: throw ApiException("Siansa Beats sent an unexpected answer"))
+                all to remember(all).id
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val s = settings()
+                if (kept(s) == null) failed(s)
+                throw e
+            }
+        }
         // Its numbers are the default server's: asked again for this app's server when that's another one.
         if (mine == null || mine == all.serverId) return all
         return Capabilities.parse(send(request(withServer(CAPABILITIES, mine)).get().build()) as? JsonObject ?: return all)
@@ -135,6 +150,13 @@ class BeatsApi(
 
     /** By login ([key]): the user in use and each user shown beside them. */
     private val chosen = java.util.concurrent.ConcurrentHashMap<String, Chosen>()
+
+    /** Held while Siansa Beats is asked which servers it has: as the app opens many requests need that at once, and one answer does for all. */
+    private val asking = Mutex()
+
+    /** Siansa Beats couldn't be asked for login [s]: the pick from before stays (looked up again after a while), as without it a request would name no server. */
+    private fun failed(s: AppSettings): Chosen =
+        (chosen[key(s)]?.takeIf { it.id != null }?.copy(at = now()) ?: Chosen(null, now(), similar = false, answered = false)).also { chosen[key(s)] = it }
 
     /** Siansa Beats' address is the user in use's; the server is [s]'s. */
     private fun key(s: AppSettings) = listOf(settings().beatsUrl, s.sourceKind.name, s.navidromeUrl, s.navidromeUser).joinToString("|")
@@ -183,21 +205,20 @@ class BeatsApi(
     }
 
     /** The server chosen for login [s]: looked up once, and again [AGAIN_MS] after a failure or a pick that isn't theirs. */
-    private suspend fun pick(s: AppSettings): Chosen {
-        // A pick that's surely theirs is kept; none, or another's, is looked up again after a while: their server may
-        // have been added to Siansa Beats since.
-        val kept = chosen[key(s)]?.takeIf { (it.id != null && it.theirs) || now() - it.at < AGAIN_MS }
-        return kept ?: try {
-            remember(Capabilities.parse(send(request(CAPABILITIES).get().build()) as? JsonObject ?: JsonObject(emptyMap())), s)
+    private suspend fun pick(s: AppSettings): Chosen = kept(s) ?: asking.withLock { kept(s) ?: ask(s) }
+
+    /** The pick for login [s] while it holds: one that's surely theirs always; none, or another's, for a while, as their server may have been added to Siansa Beats since. */
+    private fun kept(s: AppSettings): Chosen? = chosen[key(s)]?.takeIf { (it.id != null && it.theirs) || now() - it.at < AGAIN_MS }
+
+    private suspend fun ask(s: AppSettings): Chosen =
+        try {
+            remember(Capabilities.parse(askWhatItCanDo() as? JsonObject ?: JsonObject(emptyMap())), s)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             AppLog.w("Beats", "Siansa Beats didn't say which servers it has: ${e.message}")
-            // The pick from before stays (looked up again after a while): without it the request would name no server.
-            (chosen[key(s)]?.takeIf { it.id != null }?.copy(at = now()) ?: Chosen(null, now(), similar = false, answered = false))
-                .also { chosen[key(s)] = it }
+            failed(s)
         }
-    }
 
     /** Siansa Beats' id for the server of login [s] (another user's on this phone too); null when it names none. */
     suspend fun serverOf(s: AppSettings): String? = pick(s).id
@@ -242,9 +263,20 @@ class BeatsApi(
         return builder
     }
 
-    private suspend fun send(request: Request): JsonElement = withContext(Dispatchers.IO) {
-        val path = request.url.encodedPath
-        http.newCall(request).execute().use { response ->
+    /** The capabilities, asked under [asking]: stopped at once when whoever asked is called off, so the next needn't wait for an answer nobody wants. */
+    private suspend fun askWhatItCanDo(): JsonElement = withContext(Dispatchers.IO) {
+        val call = http.newCall(request(CAPABILITIES).get().build())
+        suspendCancellableCoroutine { waiting ->
+            waiting.invokeOnCancellation { call.cancel() }
+            waiting.resumeWith(runCatching { read(call) })
+        }
+    }
+
+    private suspend fun send(request: Request): JsonElement = withContext(Dispatchers.IO) { read(http.newCall(request)) }
+
+    private fun read(call: Call): JsonElement {
+        val path = call.request().url.encodedPath
+        return call.execute().use { response ->
             val body = response.body?.string().orEmpty()
             val element = runCatching { AppJson.parseToJsonElement(body) }.getOrNull()
             if (!response.isSuccessful) {

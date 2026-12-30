@@ -9,6 +9,7 @@ import app.siansa.offline.OfflineKind
 import app.siansa.offline.OfflinePlan
 import app.siansa.offline.OfflineState
 import app.siansa.offline.OthersDownloads
+import app.siansa.offline.offlineItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +47,14 @@ class OfflinePlanTest {
         val list = OfflinePlan.choose(DownloadList(), album("a"), songs("1", "2"))
         assertEquals(listOf("1", "2"), list.waiting.map { it.id })
         assertEquals(listOf("1", "2"), list.items.single().songIds)
+    }
+
+    @Test fun songsChosenEachByThemselvesAreAsChosenOneByOne() {
+        val before = OfflinePlan.choose(OfflinePlan.choose(DownloadList(), album("a"), songs("1", "2")).doneAll(), songs("3").single().offlineItem().copy(addedAt = 5), songs("3"))
+            .copy(skipped = setOf("4", "9"), tries = mapOf("3" to 2), failedRounds = 3)
+        val picked = songs("2", "3", "4", "5", "4")
+        val oneByOne = picked.fold(before) { list, s -> OfflinePlan.choose(list, s.offlineItem().copy(addedAt = 7), listOf(s)) }
+        assertEquals(oneByOne, OfflinePlan.chooseEach(before, picked, at = 7))
     }
 
     @Test fun songsAlreadyHereAreNotDownloadedAgain() {
