@@ -21,6 +21,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.rememberCoroutineScope
@@ -140,11 +144,6 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
     LaunchedEffect(queueOpen) { queueLift.animateTo(if (queueOpen) 0f else 1f, Motion.sheet()) }
     val queueShown by remember { derivedStateOf { queueLift.value < 1f } }
     pages.moves = motionOn()
-    // How far a page travels: the screen's width, so one leaves at the edge as the other comes in.
-    // Beside the buttons the cover has half the screen, and its two pages move that far.
-    pages.slidePx = with(LocalDensity.current) {
-        LocalConfiguration.current.run { if (playerSideBySide(screenWidthDp, screenHeightDp)) screenWidthDp / 2 else screenWidthDp }.dp.toPx()
-    }
     LaunchedEffect(hasInfo) { if (!hasInfo) pages.reset() }
     BackHandler(enabled = pages.onSecond && !queueOpen && !lyricsOpen) { pages.show(0) }
     // The cover's colour, for the page, the cards under the player and the lyrics screen.
@@ -314,6 +313,9 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                 // The player fills the screen: nothing is under it to scroll to.
                 val pageHeight = maxHeight
                 val beside = playerSideBySide(maxWidth.value.toInt(), maxHeight.value.toInt())
+                // How far a page travels: the screen's width, so one leaves at the edge as the other comes in. Beside the
+                // buttons the cover has half the screen, and its two pages move that far.
+                pages.slidePx = if (beside) constraints.maxWidth / 2f else constraints.maxWidth.toFloat()
                 val queueButton = @Composable {
                     RoundIcon(
                         Icons.AutoMirrored.Rounded.QueueMusic,
@@ -349,7 +351,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             onMenu = { menuOpen = true }, onSleep = { sleepOpen = true },
                         )
                     }
-                    // On a tablet on its side the cover stands beside the buttons; upright, the page is as wide as a phone's.
+                    // On a screen on its side the cover stands beside the buttons; upright, the page is as wide as a phone's.
                     PlayerPage(
                         beside = beside,
                         topGap = topGap,
@@ -358,6 +360,7 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                             .fillMaxWidth()
                             .height(pageHeight)
                             .statusBarsPadding()
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             .padding(horizontal = Space.Section)
                             .padding(bottom = navBar),
                         cover = { place, row ->
@@ -378,8 +381,8 @@ fun PlayerScreen(nav: NavController, onClose: () -> Unit) {
                                         lyrics = { shown -> LyricsInPlace(song, onClose = { lyricsOpen = false }, modifier = Modifier.fillMaxSize(), shown = shown, given = lyrics) },
                                     ) {
                                         val coverFade = LocalCoverFade.current
-                                        if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true })
-                                        else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }) }) {
+                                        if (!hasInfo || song == null) SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }, roomPx = pages.slidePx)
+                                        else CoverPages(pages, cover = { SwipeCover(song, onTap = ::openAlbum, slideLabel = slideLabel, onHold = { menuOpen = true }, roomPx = pages.slidePx) }) {
                                             PlayerInfo(
                                                 song,
                                                 onPullAtTop = { pages.readingPull = it },

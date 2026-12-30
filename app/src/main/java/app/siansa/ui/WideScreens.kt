@@ -14,7 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -32,6 +33,11 @@ const val WIDE_SCREEN = 600
 
 /** The widest now playing's cover and buttons get: past it they keep their size, in the middle. */
 internal val PLAYER_WIDEST = 560.dp
+
+/** An upright phone's window is at least this many times as tall as wide, its bars left out: a short one (16:9) too. */
+private const val UPRIGHT = 1.45f
+
+private fun uprightPhone(width: Int, height: Int): Boolean = width < WIDE_SCREEN && height >= width * UPRIGHT
 
 private const val COVER_OF_WIDTH = 0.62f
 private const val COVER_OF_HEIGHT = 0.36f
@@ -51,28 +57,43 @@ private const val TILE_WIDTH = 160
  * The side of the cover at the top of an album's, playlist's, mix's, radio's or podcast's page: most of an upright
  * phone's width, and never so tall that the title and Play under it are off the screen.
  */
-fun pageCoverDp(width: Int, height: Int): Float = minOf(width * COVER_OF_WIDTH, height * COVER_OF_HEIGHT, COVER_MOST)
+fun pageCoverDp(width: Int, height: Int): Float =
+    if (uprightPhone(width, height)) width * COVER_OF_WIDTH else minOf(width * COVER_OF_WIDTH, height * COVER_OF_HEIGHT, COVER_MOST)
 
 /** A book's cover, [ratio] times as tall as wide: its width. It may be a little taller than a square cover. */
 fun bookCoverWidthDp(width: Int, height: Int, ratio: Float): Float =
-    minOf(width * BOOK_OF_WIDTH, pageCoverDp(width, height) * BOOK_OF_COVER / ratio)
+    if (uprightPhone(width, height)) width * BOOK_OF_WIDTH else minOf(width * BOOK_OF_WIDTH, pageCoverDp(width, height) * BOOK_OF_COVER / ratio)
 
 /**
  * How tall an artist's picture is: three quarters of a phone's width (shorter, faces lost their top; taller left too much
  * room above the songs), more on a wide screen, so it isn't a strip, and at most half the screen's height.
  */
 fun heroHeightDp(width: Int, height: Int): Float =
-    minOf((width * HERO_OF_WIDTH).coerceIn(HERO_LEAST, HERO_MOST), height * HERO_OF_HEIGHT)
+    if (uprightPhone(width, height)) HERO_LEAST else minOf((width * HERO_OF_WIDTH).coerceIn(HERO_LEAST, HERO_MOST), height * HERO_OF_HEIGHT)
+
+/** How much of its usual way an artist's picture [height] dp tall thins out over: all of it at a phone's height or more. */
+internal fun heroFadeShare(height: Float): Float = (height / HERO_LEAST).coerceAtMost(1f)
 
 /** Tiles across a grid on a window [width] wide: [GRID_COLUMNS] on a phone, then one for about every [TILE_WIDTH]. */
 fun columnsFor(width: Int): Int = if (width < WIDE_SCREEN) GRID_COLUMNS else (width / TILE_WIDTH).coerceAtLeast(GRID_COLUMNS + 1)
 
+/** The fewest columns a Home row of few cards spreads over, where [most] have room: bigger tiles, but not giant ones. */
+internal fun fewestColumns(most: Int): Int = (most * 2 + 2) / 3
+
 /**
- * The columns of a Home row's cover grid set to [chosen] columns on a phone, on a window [width] wide with [items] to
- * show: as many times more as every grid has there, never more than there are items to fill a line with.
+ * The columns of a Home row's cover grid, and how many of its [items] it shows, on a window [width] wide: [chosen] columns
+ * and [rows] on a phone. On a wide screen as many times more columns as every grid has there, in whole lines, and never
+ * fewer cards than a phone shows: a column or two more where that takes it.
  */
-fun coverGridColumns(chosen: Int, width: Int, items: Int): Int =
-    (chosen * columnsFor(width) / GRID_COLUMNS).coerceAtMost(items).coerceAtLeast(chosen)
+fun coverGridFit(chosen: Int, rows: Int, width: Int, items: Int): Pair<Int, Int> {
+    val onPhone = minOf(items, chosen * rows)
+    if (width < WIDE_SCREEN) return chosen to onPhone
+    val most = maxOf(chosen, chosen * columnsFor(width) / GRID_COLUMNS)
+    if (items <= most) return maxOf(items, fewestColumns(most)) to items
+    fun whole(columns: Int) = minOf(items / columns, rows) * columns
+    val columns = (most..most + most / 2).firstOrNull { whole(it) >= onPhone } ?: return most to minOf(items, most * rows)
+    return columns to whole(columns)
+}
 
 /** Whether a player has its cover beside its buttons, not over them: a window wider than tall, with room for both. */
 fun playerSideBySide(width: Int, height: Int): Boolean = width >= WIDE_SCREEN && width > height
@@ -90,6 +111,25 @@ internal fun Modifier.biggestSquare(): Modifier = layout { measurable, constrain
     val side = minOf(constraints.maxWidth, constraints.maxHeight)
     val placed = measurable.measure(Constraints.fixed(side, side))
     layout(side, side) { placed.place(0, 0) }
+}
+
+/** Cuts off what goes further than [room] past its edges. */
+private fun Modifier.clipAround(room: Dp): Modifier = drawWithContent {
+    val past = room.toPx()
+    clipRect(-past, -past, size.width + past, size.height + past) { this@drawWithContent.drawContent() }
+}
+
+/** As tall as it likes to be, and all of it drawn smaller where the room is lower than that (a small phone on its side). */
+internal fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
+    val placed = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val height = minOf(placed.height, constraints.maxHeight)
+    val scale = height / placed.height.coerceAtLeast(1).toFloat()
+    layout(placed.width, height) {
+        placed.placeWithLayer(0, (height - placed.height) / 2) {
+            scaleX = scale
+            scaleY = scale
+        }
+    }
 }
 
 /**
@@ -123,11 +163,11 @@ internal fun PlayerPage(
             horizontalArrangement = Arrangement.spacedBy(Space.Large, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // A cover swiped away goes out at the edge of its own half, not across the buttons.
-            Box(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).fillMaxHeight().clipToBounds()) {
+            // A cover swiped away goes out at the edge of its own half, not across the buttons; its shadow has room there.
+            Box(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).fillMaxHeight().clipAround(Space.Section)) {
                 cover(Modifier.fillMaxHeight().fillMaxWidth(), null)
             }
-            Column(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).testTag("playerBeside"), content = controls)
+            Column(Modifier.weight(1f, fill = false).widthIn(max = PLAYER_WIDEST).shrinkToFit().testTag("playerBeside"), content = controls)
         }
     }
 }

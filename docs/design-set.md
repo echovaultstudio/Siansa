@@ -112,8 +112,9 @@ A tablet, an unfolded phone or a phone on its side is not a bigger phone. `ui/Wi
 the window; no page sizes a cover by the screen's width alone.
 
 - **A page's cover** is most of an upright phone's width, never more than about a third of the window's height, and at
-  most 360, so the title and Play are on the screen with it.
+  most 360, so on a tablet the title and Play are on the screen with it.
 - **A player** has its cover beside its buttons on a window wider than tall; upright it is at most 560 wide, in the middle.
+  Buttons too tall for a low screen are drawn smaller together, never cut off.
 - **A grid** is three across below 600 wide, then about one tile for every 160.
 
 ## Motion

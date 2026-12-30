@@ -9,7 +9,9 @@ import org.junit.Test
 class WideScreensTest {
     /** Every window here, as its width and height in dp: tablets both ways, half of one, a foldable, a phone on its side. */
     private val wide = listOf(1280 to 800, 800 to 1280, 640 to 800, 673 to 841, 840 to 390)
-    private val phones = listOf(360 to 640, 360 to 780, 411 to 914)
+
+    /** Upright phones, a short one without its bars among them. */
+    private val phones = listOf(360 to 568, 360 to 640, 360 to 780, 411 to 914)
 
     @Test fun anUprightPhoneKeepsItsCovers() {
         for ((width, height) in phones) {
@@ -37,11 +39,33 @@ class WideScreensTest {
         for ((width, _) in wide) assertTrue("$width", width / columnsFor(width) <= 200)
     }
 
-    @Test fun homesCoverGridFillsItsLines() {
-        assertEquals("a phone's as chosen", 2, coverGridColumns(2, width = 411, items = 15))
-        assertEquals("as many times more as any grid", 8, coverGridColumns(3, width = 1280, items = 15))
-        assertEquals("no more than there are", 5, coverGridColumns(3, width = 1280, items = 5))
-        assertEquals("never fewer than chosen", 3, coverGridColumns(3, width = 1280, items = 1))
+    @Test fun homesCoverGridIsAsChosenOnAPhone() {
+        assertEquals(3 to 6, coverGridFit(3, rows = 2, width = 411, items = 15))
+        assertEquals("a line may be part full", 3 to 5, coverGridFit(3, rows = 2, width = 411, items = 5))
+    }
+
+    @Test fun homesCoverGridHasWholeLinesOnAWideScreen() {
+        assertEquals("as many times more as any grid", 8 to 8, coverGridFit(3, rows = 2, width = 1280, items = 15))
+        assertEquals(8 to 16, coverGridFit(3, rows = 2, width = 1280, items = 20))
+        assertEquals("few cards fill the line", 7 to 7, coverGridFit(3, rows = 2, width = 1280, items = 7))
+        assertEquals("very few don't grow giant", 6 to 3, coverGridFit(3, rows = 2, width = 1280, items = 3))
+    }
+
+    /** Whatever there is to show, a wide screen shows at least what a phone does, and a line part full only as its last cards. */
+    @Test fun homesCoverGridNeverShowsLessThanOnAPhone() {
+        for ((width, _) in wide) for (chosen in 2..4) for (rows in 1..4) for (items in 1..50) {
+            val (columns, count) = coverGridFit(chosen, rows, width, items)
+            val case = "$width wide, $chosen x $rows, $items cards: $columns columns, $count shown"
+            assertTrue(case, count in minOf(items, chosen * rows)..items)
+            assertTrue(case, count == items || count % columns == 0)
+        }
+    }
+
+    /** Lower than a phone's, an artist's picture thins out over as much less; at a phone's height or more it's as it was. */
+    @Test fun aLowPictureStillShows() {
+        assertEquals(1f, heroFadeShare(308f), 0f)
+        assertEquals(1f, heroFadeShare(360f), 0f)
+        assertEquals(0.5f, heroFadeShare(154f), 0.001f)
     }
 
     @Test fun aPlayerIsSideBySideOnlyOnItsSide() {

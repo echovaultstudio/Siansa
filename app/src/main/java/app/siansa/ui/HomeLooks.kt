@@ -198,16 +198,15 @@ val LocalCoverGridSize = androidx.compose.runtime.compositionLocalOf { app.sians
 
 /**
  * Any row as a grid (#1263): its first cards in [size]'s columns and rows across the screen, as many as a phone has room
- * for with their names ([CoverGridSize.onPhone]) and more on a tablet ([coverGridColumns]), each a square as wide as a column, with its own picture: an album its
+ * for with their names ([CoverGridSize.onPhone]) and more on a tablet ([coverGridFit]), each a square as wide as a column, with its own picture: an album its
  * cover, a mix its own or four of its covers, an artist its round photo, one without a cover its colours. Each name is
  * under its picture, or on it as the row's Names says; a picture with its name on it says it too ([contentDescription]).
  */
 @Composable
 fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.CoverGridSize, onOpenAll: (() -> Unit)? = null) {
     val wide = LocalConfiguration.current.screenWidthDp
-    val columns = coverGridColumns(size.onPhone.columns, wide, items.size)
-    // A tablet's more columns are whole lines, never one card alone on the next.
-    val shown = items.take(columns * size.onPhone.rows).let { if (columns > size.onPhone.columns) it.take(it.size / columns * columns) else it }
+    val (columns, count) = coverGridFit(size.onPhone.columns, size.onPhone.rows, wide, items.size)
+    val shown = items.take(count)
     if (shown.isEmpty()) return
     // A round photo has its name under it wherever the row's names go, so a row of them is spaced as one with names under.
     val named = LocalCardNames.current != app.siansa.data.CardNames.ON || shown.all { it.round }
@@ -234,10 +233,12 @@ fun HomeCoverGrid(title: String, items: List<HomeItem>, size: app.siansa.data.Co
 fun HomeFeaturedGrid(title: String, items: List<HomeItem>, onOpenAll: (() -> Unit)? = null) {
     if (items.isEmpty()) return
     val first = items.first()
-    val across = columnsFor(LocalConfiguration.current.screenWidthDp)
-    val wide = across > GRID_COLUMNS
-    // Beside the featured one on a tablet: two lines of as many as there's room for, or as there are.
-    val beside = if (wide) ((items.size - 1) / 2).coerceIn(1, across - 2) else 1
+    val most = columnsFor(LocalConfiguration.current.screenWidthDp)
+    val wide = most > GRID_COLUMNS
+    // Beside the featured one on a tablet: two lines of as many as there's room for, or as there are. With few cards the
+    // squares are bigger, so the row is filled.
+    val beside = if (wide) (items.size / 2).coerceIn(1, most - 2) else 1
+    val across = if (wide) (beside + 2).coerceAtLeast(fewestColumns(most)) else GRID_COLUMNS
     val rest = items.drop(1).take(if (wide) beside * 2 else FEATURED_AROUND)
     Column(Modifier.testTag("homeFeaturedGrid")) {
         RowTitle(title, onOpenAll)

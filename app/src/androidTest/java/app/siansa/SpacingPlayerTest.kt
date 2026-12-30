@@ -402,7 +402,7 @@ class SpacingPlayerTest : SpacingCheck() {
     }
 
     /** A player's page on a window [width] by [height] dp, drawn small so it fits the phone: a square cover and plain controls. */
-    private fun playerPage(width: Int, height: Int) = compose.setContent {
+    private fun playerPage(width: Int, height: Int, controls: Int = 260) = compose.setContent {
         val density = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density * 0.25f, 1f)) {
             app.siansa.ui.PlayerPage(
@@ -418,7 +418,10 @@ class SpacingPlayerTest : SpacingCheck() {
                         }
                     }
                 },
-            ) { Box(Modifier.fillMaxWidth().height(260.dp).testTag("controls")) }
+            ) {
+                Box(Modifier.fillMaxWidth().height((controls - 48).dp).testTag("controls"))
+                Box(Modifier.fillMaxWidth().height(48.dp).testTag("lastRow"))
+            }
         }
     }
 
@@ -434,6 +437,19 @@ class SpacingPlayerTest : SpacingCheck() {
         assertTrue("The buttons are on the page", controls.bottom <= page.bottom)
         assertEven("Room at the left and at the right", cover.left - page.left, page.right - controls.right, 1.dp)
         assertEven("The cover is square", cover.right - cover.left, cover.bottom - cover.top, 1.dp)
+    }
+
+    /** A small phone on its side is too low for all the buttons at their size: they're drawn smaller, the last row whole. */
+    @Test fun onALowScreenEveryButtonIsStillThere() {
+        playerPage(780, 330, controls = 320)
+        val page = compose.onNodeWithTag("page").getBoundsInRoot()
+        val row = compose.onNodeWithTag("row").getBoundsInRoot()
+        val controls = compose.onNodeWithTag("controls").getBoundsInRoot()
+        val last = compose.onNodeWithTag("lastRow").getBoundsInRoot()
+        assertTrue("The buttons are under the top row", controls.top >= row.bottom - 1.dp)
+        assertTrue("The last row is on the page", last.bottom <= page.bottom + 1.dp)
+        val shrunk = (last.bottom - last.top) / (controls.bottom - controls.top)
+        assertEquals("The last row is as much smaller as the rest", 48f / 272f, shrunk, 0.02f)
     }
 
     /** On an upright tablet the player is one column in the middle, the buttons under the cover. */
