@@ -53,7 +53,7 @@ import java.util.concurrent.TimeUnit
 private sealed interface Sending {
     data object Idle : Sending
     data object Busy : Sending
-    data class Sent(val result: Report.Result) : Sending
+    data class Sent(val result: Report.Result, val emailGiven: Boolean) : Sending
     data class Failed(val why: String) : Sending
 }
 
@@ -106,7 +106,7 @@ private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cac
         val body = response.body?.string().orEmpty()
         archive?.delete()
         if (response.isSuccessful) {
-            Report.parse(body)?.let { Sending.Sent(it) } ?: Sending.Failed("The server's answer wasn't understood.")
+            Report.parse(body)?.let { Sending.Sent(it, form.email.isNotBlank()) } ?: Sending.Failed("The server's answer wasn't understood.")
         } else {
             AppLog.w("Report", "Report refused: HTTP ${response.code}")
             Sending.Failed(Report.failure(response.code))
@@ -164,7 +164,7 @@ fun ProblemReportScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             if (state is Sending.Sent) {
-                ReportSent(form, state.result, nav)
+                ReportSent(kind, state, nav)
             } else {
                 ReportBody(
                     form,
@@ -193,10 +193,11 @@ fun ProblemReportScreen(nav: NavController) {
 
 /** The page once a report is in: its id, and where to follow it. */
 @Composable
-private fun ReportSent(form: ReportForm, result: Report.Result, nav: NavController) {
+private fun ReportSent(kind: ReportKind, sent: Sending.Sent, nav: NavController) {
     val context = LocalContext.current
     Text("Thank you", style = TextStyles.Title)
-    Hint("${form.kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic, form.email.isNotBlank()))
+    val result = sent.result
+    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic, sent.emailGiven))
     // A TV usually has no web browser to open it in (issue #860).
     (result.topic ?: result.url)?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
         OutlinedButton(modifier = Modifier.focusRing(), onClick = {
