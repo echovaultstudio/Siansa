@@ -88,7 +88,7 @@ fun SongPathPicker(nav: NavController, songId: String, fromNowPlaying: Boolean =
     Screen("Song path", nav) { padding ->
         val songPathState = androidx.compose.foundation.lazy.rememberLazyListState()
         ListScrollBox(songPathState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
-            LazyColumn(state = songPathState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+            LazyColumn(state = songPathState, modifier = Modifier.fillMaxSize().padding(padding).underHeader(songPathState), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
                 item {
                     Text(
                         "Pick a second song. Siansa builds a queue that moves smoothly from the sound of one to the other.",

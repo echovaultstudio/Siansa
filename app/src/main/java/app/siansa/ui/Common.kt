@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -186,14 +187,19 @@ fun rememberPlayLauncher(): PlayLauncher {
  * A screen with a top bar, optional back arrow and actions. Every page runs on behind and below the bottom bar, its
  * scrolling content ending with [endBehindBars] or [bottomBarPadding] itself (Search stopped in a black
  * box above the floating bar; 10 Dec, issue #1674: Settings did too). ScreensEndBehindBarsTest checks each page does.
+ *
+ * As the page scrolls the title bar tucks away and what scrolls fades out under it ([HeaderTuck]): each page's scroll says so with
+ * [pageScroll] or [underHeader] (HeaderTuckPolicyTest). With [titleStays] the bar stays, on a page whose Save is in it.
  */
 @Composable
 fun Screen(
     title: String,
     nav: NavController?,
     actions: @Composable () -> Unit = {},
+    titleStays: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val header = rememberHeaderTuck(tucks = !titleStays)
     // The page's own colour, the wash at its top (the Design lab's Page tops), then the bar and the page on those.
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     PageTopWash()
@@ -201,6 +207,7 @@ fun Screen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                modifier = Modifier.tucksAway(header),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
                 title = { Text(beatsNamed(title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
@@ -215,7 +222,7 @@ fun Screen(
         // Every page runs on to the screen's edge behind the mini player and the tabs (issue #1674): its scroll ends
         // with the bars' height ([endBehindBars], [bottomBarPadding]) so its last row scrolls clear of them. It ended
         // above them before, in a straight line with the screen's colour below it.
-        Box { content(padding) }
+        CompositionLocalProvider(LocalHeaderTuck provides header) { Box(Modifier.risesWith(header)) { content(padding) } }
     }
     }
 }

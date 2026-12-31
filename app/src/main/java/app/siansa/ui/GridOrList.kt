@@ -155,6 +155,7 @@ fun AlbumsGridOrList(
     subtitle: (app.siansa.data.Album) -> String = { a -> listOfNotNull(a.artist.ifBlank { null }, a.year?.toString()).joinToString(" · ") },
 ) {
     var grid by rememberGridMode(page)
+    TitleBackWith(grid)
     val state = rememberLazyGridState()
     val fast = showFastScroll(albums.size)
     // A to Z by artist or by title shows the letter while you drag the handle (beta testers #24).
@@ -177,7 +178,7 @@ fun AlbumsGridOrList(
                 end = (if (grid) Space.Small else 0.dp) + (if (fast) AlphabetBarWidth else 0.dp),
                 bottom = bottomBarPadding(Space.Section),
             ),
-            modifier = Modifier.fillMaxSize().testTag("albumsGridOrList"),
+            modifier = Modifier.fillMaxSize().testTag("albumsGridOrList").underHeader(state),
         ) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { GridListHeader(title, grid) { grid = !grid } }
             items(albums, key = { it.id }) { a ->
@@ -201,6 +202,7 @@ fun ArtistsGridOrList(
     title: String? = null,
 ) {
     var grid by rememberGridMode(page)
+    TitleBackWith(grid)
     val state = rememberLazyGridState()
     val fast = showFastScroll(artists.size)
     val letterBy = remember(artists) { artists.map { it.name }.takeIf { FastScroll.inLetterOrder(it) } }
@@ -214,7 +216,7 @@ fun ArtistsGridOrList(
                 end = (if (grid) Space.Small else 0.dp) + (if (fast) AlphabetBarWidth else 0.dp),
                 bottom = bottomBarPadding(Space.Section),
             ),
-            modifier = Modifier.fillMaxSize().testTag("artistsGridOrList"),
+            modifier = Modifier.fillMaxSize().testTag("artistsGridOrList").underHeader(state),
         ) {
             item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { GridListHeader(title, grid) { grid = !grid } }
             items(artists, key = { it.id }) { a ->

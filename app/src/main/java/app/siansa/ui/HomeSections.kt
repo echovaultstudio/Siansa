@@ -103,6 +103,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                     else AlphabetIndex.starts(list.map { it.name }).takeIf { AlphabetIndex.shouldShow(list.size, it) }
                 }
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                TitleBackWith(find, grid)
                 if (finds && all.isNotEmpty()) {
                     FindField(find, "Find a genre…", "genreFind", Modifier.padding(horizontal = Space.Page, vertical = Space.Small)) {
                         find = it
@@ -122,7 +123,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                         LazyVerticalGrid(
                             columns = gridCells(grid),
                             state = gridState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().underHeader(gridState),
                             contentPadding = PaddingValues(
                                 start = if (grid) Space.Small else 0.dp,
                                 end = (if (grid) Space.Small else 0.dp) + (if (fast || starts != null) AlphabetBarWidth else 0.dp),
@@ -138,10 +139,11 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             val current by androidx.compose.runtime.remember(letterAt) {
                                 androidx.compose.runtime.derivedStateOf { letterAt.lastOrNull { it.first <= gridState.firstVisibleItemIndex - 1 }?.second }
                             }
+                            val header = LocalHeaderTuck.current
                             AlphabetBar(
                                 present = starts.keys,
                                 current = current,
-                                onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { scope.launch { gridState.scrollToItem(if (it == 0) 0 else it + 1) } } },
+                                onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { if (it == 0) header?.show(); scope.launch { gridState.scrollToItem(if (it == 0) 0 else it + 1) } } },
                                 modifier = Modifier.align(Alignment.TopEnd).padding(bottom = Space.Small),
                             )
                         }

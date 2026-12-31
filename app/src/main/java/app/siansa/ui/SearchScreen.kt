@@ -7,7 +7,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 
 import app.siansa.mix.VibeTuning
 
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -477,7 +476,7 @@ private fun SearchResultsList(
     val tickSound = rememberTickList("sound", remember(soundSongs) { soundSongs.orEmpty().take(SEARCH_PREVIEW) })
     val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
     ListScrollBox(resultsState, Modifier.fillMaxSize(), top = 0.dp) {
-        LazyColumn(state = resultsState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+        LazyColumn(state = resultsState, modifier = Modifier.fillMaxSize().underHeader(resultsState), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             if (vibe) item(key = "make-vibe") { MakeVibeRow(query, nav, onOpen) }
             if (results != null && !byName && !bySound && !soundBusy) {
                 item(key = "nothing") {
@@ -600,12 +599,14 @@ private fun BrowseGrid(nav: NavController) {
     val genres = allGenres.take(BROWSE_GENRES)
     // The radios by mood are made by a server from all your music: not there while only downloads show.
     val moods = if (rememberOnlyShelf() == null) moodRadios else emptyList()
+    val browseState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     LazyVerticalGrid(
+        state = browseState,
         columns = GridCells.Adaptive(160.dp),
         contentPadding = PaddingValues(start = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Section)),
         horizontalArrangement = Arrangement.spacedBy(Space.Medium),
         verticalArrangement = Arrangement.spacedBy(Space.Medium),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().underHeader(browseState),
     ) {
         if (moods.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
             Text("Radios", style = TextStyles.Title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = Space.Small))
@@ -672,7 +673,8 @@ internal fun RecentSearchList(
     onRemove: (RecentSearch) -> Unit,
     onClear: () -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize().testTag("recentSearches"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+    val recentState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(Modifier.fillMaxSize().testTag("recentSearches").underHeader(recentState), recentState, contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
         item {
             Row(Modifier.fillMaxWidth().padding(start = Space.Page, end = Space.Tight, top = Space.Small), verticalAlignment = Alignment.CenterVertically) {
                 Text("Recent searches", style = TextStyles.Heading, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag("recentTitle"))

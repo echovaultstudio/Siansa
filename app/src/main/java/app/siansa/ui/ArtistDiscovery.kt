@@ -240,7 +240,7 @@ fun DiscoverBody(nav: NavController) {
     val discoverState = androidx.compose.foundation.lazy.rememberLazyListState()
     // No background of its own: Search's page and the wash at its top show behind it.
     ListScrollBox(discoverState, Modifier.fillMaxSize()) {
-        LazyColumn(state = discoverState, modifier = Modifier.fillMaxSize().testTag("discoverPage"), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+        LazyColumn(state = discoverState, modifier = Modifier.fillMaxSize().testTag("discoverPage").underHeader(discoverState), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item { Spacer(Modifier.height(Space.Small)) }
             if (tab == null) {
                 item { DiscoverOff { nav.navigate("settings/discovery") } }

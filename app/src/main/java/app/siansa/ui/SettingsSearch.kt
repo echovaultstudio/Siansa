@@ -182,6 +182,7 @@ fun SettingsSearchScreen(nav: NavController) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val hits = remember(query) { SettingsIndex.find(query) }
     Screen(title = "Find a setting", nav = nav) { padding ->
+        TitleBackWith(query)
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().padding(horizontal = Space.Page)) {
             OutlinedTextField(
                 value = query,
@@ -201,7 +202,8 @@ fun SettingsSearchScreen(nav: NavController) {
                     else -> "${hits.size} ${if (hits.size == 1) "setting" else "settings"} · tap one to go straight there"
                 },
             )
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Small))) {
+            val hitsState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().underHeader(hitsState), hitsState, contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Small))) {
                 items(hits, key = { it.name + it.route }) { entry ->
                     Column(
                         Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${entry.name}") {

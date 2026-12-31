@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -212,8 +213,13 @@ fun YourLibraryScreen(nav: NavController) {
     // The wash at the page's top (the Design lab's Page tops), behind everything.
     Box(Modifier.fillMaxSize()) {
     PageTopWash()
+    // The row with the name and its buttons tucks away as the list scrolls; the chips stay.
+    val header = rememberHeaderTuck()
+    CompositionLocalProvider(LocalHeaderTuck provides header) {
+    TitleBackWith(kind, sub, tag, query, grid)
     Column(Modifier.fillMaxSize()) {
         LibraryHeader(
+            modifier = Modifier.tucksAway(header, givesRoom = true),
             settings = settings,
             searching = searching,
             onAvatar = { nav.goToTab("settings") },
@@ -358,7 +364,7 @@ fun YourLibraryScreen(nav: NavController) {
                             columns = GridCells.Fixed(gridColumns()),
                             state = gridState,
                             contentPadding = PaddingValues(start = Space.Small, end = if (now.sideBar) AlphabetBarWidth + Space.Tight else Space.Small, bottom = bottomBarPadding(Space.Page)),
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().underHeader(gridState),
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) { sortBar() }
                             items(shown, key = { it.key }) { e ->
@@ -376,7 +382,7 @@ fun YourLibraryScreen(nav: NavController) {
                     OnTabTappedAgain("library") { listState.animateScrollToItem(0) }
                     PrefetchCovers(listState.firstVisibleItemIndex, listState.layoutInfo.visibleItemsInfo.size, now.covers, 150)
                     Box(Modifier.fillMaxSize()) {
-                        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(end = if (now.sideBar) AlphabetBarWidth else 0.dp, bottom = bottomBarPadding(Space.Page))) {
+                        LazyColumn(Modifier.fillMaxSize().underHeader(listState), state = listState, contentPadding = PaddingValues(end = if (now.sideBar) AlphabetBarWidth else 0.dp, bottom = bottomBarPadding(Space.Page))) {
                             item { sortBar() }
                             items(shown, key = { it.key }) { e ->
                                 RowEntry(
@@ -408,6 +414,7 @@ fun YourLibraryScreen(nav: NavController) {
                 }
             }
         }
+    }
     }
     }
 }

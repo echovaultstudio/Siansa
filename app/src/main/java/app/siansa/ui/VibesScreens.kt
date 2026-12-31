@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -107,8 +106,9 @@ fun VibesScreen(nav: NavController) {
             }
         },
     ) { padding ->
+        val vibesState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(
-            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).underHeader(vibesState), vibesState,
             contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
         ) {
             item {
@@ -181,7 +181,7 @@ private fun AutoUpdateRow(on: Boolean, whenOn: String, onChange: (Boolean) -> Un
 private fun BeatsTodayScreen(nav: NavController, autoUpdate: Boolean, onAutoUpdate: (Boolean) -> Unit) {
     Screen(title = todaysMixPage(true), nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             BeatsTodayParts(autoUpdate, onAutoUpdate, onMixSettings = { nav.navigate("settings/beats/mixes") }, onMoment = { nav.navigate(MOMENT_PAGE) })
@@ -374,6 +374,7 @@ fun SelectorEditor(nav: NavController, id: String) {
 
     Screen(
         title = if (id == "new") "New vibe" else "Edit vibe",
+        titleStays = true,
         nav = nav,
         actions = {
             if (id != "new") {
@@ -393,7 +394,7 @@ fun SelectorEditor(nav: NavController, id: String) {
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(rememberScrollState()).endBehindBars()
+                .pageScroll()
                 .padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {

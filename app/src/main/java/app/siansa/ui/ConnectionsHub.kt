@@ -23,7 +23,6 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
@@ -248,6 +247,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
 
     Screen(
         title = only?.let { serviceOf(it)?.label } ?: "Your server",
+        titleStays = true,
         nav = nav,
         actions = { IconButton(onClick = { save() }, modifier = Modifier.testTag("connectionsSave")) { Icon(Icons.Rounded.Check, "Save") } },
     ) { padding ->
@@ -256,7 +256,7 @@ fun ConnectionsHub(nav: NavController, open: String? = null, only: String? = nul
                 .padding(top = padding.calculateTopPadding())
                 .fillMaxSize()
                 .aboveKeyboard()
-                .verticalScroll(scroll).endBehindBars()
+                .pageScroll(scroll)
                 .padding(Space.Page)
                 .testTag("connections"),
             verticalArrangement = Arrangement.spacedBy(Space.Small),

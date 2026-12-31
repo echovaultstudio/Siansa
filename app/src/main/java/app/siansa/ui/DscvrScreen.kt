@@ -213,7 +213,7 @@ fun DscvrScreen(nav: NavController, top: Dp? = null) {
         LazyColumn(
             state = flowState,
             // As the Portal's Create a Vibe it begins under the Portal's title, [top] high, which is its own.
-            modifier = Modifier.fillMaxSize().then(if (top != null) Modifier.padding(top = top) else Modifier.statusBarsPadding()).aboveKeyboard(),
+            modifier = Modifier.fillMaxSize().then(if (top != null) Modifier.belowHeader(top) else Modifier.statusBarsPadding()).aboveKeyboard().underHeader(flowState),
             contentPadding = PaddingValues(top = if (top != null) Space.Tight else Space.Page, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "top") {

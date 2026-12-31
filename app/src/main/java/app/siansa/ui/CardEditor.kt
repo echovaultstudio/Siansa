@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.OutlinedTextField
@@ -145,6 +143,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             isNew -> "New card"
             else -> "Edit card"
         },
+        titleStays = true,
         nav = nav,
         actions = { TextButton(onClick = ::save, modifier = Modifier.testTag("cardEditorSave")) { Text(if (isNew) "Add" else "Save") } },
     ) { padding ->
@@ -158,7 +157,7 @@ fun CardEditorScreen(nav: NavController, id: String) {
             Modifier
                 .weight(1f)
                 .imePadding()
-                .verticalScroll(rememberScrollState()).endBehindBars()
+                .pageScroll()
                 .padding(horizontal = Space.Page)
                 .padding(bottom = Space.Section)
                 .navigationBarsPadding()

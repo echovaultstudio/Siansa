@@ -136,7 +136,7 @@ fun DownloadingNowScreen(nav: NavController) {
         ListScrollBox(state, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = state,
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).underHeader(state),
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
             ) {
                 item(key = "total") {
