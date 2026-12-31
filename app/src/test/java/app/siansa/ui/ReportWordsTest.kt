@@ -12,7 +12,9 @@ class ReportWordsTest {
     @Test fun aSentReportIsFollowedInTheSiansaRepository() {
         assertEquals("It's issue #42 in the Siansa repository on GitHub, where you can follow it.", reportFollowUp(42))
         assertTrue(reportFollowUp(null).contains("Your reports"))
-        assertTrue(reportFollowUp(42, "https://forum.siansa.app/t/x/1").contains("forum.siansa.app"))
+        // The TV has no button to open it: the address is short enough to type on another device.
+        assertTrue(reportFollowUp(42, "https://forum.siansa.app/t/the-song-stops/17").endsWith(": forum.siansa.app/t/17"))
+        assertTrue(reportFollowUp(42, "https://forum.siansa.app/latest").endsWith(": forum.siansa.app"))
     }
 
     /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */

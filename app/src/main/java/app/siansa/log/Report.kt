@@ -45,7 +45,7 @@ object Report {
     const val MAX_EMAIL = 254
     /** Where reports are talked about; the only place a topic's link may open. */
     const val FORUM = "https://forum.siansa.app/"
-    private val EMAIL = Regex("[^@\\s]{1,64}@([\\p{L}\\p{N}-]{1,63}\\.)+[\\p{L}\\p{N}-]{2,63}")
+    private val EMAIL = Regex("(?=[^@]{1,64}@)[^@\\s.]+(\\.[^@\\s.]+)*@([\\p{L}\\p{N}-]{1,63}\\.)+[\\p{L}\\p{N}-]{2,63}")
 
     /** Tidies what the tester typed: trimmed, runs of blank lines squeezed, and no more than [MAX_TEXT] characters. */
     fun clean(text: String): String =
@@ -106,6 +106,12 @@ object Report {
 
     /** What the server says back: the report's id, and its issue and its topic on the forum, each missing when it has none. */
     data class Result(val id: String, val issue: Int?, val url: String?, val topic: String? = null)
+
+    /** A topic's address as short as it gets, to read off a TV and type elsewhere: its number is enough. */
+    fun shortTopic(topic: String): String {
+        val number = topic.trimEnd('/').substringAfterLast('/')
+        return (if (number.toIntOrNull() != null) "${FORUM}t/$number" else FORUM.trimEnd('/')).removePrefix("https://")
+    }
 
     /** A topic's address, when it is on Siansa's own forum. */
     fun topic(url: String?): String? = url?.takeIf { it.startsWith(FORUM) }

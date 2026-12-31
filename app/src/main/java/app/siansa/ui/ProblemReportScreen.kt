@@ -59,7 +59,7 @@ private sealed interface Sending {
 
 /** Where a sent report can be followed: its topic on the forum, or its issue on GitHub, on the phone and the TV alike. */
 internal fun reportFollowUp(issue: Int?, topic: String? = null): String =
-    if (topic != null) "It's on the Siansa forum, forum.siansa.app, where you can follow it." else if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "You'll see what becomes of it under Your reports, and on Home when it's done."
+    if (topic != null) "It's on the Siansa forum, where you can follow it: ${Report.shortTopic(topic)}" else if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "You'll see what becomes of it under Your reports, and on Home when it's done."
 
 /** What the report page holds: what it is, its words, and where it is. */
 internal data class ReportForm(
