@@ -1,5 +1,5 @@
 name: Docs are wrong or missing
-description: Something in the user docs (docs.siansa.app, or docs/ in this repository) is out of date, unclear or missing
+description: Something in the user docs (siansa.app/docs, or docs/ in this repository) is out of date, unclear or missing
 labels: ["documentation"]
 body:
   - type: input
@@ -7,7 +7,7 @@ body:
     attributes:
       label: Which page?
       description: Its address, or what it's about.
-      placeholder: "docs/home-and-mixes.md, or its address"
+      placeholder: "siansa.app/docs/home, or its file in docs/"
     validations:
       required: true
   - type: textarea

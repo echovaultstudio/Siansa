@@ -111,4 +111,4 @@ restoring on a new phone you sign in to your servers again. Restoring one with a
 means signing in there again too: your password is never sent to an address that came from a file.
 
 A backup to Siansa Beats, if you turn it on, holds those too. It is locked on the phone with your backup password before
-it goes to your own server, so Siansa Beats can't read it. See [Settings › Backup](settings.md#backup).
+it goes to your own server, so Siansa Beats can't read it. See [Settings › Backup](settings-look.md#backup).
