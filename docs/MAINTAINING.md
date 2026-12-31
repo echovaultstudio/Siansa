@@ -8,6 +8,9 @@ These pages are the user documentation for Siansa. They follow the newest versio
 setting, a changed default, a new requirement, a new service Siansa talks to: each one goes into the page it
 belongs to, and into [API](api.md) or [Privacy](privacy-and-logs.md) when it changes what Siansa sends or keeps.
 
+**A new call to Siansa Beats goes into [API › Siansa Beats](api.md#siansa-beats)** in the same pull request, and one
+that's no longer made comes out: `BeatsApiListTest` fails until it does.
+
 A pull request that adds a `### Added` or `### Changed` changelog note also updates these pages, in the same pull
 request, and says which page in its description.
 
