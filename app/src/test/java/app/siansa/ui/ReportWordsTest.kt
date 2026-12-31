@@ -43,9 +43,13 @@ class ReportWordsTest {
     /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */
     @Test fun eachKindSaysWhatBecomesOfIt() {
         ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("on the Siansa forum")) }
-        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("anyone can read it") && reportPrivacy(it).contains("The name and email you type here aren't")) }
+        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("anyone can read it") && reportPrivacy(it).contains("The name and email you type here are never posted")) }
         assertEquals(listOf(ReportKind.BUG), ReportKind.entries.filter { "GitHub" in reportPrivacy(it) })
         assertTrue(reportPrivacy(ReportKind.BUG).contains("The log stays private"))
+        ReportKind.entries.forEach {
+            assertEquals(it == ReportKind.BUG, "GitHub also shows the app and Android version" in reportPrivacy(it))
+            assertEquals(it != ReportKind.BUG, "Only the Siansa team sees the app and Android version" in reportPrivacy(it))
+        }
         listOf(ReportKind.IDEA, ReportKind.FEEDBACK).forEach { assertTrue(reportPrivacy(it).endsWith("No log is sent.")) }
     }
 
