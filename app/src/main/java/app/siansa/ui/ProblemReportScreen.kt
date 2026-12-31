@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.log.AppLog
@@ -53,14 +54,22 @@ import java.util.concurrent.TimeUnit
 private sealed interface Sending {
     data object Idle : Sending
     data object Busy : Sending
-    data class Sent(val result: Report.Result, val emailGiven: Boolean) : Sending
+    data class Sent(val result: Report.Result, val answers: Answers) : Sending
     data class Failed(val why: String) : Sending
 }
 
+/** How its sender hears of answers: not at all, by email, by email and with a forum account to come, or as their own post. */
+internal enum class Answers { NONE, EMAIL, ACCOUNT_ASKED, CONNECTED }
+
 /** Where a sent report can be followed: its topic on the forum, or its issue on GitHub, on the phone and the TV alike. */
-internal fun reportFollowUp(issue: Int?, topic: String? = null, emailGiven: Boolean = false): String = when {
+internal fun reportFollowUp(issue: Int?, topic: String? = null, answers: Answers = Answers.NONE): String = when {
     topic != null -> "It's on the Siansa forum: ${Report.shortTopic(topic)}. " +
-        if (emailGiven) "You'll get an email when someone answers. To write back, sign up there with the same address." else "Sign up there to follow it and join in."
+        when (answers) {
+            Answers.NONE -> "Sign up there to follow it and join in."
+            Answers.EMAIL -> "You'll get an email when someone answers. To write back, sign up there."
+            Answers.ACCOUNT_ASKED -> "We've emailed you a link to your forum account. Open it, and what you send is yours there."
+            Answers.CONNECTED -> "It's posted under your name there, and you'll get an email when someone answers."
+        }
     issue != null -> "It's issue #$issue in the Siansa repository on GitHub, where you can follow it."
     else -> "You'll see what becomes of it under Your reports, and on Home when it's done."
 }
@@ -74,10 +83,24 @@ internal data class ReportForm(
     val repeated: Boolean,
     val name: String = "",
     val email: String = "",
+    val account: Boolean = false,
+    /** The address of the forum account this phone is connected to; empty without one. */
+    val connected: String = "",
     val busy: Boolean = false,
     val error: String? = null,
     val ready: Boolean = true,
-)
+) {
+    /** What's written here is posted as that account's: only with its own address. */
+    val isConnected: Boolean get() = connected.isNotEmpty() && email.trim().equals(connected, ignoreCase = true)
+
+    val answers: Answers
+        get() = when {
+            email.isBlank() -> Answers.NONE
+            isConnected -> Answers.CONNECTED
+            account -> Answers.ACCOUNT_ASKED
+            else -> Answers.EMAIL
+        }
+}
 
 /** What the report page's controls do. */
 internal class ReportActions(
@@ -88,6 +111,7 @@ internal class ReportActions(
     val onRepeated: (Boolean) -> Unit = {},
     val onName: (String) -> Unit = {},
     val onEmail: (String) -> Unit = {},
+    val onAccount: (Boolean) -> Unit = {},
     val onSend: () -> Unit = {},
 )
 
@@ -97,7 +121,7 @@ private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cac
     val archive = if (form.kind.needsLog) AppLog.exportArchive(File(cache, "logs/siansa-report.zip")) else null
     val request = Request.Builder()
         .url(Report.URL)
-        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind, form.name, form.email))
+        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind, form.name, form.email, account = form.answers == Answers.ACCOUNT_ASKED))
         .header(MyReports.HEADER, key)
         .post(archive?.asRequestBody(zip) ?: ByteArray(0).toRequestBody(zip))
         .build()
@@ -106,7 +130,7 @@ private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cac
         val body = response.body?.string().orEmpty()
         archive?.delete()
         if (response.isSuccessful) {
-            Report.parse(body)?.let { Sending.Sent(it, form.email.isNotBlank()) } ?: Sending.Failed("The server's answer wasn't understood.")
+            Report.parse(body)?.let { Sending.Sent(it, form.answers) } ?: Sending.Failed("The server's answer wasn't understood.")
         } else {
             AppLog.w("Report", "Report refused: HTTP ${response.code}")
             Sending.Failed(Report.failure(response.code))
@@ -134,12 +158,19 @@ fun ProblemReportScreen(nav: NavController) {
     var repeated by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(graph.myReports.name) }
     var email by rememberSaveable { mutableStateOf(graph.myReports.email) }
+    var account by rememberSaveable { mutableStateOf(graph.myReports.wantsAccount) }
+    val connected by graph.myReports.account.collectAsStateWithLifecycle()
+    // The account is connected from an email, so the app only hears of it by asking.
+    LifecycleResumeEffect(Unit) {
+        val asking = scope.launch { graph.myReports.refresh() }
+        onPauseOrDispose { asking.cancel() }
+    }
     var sending by remember { mutableStateOf<Sending>(Sending.Idle) }
     val logBytes = AppLog.sizeBytes()
     val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated, kind, email)
     val state = sending
     val form = ReportForm(
-        kind, happened, expected, settings.logging, repeated, name, email,
+        kind, happened, expected, settings.logging, repeated, name, email, account, connected,
         busy = state is Sending.Busy, error = (state as? Sending.Failed)?.why, ready = problem == null,
     )
 
@@ -147,7 +178,7 @@ fun ProblemReportScreen(nav: NavController) {
         sending = Sending.Busy
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                graph.myReports.sending(form.name, form.email) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
+                graph.myReports.sending(form.name, form.email, form.account) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
             }
             if (result is Sending.Sent) graph.myReports.sent()
             sending = result
@@ -180,6 +211,7 @@ fun ProblemReportScreen(nav: NavController) {
                         onRepeated = { repeated = it },
                         onName = { name = it.take(MyReports.MAX_NAME) },
                         onEmail = { email = it },  // never cut: a shorter address could be somebody else's
+                        onAccount = { account = it },
                         onSend = ::send,
                     ),
                 )
@@ -197,7 +229,7 @@ private fun ReportSent(kind: ReportKind, sent: Sending.Sent, nav: NavController)
     val context = LocalContext.current
     Text("Thank you", style = TextStyles.Title)
     val result = sent.result
-    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic, sent.emailGiven))
+    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic, sent.answers))
     // A TV usually has no web browser to open it in (issue #860).
     (result.topic ?: result.url)?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
         OutlinedButton(modifier = Modifier.focusRing(), onClick = {
@@ -236,6 +268,14 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
             "So we can ask you about it. You get an email when someone answers on the forum. It's never shown there.",
             "report-email", KeyboardType.Email,
         )
+        if (form.isConnected) {
+            Hint("Your forum account is connected: this is posted under your name there.", Modifier.testTag("report-connected"))
+        } else if (form.email.isNotBlank()) {
+            SwitchRow(
+                "Use a forum account", "To write back. We email you a link to make one, or to connect the one you have.",
+                form.account, tag = "report-account", onChange = actions.onAccount,
+            )
+        }
         if (kind.needsLog) RepeatedRow(form, actions.onRepeated)
         form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {
@@ -254,7 +294,7 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
 internal fun reportPrivacy(kind: ReportKind): String =
     (if (kind == ReportKind.BUG) "What you write is posted on GitHub and on the Siansa forum" else "What you write is posted on the Siansa forum") +
         ", where anyone can read it, with the app and Android version, your device's model and your kind of music server. " +
-        "Your name and email aren't. " +
+        "The name and email you type here aren't. " +
         "A random ID goes to the Siansa team with it, so we can tell you when it's done. " +
         if (kind.needsLog) {
             "The log stays private: it holds your server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools."

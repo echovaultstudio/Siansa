@@ -83,7 +83,7 @@ object Report {
     }
 
     /** The words and details the server needs, as base64 (URL-safe) JSON for one HTTP header. */
-    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG, name: String = "", email: String = ""): String {
+    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG, name: String = "", email: String = "", account: Boolean = false): String {
         val json = JsonObject(
             linkedMapOf(
                 "kind" to JsonPrimitive(kind.wire),
@@ -96,6 +96,7 @@ object Report {
                 "source" to JsonPrimitive(source),
                 "name" to JsonPrimitive(MyReports.cleanName(name)),
                 "email" to JsonPrimitive(email.trim()),
+                "account" to JsonPrimitive(account),
                 // This app's page says the words are posted; the server keeps an older app's until the team has read them.
                 "public" to JsonPrimitive(true),
                 "session" to JsonPrimitive(about["session_id"]?.toString().orEmpty()),

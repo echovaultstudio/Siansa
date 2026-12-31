@@ -75,6 +75,7 @@ class ReportTest {
         val json = String(Base64.getUrlDecoder().decode(Report.header("First", "Second", emptyMap(), "EMBY", email = " anna@example.com ")))
         assertTrue(json.contains("\"email\":\"anna@example.com\""))
         assertTrue(json.contains("\"public\":true"))
+        assertTrue(json.contains("\"account\":false"))  // only when asked for
     }
 
     @Test fun onlySiansasOwnForumIsOpened() {

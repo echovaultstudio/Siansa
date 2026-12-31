@@ -418,6 +418,29 @@ class SpacingSettingsTest : SpacingCheck() {
         compose.onAllNodesWithTag("report-expected").assertCountEquals(0)
     }
 
+    /** The forum account is offered under the email address, once there is one, and not when it's connected. */
+    @Test fun theForumAccountIsOfferedWithAnAddressOnly() {
+        val form = androidx.compose.runtime.mutableStateOf(app.siansa.ui.ReportForm(app.siansa.log.ReportKind.IDEA, "", "", logging = true, repeated = false))
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page).verticalScroll(rememberScrollState())) {
+                    app.siansa.ui.ReportBody(form.value, app.siansa.ui.ReportActions(onAccount = { form.value = form.value.copy(account = it) }))
+                }
+            }
+        }
+        compose.onAllNodesWithTag("report-account").assertCountEquals(0)
+        form.value = form.value.copy(email = "anna@example.com")
+        val row = compose.onNodeWithTag("report-account").performScrollTo()
+        val (switch, email, name) = listOf("report-account", "report-email", "report-name").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        assertEven("Gap above the forum account's row", email.top - name.bottom, switch.top - email.bottom, 1.dp)
+        row.performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(form.value.account)
+        form.value = form.value.copy(connected = "anna@example.com")
+        compose.onAllNodesWithTag("report-account").assertCountEquals(0)
+        compose.onAllNodesWithTag("report-connected").assertCountEquals(1)
+    }
+
     /** Your reports: the cards sit one even gap apart, all as wide. */
     @Test fun myReportsAreEvenlySpaced() {
         val reports = listOf(app.siansa.log.ReportStatus.FIXED, app.siansa.log.ReportStatus.OPEN, app.siansa.log.ReportStatus.RECEIVED).mapIndexed { i, status ->
