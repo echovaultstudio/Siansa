@@ -30,7 +30,7 @@ the hood, and what to do when something goes wrong.
 ## Under the hood
 
 - [How it works](how-it-works.md): how mixes, radios, levelling, crossfades and scrobbles are worked out.
-- [API](api.md): what Siansa asks of your servers, and the Siansa plugin's own API.
+- [API](api.md): what Siansa asks of your servers and of Siansa Beats, and the Siansa plugin's own API.
 - [Privacy, logs and reporting problems](privacy-and-logs.md)
 - [Troubleshooting](troubleshooting.md): common problems and what to check.
 - [The design set](design-set.md): the colours, icons, corners, text and spacing that the app, the TV app and Siansa

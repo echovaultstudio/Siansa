@@ -117,6 +117,8 @@ ready, say so and offer the critical way below instead; the owner decides.
   setting, a changed default, a new requirement or a new service the app talks to). They live in
   `docs/` of this repository (see `docs/MAINTAINING.md` for which page). Change them in the same pull request, and say
   which pages in it. Later published at docs.siansa.app.
+- A new or dropped call to Siansa Beats goes into `docs/api.md`'s Siansa Beats section in the same pull request
+  (`BeatsApiListTest` fails until it does), and what it sends and reads must be in Siansa Beats' `beats/openapi.json`.
 - Log what matters for tracing problems with `AppLog` (`i`, `w`, `e`; `d` for detail). Never log passwords,
   tokens or API keys (`AppLog.redact` removes them from addresses). Server addresses and IPs are logged: the log
   is a debugging tool. A request is one short line, and pictures are counted (`RequestTally`); every request is written

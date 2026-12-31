@@ -2547,7 +2547,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("report_feedback") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.ReportBody(
-                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.FEEDBACK, "The new album pages look great, and the DJ mixes are the best part of the app", "", logging = true, repeated = true),
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.FEEDBACK, "The new album pages look great, and the DJ mixes are the best part of the app", "", logging = true, repeated = true, email = "anna@example.com", account = true),
                         app.siansa.ui.ReportActions(),
                     )
                 }
