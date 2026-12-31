@@ -44,8 +44,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
@@ -134,7 +132,7 @@ fun SettingsHub(nav: NavController) {
     val users = remember(settings.navidromeUrl, settings.navidromeUser) { Users.all(context) }
     Screen(title = "Settings", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             SearchBox(nav)
@@ -353,7 +351,7 @@ fun HelpScreen(nav: NavController) {
     val settings by graph.settings.state.collectAsStateWithLifecycle()
     Screen(title = "Help", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             SettingsGroup("Something wrong, or an idea?", tag = "report") {
@@ -465,7 +463,7 @@ fun RadiosScreen(nav: NavController) {
     val smart = settings.soundSetUp
     Screen(title = "Mixes", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val beatsOn = beatsMakesHomeMixes(settings, beatsMakes)
@@ -693,7 +691,7 @@ fun StreamingDataScreen(nav: NavController) {
 
     Screen(title = "Storage", nav = nav) { padding ->
         Column(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(SETTINGS_GROUP_GAP),
         ) {
             val tv = app.siansa.BuildConfig.TV_APP
@@ -807,8 +805,9 @@ fun LogsScreen(nav: NavController) {
         nav = nav,
         actions = { IconButton(onClick = { refresh++ }) { Icon(Icons.Rounded.Refresh, "Refresh") } },
     ) { padding ->
+        val linesState = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyColumn(
-            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
+            Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().underHeader(linesState), linesState,
             contentPadding = PaddingValues(start = Space.Page, top = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Page)),
             verticalArrangement = Arrangement.spacedBy(Space.Tight),
         ) {

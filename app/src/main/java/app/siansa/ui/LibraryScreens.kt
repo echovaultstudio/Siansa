@@ -45,7 +45,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -159,6 +158,7 @@ fun LikedScreen(nav: NavController) {
         nav = nav,
         title = "Liked songs",
         color = CoverPaint.page(heart.first),
+        tones = tonesOf(heart),
         songs = songs.valueOrNull(),
         error = (songs as? Load.Err)?.message,
         cover = { m ->
@@ -181,7 +181,7 @@ fun LikedScreen(nav: NavController) {
 }
 
 /** What a playlist's page shows: the playlist [id], with its songs as the library has them. */
-private suspend fun readPlaylist(graph: AppGraph, id: String, fromServer: Boolean): PlaylistDetail {
+internal suspend fun readPlaylist(graph: AppGraph, id: String, fromServer: Boolean): PlaylistDetail {
     val remote = if (LocalPlaylists.isLocal(id)) {
         val local = graph.localPlaylists.get(id) ?: throw IllegalStateException("This playlist isn't on this phone any more")
         PlaylistDetail(local.toPlaylist(), local.songs)
@@ -199,6 +199,10 @@ private suspend fun readPlaylist(graph: AppGraph, id: String, fromServer: Boolea
     val local = graph.library.songs(remote.songs.map { it.id }).associateBy { it.id }
     return remote.copy(songs = remote.songs.map { local[it.id] ?: it })
 }
+
+/** The places of a playlist's [songs] in the order they're shown: sorted, and only the downloaded ones while only those show ([only]). */
+internal fun playlistOrder(songs: List<Song>, sort: ListSort, heard: Map<String, Long>?, only: app.siansa.offline.OfflineShelf?): List<Int> =
+    sortSongs(songs.indices.toList(), sort, { songs[it] }, { SongFactsCache[it] }, { heard?.get(it) }).filter { only == null || songs[it].id in only.songs }
 
 /** A Navidrome playlist, with songs matched to the synced library; yours can be renamed, changed and deleted. */
 @Composable
@@ -255,8 +259,7 @@ fun PlaylistScreen(nav: NavController, id: String) {
     // The playlist's positions in the order shown, so "Remove" still removes the right one when sorted.
     val only = rememberOnlyShelf()
     val order = remember(d, sort, heard, only) {
-        d?.let { pl -> sortSongs(pl.songs.indices.toList(), sort, { pl.songs[it] }, { SongFactsCache[it] }, { heard.valueOrNull()?.get(it) }) }
-            ?.filter { only == null || d.songs[it].id in only.songs }
+        d?.let { playlistOrder(it.songs, sort, heard.valueOrNull(), only) }
     }
     val shownSongs = remember(d, order) { d?.let { pl -> order?.map { pl.songs[it] } ?: pl.songs } }
     val editable = d != null && PlaylistEditor.canEdit(d.playlist, graph.settings.current.navidromeUser)
@@ -583,11 +586,17 @@ fun MixScreen(nav: NavController, id: String) {
     // from the page's id, not the loaded mix, so it's there from the first frame.
     val drawn = mixPageCover(MixPictures.of(id))
     val drawnColour = rememberCoverColor(drawn)
+    val pageTones = when {
+        LocalGlassLook.current.pageBackground != app.siansa.data.PageBackground.AURA -> null
+        drawn != null -> rememberCoverTones(drawn)
+        else -> rememberMixPageTones(m, mosaic = MixPictures.of(id) == null)
+    }
     CollectionPage(
         nav = nav,
         title = pageTitle(m?.title, mix, "Mix"),
         // The colour of the picture it shows, by the picture's own rule (issue #1672).
         color = remember(m, drawn, drawnColour) { mixPageColour(m, id, if (drawn != null) drawnColour else null, mosaic = MixPictures.of(id) == null) },
+        tones = pageTones,
         songs = m?.songs,
         wholeSongs = whole?.songs,
         error = (mix as? Load.Err)?.message,
@@ -631,7 +640,7 @@ internal object ShownMixes {
 }
 
 /** When each song was last heard in Siansa, from the play history (issue #257). */
-private suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> = graph.history.bySong().mapValues { it.value.startedAt }
+internal suspend fun lastHeard(graph: app.siansa.AppGraph): Map<String, Long> = graph.history.bySong().mapValues { it.value.startedAt }
 
 /**
  * How a list of songs is sorted, under its title (issue #257): the same arrows and menu as Your Library (chips until then). Its arrows sit on the page's left edge, so the touch area reaches a step past it.

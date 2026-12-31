@@ -20,6 +20,8 @@ class ScreensEndBehindBarsTest {
      */
     private val ends = listOf(
         Regex("""\.verticalScroll\([^()]*(?:\([^()]*\))?[^()]*\)\s*\.endBehindBars\(\)"""),
+        // The same with the fade under the title bar (HeaderTuck.kt; checked below).
+        Regex("""\.pageScroll\((?:scroll)?\)"""),
         Regex("""contentPadding = [\w.]*PaddingValues\([^{}]{0,240}?bottom = [^,\n]*bottomBarPadding\("""),
         Regex("""(?<![\w.])(AlbumsGridOrList|ArtistsGridOrList|CoverRowsPage|SavedArrangeHome)\("""),
     )
@@ -60,6 +62,7 @@ class ScreensEndBehindBarsTest {
         assertTrue(Regex("""bottom = bottomBarPadding\(""").findAll(grid).count() >= 2)
         assertTrue("bottom = bottomBarPadding(" in File(ui, "CoverRowsCard.kt").readText())
         assertTrue("contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = LocalBottomBarPadding.current)" in File(ui, "ArrangeHome.kt").readText())
+        assertTrue("verticalScroll(state).endBehindBars()" in File(ui, "HeaderTuck.kt").readText().substringAfter("fun Modifier.pageScroll("))
         // Search's results, its recent searches and its genres.
         assertTrue(Regex("""contentPadding = PaddingValues\([^)]*bottom = bottomBarPadding\(""").findAll(File(ui, "SearchScreen.kt").readText()).count() >= 3)
     }

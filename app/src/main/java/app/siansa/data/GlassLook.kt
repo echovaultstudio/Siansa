@@ -23,6 +23,8 @@ data class GlassLook(
     /** What's behind now playing, and how much of it, 0 to 100. */
     val playingBackground: PlayingBackground = PlayingBackground.BLUR,
     val playingAmount: Int = PLAYING_AMOUNT,
+    /** What's behind the cover, title and first songs of an album, a playlist, a mix or a radio. */
+    val pageBackground: PageBackground = PageBackground.COLOUR,
 ) {
     /** How far the picture behind a pane is blurred, in dp. */
     val blurDp: Float get() = between(blur, BLUR_LEAST, BLUR_MOST)
@@ -46,7 +48,8 @@ data class GlassLook(
     /** As kept in the settings: the five amounts, Play's style and the font, comma separated. */
     fun format(): String = listOf(
         blur, strength, corner, edge, play, playStyle.ordinal, font.ordinal,
-        pills.ordinal, pageTop.ordinal, if (artistCarry) 1 else 0, playingBackground.ordinal, playingAmount,
+        pills.ordinal, pageTop.ordinal, if (artistCarry) 1 else 0, playingBackground.kept, playingAmount,
+        pageBackground.ordinal,
     ).joinToString(",")
 
     /** [playingAmount] as a share, 0 to 1. */
@@ -77,8 +80,8 @@ data class GlassLook(
         fun parse(saved: String?): GlassLook {
             val parts = saved?.split(',')?.map { it.trim().toIntOrNull() } ?: return Default
             // Five amounts, as first kept; then Play's style; then the font; then the pills, the page tops, the
-            // artist's carried colour and now playing's background with its amount. What a kept look lacks is Siansa's own.
-            if (parts.size !in 5..12 || parts.any { it == null }) return Default
+            // artist's carried colour, now playing's background with its amount, and the pages'. What a kept look lacks is Siansa's own.
+            if (parts.size !in 5..13 || parts.any { it == null }) return Default
             val (blur, strength, corner, edge, play) = parts.take(5).map { it!!.coerceIn(0, 100) }
             val style = parts.getOrNull(5)?.let { PlayStyle.entries.getOrNull(it) } ?: PlayStyle.SOLID
             // A look kept before there were fonts to pick, or with one that doesn't exist, takes Siansa's own.
@@ -88,8 +91,9 @@ data class GlassLook(
                 pills = parts.getOrNull(7)?.let { PillStyle.entries.getOrNull(it) } ?: PillStyle.GLASS,
                 pageTop = parts.getOrNull(8)?.let { PageTop.entries.getOrNull(it) } ?: PageTop.NONE,
                 artistCarry = parts.getOrNull(9)?.let { it != 0 } ?: true,
-                playingBackground = parts.getOrNull(10)?.let { PlayingBackground.entries.getOrNull(it) } ?: PlayingBackground.BLUR,
+                playingBackground = parts.getOrNull(10)?.let { PlayingBackground.of(it) } ?: PlayingBackground.BLUR,
                 playingAmount = parts.getOrNull(11)?.coerceIn(0, 100) ?: PLAYING_AMOUNT,
+                pageBackground = parts.getOrNull(12)?.let { PageBackground.entries.getOrNull(it) } ?: PageBackground.COLOUR,
             )
         }
     }
@@ -113,22 +117,35 @@ enum class PageTop(val label: String) {
     NONE("None"),
 }
 
+/** The background of a page with a cover on it (an album, a playlist, a mix, a radio). Kept by its place in this list. */
+enum class PageBackground(val label: String) {
+    /** The cover's main colour, running down into the page. */
+    COLOUR("Colour"),
+    /** The cover's own colours as soft lights, its main one leading, running down into the page. */
+    AURA("Aura"),
+}
+
 /**
- * What's behind now playing. Kept by its place in this list: a fourth, the cover over its mirror image, was taken out,
- * and a look kept with it shows [BLUR].
+ * What's behind now playing, [kept] by its number. 3 was the cover over its mirror image, taken out: a look kept with it
+ * shows [BLUR], so no other gets that number.
  */
-enum class PlayingBackground(val label: String) {
+enum class PlayingBackground(val label: String, val kept: Int) {
     /** The cover, enlarged and blurred. */
-    BLUR("Blur"),
+    BLUR("Blur", 0),
     /** The cover's colours mixed at the top, running down into black. */
-    GRADIENT("Gradient"),
+    GRADIENT("Gradient", 1),
     /** The cover's colours as soft lights that drift. */
-    GLOW("Glow"),
+    GLOW("Glow", 2),
+    /** The same lights, calmer: the cover's main colour leads, and quiet colours stay quiet. */
+    AURA("Aura", 4),
     ;
 
     companion object {
         /** In the order they're offered. */
-        val offered = listOf(GLOW, BLUR, GRADIENT)
+        val offered = listOf(GLOW, AURA, BLUR, GRADIENT)
+
+        /** The one [kept] by this number, null for one there isn't (any more). */
+        fun of(kept: Int): PlayingBackground? = entries.firstOrNull { it.kept == kept }
     }
 }
 

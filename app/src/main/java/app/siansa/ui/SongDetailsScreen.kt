@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,7 +48,7 @@ fun SongDetailsScreen(nav: NavController, songId: String) {
 
     Screen("Song details", nav) { padding ->
         LoadBox(page, Modifier.padding(padding)) { p ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).endBehindBars()) {
+            Column(Modifier.fillMaxSize().pageScroll()) {
                 Row(Modifier.fillMaxWidth().padding(Space.Page), verticalAlignment = Alignment.CenterVertically) {
                     Cover(p.song.cover, 300, Modifier.size(72.dp), RoundedCornerShape(Corner.Piece))
                     Spacer(Modifier.width(Space.Page))

@@ -50,9 +50,14 @@ fun OnTabTappedAgain(tab: String, toTop: suspend () -> Unit) {
     // Not kept across a restart of the app: the count starts at 0 again then, and a kept one would swallow the first taps.
     var handled by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(requests) }
     val inView = LocalPageInView.current
+    // Its title too, which can have tucked away with the list still at its top.
+    val header = LocalHeaderTuck.current
     androidx.compose.runtime.LaunchedEffect(requests) {
         val pending = homeScrollPending(requests, handled)
         handled = requests
-        if (pending && inView()) toTop()
+        if (pending && inView()) {
+            header?.show()
+            toTop()
+        }
     }
 }

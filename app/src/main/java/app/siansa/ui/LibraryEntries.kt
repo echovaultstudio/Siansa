@@ -48,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -84,11 +85,12 @@ internal fun BoxScope.LibraryAlphabetBar(
             letterAt.lastOrNull { it.first <= top }?.second
         }
     }
+    val header = LocalHeaderTuck.current
     AlphabetBar(
         present = starts.keys,
         current = current,
         // The first letter goes right to the top, so the sort row and pinned items stay in view.
-        onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { scrollTo(if (it == starts.values.min()) 0 else it + 1) } },
+        onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { at -> if (at == starts.values.min()) { header?.show(); scrollTo(0) } else scrollTo(at + 1) } },
         modifier = Modifier.align(Alignment.TopEnd).padding(top = 56.dp, bottom = bottomBarPadding(Space.Small)),  // spacing: exact (below the top bar)
     )
 }
@@ -104,6 +106,8 @@ internal fun BoxScope.LibraryFastScroll(
     labelOf: (LibraryEntry) -> String,
     edge: EdgeScroll,
 ) {
+    val header = LocalHeaderTuck.current
+    SideEffect { edge.header = header }
     val fraction by remember(edge) { derivedStateOf { edge.fraction() } }
     // Only the newest place the finger asks for is scrolled to, one after another; a touch on the same place as the
     // last one still counts.
@@ -130,10 +134,11 @@ internal fun LibraryHeader(
     onImportPlaylists: () -> Unit,
     onAddStation: () -> Unit,
     onAddPodcast: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(start = Space.Page, end = Space.Tight, top = Space.Medium, bottom = Space.Small),
+        modifier.fillMaxWidth().statusBarsPadding().padding(start = Space.Page, end = Space.Tight, top = Space.Medium, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // This login's picture (changed in Settings); a tap opens Settings.
@@ -400,6 +405,13 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
         gradient = tileColors(seed), icon = if (podcast) Icons.Rounded.Podcasts else Icons.Rounded.Radio,
     )
     RowEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { StationMenu(onEdit = if (podcast) null else { {} }, onRemove = {}) })
+}
+
+/** A playlist's row in Your Library with its ⋮, for the spacing and screenshot tests. */
+@Composable
+internal fun LibraryPlaylistRowForTest(title: String, subtitle: String, pinned: Boolean = false) {
+    val e = LibraryEntry(key = title, kind = LibraryKind.PLAYLIST, title = title, subtitle = subtitle, route = "", gradient = tileColors(title), playlist = title)
+    RowEntry(e, pinned = pinned, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { PlaylistMoreButton(PlaylistMore(), title) })
 }
 
 /** A mix in Your Library, as a row or a tile, for the screenshot tests: [own] the cover Siansa Beats drew, [covers] its albums'. */

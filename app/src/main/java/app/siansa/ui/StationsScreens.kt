@@ -367,7 +367,7 @@ fun PodcastScreen(nav: NavController, id: String) {
         }
         val podcastState = androidx.compose.foundation.lazy.rememberLazyListState()
         ListScrollBox(podcastState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
-            LazyColumn(state = podcastState, modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+            LazyColumn(state = podcastState, modifier = Modifier.fillMaxSize().padding(padding).underHeader(podcastState), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
                 item { PodcastHeader(feed.title, feed.author, OutsideMedia.cover(feed.image), feed.id, feed.episodes.size) }
                 if (feed.episodes.isEmpty()) item { EmptyLine("No episodes in this feed yet.") }
                 items(feed.episodes, key = { it.id }) { ep ->

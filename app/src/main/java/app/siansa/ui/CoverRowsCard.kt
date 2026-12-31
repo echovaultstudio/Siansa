@@ -198,7 +198,8 @@ internal fun ListCard(nav: NavController, card: PinnedCard, content: CardContent
 @Composable
 internal fun CoverRowsPage(nav: NavController, card: PinnedCard, content: CardContent, modifier: Modifier = Modifier) {
     val actions = rememberCoverRowActions(nav, card, content)
-    LazyColumn(modifier, contentPadding = PaddingValues(start = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Section))) {
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(modifier.underHeader(state), state, contentPadding = PaddingValues(start = Space.Page, end = Space.Page, bottom = bottomBarPadding(Space.Section))) {
         items(actions.size, key = { actions[it].row.key }) { i -> CoverRowItem(actions[i], divider = i < actions.lastIndex) }
     }
 }

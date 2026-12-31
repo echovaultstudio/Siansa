@@ -571,13 +571,13 @@ class SpacingHomeTest : SpacingCheck() {
         assertTrue("The name is on the picture", name.top >= picture.top && name.bottom <= picture.bottom)
     }
 
-    /** A row's Colour under its cog: As Home and its own three on one line, evenly spread. */
+    /** A row's Colour under its cog: As Home and its own four on one line, evenly spread. */
     @Test fun aRowsColoursAreEvenSwatches() {
         compose.setContent {
             SiansaTheme { Column(Modifier.padding(horizontal = Space.Page)) { app.siansa.ui.RowColourPicker(null, app.siansa.data.PictureColours.COVERS) {} } }
         }
         val all = compose.onNodeWithTag("rowColours").getBoundsInRoot()
-        val cells = listOf("home", "none", "cover", "glow").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
+        val cells = listOf("home", "none", "cover", "glow", "aura").map { compose.onNodeWithTag("rowColour-$it").getBoundsInRoot() }
         assertEvenSwatches("Row colours", cells, all.left, all.right)
         cells.forEach { assertEven("Row colours: on one line", it.top, cells[0].top, 0.5.dp) }
     }

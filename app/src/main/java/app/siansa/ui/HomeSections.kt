@@ -93,6 +93,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
     val finds = section == HomeSection.Genres
     var find by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val more = rememberPlaylistMore()
     Screen(section.title, nav) { padding ->
         Box(Modifier.padding(padding)) {
             LoadBox(items) { all ->
@@ -102,6 +103,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                     else AlphabetIndex.starts(list.map { it.name }).takeIf { AlphabetIndex.shouldShow(list.size, it) }
                 }
                 androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                TitleBackWith(find, grid)
                 if (finds && all.isNotEmpty()) {
                     FindField(find, "Find a genre…", "genreFind", Modifier.padding(horizontal = Space.Page, vertical = Space.Small)) {
                         find = it
@@ -121,7 +123,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                         LazyVerticalGrid(
                             columns = gridCells(grid),
                             state = gridState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize().underHeader(gridState),
                             contentPadding = PaddingValues(
                                 start = if (grid) Space.Small else 0.dp,
                                 end = (if (grid) Space.Small else 0.dp) + (if (fast || starts != null) AlphabetBarWidth else 0.dp),
@@ -129,7 +131,7 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             ),
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) { GridListHeader("${list.size} ${if (list.size == 1) "item" else "items"}", grid) { grid = !grid } }
-                            items(list, key = { it.key }) { item -> if (grid) SectionTile(item, nav, launch, graph) else SectionRow(item, nav, launch, graph) }
+                            items(list, key = { it.key }) { item -> if (grid) SectionTile(item, nav, launch, graph) else SectionRow(item, nav, launch, graph, more) }
                         }
                         if (starts != null) {
                             // The grid's first item is the count and the grid or list switch, so positions are one more.
@@ -137,10 +139,11 @@ fun HomeSectionScreen(nav: NavController, id: String) {
                             val current by androidx.compose.runtime.remember(letterAt) {
                                 androidx.compose.runtime.derivedStateOf { letterAt.lastOrNull { it.first <= gridState.firstVisibleItemIndex - 1 }?.second }
                             }
+                            val header = LocalHeaderTuck.current
                             AlphabetBar(
                                 present = starts.keys,
                                 current = current,
-                                onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { scope.launch { gridState.scrollToItem(if (it == 0) 0 else it + 1) } } },
+                                onPick = { letter -> AlphabetIndex.target(letter, starts)?.let { if (it == 0) header?.show(); scope.launch { gridState.scrollToItem(if (it == 0) 0 else it + 1) } } },
                                 modifier = Modifier.align(Alignment.TopEnd).padding(bottom = Space.Small),
                             )
                         }
@@ -157,10 +160,10 @@ fun HomeSectionScreen(nav: NavController, id: String) {
 
 /** One entry of a full list as a row (issue #289). */
 @Composable
-private fun SectionRow(item: SectionItem, nav: NavController, launch: PlayLauncher, graph: AppGraph) {
+private fun SectionRow(item: SectionItem, nav: NavController, launch: PlayLauncher, graph: AppGraph, more: PlaylistMore) {
     when (item) {
         is SectionItem.AlbumItem -> MediaRow(item.album.name, item.subtitle, item.album.coverArt, onClick = { nav.navigate("album/${item.album.id}") })
-        is SectionItem.PlaylistItem -> PlaylistRow(item.playlist, onClick = { nav.navigate("playlist/${item.playlist.id}") })
+        is SectionItem.PlaylistItem -> PlaylistRow(item.playlist, onClick = { nav.navigate("playlist/${item.playlist.id}") }, menu = { PlaylistMoreButton(more, item.playlist.id) })
         is SectionItem.ArtistItem -> {
             val artist = item.artist
             MediaRow("${artist.name} radio", "With similar artists", artist.coverArt, round = true, onClick = {

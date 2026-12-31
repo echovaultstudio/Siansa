@@ -183,6 +183,9 @@ internal fun FreshEachVisit(content: @Composable () -> Unit) {
 @Composable
 internal fun PortalPages(pager: PagerState, page: @Composable (PortalPanel, Dp) -> Unit) {
     val scope = rememberCoroutineScope()
+    val header = rememberHeaderTuck()
+    // Another part comes with its name.
+    LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.drop(1).collect { header.show() } }
     var ready by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         repeat(PortalPanel.entries.size - 1) {
@@ -193,10 +196,10 @@ internal fun PortalPages(pager: PagerState, page: @Composable (PortalPanel, Dp) 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { PortalTop(pager) { panel -> scope.launch { pager.animateScrollToPage(panel.ordinal, animationSpec = Motion.drag()) } } },
+        topBar = { PortalTop(pager, header) { panel -> scope.launch { pager.animateScrollToPage(panel.ordinal, animationSpec = Motion.drag()) } } },
     ) { padding ->
         HorizontalPager(pager, Modifier.fillMaxSize().testTag("portalPager"), beyondViewportPageCount = ready, key = { PortalPanel.entries[it].id }) { at ->
-            CompositionLocalProvider(LocalPageInView provides remember(pager, at) { { pager.currentPage == at } }) {
+            CompositionLocalProvider(LocalPageInView provides remember(pager, at) { { pager.currentPage == at } }, LocalHeaderTuck provides header) {
                 Box(Modifier.fillMaxSize().keepsRowSwipes(remember { RowSwipes() })) { page(PortalPanel.entries[at], padding.calculateTopPadding()) }
             }
         }
@@ -453,7 +456,7 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
     OnTabTappedAgain("dscvr") { state.animateScrollToItem(0) }
     ListScrollBox(state, Modifier.fillMaxSize().testTag("portalSound"), top = top) {
         PageTopWash()
-        AsHomeIs(settings) { LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(top = top), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+        AsHomeIs(settings) { LazyColumn(state = state, modifier = Modifier.fillMaxSize().belowHeader(top).underHeader(state), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
             if (users.size > 1) {
                 item(key = "users") {
                     GlassPickBar(

@@ -178,7 +178,7 @@ private fun TimeMachinePage(nav: NavController, startYear: Int? = null, startMon
     val pictures = listOfNotNull(picture)
     ListScrollBox(timeMachineState, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), top = top) {
         if (top != null) HeaderPictures(pictures, tint, Modifier.fillMaxWidth().height(PORTAL_PICTURE).clipToBounds())
-        LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize().padding(top = top ?: 0.dp), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
+        LazyColumn(state = timeMachineState, modifier = Modifier.fillMaxSize().belowHeader(top ?: 0.dp).underHeader(timeMachineState), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Large))) {
             item {
                 val head: @Composable ColumnScope.() -> Unit = {
                     if (top == null) TimeMachineName()

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -160,7 +159,7 @@ fun DownloadsScreen(nav: NavController) {
         ListScrollBox(downloadsState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = downloadsState,
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).underHeader(downloadsState),
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
             ) {
                 item {
@@ -334,7 +333,7 @@ fun DownloadPickerScreen(nav: NavController) {
         ListScrollBox(addMusicState, Modifier.fillMaxSize(), top = padding.calculateTopPadding()) {
             LazyColumn(
                 state = addMusicState,
-                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
+                modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).underHeader(addMusicState),
                 contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section)),
             ) {
                 item {
@@ -514,7 +513,8 @@ fun DownloadedSongsScreen(nav: NavController) {
                     modifier = Modifier.padding(Space.Page),
                 )
             }
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
+            val songsState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().underHeader(songsState), songsState, contentPadding = PaddingValues(bottom = bottomBarPadding(Space.Section))) {
                 items(songs, key = { it.song.id }) { d ->
                     val ticked = d.song.id in selected
                     val toggle = { selected = if (ticked) selected - d.song.id else selected + d.song.id }

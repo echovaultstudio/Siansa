@@ -276,6 +276,7 @@ fun PinnedCardScreen(nav: NavController, id: String) {
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
+        tones = tonesOf(colors),
         header = {
             CollectionByline(null, null, null, listOfNotNull("Your card", c?.detail, content.valueOrNull()?.songs?.let { "${it.size} songs" }).joinToString(" · "))
         },

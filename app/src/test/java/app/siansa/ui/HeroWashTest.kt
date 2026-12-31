@@ -145,7 +145,7 @@ class HeroWashTest {
     @Test fun noLineWithoutTheColourRunningDown() = noLines(ThemeMode.DARK, carry = false)
 
     /** An album's page: its head draws the colour on under the rows after it, in a real list, scrolled. */
-    private fun noLinesInAList(theme: ThemeMode, head: androidx.compose.ui.unit.Dp) {
+    private fun noLinesInAList(theme: ThemeMode, head: androidx.compose.ui.unit.Dp, aura: Boolean = false) {
         var case by mutableStateOf(cases.first())
         val state = androidx.compose.foundation.lazy.LazyListState()
         val dp = 420f / 160f
@@ -154,7 +154,11 @@ class HeroWashTest {
                 val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
                 Box(Modifier.fillMaxSize().background(surface).testTag("page")) {
                     androidx.compose.foundation.lazy.LazyColumn(state = state) {
-                        item { Box(Modifier.fillMaxWidth().pageWash(case.colour, surface) { 1f - smooth((state.firstVisibleItemScrollOffset / (255 * dp)).coerceIn(0f, 1f)) }.height(head)) }
+                        item {
+                            val there = { 1f - smooth((state.firstVisibleItemScrollOffset / (255 * dp)).coerceIn(0f, 1f)) }
+                            val lights = CoverPaint.cardAura(case.colour, listOf(Color(0xFFC8506A), Color(0xFFE0A560)), CardStrength.FULL)
+                            Box(Modifier.fillMaxWidth().then(if (aura) Modifier.pageAura(lights, surface, there) else Modifier.pageWash(case.colour, surface, there)).height(head))
+                        }
                         items(30) { Box(Modifier.fillMaxWidth().height(64.dp)) }
                     }
                 }
@@ -180,6 +184,8 @@ class HeroWashTest {
 
     @Test fun noLineOnADarkAlbumPage() = noLinesInAList(ThemeMode.DARK, 568.dp)
     @Test fun noLineOnALightAlbumPage() = noLinesInAList(ThemeMode.LIGHT, 568.dp)
+    @Test fun noLineOnADarkPageOnAura() = noLinesInAList(ThemeMode.DARK, 568.dp, aura = true)
+    @Test fun noLineOnALightPageOnAura() = noLinesInAList(ThemeMode.LIGHT, 568.dp, aura = true)
     /** A page with little on it, and a book with a long description. */
     @Test fun noLineUnderAShortHead() = noLinesInAList(ThemeMode.DARK, 420.dp)
     @Test fun noLineUnderALongHead() = noLinesInAList(ThemeMode.LIGHT, 1100.dp)

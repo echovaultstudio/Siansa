@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.siansa.data.Playlist
@@ -29,14 +30,16 @@ fun playlistSubtitle(playlist: Playlist, fallbackOwner: String? = null): String 
     return listOfNotNull("Playlist", owner, "$songs song${if (songs == 1) "" else "s"}").joinToString(" · ")
 }
 
-/** A playlist as a list row: small cover on the left, name and [playlistSubtitle] beside it. */
+/** A playlist as a list row: small cover on the left, name and [playlistSubtitle] beside it, its three dots ([menu]) at the end. */
 @Composable
-fun PlaylistRow(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PlaylistRow(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Modifier, menu: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Space.Page, vertical = Space.Small),
+        modifier.fillMaxWidth().clickable(onClick = onClick).testTag("playlistRow")
+            // The dots bring their own room at the end.
+            .padding(start = Space.Page, end = if (menu != null) Space.Tight else Space.Page, top = Space.Small, bottom = Space.Small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(playlist.coverArt, 150, Modifier.size(56.dp), RoundedCornerShape(Corner.Piece))
+        LocalCoverDraw.current(playlist.coverArt, 150, Modifier.size(56.dp).testTag("playlistRowCover"), RoundedCornerShape(Corner.Piece), null)
         Spacer(Modifier.width(Space.Medium))
         Column(Modifier.weight(1f)) {
             Text(playlist.name, style = TextStyles.Heading, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -49,5 +52,6 @@ fun PlaylistRow(playlist: Playlist, onClick: () -> Unit, modifier: Modifier = Mo
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        menu?.invoke()
     }
 }

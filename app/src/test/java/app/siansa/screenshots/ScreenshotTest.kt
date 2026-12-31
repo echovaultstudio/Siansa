@@ -103,6 +103,7 @@ import app.siansa.data.DailyMix
 import app.siansa.ui.SiansaTheme
 import app.siansa.ui.SourceCardForTest
 import app.siansa.ui.Space
+import app.siansa.ui.pageScroll
 import app.siansa.ui.SpacingRow
 import app.siansa.ui.cardFill
 import app.siansa.ui.SyncStrip
@@ -117,6 +118,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Spacer
+import app.siansa.ui.pageAura
 import app.siansa.ui.pageWash
 import com.github.takahirom.roborazzi.captureRoboImage
 import androidx.compose.material.icons.rounded.Delete
@@ -2265,6 +2267,28 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                 }
             },
+            // The same page on Aura: the cover's other colours beside its main one. Three lively colours, a quiet main one
+            // with a lively second, and one colour alone, in deeper shades of itself.
+            Scene("page_aura") {
+                val surface = MaterialTheme.colorScheme.surface
+                Row(Modifier.fillMaxWidth().height(720.dp).background(surface).clipToBounds()) {
+                    listOf(
+                        Color(0xFF2F8C96) to listOf(Color(0xFFC8506A), Color(0xFFE0A560)),
+                        Color(0xFF24353D) to listOf(Color(0xFFD6CE20)),
+                        Color(0xFF8C121E) to emptyList(),
+                    ).forEach { (main, others) ->
+                        val lights = app.siansa.ui.CoverPaint.cardAura(main, others, app.siansa.ui.CardStrength.FULL)
+                        Column(Modifier.weight(1f)) {
+                            Column(Modifier.fillMaxWidth().pageAura(lights, surface) { 1f }.height(560.dp).padding(horizontal = Space.Small)) {
+                                Spacer(Modifier.height(360.dp))  // spacing: exact (the cover's room)
+                                Text("Supercalifragilistic", maxLines = 1)
+                                Text("Album · 2007", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            repeat(3) { Text("Song ${it + 1}", Modifier.padding(horizontal = Space.Small, vertical = Space.Page)) }
+                        }
+                    }
+                }
+            },
             // The glass title bar over a list (an album, a playlist, liked songs…): the page's colour strongest at the top
             // and running out below the bar with no edge, the rows dissolving into it, the title in the middle. Half way
             // in and all the way, on a dark, a bright and a grey cover, with a long title and a button at the right.
@@ -2344,6 +2368,23 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                         app.siansa.ui.ScrollingButtons({ top - toBarPx }, { 1_000f }, Modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
                             app.siansa.ui.ActionButtons(enabled = true, onPlus = {}, onQueue = {}, onShuffle = {}, onPlay = {}, onSimilar = {},
                                 heart = { app.siansa.ui.DockHeart(false, "Favourite", "heart") {} })
+                        }
+                    }
+                }
+            },
+            // A page under its title bar: at its top it's whole, scrolled it fades out before it reaches the bar.
+            Scene("header_fade") {
+                Column(verticalArrangement = Arrangement.spacedBy(Space.Section)) {
+                    listOf(0, 90).forEach { scrolled ->
+                        Box(Modifier.fillMaxWidth().height(320.dp)) {
+                            app.siansa.ui.Screen("A page with a very long name that doesn't fit", nav = null) { padding ->
+                                Column(
+                                    Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().pageScroll(androidx.compose.foundation.ScrollState(scrolled)).padding(Space.Page),
+                                    verticalArrangement = Arrangement.spacedBy(Space.Medium),
+                                ) {
+                                    repeat(8) { i -> Box(Modifier.fillMaxWidth().height(72.dp).clip(app.siansa.ui.glassCardShape).background(if (i % 2 == 0) Color(0xFFD8452E) else Color(0xFF3B5FD0))) }
+                                }
+                            }
                         }
                     }
                 }
@@ -2676,6 +2717,19 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     app.siansa.ui.LibraryStationRowForTest("Rocket Hour", "Podcast · Ada Lovelace · 479 episodes", "pod-3", podcast = true)
                 }
             },
+            // Playlists in Your Library and in Home's full list: rows with their ⋮, long names cut off, one pinned.
+            Scene("playlists_list") {
+                CompositionLocalProvider(app.siansa.ui.LocalCoverDraw provides { _, _, m, shape, _ -> Box(m.clip(shape).background(Color(0xFF9B7BF0))) }) {
+                    Column {
+                        app.siansa.ui.LibraryPlaylistRowForTest("Sunday mornings", "Playlist · Ada · 42 songs", pinned = true)
+                        app.siansa.ui.LibraryPlaylistRowForTest("Unbelievably long playlist name for rainy evenings by the sea", "Playlist · On this phone")
+                        app.siansa.ui.PlaylistRow(
+                            app.siansa.data.Playlist("p1", "Unbelievably long playlist name for rainy evenings by the sea", songCount = 1204, owner = "Ada Lovelace and friends"),
+                            onClick = {}, menu = { app.siansa.ui.PlaylistMoreButton(app.siansa.ui.PlaylistMore(), "p1") },
+                        )
+                    }
+                }
+            },
             // Siansa Beats' mixes in Your Library, as a list and as a grid: the covers of their own pages.
             Scene("library_mixes") { LibraryMixesScene() },
             // A podcast's page (issue #353): its header and episodes, one playing, a long title on two lines.
@@ -3006,7 +3060,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
                     }
                     val colourful = app.siansa.ui.CoverTones(Color(0xFF2F8C96), Color(0xFF6A6078), listOf(Color(0xFFC8506A), Color(0xFFE0A560)))
                     val grey = app.siansa.ui.CoverTones(Color(0xFF8A8A8A), Color(0xFF8A8A8A), listOf(Color(0xFFD0D0D0), Color(0xFF404040)))
-                    listOf(app.siansa.data.PlayingBackground.GLOW, app.siansa.data.PlayingBackground.GRADIENT).forEach { style ->
+                    listOf(app.siansa.data.PlayingBackground.GLOW, app.siansa.data.PlayingBackground.AURA, app.siansa.data.PlayingBackground.GRADIENT).forEach { style ->
                         listOf(colourful, grey).forEach { tones ->
                             Row(horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                                 listOf(0f, 0.5f, 1f).forEach { amount ->

@@ -213,7 +213,7 @@ fun DscvrScreen(nav: NavController, top: Dp? = null) {
         LazyColumn(
             state = flowState,
             // As the Portal's Create a Vibe it begins under the Portal's title, [top] high, which is its own.
-            modifier = Modifier.fillMaxSize().then(if (top != null) Modifier.padding(top = top) else Modifier.statusBarsPadding()).aboveKeyboard(),
+            modifier = Modifier.fillMaxSize().then(if (top != null) Modifier.belowHeader(top) else Modifier.statusBarsPadding()).aboveKeyboard().underHeader(flowState),
             contentPadding = PaddingValues(top = if (top != null) Space.Tight else Space.Page, bottom = bottomBarPadding(Space.Section)),
         ) {
             item(key = "top") {
@@ -504,6 +504,8 @@ fun VibeScreen(nav: NavController, id: String) {
         // Its name is on its cover, and Play takes the cover's colour, as every page with a drawn cover.
         showTitle = false,
         coverColour = colors.first,
+        // Not before the vibe is read: its colours are its own words'.
+        tones = if (vibe != null) tonesOf(colors) else null,
         saveAsPlaylist = true,
         // Among Home's mixes, where the vibes pinned from the Portal are too.
         homePin = vibe?.let {

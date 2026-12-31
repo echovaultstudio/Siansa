@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,15 +54,15 @@ internal val PagerState.position: Float get() = currentPage + currentPageOffsetF
 
 /**
  * The Portal's top: the name of the part shown is the page's title, with a mark for each part under it, the longest one
- * where you are. The top stays where it is while a part scrolls under it. As the [pager] is swiped each name goes with its
+ * where you are. As a part scrolls the name tucks away ([header]) and the marks stay, up under the status bar. As the [pager] is swiped each name goes with its
  * page, so only the one you're on is there once the page rests, and the marks change with the finger. The title can be
  * swiped as the page can. To TalkBack the marks say which page of how many it is, and go to another ([onPanel]).
  */
 @Composable
-internal fun PortalTop(pager: PagerState, onPanel: (PortalPanel) -> Unit) {
+internal fun PortalTop(pager: PagerState, header: HeaderTuck = rememberHeaderTuck(), onPanel: (PortalPanel) -> Unit) {
     val flick = with(LocalDensity.current) { TITLE_FLICK.toPx() }
     Column(
-        Modifier.fillMaxWidth()
+        Modifier.risesTo(header, stays = Space.Small + MARK).fillMaxWidth()
             .draggable(
                 rememberDraggableState { pager.dispatchRawDelta(-it) }, Orientation.Horizontal,
                 onDragStopped = { speed -> pager.animateScrollToPage(pageToLandOn(pager.position, if (abs(speed) < flick) 0f else -speed, pager.pageCount), animationSpec = Motion.drag()) },
@@ -69,7 +70,7 @@ internal fun PortalTop(pager: PagerState, onPanel: (PortalPanel) -> Unit) {
             .statusBarsPadding().padding(top = Space.Page).testTag("portalTop"),
         verticalArrangement = Arrangement.spacedBy(Space.Tight),
     ) {
-        PageTitles(pager)
+        PageTitles(pager, Modifier.graphicsLayer { alpha = HeaderEdge.title(header.tucked) })
         val shown = PortalPanel.entries[pager.currentPage]
         Box(
             Modifier.fillMaxWidth().testTag("portalMarks").semantics {
@@ -100,7 +101,7 @@ internal fun darkFrom(position: Float, width: Float): Float = ((PortalPanel.TIME
 
 /** Each part's name at the edge of its own page, wherever the [pager] has that. */
 @Composable
-private fun PageTitles(pager: PagerState) {
+private fun PageTitles(pager: PagerState, modifier: Modifier = Modifier) {
     Layout(
         content = {
             PortalPanel.entries.forEach { panel ->
@@ -108,7 +109,7 @@ private fun PageTitles(pager: PagerState) {
                 if (panel == PortalPanel.TIME && !darkPage()) SiansaDarkTheme { PageTitle(panel) } else PageTitle(panel)
             }
         },
-        modifier = Modifier.fillMaxWidth().clipToBounds(),
+        modifier = modifier.fillMaxWidth().clipToBounds(),
     ) { measurables, constraints ->
         val edge = Space.Page.roundToPx()
         val names = measurables.map { it.measure(Constraints(maxWidth = (constraints.maxWidth - 2 * edge).coerceAtLeast(0))) }

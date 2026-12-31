@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -153,7 +151,7 @@ private fun RestorePage(title: String, nav: NavController, content: @Composable 
     Screen(title = title, nav = nav) { padding ->
         Column(
             Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().aboveKeyboard()
-                .verticalScroll(rememberScrollState()).endBehindBars().padding(Space.Page),
+                .pageScroll().padding(Space.Page),
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
             content = content,
         )

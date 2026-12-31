@@ -227,9 +227,9 @@ fun pictureChoices(of: RowOf, row: CardRow): List<PictureStyle> {
 private val PICTURE_CAROUSELS = setOf(HomeLook.BROWSE, HomeLook.STRIP, HomeLook.CENTRE, HomeLook.LEAD)
 
 /**
- * Whether Glow is a colour of its own for [of]'s cards while it's set as [row]. Glow is the cover's colours as soft
+ * Whether Glow (and Aura, as it) is a colour of its own for [of]'s cards while it's set as [row]. Glow is the cover's colours as soft
  * lights round the picture: where a cover or a photo fills its card with the name on it there's no room for them, and
- * the row looks as it does with From the cover, so its cog leaves Glow out ([rowColours]). Measured as [rowLines] was.
+ * the row looks as it does with From the cover, so its cog leaves both out ([rowColours]). Measured as [rowLines] was.
  */
 fun glowShows(of: RowOf, row: CardRow): Boolean {
     val picture = row.picture.shown(of.beats)
@@ -252,13 +252,13 @@ fun glowShows(of: RowOf, row: CardRow): Boolean {
 }
 
 /**
- * The colours [of]'s cog offers while it's set as [row]: without Glow where it shows nothing of its own, unless it's the
+ * The colours [of]'s cog offers while it's set as [row]: without Glow and Aura where they show nothing of their own, unless it's the
  * one chosen, so that it can be seen and changed; and without None where the card has a colour whatever is chosen
  * ([needsColour]).
  */
 internal fun rowColours(of: RowOf, row: CardRow): List<RowColour> = RowColour.entries.filter {
     when (it) {
-        RowColour.GLOW -> glowShows(of, row) || row.ownColour == PictureColours.GLOW
+        RowColour.GLOW, RowColour.AURA -> glowShows(of, row) || row.ownColour == it.own
         RowColour.NONE -> !needsColour(of, row)
         else -> true
     }

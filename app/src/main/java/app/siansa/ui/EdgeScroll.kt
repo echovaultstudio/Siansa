@@ -176,6 +176,9 @@ class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
     internal var coveredTop = 0f
     internal var coveredBottom = 0f
 
+    /** The page's header, whose title comes back when the bar brings the list to its top ([HeaderTuck]). */
+    internal var header: HeaderTuck? = null
+
     private val seen = HashMap<Int, Int>()
 
     /** Where the finger dragging the edge is, in the window (so the bar can put its thumb under it); -1 when none. */
@@ -195,6 +198,7 @@ class EdgeScroll internal constructor(internal val geometry: ScrollGeometry) {
     }
 
     internal suspend fun scrollToFraction(f: Float) {
+        if (f <= 0f) header?.show()
         measure()
         val (index, offset) = ScrollEstimate.target(geometry.count, seen, geometry.viewport, f)
         geometry.scrollTo(index, offset)
@@ -325,7 +329,9 @@ private fun EdgeScrollBox(edge: EdgeScroll, modifier: Modifier, top: Dp?, labelA
     val density = LocalDensity.current
     val coveredTop = WindowInsets.statusBars.getTop(density) + with(density) { GlassBar.HEIGHT.toPx() }
     val coveredBottom = with(density) { bottomBarPadding(0.dp).toPx() }
+    val header = LocalHeaderTuck.current
     SideEffect {
+        edge.header = header
         edge.coveredTop = coveredTop
         edge.coveredBottom = coveredBottom
     }

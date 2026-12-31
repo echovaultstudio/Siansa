@@ -29,7 +29,7 @@ class HomeColourTest {
         assertEquals(AppSettings.HOME_INTENSITY_MAX, s.homeIntensity)
         // Every row follows Home, but Shortcuts: boxes in the theme's own colour.
         assertEquals(mapOf(HomeSection.QUICK to PictureColours.NONE), s.homeRowColours)
-        assertEquals(listOf("None", "From the cover", "Glow"), PictureColours.OFFERED.map { it.label })
+        assertEquals(listOf("None", "From the cover", "Glow", "Aura"), PictureColours.OFFERED.map { it.label })
     }
 
     @Test fun aRowFollowsHomeUntilItHasItsOwn() {

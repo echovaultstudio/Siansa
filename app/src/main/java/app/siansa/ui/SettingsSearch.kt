@@ -105,8 +105,9 @@ object SettingsIndex {
         SettingEntry("Corners and edge", "Design Lab", "settings/design-lab/shapes", "lab-glass", "shapes glass corners round square edge outline sliders"),
         SettingEntry("Surfaces", "Design Lab", "settings/design-lab/shapes", "lab-surfaces", "glass solid boxes tiles pills chips filters release types notices cards"),
         SettingEntry("Page tops", "Design Lab", "settings/design-lab", "lab-pages", "colour top of page playing song theme none wash library search settings"),
+        SettingEntry("Album and playlist pages", "Design Lab", "settings/design-lab", "lab-pages", "background colour aura cover album playlist mix radio page lights"),
         SettingEntry("Status bar", "Design Lab", "settings/design-lab", "lab-pages", "phone's top bar clock battery see-through black hidden full screen"),
-        SettingEntry("Now playing background", "Design Lab", "settings/design-lab/now-playing", "lab-background", "blur gradient glow animated intensity behind player cover"),
+        SettingEntry("Now playing background", "Design Lab", "settings/design-lab/now-playing", "lab-background", "blur gradient glow aura animated intensity behind player cover"),
         SettingEntry("Artist's colour down the page", "Design Lab", "settings/design-lab", "lab-pages", "artist page picture colour carried fade"),
         SettingEntry("Play button style", "Design Lab", "settings/design-lab/play", "lab-play", "solid glass size play button look"),
         SettingEntry("How the song is playing", "Player", "settings/now-playing", "about-this-song", "stream info quality transcoded converted opus original downloaded cache bitrate"),
@@ -181,6 +182,7 @@ fun SettingsSearchScreen(nav: NavController) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val hits = remember(query) { SettingsIndex.find(query) }
     Screen(title = "Find a setting", nav = nav) { padding ->
+        TitleBackWith(query)
         Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize().padding(horizontal = Space.Page)) {
             OutlinedTextField(
                 value = query,
@@ -200,7 +202,8 @@ fun SettingsSearchScreen(nav: NavController) {
                     else -> "${hits.size} ${if (hits.size == 1) "setting" else "settings"} · tap one to go straight there"
                 },
             )
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Small))) {
+            val hitsState = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(Modifier.fillMaxSize().underHeader(hitsState), hitsState, contentPadding = androidx.compose.foundation.layout.PaddingValues(top = Space.Small, bottom = bottomBarPadding(Space.Small))) {
                 items(hits, key = { it.name + it.route }) { entry ->
                     Column(
                         Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${entry.name}") {
