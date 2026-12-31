@@ -289,6 +289,43 @@ class BookPlayerPlaceTest {
         until("It goes to the place further on") { audio.sec() > 10_000 }
     }
 
+    /** Another login set up while a book plays: its place still goes to where it was started. */
+    @Test fun aPlayingBooksPlaceStaysWithItsLogin() {
+        server.at = 3600.0
+        play()
+        val other = FakeShelf()
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
+        val theirs = BookProgress("b1", currentSec = 60.0, durationSec = LENGTH.toDouble(), updatedAt = 1)
+        graph.books.noteProgress(theirs)
+        pauseSaved()
+        near("saved", 3600.0, server.writes.last())
+        assertEquals("the screens keep the other's", theirs, graph.books.progress.value["b1"])
+        player.stop()
+        until("Its session is closed") { server.asked.any { "/api/session/s1/close" in it } }
+        assertEquals(emptyList<String>(), other.asked.filter { "GET" !in it })
+        other.close()
+    }
+
+    /** The player's menu marks it for who listens; the book's page for who is set up. */
+    @Test fun markedFinishedFromThePlayerItsForItsLogin() {
+        play()
+        val other = FakeShelf()
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
+        fun marked(shelf: FakeShelf) = shelf.asked.count { it.startsWith("PATCH /api/me/progress/b1") }
+        graph.books.noteProgress(BookProgress("b1", currentSec = 0.0, durationSec = LENGTH.toDouble(), finished = true, updatedAt = 1))
+        assertEquals("the other has finished it, who listens hasn't", false, player.loadedProgress()?.finished)
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = server.url))
+        assertEquals("also back at their own login, before it's read again", false, player.loadedProgress()?.finished)
+        graph.settings.save(graph.settings.current.copy(audiobookshelfUrl = other.url))
+        player.markLoadedFinished(true)
+        until("It's marked where it was started") { marked(server) == 1 }
+        assertEquals(0, marked(other))
+        player.markFinished(book, true)
+        until("The page's goes to the other") { marked(other) == 1 }
+        assertEquals(1, marked(server))
+        other.close()
+    }
+
     @Test fun aSessionTheServerForgotStillSavesThePlace() {
         server.at = 3600.0
         play()

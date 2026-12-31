@@ -14,6 +14,17 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
+ * One Audiobookshelf login as it was when something began: what asks the server more than once keeps to it, so nothing of
+ * one user's reaches another who is set up meanwhile.
+ */
+class BookLogin(val settings: AppSettings, val api: AudiobookshelfApi, private val places: BookPlaces) {
+    /** Whose places are this login's. Read again each time: the server may only just have said whose token it is. */
+    val whose: Int get() = places.whose(settings)
+    /** The login of the name typed next to a token nobody has been asked about yet, or null. */
+    val typed: Int? get() = places.typed(settings)
+}
+
+/**
  * Books and podcasts from Audiobookshelf for the screens (issue #521): the libraries, the Books panel's shelves,
  * all books, progress. Read live from the server (no library sync for books), with the last answers kept while
  * the app runs so pages open at once. Progress is the server's record; the player updates it. While the server can't be
@@ -32,6 +43,36 @@ class BookRepository(
     val progress: StateFlow<Map<String, BookProgress>> = _progress.asStateFlow()
 
     val ready: Boolean get() = settings().booksReady
+
+    /** The login set up now, to keep to. */
+    fun login(): BookLogin = settings().let { BookLogin(it, api.signedInAs(it), places) }
+
+    /** [before], as it's set up now when that's still the same user: their token or password may be a new one. */
+    fun stillThe(before: BookLogin): BookLogin = login().takeIf { it.whose == before.whose } ?: before
+
+    /**
+     * [stillThe], once the server has said whose the two are: a new token of the same user can't be told from another's
+     * before that. While it can't be asked it stays [before].
+     */
+    suspend fun renewed(before: BookLogin): BookLogin {
+        val now = login()
+        if (now.whose != before.whose) {
+            try {
+                identify(now)
+                identify(before)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.d("Books", "Can't tell yet whether it's the same user: ${e.message}")
+            }
+        }
+        return if (now.whose == before.whose) now else before
+    }
+
+    /** Asks the server whose [login] is, unless that's known: once for each token. Throws when it can't be asked. */
+    suspend fun identify(login: BookLogin) {
+        if (!places.known(login.settings)) places.learn(login.settings, login.api.userName())
+    }
 
     private val _sync = MutableStateFlow(BookSync())
     /** The last sync from Home's Source filter (issue #693): running, what it found, or why it failed. */
@@ -188,15 +229,16 @@ class BookRepository(
 
     private suspend fun refreshProgressLocked(force: Boolean, now: Long) {
         if (!force && isFresh(progressAt, now)) return
-        for (key in places.waiting().map { BookPlaces.keyOf(it) }) {
+        val login = login()
+        attempt("Whose login it is") { identify(login) } ?: return
+        for (key in places.waiting(login.whose).map { BookPlaces.keyOf(it) }) {
             fun notLoaded() = key != places.loaded // the player sends that one itself
-            val reached = places.sending.withLock { places.waitingFor(key)?.takeIf { notLoaded() }?.let { send(it, ::notLoaded) } ?: true }
+            val reached = places.sending.withLock { !notLoaded() || send(key, login, ::notLoaded) }
             if (!reached) return
         }
         val asked = System.currentTimeMillis()
-        val whose = places.whose()
-        val all = attempt("Progress") { api.progressList() } ?: return
-        if (!places.heard(all, asked, whose)) return
+        val all = attempt("Progress") { login.api.progressList() } ?: return
+        if (!places.heard(all, asked, login.whose)) return
         val waiting = places.waiting().associateBy { BookPlaces.keyOf(it) }
         _progress.value = AudiobookshelfApi.latestProgress(all.filter { BookPlaces.keyOf(it) !in waiting } + waiting.values)
         progressAt = now
@@ -209,22 +251,25 @@ class BookRepository(
     }
 
     /**
-     * Sends a place reached while the server couldn't be, before the server's own is read. When another device has
-     * listened on since, that place counts instead. Nothing changes any more once it isn't [wanted]. False when the
-     * server still can't be reached. Called with [BookPlaces.sending] held.
+     * Sends the place in [key] that waits, if any: reached by [login] while the server couldn't be, before the server's
+     * own is read. When another device has listened on since, that place counts instead. Nothing changes any more once it
+     * isn't [wanted]. False when the server still can't be reached. Called with [BookPlaces.sending] held.
      */
-    suspend fun send(place: BookProgress, wanted: () -> Boolean): Boolean {
-        val key = BookPlaces.keyOf(place)
+    suspend fun send(key: String, login: BookLogin, wanted: () -> Boolean): Boolean {
+        var place: BookProgress? = null
         try {
-            val there = api.progress(key)
+            identify(login)
+            val whose = login.whose
+            place = places.waitingFor(key, whose) ?: return true
+            val there = login.api.progress(key)
             if (!wanted()) return true
-            if (there != null && places.newerThere(key, there)) {
+            if (there != null && places.newerThere(key, there, whose = whose)) {
                 AppLog.i("Books", "$key went on elsewhere, at ${there.currentSec.toInt()} s: ${place.currentSec.toInt()} s isn't sent")
-                places.take(key, there)
+                places.take(key, there, whose)
             } else {
-                places.trying(key, place.currentSec)
-                api.setProgress(key, place.currentSec, place.durationSec, place.finished)
-                places.saved(key, place.currentSec, place.finished)
+                places.trying(key, place.currentSec, whose)
+                login.api.setProgress(key, place.currentSec, place.durationSec, place.finished)
+                places.saved(key, place.currentSec, place.finished, whose)
                 AppLog.i("Books", "Sent the place reached without a connection: $key at ${place.currentSec.toInt()} s")
             }
         } catch (e: CancellationException) {
@@ -233,7 +278,7 @@ class BookRepository(
             AppLog.w("Books", "Couldn't send the place in $key: ${e.message}")
             if (e !is ApiException) return false
             // Gone from the server, it seems for good: a proxy may say so while Audiobookshelf is only down.
-            if (e.code == 404 && System.currentTimeMillis() - place.updatedAt > GONE_MS) places.dropped(key)
+            if (place != null && e.code == 404 && System.currentTimeMillis() - place.updatedAt > GONE_MS) places.dropped(key, login.whose)
         }
         return true
     }
