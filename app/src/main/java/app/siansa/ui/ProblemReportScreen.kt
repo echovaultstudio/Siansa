@@ -296,7 +296,7 @@ internal fun reportPrivacy(kind: ReportKind): String =
         ", where anyone can read it. " +
         (if (kind == ReportKind.BUG) "GitHub also shows" else "Only the Siansa team sees") +
         " the app and Android version, your device's model and your kind of music server. " +
-        "The name and email you type here aren't. " +
+        "The name and email you type here are never posted. " +
         "A random ID goes to the Siansa team with it, so we can tell you when it's done. " +
         if (kind.needsLog) {
             "The log stays private: it holds your server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools."
