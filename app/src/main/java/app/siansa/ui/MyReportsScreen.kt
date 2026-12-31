@@ -68,13 +68,13 @@ fun MyReportsScreen(nav: NavController) {
     }
 }
 
-/** Asked first: it can't be undone, and what's already on GitHub stays there. */
+/** Asked first: it can't be undone, and what's already public stays there. */
 @Composable
 private fun ConfirmDelete(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Delete my reports?") },
-        text = { Text("Everything you sent is deleted from Siansa's server, and we can't tell you what becomes of it any more. What was already posted on GitHub stays there.") },
+        text = { Text("Everything you sent is deleted from Siansa's server, and we can't tell you what becomes of it any more. What was already posted on the forum or on GitHub stays there.") },
         confirmButton = { TextButton(onClick = onConfirm) { Text("Delete") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
@@ -121,6 +121,9 @@ private fun ReportCard(report: MyReport, installed: String, onOpen: (String) -> 
             Hint("${report.kind?.label ?: "Report"}, ${DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(report.time))} (id ${report.id})")
         }
         // A TV usually has no web browser to open it in (issue #860).
+        report.topic?.takeIf { !BuildConfig.TV_APP }?.let { topic ->
+            PageLink("Open it on the forum", null, "myReport-topic", leaves = true) { onOpen(topic) }
+        }
         report.url?.takeIf { !BuildConfig.TV_APP }?.let { url ->
             PageLink("Follow it on GitHub", null, "myReport-issue", leaves = true) { onOpen(url) }
         }

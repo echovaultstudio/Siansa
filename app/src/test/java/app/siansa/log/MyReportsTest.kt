@@ -146,10 +146,13 @@ class MyReportsTest {
         val key = reports.keyForSending()
         reports.name = "  Anna   B "
         assertEquals("Anna B", reports.name)
+        reports.email = " anna@example.com "
+        assertEquals("anna@example.com", reports.email)
         reports.refresh()
         assertTrue(reports.deleteAll())
         assertEquals("/report/forget", asked.last().url.encodedPath)
         assertEquals("" to emptyList<MyReport>(), reports.name to reports.list.value)
+        assertEquals("", reports.email)
         assertNotEquals(key, reports.keyForSending())
     }
 
@@ -161,6 +164,7 @@ class MyReportsTest {
         // A status this app doesn't know, an address that isn't GitHub's, and news of something not finished.
         assertEquals(MyReport("r2", null, "Later", 0, ReportStatus.RECEIVED), list[1])
         assertNull(MyReports.parse("""{"error":"no key"}"""))
+        assertEquals(listOf("https://forum.siansa.app/t/seek-bar/7", null), list.map { it.topic })
         assertEquals(list, MyReports.parse(MyReports.format(list)))
     }
 
@@ -184,7 +188,7 @@ class MyReportsTest {
         /** How long a delete waits for the test to let it answer. */
         const val HOLD_MS = 500L
         const val LIST = """{"reports":[
-            {"id":"r1","kind":"bug","text":"The seek bar stops","time":1700000000,"status":"fixed","version":"2.1.0","note":"Thanks!","issue":7,"url":"https://github.com/echovaultstudio/Siansa/issues/7","news":true},
-            {"id":"r2","kind":"new","text":"Later","time":0,"status":"queued","version":"","note":"","issue":null,"url":"https://evil.example/x","news":true}]}"""
+            {"id":"r1","kind":"bug","text":"The seek bar stops","time":1700000000,"status":"fixed","version":"2.1.0","note":"Thanks!","issue":7,"url":"https://github.com/echovaultstudio/Siansa/issues/7","topic":"https://forum.siansa.app/t/seek-bar/7","news":true},
+            {"id":"r2","kind":"new","text":"Later","time":0,"status":"queued","version":"","note":"","issue":null,"url":"https://evil.example/x","topic":"https://evil.example/x","news":true}]}"""
     }
 }

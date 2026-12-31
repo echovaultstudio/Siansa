@@ -248,7 +248,8 @@ don't use, or clear its cache in the TV's own **Settings › Apps**.
 Debug logs are on in the TV app from the start, so when something goes wrong the log already has it. Make the problem
 happen a few times, then go to **Settings › Help › Report or suggest**, pick **Bug**, say what happened and what you expected, and send it.
 The log goes with the report, the same way as from the phone, and the report says it came from the TV app. A feature
-request or feedback goes from the same page, without a log. Nothing
+request or feedback goes from the same page, without a log. What you write is posted on the [Siansa forum](https://forum.siansa.app), see
+[Reporting problems](privacy-and-logs.md#report-a-problem). Nothing
 leaves the TV unless you send a report, and you can turn debug logs off under **Settings › Debug logs**.
 
 ## Audio passthrough

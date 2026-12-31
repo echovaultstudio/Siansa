@@ -50,6 +50,7 @@ data class MyReport(
     val version: String = "",
     val note: String = "",
     val url: String? = null,
+    val topic: String? = null,
     val news: Boolean = false,
 ) {
     /** Where it is, in plain words. [installed] is this app's version: a fix in a newer one says to update. */
@@ -86,14 +87,20 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         get() = prefs.getString(KEY_NAME, null).orEmpty()
         set(value) = prefs.edit().putString(KEY_NAME, cleanName(value)).apply()
 
+    /** The email address to be answered at; empty when none was given. */
+    var email: String
+        get() = prefs.getString(KEY_EMAIL, null).orEmpty()
+        set(value) = prefs.edit().putString(KEY_EMAIL, value.trim().take(Report.MAX_EMAIL)).apply()
+
     private val key: String? get() = prefs.getString(KEY_KEY, null)
 
     /** One at a time: a report sent while everything is being deleted would go with a key that's about to be lost. */
     private val sendOrDelete = Mutex()
 
-    /** Runs [send] with this phone's key, once no deleting is under way, and keeps [name] for the next report. */
-    suspend fun <T> sending(name: String, send: suspend (key: String) -> T): T = sendOrDelete.withLock {
+    /** Runs [send] with this phone's key, once no deleting is under way, and keeps [name] and [email] for the next report. */
+    suspend fun <T> sending(name: String, email: String = "", send: suspend (key: String) -> T): T = sendOrDelete.withLock {
         this.name = name
+        this.email = email
         send(keyForSending())
     }
 
@@ -194,6 +201,7 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         const val CHECK_EVERY_MS = 6 * 60 * 60_000L
         private const val KEY_KEY = "key"
         private const val KEY_NAME = "name"
+        private const val KEY_EMAIL = "email"
         private const val KEY_LIST = "list"
         private const val KEY_UNSAID = "unsaid"
         private const val KEY_CHECKED = "checked"
@@ -221,6 +229,7 @@ class MyReports(context: Context, private val http: OkHttpClient) {
                     version = words("version"),
                     note = words("note"),
                     url = words("url").takeIf { it.startsWith("https://github.com/") },
+                    topic = Report.topic(words("topic")),
                     news = status.finished && o["news"]?.jsonPrimitive?.booleanOrNull == true,
                 )
             }
@@ -232,7 +241,8 @@ class MyReports(context: Context, private val http: OkHttpClient) {
                 mapOf(
                     "id" to JsonPrimitive(r.id), "kind" to JsonPrimitive(r.kind?.wire.orEmpty()), "text" to JsonPrimitive(r.text),
                     "time" to JsonPrimitive(r.time / 1000), "status" to JsonPrimitive(r.status.wire), "version" to JsonPrimitive(r.version),
-                    "note" to JsonPrimitive(r.note), "url" to (r.url?.let { JsonPrimitive(it) } ?: JsonNull), "news" to JsonPrimitive(r.news),
+                    "note" to JsonPrimitive(r.note), "url" to (r.url?.let { JsonPrimitive(it) } ?: JsonNull),
+                    "topic" to (r.topic?.let { JsonPrimitive(it) } ?: JsonNull), "news" to JsonPrimitive(r.news),
                 ),
             )
         }))).toString()

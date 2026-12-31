@@ -31,7 +31,8 @@ enum class ReportKind(
 /**
  * A report sent from the app (issue #414): a bug, a feature request or feedback ([ReportKind]). A bug carries the whole
  * diagnostics archive. It goes to the Siansa server, which keeps it privately under this phone's random key
- * ([MyReports]); the Siansa team may open an issue with the words and a report id. The app never holds a GitHub key.
+ * ([MyReports]) and posts the words: a bug as a GitHub issue, and everything on the forum. A name and an email address,
+ * if they gave them, are only for the Siansa team and its answers. The app never holds a key for GitHub or the forum.
  *
  * The request is the archive (a ZIP) as the body, empty without a log, and the words, app and phone details in one
  * header, [header], as base64 JSON: nothing in the URL, and the archive is streamed from disk.
@@ -41,6 +42,10 @@ object Report {
     const val MIN_HAPPENED = 10
     const val MIN_EXPECTED = 3
     const val MAX_TEXT = 1000
+    const val MAX_EMAIL = 254
+    /** Where reports are talked about; the only place a topic's link may open. */
+    const val FORUM = "https://forum.siansa.app/"
+    private val EMAIL = Regex("[^@\\s]{1,64}@[^@\\s]{1,255}\\.[^@\\s]{2,63}")
 
     /** Tidies what the tester typed: trimmed, runs of blank lines squeezed, and no more than [MAX_TEXT] characters. */
     fun clean(text: String): String =
@@ -53,6 +58,7 @@ object Report {
      */
     fun problem(
         happened: String, expected: String, logging: Boolean = true, logBytes: Long = 1, repeated: Boolean = true, kind: ReportKind = ReportKind.BUG,
+        email: String = "",
     ): String? = when (kind) {
         ReportKind.BUG -> bugProblem(happened, expected, logging, logBytes, repeated)
         ReportKind.IDEA -> when {
@@ -61,7 +67,11 @@ object Report {
             else -> null
         }
         ReportKind.FEEDBACK -> if (clean(happened).length < MIN_HAPPENED) "Say it in a few words." else null
-    }
+    } ?: emailProblem(email)
+
+    /** An address isn't needed, but a mistyped one would never get its answer. */
+    private fun emailProblem(email: String): String? =
+        if (email.isBlank() || EMAIL.matches(email.trim())) null else "That email address doesn't look right. Correct it, or leave it empty."
 
     private fun bugProblem(happened: String, expected: String, logging: Boolean, logBytes: Long, repeated: Boolean): String? = when {
         !logging -> "Turn on debug logs, repeat the problem a few times, then send the report."
@@ -73,7 +83,7 @@ object Report {
     }
 
     /** The words and details the server needs, as base64 (URL-safe) JSON for one HTTP header. */
-    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG, name: String = ""): String {
+    fun header(happened: String, expected: String, about: Map<String, Any?>, source: String, kind: ReportKind = ReportKind.BUG, name: String = "", email: String = ""): String {
         val json = JsonObject(
             linkedMapOf(
                 "kind" to JsonPrimitive(kind.wire),
@@ -85,20 +95,26 @@ object Report {
                 "device" to JsonPrimitive(about["device"]?.toString().orEmpty()),
                 "source" to JsonPrimitive(source),
                 "name" to JsonPrimitive(MyReports.cleanName(name)),
+                "email" to JsonPrimitive(email.trim()),
+                // This app's page says the words are posted; the server keeps an older app's until the team has read them.
+                "public" to JsonPrimitive(true),
                 "session" to JsonPrimitive(about["session_id"]?.toString().orEmpty()),
             ),
         )
         return Base64.getUrlEncoder().withoutPadding().encodeToString(json.toString().toByteArray())
     }
 
-    /** What the server says back: the report's id, and the issue it opened (which may be missing if GitHub was down). */
-    data class Result(val id: String, val issue: Int?, val url: String?)
+    /** What the server says back: the report's id, and its issue and its topic on the forum, each missing when it has none. */
+    data class Result(val id: String, val issue: Int?, val url: String?, val topic: String? = null)
+
+    /** A topic's address, when it is on Siansa's own forum. */
+    fun topic(url: String?): String? = url?.takeIf { it.startsWith(FORUM) }
 
     fun parse(body: String): Result? = runCatching {
         val o = Json.parseToJsonElement(body).jsonObject
         val id = o["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
         val url = o["url"]?.jsonPrimitive?.contentOrNull?.takeIf { it.startsWith("https://github.com/") }
-        Result(id, o["issue"]?.jsonPrimitive?.intOrNull, url)
+        Result(id, o["issue"]?.jsonPrimitive?.intOrNull, url, topic(o["topic"]?.jsonPrimitive?.contentOrNull))
     }.getOrNull()
 
     /** A short explanation for a failed send, for the tester. */

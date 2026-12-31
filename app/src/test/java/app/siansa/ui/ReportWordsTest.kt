@@ -12,11 +12,14 @@ class ReportWordsTest {
     @Test fun aSentReportIsFollowedInTheSiansaRepository() {
         assertEquals("It's issue #42 in the Siansa repository on GitHub, where you can follow it.", reportFollowUp(42))
         assertTrue(reportFollowUp(null).contains("Your reports"))
+        assertTrue(reportFollowUp(42, "https://forum.siansa.app/t/x/1").contains("forum.siansa.app"))
     }
 
     /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */
     @Test fun eachKindSaysWhatBecomesOfIt() {
-        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("public GitHub repository, without your name or ID")) }
+        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("on the Siansa forum")) }
+        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("anyone can read it") && reportPrivacy(it).contains("Your name and email aren't")) }
+        assertEquals(listOf(ReportKind.BUG), ReportKind.entries.filter { "GitHub" in reportPrivacy(it) })
         assertTrue(reportPrivacy(ReportKind.BUG).contains("The log stays private"))
         listOf(ReportKind.IDEA, ReportKind.FEEDBACK).forEach { assertTrue(reportPrivacy(it).endsWith("No log is sent.")) }
     }
@@ -25,7 +28,7 @@ class ReportWordsTest {
     @Test fun theKindsFitOnABar() = assertTrue(fitsOnABar(ReportKind.entries.map { it.label }))
 
     @Test fun noReportWordsSayBeta() {
-        val words = listOf(reportFollowUp(42), reportFollowUp(null)) + listOf(413, 429, 500, 503, 400).map { Report.failure(it) }
+        val words = listOf(reportFollowUp(42), reportFollowUp(null), reportFollowUp(42, "x")) + listOf(413, 429, 500, 503, 400).map { Report.failure(it) }
         words.forEach { assertFalse("\"$it\" says beta", Regex("""\bbeta\b""", RegexOption.IGNORE_CASE).containsMatchIn(it)) }
     }
 }
