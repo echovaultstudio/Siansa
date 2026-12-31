@@ -3,9 +3,11 @@ package app.siansa.mix
 import app.siansa.data.AppJson
 import app.siansa.data.Song
 import app.siansa.net.AudioMuseApi
+import app.siansa.net.SoundBy
 import app.siansa.net.TrackFeatures
 import app.siansa.ui.fingerprintCardStats
 import app.siansa.ui.fingerprintFacts
+import app.siansa.ui.fingerprintIntro
 import app.siansa.ui.fingerprintLine
 import app.siansa.ui.fingerprintMadeAgain
 import app.siansa.ui.fingerprintShows
@@ -71,6 +73,15 @@ class FingerprintTest {
         assertEquals(listOf("BPM", "Key", "Songs"), fingerprintCardStats(known).map { it.second })
         assertEquals("Pop", fingerprintLine(known))
         assertEquals("The songs nearest what you play most", fingerprintLine(known.copy(genres = emptyList())))
+    }
+
+    /** Found by AudioMuse-AI, the page says so by the name it has there; one kept from before still reads. */
+    @Test fun theIntroNamesAudioMusesSonicFingerprint() {
+        assertEquals("What the music you play most sounds like. Made once a day, from AudioMuse-AI's sonic fingerprint.", fingerprintIntro(SoundBy.AUDIOMUSE))
+        assertEquals("What the music you play most sounds like. Made once a day.", fingerprintIntro(SoundBy.BEATS))
+        assertEquals("What the music you play most sounds like. Made once a day.", fingerprintIntro(null))
+        val kept = """{"date":"d","moods":[],"genres":["pop"],"bpm":100,"scale":null,"songIds":["1"]}"""
+        assertNull(AppJson.decodeFromString(FingerprintProfile.serializer(), kept).by)
     }
 
     /** Refresh says so when nothing changed: another day alone isn't a change. */

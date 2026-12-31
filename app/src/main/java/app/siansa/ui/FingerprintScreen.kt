@@ -1,5 +1,6 @@
 package app.siansa.ui
 
+import app.siansa.net.SoundBy
 import app.siansa.net.soundReady
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
@@ -135,7 +136,7 @@ private fun FingerprintPage(nav: NavController) {
                         modifier = Modifier.padding(horizontal = Space.Page).testTag("fingerprintTitle"),
                     )
                     Text(
-                        "What the music you play most sounds like. Made once a day.",
+                        fingerprintIntro(p?.by),
                         style = TextStyles.Heading,
                         color = Color.White.copy(alpha = 0.85f),
                         modifier = Modifier.padding(horizontal = Space.Page).padding(top = Space.Tight),
@@ -272,9 +273,13 @@ internal fun fingerprintStats(p: FingerprintProfile): List<Pair<String, String>>
     p.songIds.size.takeIf { it > 0 }?.let { "$it" to "Songs" },
 )
 
+/** The line under the page's title. AudioMuse-AI's is named as it calls it there, so it's known for the same thing. */
+internal fun fingerprintIntro(by: SoundBy?): String =
+    "What the music you play most sounds like. Made once a day" + if (by == SoundBy.AUDIOMUSE) ", from AudioMuse-AI's sonic fingerprint." else "."
+
 /** What Refresh says once [now] is made: it goes by your most played songs, so it's often as it was. */
 internal fun fingerprintMadeAgain(before: FingerprintProfile, now: FingerprintProfile): String =
-    if (now.copy(date = before.date) == before) "Up to date. It changes as your most played songs do." else "Made again from what you play most now"
+    if (now.copy(date = before.date, by = before.by) == before) "Up to date. It changes as your most played songs do." else "Made again from what you play most now"
 
 /** "Around 122 BPM · mostly minor keys · 50 songs". */
 internal fun fingerprintFacts(p: FingerprintProfile): String? = listOfNotNull(

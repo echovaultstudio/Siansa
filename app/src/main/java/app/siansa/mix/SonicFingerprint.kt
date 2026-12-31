@@ -5,6 +5,7 @@ import app.siansa.AppGraph
 import app.siansa.data.AppJson
 import app.siansa.data.Users
 import app.siansa.log.AppLog
+import app.siansa.net.SoundBy
 import app.siansa.net.TrackFeatures
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
@@ -28,6 +29,8 @@ data class FingerprintProfile(
     val scale: String?,
     /** The songs, to play. */
     val songIds: List<String>,
+    /** Who found it: Siansa Beats or AudioMuse-AI. Null for one kept from before this was. */
+    val by: SoundBy? = null,
 ) {
     /** Whether anything of the songs' sound is known: without their analysis there are only the songs. */
     val known: Boolean get() = bpm != null || scale != null || genres.isNotEmpty() || moods.any { it.second > 0 }
@@ -82,7 +85,7 @@ class SonicFingerprint(private val graph: AppGraph) {
             if (kept?.known == true && force) throw e
             emptyList()
         }
-        val profile = FingerprintProfile.of(date, features, ids)
+        val profile = FingerprintProfile.of(date, features, ids).copy(by = graph.soundBy("/api/sonic_fingerprint/generate"))
         // Not read, or none of the songs analysed (any more): an earlier one that's known isn't lost to it.
         if (!profile.known && kept?.known == true) {
             if (force) throw MixException("The sound of these songs isn't known right now. Try again later.")
