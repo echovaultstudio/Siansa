@@ -45,7 +45,7 @@ object Report {
     const val MAX_EMAIL = 254
     /** Where reports are talked about; the only place a topic's link may open. */
     const val FORUM = "https://forum.siansa.app/"
-    private val EMAIL = Regex("[^@\\s]{1,64}@[^@\\s]{1,255}\\.[^@\\s]{2,63}")
+    private val EMAIL = Regex("[^@\\s]{1,64}@([\\p{L}\\p{N}-]{1,63}\\.)+[\\p{L}\\p{N}-]{2,63}")
 
     /** Tidies what the tester typed: trimmed, runs of blank lines squeezed, and no more than [MAX_TEXT] characters. */
     fun clean(text: String): String =
@@ -71,7 +71,7 @@ object Report {
 
     /** An address isn't needed, but a mistyped one would never get its answer. */
     private fun emailProblem(email: String): String? =
-        if (email.isBlank() || EMAIL.matches(email.trim())) null else "That email address doesn't look right. Correct it, or leave it empty."
+        if (email.isBlank() || email.trim().let { it.length <= MAX_EMAIL && EMAIL.matches(it) }) null else "That email address doesn't look right. Correct it, or leave it empty."
 
     private fun bugProblem(happened: String, expected: String, logging: Boolean, logBytes: Long, repeated: Boolean): String? = when {
         !logging -> "Turn on debug logs, repeat the problem a few times, then send the report."

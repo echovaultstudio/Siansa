@@ -175,7 +175,7 @@ fun ProblemReportScreen(nav: NavController) {
                         },
                         onRepeated = { repeated = it },
                         onName = { name = it.take(MyReports.MAX_NAME) },
-                        onEmail = { email = it.take(Report.MAX_EMAIL) },
+                        onEmail = { email = it },  // never cut: a shorter address could be somebody else's
                         onSend = ::send,
                     ),
                 )
