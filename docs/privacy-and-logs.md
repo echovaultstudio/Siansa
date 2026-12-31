@@ -49,7 +49,7 @@ What happens next:
 
 - Your words, the app version, your phone model, Android version and the kind of music server you use are posted as an issue in the public
   [Siansa repository](https://github.com/echovaultstudio/Siansa/issues) and on the [Siansa forum](https://forum.siansa.app), with a
-  report id. **The name and email address you type, and the log, are never posted there.** When a lot comes in at once, it waits until we've read it.
+  report id. On the forum, only the Siansa team sees the versions, your phone model, the server kind and the report id. **The name and email address you type, and the log, are never posted there.** When a lot comes in at once, it waits until we've read it.
 - **Your email address** isn't needed. Give one if we may ask you about it: you get an email when someone answers on the
   forum, with a link to stop them. The forum doesn't get your address. Without one we can't reach you.
 - **Use a forum account** is there once you've typed an address, and off unless you turn it on. We then email you a link to make an account on the
@@ -65,8 +65,8 @@ Before you send, try to make the problem happen once more with the log on, so th
 
 The same page takes a **Feature request** (what you'd like, and why it would help) and **Feedback** (anything you want to
 tell us). Neither needs debug logs, and **no log is sent**: only your words, the app version, your device's model and
-Android version, the kind of music server you use, and your name and email address if you typed them. They're posted on the [Siansa forum](https://forum.siansa.app), under
-**Feature requests** or **Feedback**, and not on GitHub. The name and email address you type aren't shown. With a connected [forum account](#report-a-problem) it's posted under your name there.
+Android version, the kind of music server you use, and your name and email address if you typed them. Your words are posted on the [Siansa forum](https://forum.siansa.app), under
+**Feature requests** or **Feedback**, and not on GitHub. The rest isn't shown to others there: only the Siansa team sees the versions, your device's model and the kind of server. With a connected [forum account](#report-a-problem) it's posted under your name there.
 
 ## Crashes
 
