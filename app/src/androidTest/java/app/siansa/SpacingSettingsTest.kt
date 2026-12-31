@@ -20,6 +20,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performClick
@@ -430,7 +431,7 @@ class SpacingSettingsTest : SpacingCheck() {
             }
         }
         val row = compose.onNodeWithTag("report-share-log").performScrollTo()
-        val (email, share, repeated) = listOf("report-email", "report-share-log", "report-repeated").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        val (email, share, repeated) = listOf("report-email", "report-share-log", "report-repeated").map { compose.onNodeWithTag(it).getUnclippedBoundsInRoot() }
         assertEven("Gaps around the error tracker's row", share.top - email.bottom, repeated.top - share.bottom, 1.dp)
         row.performClick()
         compose.waitForIdle()
