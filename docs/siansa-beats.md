@@ -16,7 +16,7 @@ servers, and nothing is ever changed on them.
 | Similar albums and "Fans also like" | Albums and artists that sound alike |
 | Song path and Create a Vibe | A run of songs from one sound to another, or to a mood |
 | Mood radios, vibes, today's mix, cards made from a sound, "Songs that sound like…" in Search | Music found from a description in words |
-| Your sound and the mixes made from it | What your most played songs sound like |
+| Your Sound and the mixes made from it | What your most played songs sound like |
 | Create a Vibe's **Moods** list, and vibes asked for in words ("female vocals") | Whether each song is sung, by a woman or a man, and how it feels (0.51) |
 | DJ blends that never lay two voices over each other | Where each song sings at its ends (0.60; from 0.61 optional, off until you switch on **Find vocals** under Setup, as it's slow) |
 | Your listening, Time Machine | Your listens, kept on your own server ("Scrobble to Siansa Beats"), and all of them on your phone too (1.4.6): see [Your play history](your-listening.md#your-play-history) |

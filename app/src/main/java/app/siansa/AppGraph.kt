@@ -964,7 +964,7 @@ class AppGraph(val app: Application) {
     }
     /** Roll the dice on Home (issue #347). */
     val dice = Dice(this)
-    /** Your sound on Home (issue #216). */
+    /** The sonic fingerprint, on its page and the Portal (issue #216). */
     val fingerprint = SonicFingerprint(this)
     val songRadio = SongRadio(this)
     /** Today's mixes carry on where you left them (issue #269). */

@@ -5,13 +5,15 @@ import app.siansa.AppGraph
 import app.siansa.data.AppJson
 import app.siansa.data.Users
 import app.siansa.log.AppLog
+import app.siansa.net.SoundBy
 import app.siansa.net.TrackFeatures
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.time.LocalDate
 
 /**
- * Your sound (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
+ * Your sonic fingerprint (issue #216): what the music you play most sounds like, from AudioMuse's analysis of
  * the songs its sonic fingerprint picks (the songs closest to the sound of your most-played ones).
  */
 @Serializable
@@ -27,7 +29,12 @@ data class FingerprintProfile(
     val scale: String?,
     /** The songs, to play. */
     val songIds: List<String>,
+    /** Who found it: Siansa Beats or AudioMuse-AI. Null for one kept from before this was. */
+    val by: SoundBy? = null,
 ) {
+    /** Whether anything of the songs' sound is known: without their analysis there are only the songs. */
+    val known: Boolean get() = bpm != null || scale != null || genres.isNotEmpty() || moods.any { it.second > 0 }
+
     companion object {
         val MOODS = listOf("danceable", "happy", "party", "relaxed", "sad", "aggressive")
 
@@ -56,18 +63,32 @@ class SonicFingerprint(private val graph: AppGraph) {
 
     fun saved(): FingerprintProfile? = runCatching { AppJson.decodeFromString(FingerprintProfile.serializer(), file.readText()) }.getOrNull()
 
+    /**
+     * Today's, from the phone when it's made already, or made again with [force]. When the songs' analysis can't be read,
+     * an earlier one with it is given instead, else the songs alone; with [force] that's thrown, and what's kept stays.
+     */
     suspend fun today(force: Boolean = false): FingerprintProfile {
         val date = LocalDate.now().toString()
-        if (!force) saved()?.takeIf { it.date == date }?.let { return it }
+        val kept = saved()
+        if (!force && kept?.date == date) return kept
         val s = graph.settings.current
         if (!s.soundReady) throw MixException(graph.noSound())
         val hits = graph.audioMuse.sonicFingerprint(FINGERPRINT_SONGS, s.fingerprintUser, s.fingerprintPassword)
-        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make your sound yet. Play some more and try again later." })
+        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make Your Sound yet. Play some more and try again later." })
         val ids = hits.map { it.id }
-        val features = runCatching { graph.audioMuse.features(ids) }
-            .onFailure { AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${it.message}") }
-            .getOrDefault(emptyList())
-        val profile = FingerprintProfile.of(date, features, ids)
+        val features = try {
+            graph.audioMuse.features(ids)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${e.message}")
+            if (force) throw e
+            emptyList()
+        }
+        val profile = FingerprintProfile.of(date, features, ids).copy(by = graph.soundBy("/api/sonic_fingerprint/generate"))
+        // Not read, or none of the songs analysed (any more): said when made again, and an earlier one that's known isn't lost.
+        if (!profile.known && force) throw MixException("The sound of these songs isn't known right now. Try again later.")
+        if (!profile.known && kept?.known == true) return kept
         AppLog.i(
             "Fingerprint",
             "${ids.size} songs, ${features.size} analysed · moods ${profile.moods.joinToString { "${it.first} ${"%.2f".format(it.second)}" }} · " +

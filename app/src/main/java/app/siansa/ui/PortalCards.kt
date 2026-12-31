@@ -32,7 +32,7 @@ import app.siansa.net.BeatsPortal
  * to it, which opens the mix when tapped. It goes by Home's Colour, None too, or its row's own there. Without a mix (its songs aren't on this phone) it only says what it says.
  */
 @Composable
-private fun MixPane(
+internal fun MixPane(
     item: HomeItem?, name: String, inside: PaddingValues, modifier: Modifier = Modifier, own: Color? = null,
     content: @Composable ColumnScope.(CardPaint) -> Unit,
 ) {

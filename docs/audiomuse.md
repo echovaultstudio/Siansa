@@ -21,7 +21,7 @@ how it starts and ends, and similar albums and artists.
 | Song radio, similar songs | AudioMuse-AI, or Navidrome's sonic similarity, or (simpler) Navidrome's similar songs / Emby's Instant Mix |
 | Keep playing in DJ mode, DJ mixes | Siansa Beats (0.25 or newer; never AudioMuse-AI's tempo) |
 | Song path | AudioMuse-AI, or the AudioMuse-AI Navidrome plugin |
-| Your sound | AudioMuse-AI |
+| Your Sound (AudioMuse-AI's sonic fingerprint) | AudioMuse-AI |
 | Similar albums, similar artists ("Fans also like") | Siansa Analysis plugin |
 | Levelling from measured loudness, smart crossfades, beat-matched blends | Siansa Analysis plugin (otherwise ReplayGain tags and fixed crossfades) |
 

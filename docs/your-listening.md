@@ -42,11 +42,14 @@ what you played on your TV or another phone, and the years you brought in there 
 and Your listening also work without a connection, from the history on this phone. Listens you remove in Siansa Beats
 leave the phone too. Without Siansa Beats, the phone's own history works alone.
 
-## Your sound
+## Your Sound
 
 The page in Your Library, under **Your listening**, of what the music you play most sounds like: average moods and genres, typical tempo and the most common scale,
+with the songs themselves. Its numbers are also a card on [Portal › Your Sound](discovery.md#your-sound), which opens it. They come
 from Siansa Beats' (or AudioMuse-AI's) analysis of the songs closest to the sound of your most played ones.
-The top of the page is a soft blend of the covers of the first few songs.
+AudioMuse-AI calls this your **sonic fingerprint**: without Siansa Beats, or when it can't answer, Siansa asks AudioMuse-AI for it, and the page says so.
+It's made once a day; the round arrow makes it again. It goes by the songs you've played most of all time, so it changes slowly: when it comes
+out the same, Siansa says it's up to date. The top of the page is a soft blend of the covers of the first few songs.
 
 All three pages share one look: only the picture at the top changes with the music; the tiles with the big numbers are the
 same faint, see-through white everywhere, so they read on any picture.
