@@ -5,4 +5,4 @@
 
 ### Changed
 - **What you send is posted on the new Siansa forum**, forum.siansa.app: feature requests, feedback and bugs, and bugs
-  on GitHub as before. Your name, your email address and the log stay private.
+  on GitHub as before. Your name, your email address and the log stay private, and so does your phone model on the forum.
