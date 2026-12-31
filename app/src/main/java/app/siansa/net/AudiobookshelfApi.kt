@@ -24,6 +24,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Audiobookshelf's own API (issue #521): login, libraries, the home shelves, books with chapters, progress.
@@ -31,24 +32,36 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * Signs in with the API token when one is set, else the username and password; a session that expires is
  * renewed once and the call retried. Paths from the server's source (its API docs are out of date).
  */
-class AudiobookshelfApi(private val http: OkHttpClient, private val settings: () -> AppSettings) {
-    private val loginLock = Mutex()
-    private var session: Pair<String, String>? = null // (login used, token)
+class AudiobookshelfApi private constructor(private val http: OkHttpClient, private val sessions: Sessions, private val settings: () -> AppSettings) {
+    constructor(http: OkHttpClient, settings: () -> AppSettings) : this(http, Sessions(), settings)
 
-    private fun base(): String = settings().audiobookshelfUrl.trimEnd('/')
+    /** The tokens signing in with a name and password gave, by login. */
+    private class Sessions {
+        val lock = Mutex()
+        val tokens = ConcurrentHashMap<String, String>()
+    }
 
-    private suspend fun token(force: Boolean = false): String {
-        val s = settings()
+    /** This server and user from here on, whatever is set up meanwhile: for asking more than once about one login's books. */
+    fun signedInAs(s: AppSettings): AudiobookshelfApi = AudiobookshelfApi(http, sessions) { s }
+
+    private fun base(s: AppSettings): String = s.audiobookshelfUrl.trimEnd('/')
+
+    private fun loginOf(s: AppSettings) = "${s.audiobookshelfUrl}|${s.audiobookshelfUser}|${s.audiobookshelfPassword.hashCode()}"
+
+    /** The token there is without asking the server, or none. */
+    private fun tokenAtHand(s: AppSettings): String = s.audiobookshelfToken.ifBlank { sessions.tokens[loginOf(s)].orEmpty() }
+
+    private suspend fun token(s: AppSettings, force: Boolean = false): String {
         if (s.audiobookshelfToken.isNotBlank()) return s.audiobookshelfToken
-        return loginLock.withLock {
-            val key = "${s.audiobookshelfUrl}|${s.audiobookshelfUser}|${s.audiobookshelfPassword.hashCode()}"
-            session?.let { if (!force && it.first == key) return@withLock it.second }
+        return sessions.lock.withLock {
+            val key = loginOf(s)
+            sessions.tokens[key]?.let { if (!force) return@withLock it }
             val body = buildJsonObject { put("username", s.audiobookshelfUser); put("password", s.audiobookshelfPassword) }
-            val request = Request.Builder().url("${base()}/login").post(body.toString().toRequestBody(JSON)).build()
+            val request = Request.Builder().url("${base(s)}/login").post(body.toString().toRequestBody(JSON)).build()
             val root = send(request, authed = false)
             val token = root.jsonObject.obj("user")?.str("token")
                 ?: throw ApiException("Audiobookshelf accepted the login but sent no token")
-            session = key to token
+            sessions.tokens[key] = token
             token
         }
     }
@@ -57,9 +70,10 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
 
     /** A request with the login; signed in again once when the server says the session is gone. */
     private suspend fun call(path: String, body: JsonObject? = null, method: String = if (body == null) "GET" else "POST"): JsonElement {
+        val s = settings() // one login for the address and the token
         suspend fun attempt(force: Boolean): JsonElement {
-            val t = token(force)
-            val builder = Request.Builder().url("${base()}$path").header("Authorization", "Bearer $t")
+            val t = token(s, force)
+            val builder = Request.Builder().url("${base(s)}$path").header("Authorization", "Bearer $t")
             when (method) {
                 "GET" -> builder.get()
                 "DELETE" -> builder.delete()
@@ -71,7 +85,7 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         return try {
             attempt(force = false)
         } catch (e: Unauthorized) {
-            if (settings().audiobookshelfToken.isNotBlank()) throw ApiException("Audiobookshelf rejected the API token")
+            if (s.audiobookshelfToken.isNotBlank()) throw ApiException("Audiobookshelf rejected the API token")
             attempt(force = true)
         }
     }
@@ -105,6 +119,9 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         val version = me.obj("serverSettings")?.str("version") ?: me.str("version").orEmpty()
         return "Audiobookshelf $version as $name".trim()
     }
+
+    /** The name of the user this login is, as the server has it: a token doesn't say whose it is. */
+    suspend fun userName(): String = call("/api/me").jsonObject.str("username").orEmpty()
 
     /** Whether this login may ask the server to scan (#582): Audiobookshelf's admin and root users can. */
     suspend fun isAdmin(): Boolean = userMayScan(call("/api/authorize", body = JsonObject(emptyMap())).jsonObject)
@@ -236,8 +253,9 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
 
     /** A track's address with the login, for the player ([PlayTrack.contentUrl] is a server path). */
     fun trackUrl(contentUrl: String): String {
-        val t = settings().audiobookshelfToken.ifBlank { session?.second.orEmpty() }
-        val url = (if (contentUrl.startsWith("http")) contentUrl else base() + contentUrl).toHttpUrl().newBuilder()
+        val s = settings()
+        val t = tokenAtHand(s)
+        val url = (if (contentUrl.startsWith("http")) contentUrl else base(s) + contentUrl).toHttpUrl().newBuilder()
         if (t.isNotBlank()) url.addQueryParameter("token", t)
         return url.build().toString()
     }
@@ -282,7 +300,8 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
 
     /** The address of a book's cover, for the cover loader ([Book.COVER_PREFIX] ids). */
     fun coverUrl(bookId: String, size: Int?): String {
-        val address = "${base()}/api/items/$bookId/cover"
+        val s = settings()
+        val address = "${base(s)}/api/items/$bookId/cover"
         // No Audiobookshelf address (its login removed, or never set): the address as it is, which the cover loader
         // fails on quietly and shows the placeholder, as for a song cover without a server. Parsing it crashed the
         // screen showing a book's cover, such as a book shortcut on Home.
@@ -290,14 +309,13 @@ class AudiobookshelfApi(private val http: OkHttpClient, private val settings: ()
         size?.let { url.addQueryParameter("width", it.toString()) }
         url.addQueryParameter("format", "webp")
         // Image loaders can't add a header: the token goes in the address, which Audiobookshelf accepts on GET.
-        val s = settings()
-        val t = s.audiobookshelfToken.ifBlank { session?.second.orEmpty() }
+        val t = tokenAtHand(s)
         if (t.isNotBlank()) url.addQueryParameter("token", t)
         return url.build().toString()
     }
 
     /** Makes sure there's a session, so [coverUrl] can carry its token. */
-    suspend fun warmUp() { token() }
+    suspend fun warmUp() { token(settings()) }
 
     companion object {
         private val JSON = "application/json; charset=utf-8".toMediaType()

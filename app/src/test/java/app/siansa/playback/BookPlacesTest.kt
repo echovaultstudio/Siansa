@@ -144,15 +144,16 @@ class BookPlacesTest {
         assertTrue(places.heard(listOf(heard(60.0, at = 5)), whose = places.whose()))
         assertEquals(listOf(60.0), places.all().map { it.currentSec })
         login = 1
-        assertTrue("nor is it kept as the other's", places.all().isEmpty())
+        assertEquals("it's kept as the one's who asked", listOf(3600.0), places.all().map { it.currentSec })
     }
 
     @Test fun aLoginIsItsServerAndItsName() {
         val max = AppSettings(audiobookshelfUrl = "http://books.local:13378", audiobookshelfUser = "max", audiobookshelfToken = "old")
-        assertEquals("a new token keeps the places", booksLogin(max), booksLogin(max.copy(audiobookshelfToken = "new")))
-        assertEquals("the same address in other letters", booksLogin(max), booksLogin(max.copy(audiobookshelfUrl = "HTTP://Books.local:13378/", audiobookshelfUser = "Max")))
+        assertEquals("a new token keeps the places", booksLogin(max, "max"), booksLogin(max.copy(audiobookshelfToken = "new"), "Max"))
+        assertNotEquals("the name next to a token may be someone else's", booksLogin(max), booksLogin(max.copy(audiobookshelfToken = "")))
+        assertEquals("the same address in other letters", booksLogin(max, "max"), booksLogin(max.copy(audiobookshelfUrl = "HTTP://Books.local:13378/", audiobookshelfUser = "Max", audiobookshelfToken = "")))
         assertNotEquals("the same name on another server", booksLogin(max), booksLogin(max.copy(audiobookshelfUrl = "http://other.local:13378")))
-        assertNotEquals(booksLogin(max), booksLogin(max.copy(audiobookshelfUser = "kids")))
+        assertNotEquals(booksLogin(max, "max"), booksLogin(max, "kids"))
         val token = max.copy(audiobookshelfUser = "")
         assertNotEquals("only tokens tell these apart", booksLogin(token), booksLogin(token.copy(audiobookshelfToken = "new")))
     }

@@ -494,8 +494,8 @@ private fun SleepButton(on: Boolean, onClick: () -> Unit) {
 private fun BookMenu(book: Book, onDismiss: () -> Unit, onOpenBook: () -> Unit, notify: (String) -> Unit) {
     val graph = LocalGraph.current
     val progress by graph.books.progress.collectAsStateWithLifecycle()
-    val finished = progress[book.id]?.finished == true
     val playerState by graph.bookPlayer.state.collectAsStateWithLifecycle()
+    val finished = remember(progress, playerState) { graph.bookPlayer.loadedProgress()?.finished == true }
     SiansaDarkTheme {
         SiansaSheet(onDismiss = onDismiss) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = Space.Small)) {
@@ -520,7 +520,7 @@ private fun BookMenu(book: Book, onDismiss: () -> Unit, onOpenBook: () -> Unit, 
                     graph.bookPlayer.setSpeed(nextSpeed(playerState.speed))
                 }
                 MenuRow(Icons.Rounded.Check, if (finished) "Mark not finished" else "Mark finished") {
-                    graph.bookPlayer.markFinished(book, finished = !finished)
+                    graph.bookPlayer.markLoadedFinished(finished = !finished)
                     onDismiss()
                 }
                 MenuRow(Icons.Rounded.MenuBook, "Open the book's page") {
