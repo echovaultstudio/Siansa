@@ -20,17 +20,30 @@ class ReportWordsTest {
     /** With an email address answers come by themselves; without one, the forum is where to hear of them. */
     @Test fun aSentReportSaysHowToHearOfAnswers() {
         val topic = "https://forum.siansa.app/t/the-song-stops/17"
-        val given = reportFollowUp(null, topic, emailGiven = true)
-        assertTrue(given.contains("get an email") && given.contains("sign up there with the same address"))
+        val given = reportFollowUp(null, topic, Answers.EMAIL)
+        assertTrue(given.contains("get an email") && given.contains("sign up there"))
+        assertTrue(reportFollowUp(null, topic, Answers.ACCOUNT_ASKED).contains("emailed you a link"))
+        assertTrue(reportFollowUp(null, topic, Answers.CONNECTED).contains("under your name"))
         val none = reportFollowUp(null, topic)
         assertFalse(none.contains("email"))
         assertTrue(none.contains("Sign up there"))
     }
 
+    /** An account is asked for only with an address, and never again once that address's own is connected. */
+    @Test fun aConnectedAccountIsntAskedForAgain() {
+        fun answers(email: String, account: Boolean = true, connected: String = "") =
+            ReportForm(ReportKind.IDEA, "", "", logging = false, repeated = false, email = email, account = account, connected = connected).answers
+        assertEquals(Answers.NONE, answers(" ", connected = "anna@example.com"))
+        assertEquals(Answers.EMAIL, answers("anna@example.com", account = false))
+        assertEquals(Answers.ACCOUNT_ASKED, answers("anna@example.com"))
+        assertEquals(Answers.CONNECTED, answers(" Anna@Example.com ", connected = "anna@example.com"))
+        assertEquals(Answers.ACCOUNT_ASKED, answers("ben@example.com", connected = "anna@example.com"))
+    }
+
     /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */
     @Test fun eachKindSaysWhatBecomesOfIt() {
         ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("on the Siansa forum")) }
-        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("anyone can read it") && reportPrivacy(it).contains("Your name and email aren't")) }
+        ReportKind.entries.forEach { assertTrue(reportPrivacy(it).contains("anyone can read it") && reportPrivacy(it).contains("The name and email you type here aren't")) }
         assertEquals(listOf(ReportKind.BUG), ReportKind.entries.filter { "GitHub" in reportPrivacy(it) })
         assertTrue(reportPrivacy(ReportKind.BUG).contains("The log stays private"))
         listOf(ReportKind.IDEA, ReportKind.FEEDBACK).forEach { assertTrue(reportPrivacy(it).endsWith("No log is sent.")) }

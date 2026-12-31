@@ -92,15 +92,26 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         get() = prefs.getString(KEY_EMAIL, null).orEmpty()
         set(value) = prefs.edit().putString(KEY_EMAIL, value.trim().take(Report.MAX_EMAIL)).apply()
 
+    /** Whether they asked to use a forum account; the choice is kept until the account is connected. */
+    var wantsAccount: Boolean
+        get() = prefs.getBoolean(KEY_WANTS_ACCOUNT, false)
+        set(value) = prefs.edit().putBoolean(KEY_WANTS_ACCOUNT, value).apply()
+
+    private val _account by lazy { MutableStateFlow(prefs.getString(KEY_ACCOUNT, null).orEmpty()) }
+
+    /** The address of the forum account this phone is connected to, as last heard; empty without one. */
+    val account: StateFlow<String> get() = _account
+
     private val key: String? get() = prefs.getString(KEY_KEY, null)
 
     /** One at a time: a report sent while everything is being deleted would go with a key that's about to be lost. */
     private val sendOrDelete = Mutex()
 
-    /** Runs [send] with this phone's key, once no deleting is under way, and keeps [name] and [email] for the next report. */
-    suspend fun <T> sending(name: String, email: String = "", send: suspend (key: String) -> T): T = sendOrDelete.withLock {
+    /** Runs [send] with this phone's key, once no deleting is under way, and keeps what they said about themselves for the next report. */
+    suspend fun <T> sending(name: String, email: String = "", wantsAccount: Boolean = false, send: suspend (key: String) -> T): T = sendOrDelete.withLock {
         this.name = name
         this.email = email
+        this.wantsAccount = wantsAccount
         send(keyForSending())
     }
 
@@ -137,6 +148,10 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         if (this.key != key) return false  // deleted meanwhile
         prefs.edit().putLong(KEY_CHECKED, System.currentTimeMillis()).apply()
         keep(withoutNews(fresh, unsaid))
+        parseAccount(body).let {
+            _account.value = it
+            prefs.edit().putString(KEY_ACCOUNT, it).apply()
+        }
         AppLog.d("Report", "Reports: ${fresh.size}, ${fresh.count { it.news }} with news")
         return true
     }
@@ -177,6 +192,7 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         ask(Request.Builder().url("${Report.URL}/forget").header(HEADER, key).post(ByteArray(0).toRequestBody()).build()) ?: return false
         prefs.edit().clear().apply()
         _list.value = emptyList()
+        _account.value = ""
         AppLog.i("Report", "Reports sent from this phone deleted")
         return true
     }
@@ -202,6 +218,8 @@ class MyReports(context: Context, private val http: OkHttpClient) {
         private const val KEY_KEY = "key"
         private const val KEY_NAME = "name"
         private const val KEY_EMAIL = "email"
+        private const val KEY_WANTS_ACCOUNT = "wants_account"
+        private const val KEY_ACCOUNT = "account"
         private const val KEY_LIST = "list"
         private const val KEY_UNSAID = "unsaid"
         private const val KEY_CHECKED = "checked"
@@ -212,6 +230,10 @@ class MyReports(context: Context, private val http: OkHttpClient) {
 
         /** One line, no more than [MAX_NAME] characters. */
         fun cleanName(name: String): String = name.trim().replace(Regex("\\s+"), " ").take(MAX_NAME).trim()
+
+        /** The address of the connected forum account in the server's answer; empty without one, or from an older server. */
+        fun parseAccount(body: String): String =
+            runCatching { (Json.parseToJsonElement(body).jsonObject["account"] as? JsonPrimitive)?.contentOrNull }.getOrNull().orEmpty()
 
         /** The server's list; null when it can't be read. */
         fun parse(body: String): List<MyReport>? = runCatching {

@@ -49,9 +49,12 @@ What happens next:
 
 - Your words, the app version, your phone model, Android version and the kind of music server you use are posted as an issue in the public
   [Siansa repository](https://github.com/echovaultstudio/Siansa/issues) and on the [Siansa forum](https://forum.siansa.app), with a
-  report id. **Your name, your email address and the log are never posted there.** When a lot comes in at once, it waits until we've read it.
-- **Your email address** isn't needed. Give one if we may ask you about it: the forum then emails you each answer, and when
-  you sign up there with the same address, the post is yours. Without one we can't reach you.
+  report id. **The name and email address you type, and the log, are never posted there.** When a lot comes in at once, it waits until we've read it.
+- **Your email address** isn't needed. Give one if we may ask you about it: you get an email when someone answers on the
+  forum, with a link to stop them. The forum doesn't get your address. Without one we can't reach you.
+- **Use a forum account** is there once you've typed an address, and off unless you turn it on. We then email you a link to make an account on the
+  forum, or to connect the one you have. After that, what you send with that address is posted under your name there, and Siansa doesn't ask again.
+  To send something without your name, leave the address empty.
 - The log is kept privately, on our server and in a private repository only the Siansa team can open. It may be
   read with the help of AI tools to find the problem, is used only to fix it, and is deleted afterwards.
 - When it's fixed, [Your reports](#your-reports) and a notice on Home say in which version.
@@ -63,7 +66,7 @@ Before you send, try to make the problem happen once more with the log on, so th
 The same page takes a **Feature request** (what you'd like, and why it would help) and **Feedback** (anything you want to
 tell us). Neither needs debug logs, and **no log is sent**: only your words, the app version, your device's model and
 Android version, the kind of music server you use, and your name and email address if you typed them. They're posted on the [Siansa forum](https://forum.siansa.app), under
-**Feature requests** or **Feedback**, and not on GitHub. Your name and email address aren't shown.
+**Feature requests** or **Feedback**, and not on GitHub. The name and email address you type aren't shown. With a connected [forum account](#report-a-problem) it's posted under your name there.
 
 ## Crashes
 
@@ -93,12 +96,12 @@ to your phone any more.
 **Settings › Help › Your reports** lists what you sent from this phone and what became of it: received, taken up, fixed or
 done (and in which version), or not planned, with a link to it on the forum. When something is fixed or decided, a notice on Home says so once.
 
-Siansa has no accounts, so your phone makes a random ID with your first report (or crash, if you send those), which ties your reports together. It says
+Siansa itself has no accounts, so your phone makes a random ID with your first report (or crash, if you send those), which ties your reports together. It says
 nothing about you or your phone, and isn't in backups. Once you've sent something, Siansa asks siansa.app now and then
-(at most every six hours) for news about it; before that it asks nothing.
+(at most every six hours, and when you open **Report or suggest**) for news about it; before that it asks nothing.
 
 **Delete my reports** deletes everything you sent from our server, with its logs, and the ID. What was already posted on
-the forum or on GitHub stays there, and so does the forum account made for your email address: write to help@siansa.app to have it removed. Finished reports are deleted after a year anyway.
+the forum or on GitHub stays there, and so does your forum account, if you made one: Siansa is no longer connected to it. Write to help@siansa.app to have them removed. Finished reports are deleted after a year anyway.
 If you uninstall Siansa, the ID is gone, and the reports can't be found from the app any more.
 
 ## Backups
