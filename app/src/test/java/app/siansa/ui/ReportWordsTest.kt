@@ -13,8 +13,18 @@ class ReportWordsTest {
         assertEquals("It's issue #42 in the Siansa repository on GitHub, where you can follow it.", reportFollowUp(42))
         assertTrue(reportFollowUp(null).contains("Your reports"))
         // The TV has no button to open it: the address is short enough to type on another device.
-        assertTrue(reportFollowUp(42, "https://forum.siansa.app/t/the-song-stops/17").endsWith(": forum.siansa.app/t/17"))
-        assertTrue(reportFollowUp(42, "https://forum.siansa.app/latest").endsWith(": forum.siansa.app"))
+        assertTrue(reportFollowUp(42, "https://forum.siansa.app/t/the-song-stops/17").contains(": forum.siansa.app/t/17. "))
+        assertTrue(reportFollowUp(42, "https://forum.siansa.app/latest").contains(": forum.siansa.app. "))
+    }
+
+    /** With an email address answers come by themselves; without one, the forum is where to hear of them. */
+    @Test fun aSentReportSaysHowToHearOfAnswers() {
+        val topic = "https://forum.siansa.app/t/the-song-stops/17"
+        val given = reportFollowUp(null, topic, emailGiven = true)
+        assertTrue(given.contains("get an email") && given.contains("sign up there with the same address"))
+        val none = reportFollowUp(null, topic)
+        assertFalse(none.contains("email"))
+        assertTrue(none.contains("Sign up there"))
     }
 
     /** Every kind says its words are public; only a bug's page speaks of a private log, the others say none is sent. */

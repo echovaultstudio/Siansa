@@ -58,8 +58,12 @@ private sealed interface Sending {
 }
 
 /** Where a sent report can be followed: its topic on the forum, or its issue on GitHub, on the phone and the TV alike. */
-internal fun reportFollowUp(issue: Int?, topic: String? = null): String =
-    if (topic != null) "It's on the Siansa forum, where you can follow it: ${Report.shortTopic(topic)}" else if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "You'll see what becomes of it under Your reports, and on Home when it's done."
+internal fun reportFollowUp(issue: Int?, topic: String? = null, emailGiven: Boolean = false): String = when {
+    topic != null -> "It's on the Siansa forum: ${Report.shortTopic(topic)}. " +
+        if (emailGiven) "You'll get an email when someone answers. To write back, sign up there with the same address." else "Sign up there to follow it and join in."
+    issue != null -> "It's issue #$issue in the Siansa repository on GitHub, where you can follow it."
+    else -> "You'll see what becomes of it under Your reports, and on Home when it's done."
+}
 
 /** What the report page holds: what it is, its words, and where it is. */
 internal data class ReportForm(
@@ -160,7 +164,7 @@ fun ProblemReportScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             if (state is Sending.Sent) {
-                ReportSent(kind, state.result, nav)
+                ReportSent(form, state.result, nav)
             } else {
                 ReportBody(
                     form,
@@ -189,10 +193,10 @@ fun ProblemReportScreen(nav: NavController) {
 
 /** The page once a report is in: its id, and where to follow it. */
 @Composable
-private fun ReportSent(kind: ReportKind, result: Report.Result, nav: NavController) {
+private fun ReportSent(form: ReportForm, result: Report.Result, nav: NavController) {
     val context = LocalContext.current
     Text("Thank you", style = TextStyles.Title)
-    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic))
+    Hint("${form.kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic, form.email.isNotBlank()))
     // A TV usually has no web browser to open it in (issue #860).
     (result.topic ?: result.url)?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
         OutlinedButton(modifier = Modifier.focusRing(), onClick = {
