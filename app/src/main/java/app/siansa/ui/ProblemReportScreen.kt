@@ -291,11 +291,7 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
             )
         }
         if (kind.needsLog) {
-            SwitchRow(
-                "Add the log to our error tracker",
-                "It helps us find the problem faster. Only a copy goes there, without addresses, names, song titles and searches, and it's deleted after 30 days.",
-                form.shareLog, tag = "report-share-log", onChange = actions.onShareLog,
-            )
+            ShareLogRow(form.shareLog, actions.onShareLog)
             RepeatedRow(form, actions.onRepeated)
         }
         form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
@@ -362,6 +358,14 @@ private fun ReportField(text: String, onText: (String) -> Unit, question: String
         )
     }
 }
+
+/** The switch that lets a cleaned copy of the log ([LogCleaner]) go to the error tracker. */
+@Composable
+internal fun ShareLogRow(on: Boolean, onShareLog: (Boolean) -> Unit) = SwitchRow(
+    "Add the log to our error tracker",
+    "It helps us find the problem faster. Only a copy goes there, without addresses, names, song titles and searches, and it's deleted after 30 days.",
+    on, tag = "report-share-log", onChange = onShareLog,
+)
 
 /** The switch that says the problem was made to happen again with the log on. */
 @Composable

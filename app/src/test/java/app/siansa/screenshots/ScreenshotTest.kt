@@ -30,6 +30,8 @@ import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Column
@@ -2520,11 +2522,18 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Report or suggest: what each kind asks for.
             Scene("report_bug") {
-                Column(Modifier.padding(Space.Page)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(Space.Page)) {
                     app.siansa.ui.ReportBody(
                         app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "The next song starts twice when a DJ mix is playing", "One smooth blend into the next song", logging = true, repeated = true, name = "Anna", email = "a.very.long.name.of.somebody@mail.example.com", shareLog = true),
                         app.siansa.ui.ReportActions(),
                     )
+                }
+            },
+            // Under the words, past the end of the picture above: whether the log may go to the error tracker.
+            Scene("report_share_log") {
+                Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Medium)) {
+                    app.siansa.ui.ShareLogRow(false) {}
+                    app.siansa.ui.ShareLogRow(true) {}
                 }
             },
             Scene("report_idea") {
