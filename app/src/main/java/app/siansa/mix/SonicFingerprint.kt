@@ -71,7 +71,7 @@ class SonicFingerprint(private val graph: AppGraph) {
         val s = graph.settings.current
         if (!s.soundReady) throw MixException(graph.noSound())
         val hits = graph.audioMuse.sonicFingerprint(FINGERPRINT_SONGS, s.fingerprintUser, s.fingerprintPassword)
-        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make your sonic fingerprint yet. Play some more and try again later." })
+        if (hits.isEmpty()) throw MixException(graph.bySound("/api/sonic_fingerprint/generate") { "$it couldn't make Your Sound yet. Play some more and try again later." })
         val ids = hits.map { it.id }
         val features = try {
             graph.audioMuse.features(ids)

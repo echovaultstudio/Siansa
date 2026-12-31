@@ -74,7 +74,7 @@ internal fun FingerprintCard(p: FingerprintProfile, songs: List<Song>, open: () 
                     Text(fingerprintLine(p), style = TextStyles.Detail, color = paint.faint, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (play != null) {
                         val playing = playback.playing(item)
-                        GlassPlay(playing, if (playing) "Pause your fingerprint" else "Play your fingerprint", Modifier.testTag("portalFingerprintPlay")) { playback.press(item, play) }
+                        GlassPlay(playing, if (playing) "Pause your sound" else "Play your sound", Modifier.testTag("portalFingerprintPlay")) { playback.press(item, play) }
                     }
                 }
             }

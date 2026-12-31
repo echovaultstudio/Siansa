@@ -58,8 +58,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** How many of the songs' covers blur together behind the header. */
-/** What the page is called, wherever it opens from: not "Your sound", which is a mix's name and nearly the Portal's part's. */
-internal const val FINGERPRINT_NAME = "Sonic fingerprint"
+/** What the page is called, wherever it opens from, and its card on the Portal: as the Portal's part it's in. */
+internal const val FINGERPRINT_NAME = "Your Sound"
 
 private const val FINGERPRINT_COVERS = 4
 
@@ -83,7 +83,7 @@ private fun FingerprintPage(nav: NavController) {
     var again by remember { mutableStateOf<FingerprintProfile?>(null) }
     var making by remember { mutableStateOf(false) }
     val first by loadStateFresh("fingerprint-$tries") {
-        if (!graph.settings.current.soundReady) error("Your sonic fingerprint needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
+        if (!graph.settings.current.soundReady) error("$FINGERPRINT_NAME needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
         graph.fingerprint.today()
     }
     val profile = again?.let { Load.Ok(it) } ?: first
@@ -152,7 +152,7 @@ private fun FingerprintPage(nav: NavController) {
                         Spacer(Modifier.weight(1f))
                         val playback = rememberListPlayback(list)
                         RoundPlayButton(
-                            playback.playing, if (playback.playing) "Pause your fingerprint" else "Play your fingerprint", 52.dp, 30.dp,
+                            playback.playing, if (playback.playing) "Pause your sound" else "Play your sound", 52.dp, 30.dp,
                             enabled = list.isNotEmpty(),
                         ) { playback.press { scope.launch { graph.player.play(list.shuffled()) } } }
                     }
