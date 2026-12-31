@@ -60,7 +60,7 @@ class GenreRadio(private val graph: AppGraph) {
                 if (lastId == s.lastId) {
                     s.lastBefore = null
                 } else if (lastId != s.lastBefore) {
-                    AppLog.i("Radio", "Genre radio ${s.name}: the queue changed, so no more songs are added")
+                    AppLog.i("Radio", "Genre radio \"${s.name}\": the queue changed, so no more songs are added")
                     session = null
                     return@collect
                 }
@@ -93,7 +93,7 @@ class GenreRadio(private val graph: AppGraph) {
         graph.songRadio.stop()
         session = Session(name, can.map { it.id }, weights, used, picks.last().id)
         graph.player.play(picks)
-        AppLog.i("Radio", "Genre radio $name: ${picks.size} of ${can.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: "") + scoresLine(picks.map { it.id }, weights))
+        AppLog.i("Radio", "Genre radio \"$name\": ${picks.size} of ${can.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: "") + scoresLine(picks.map { it.id }, weights))
         return picks.size
     }
 
@@ -115,7 +115,7 @@ class GenreRadio(private val graph: AppGraph) {
         // The whole rest of the list fits: nothing to add later.
         session = if (run.size <= PICKS) null else Session(name, run.map { it.id }, emptyMap(), LinkedHashSet(), batch.last().id, nextAt = PICKS)
         graph.player.play(batch)
-        AppLog.i("Radio", "Genre $name in order: ${batch.size} of ${run.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: ""))
+        AppLog.i("Radio", "Genre \"$name\" in order: ${batch.size} of ${run.size} songs" + (first?.let { ", from \"${it.title}\"" } ?: ""))
     }
 
     /** Stops adding songs (something else was chosen to play). */
@@ -165,7 +165,7 @@ class GenreRadio(private val graph: AppGraph) {
                     true
                 }
                 if (!added) return@launch
-                AppLog.i("Radio", "Genre radio ${s.name}: added ${next.size} more" + scoresLine(next.map { it.id }, s.weights))
+                AppLog.i("Radio", "Genre radio \"${s.name}\": added ${next.size} more" + scoresLine(next.map { it.id }, s.weights))
             } finally {
                 adding = false
             }

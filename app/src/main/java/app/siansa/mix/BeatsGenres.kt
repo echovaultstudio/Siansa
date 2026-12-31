@@ -70,7 +70,7 @@ class BeatsGenres(
             throw e
         } catch (e: Exception) {
             missed()
-            AppLog.i("Radio", "Genre $name: no answer from Siansa Beats (${e.message}), so by the songs' tags")
+            AppLog.i("Radio", "Genre \"$name\": no answer from Siansa Beats (${e.message}), so by the songs' tags")
             return null
         } ?: return null
         misses = 0
@@ -82,7 +82,7 @@ class BeatsGenres(
         val byId = if (scores.size == ids.size) ids.zip(scores).toMap() else emptyMap()
         weights[name] = byId
         val sure = (answer["sure"] as? JsonPrimitive)?.content?.toIntOrNull()
-        AppLog.i("Radio", "Genre $name: ${ids.size} songs by their sound, from Siansa Beats" +
+        AppLog.i("Radio", "Genre \"$name\": ${ids.size} songs by their sound, from Siansa Beats" +
             (all?.takeIf { it > ids.size }?.let { " (of $it)" }.orEmpty()) +
             (sure?.let { ", $it sure" } ?: ", no scores (Siansa Beats 0.36 gives them)") +
             (styles + genres).takeIf { it.isNotEmpty() }?.joinToString(prefix = " (", postfix = ")").orEmpty())
@@ -204,7 +204,7 @@ class BeatsGenres(
             } catch (e: CancellationException) {
                 if (e is kotlinx.coroutines.TimeoutCancellationException) null else throw e
             } catch (e: Exception) {
-                AppLog.i("Genre", "No description of $name from Siansa Beats: ${e.message}")
+                AppLog.i("Genre", "No description of \"$name\" from Siansa Beats: ${e.message}")
                 return null
             }
             val pending = (answer?.get("pending") as? JsonPrimitive)?.content == "true"
@@ -218,15 +218,15 @@ class BeatsGenres(
         when {
             about != null -> {
                 keep(name, about)
-                AppLog.i("Genre", "$name: its description from ${about.source}, kept on the phone")
+                AppLog.i("Genre", "\"$name\": its description from ${about.source}, kept on the phone")
             }
             status == "missing" -> {
                 keep(name, null)  // asked again after a day, not on every visit
-                AppLog.i("Genre", "$name: Wikipedia has nothing on it")
+                AppLog.i("Genre", "\"$name\": Wikipedia has nothing on it")
             }
-            status == "failed" -> AppLog.i("Genre", "$name: Siansa Beats couldn't ask Wikipedia (it tries again in half an hour)")
-            answer == null || status == "pending" -> AppLog.i("Genre", "$name: its description is still being looked up")
-            else -> AppLog.i("Genre", "$name: no description from Siansa Beats")
+            status == "failed" -> AppLog.i("Genre", "\"$name\": Siansa Beats couldn't ask Wikipedia (it tries again in half an hour)")
+            answer == null || status == "pending" -> AppLog.i("Genre", "\"$name\": its description is still being looked up")
+            else -> AppLog.i("Genre", "\"$name\": no description from Siansa Beats")
         }
         return about
     }
@@ -276,7 +276,7 @@ class BeatsGenres(
         suspend fun pick(name: String, heard: List<Song>?, tagged: suspend () -> List<Song>): List<Song> {
             if (!heard.isNullOrEmpty()) return heard
             val byTags = tagged()
-            if (heard != null) AppLog.i("Radio", "Genre $name: none by their sound on the phone, so its ${byTags.size} by tags")
+            if (heard != null) AppLog.i("Radio", "Genre \"$name\": none by their sound on the phone, so its ${byTags.size} by tags")
             return byTags
         }
     }

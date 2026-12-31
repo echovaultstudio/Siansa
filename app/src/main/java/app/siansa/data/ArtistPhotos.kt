@@ -87,7 +87,7 @@ class ArtistPhotos(private val source: MusicSource, private val library: Library
                         }
                     }.onFailure {
                         if (it is kotlinx.coroutines.CancellationException) throw it
-                        AppLog.d("Covers", "Artist photo for ${artist.name} not refreshed: ${it.message}")
+                        AppLog.d("Covers", "Artist photo for \"${artist.name}\" not refreshed: ${it.message}")
                     }.getOrDefault(false).also { answered.add(artist.id); onProgress(finished.incrementAndGet(), todo.size) }
                 }
             }

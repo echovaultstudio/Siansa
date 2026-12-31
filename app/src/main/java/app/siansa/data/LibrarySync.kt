@@ -159,7 +159,7 @@ class LibrarySync(
         // Which albums are new, by name, so a log shows when an album arrived (issue #393).
         val added = albums.values.filter { it.id !in stored }
         if (added.isNotEmpty()) {
-            AppLog.i("Sync", "New albums: " + added.take(8).joinToString("; ") { "${it.artist} – ${it.name}" } + if (added.size > 8) " and ${added.size - 8} more" else "")
+            AppLog.i("Sync", "New albums: " + added.take(8).joinToString("; ") { "\"${it.artist} – ${it.name}\"" } + if (added.size > 8) " and ${added.size - 8} more" else "")
         }
         val full = forceFull || !synced || !sameFolders || changed.size > maxOf(300, albums.size / 3)
         AppLog.i("Sync", "${albums.size} albums on server, ${changed.size} new or changed, ${removed.size} removed, full=$full", event = "sync.progress",

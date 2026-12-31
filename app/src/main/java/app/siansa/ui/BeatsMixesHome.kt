@@ -237,7 +237,7 @@ internal fun homeMix(
     fun saved() = keptBeatsMix(mix, whole, keepDays, whose)
     val open = {
         graph.scope.launch {
-            runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix ${mix.name} wasn't kept: ${it.message}") }
+            runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix \"${mix.name}\" wasn't kept: ${it.message}") }
             withContext(Dispatchers.Main) { nav.navigate("mix/$id") }
         }
         Unit
@@ -246,7 +246,7 @@ internal fun homeMix(
     // names it.
     val play = {
         graph.scope.launch {
-            runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix ${mix.name} wasn't kept: ${it.message}") }
+            runCatching { graph.mixes.save(saved()) }.onFailure { AppLog.w("Home", "Siansa Beats' mix \"${mix.name}\" wasn't kept: ${it.message}") }
             withContext(Dispatchers.Main) {
                 graph.player.play(songs)
                 graph.playingFrom.note("mix/$id", mix.name)

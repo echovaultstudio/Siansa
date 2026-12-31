@@ -308,7 +308,7 @@ fun DiscoverBody(nav: NavController) {
             onHide = {
                 scope.launch {
                     runCatching { graph.discover.hide(artist.name) }.onFailure {
-                        AppLog.w("Discover", "Couldn't hide ${artist.name}: ${it.message}")
+                        AppLog.w("Discover", "Couldn't hide \"${artist.name}\": ${it.message}")
                         android.widget.Toast.makeText(context, "Siansa Beats couldn't be reached: ${artist.name} wasn't hidden", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -377,7 +377,7 @@ private fun PreviewButton(id: String, label: String, picture: String?, wide: Boo
         }
         graph.previews.loading(id, label, picture?.takeIf { it.isNotBlank() })
         scope.launch {
-            val found = runCatching { find() }.onFailure { AppLog.w("Preview", "No preview of $label: ${it.message}") }.getOrNull()
+            val found = runCatching { find() }.onFailure { AppLog.w("Preview", "No preview of \"$label\": ${it.message}") }.getOrNull()
             if (graph.previews.playing.value?.id != id) return@launch  // another was tapped meanwhile
             if (found == null) {
                 graph.previews.stop()

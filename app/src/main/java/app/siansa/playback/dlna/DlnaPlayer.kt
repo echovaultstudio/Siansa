@@ -228,7 +228,7 @@ class DlnaPlayer(
         val place = DlnaStart(positionMs, clock(), DlnaStart.By.DEVICE)
         start = place
         playingSince = 0
-        AppLog.i("DLNA", "Jump to ${place.toMs / 1000}s on ${device.name}")
+        AppLog.i("DLNA", "Jump to ${place.toMs / 1000}s on \"${device.name}\"")
         ask(place)
     }
 
@@ -379,7 +379,7 @@ class DlnaPlayer(
         playingSince = 0
         start = null
         state = Player.STATE_BUFFERING
-        AppLog.i("DLNA", "Song ${item.mediaId} on ${device.name}" + if (startAt > 0) " from ${startAt / 1000}s" else "")
+        AppLog.i("DLNA", "Song ${item.mediaId} on \"${device.name}\"" + if (startAt > 0) " from ${startAt / 1000}s" else "")
         // A new song replaces what the device had queued after the old one.
         sentNext = null
         send("Load") {
@@ -463,16 +463,16 @@ class DlnaPlayer(
         if (DlnaFormats.takesOpus(device.formats) && device.id !in Dlna.opusFailed && opus != raw) {
             url = opus
             mime = Streaming.CAST_OPUS_MIME
-            if (loggedOriginal.add("opus")) AppLog.i("DLNA", "${device.name} lists Opus: songs that are converted go as Opus 320")
+            if (loggedOriginal.add("opus")) AppLog.i("DLNA", "\"${device.name}\" lists Opus: songs that are converted go as Opus 320")
         }
         if (device.id in Dlna.original.value) {
             val type = Dlna.originalType(item.mediaId, raw, suffix) { api.songDetails(item.mediaId).codec }
             if (type != null && DlnaFormats.accepts(device.formats, type)) {
                 url = raw
                 mime = type
-                if (loggedOriginal.add(type)) AppLog.i("DLNA", "${device.name} gets original files ($type)")
+                if (loggedOriginal.add(type)) AppLog.i("DLNA", "\"${device.name}\" gets original files ($type)")
             } else if (loggedOriginal.add("no:$type")) {
-                AppLog.i("DLNA", "${device.name} doesn't list ${type ?: "the file's format"}: MP3 320 instead")
+                AppLog.i("DLNA", "\"${device.name}\" doesn't list ${type ?: "the file's format"}: MP3 320 instead")
             }
         }
         val startsAt = if (fromMs > 0 && suffix != null && serverStarts(url)) fromMs / 1000 * 1000 else 0L
@@ -488,7 +488,7 @@ class DlnaPlayer(
     /** The device can't play Opus: MP3 320 for it from now on (this app run). True the first time. */
     private fun opusFailedNow(why: String): Boolean {
         if (!Dlna.opusFailed.add(device.id)) return false
-        AppLog.w("DLNA", "${device.name} didn't play Opus ($why): MP3 320 from now on")
+        AppLog.w("DLNA", "\"${device.name}\" didn't play Opus ($why): MP3 320 from now on")
         return true
     }
 
@@ -498,7 +498,7 @@ class DlnaPlayer(
      */
     private fun partWayFailedNow(why: String): Boolean {
         if (Dlna.partWay.putIfAbsent(device.id, false) != null) return false
-        AppLog.w("DLNA", "${device.name} didn't play a song started part-way in ($why): it jumps by itself from now on")
+        AppLog.w("DLNA", "\"${device.name}\" didn't play a song started part-way in ($why): it jumps by itself from now on")
         return true
     }
 
@@ -527,7 +527,7 @@ class DlnaPlayer(
                 answered()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                AppLog.w("DLNA", "$what on ${device.name} failed: ${e.message}")
+                AppLog.w("DLNA", "$what on \"${device.name}\" failed: ${e.message}")
                 failed(e.message ?: e.javaClass.simpleName)
             }
             invalidateState()
@@ -600,8 +600,8 @@ class DlnaPlayer(
             } else if (sawPlaying && playWhenReady) {
                 // The song ended on the device and it didn't move on by itself: on to the next one.
                 sawPlaying = false
-                AppLog.i("DLNA", "${device.name} stopped at ${currentPositionNow() / 1000}s of ${songMs() / 1000}s: the song is over")
-                if (sentNext != null) AppLog.i("DLNA", "${device.name} stopped instead of playing the next song it was given")
+                AppLog.i("DLNA", "\"${device.name}\" stopped at ${currentPositionNow() / 1000}s of ${songMs() / 1000}s: the song is over")
+                if (sentNext != null) AppLog.i("DLNA", "\"${device.name}\" stopped instead of playing the next song it was given")
                 next()
                 return
             }
@@ -626,7 +626,7 @@ class DlnaPlayer(
         val at = "${place.toMs / 1000}s"
         when (place.step(transportState, relMs, songMs(), playWhenReady, now, tellsPlace)) {
             DlnaStart.Step.FOLLOW -> {
-                if (!wasThere && place.there && place.by != DlnaStart.By.NOBODY) AppLog.i("DLNA", "${device.name} plays from $at, ${place.tookMs(now)} ms after it was asked")
+                if (!wasThere && place.there && place.by != DlnaStart.By.NOBODY) AppLog.i("DLNA", "\"${device.name}\" plays from $at, ${place.tookMs(now)} ms after it was asked")
                 if (place.by == DlnaStart.By.SERVER && place.settled(now)) Dlna.partWay[device.id] = true
                 return true
             }
@@ -635,17 +635,17 @@ class DlnaPlayer(
                 playingSince = 0
             }
             DlnaStart.Step.ASK_AGAIN -> {
-                AppLog.i("DLNA", "${device.name} started the song from its beginning: asked for $at again")
+                AppLog.i("DLNA", "\"${device.name}\" started the song from its beginning: asked for $at again")
                 ask(place)
             }
             DlnaStart.Step.LOAD_AGAIN -> {
-                AppLog.w("DLNA", "${device.name} doesn't play from $at ($transportState, ${place.tookMs(now)} ms after it was asked): the song is sent again")
+                AppLog.w("DLNA", "\"${device.name}\" doesn't play from $at ($transportState, ${place.tookMs(now)} ms after it was asked): the song is sent again")
                 if (place.by == DlnaStart.By.SERVER) partWayFailedNow("$transportState")
                 positionMs = if (wasThere && place.toMs > 0) currentPositionNow() else place.toMs
                 load(play = true, again = true)
             }
             DlnaStart.Step.GIVE_UP -> {
-                AppLog.w("DLNA", "${device.name} didn't go to $at: it's at ${relMs?.let { (startsAtMs + it) / 1000 }}s ($transportState)")
+                AppLog.w("DLNA", "\"${device.name}\" didn't go to $at: it's at ${relMs?.let { (startsAtMs + it) / 1000 }}s ($transportState)")
                 start = null
                 return true
             }
@@ -681,11 +681,11 @@ class DlnaPlayer(
         currentUrl = nextUrl
         if (at < 0) {
             // Removed from the queue meanwhile: play what's now next instead.
-            AppLog.i("DLNA", "${device.name} moved on to a song no longer in the queue")
+            AppLog.i("DLNA", "\"${device.name}\" moved on to a song no longer in the queue")
             next()
             return true
         }
-        AppLog.i("DLNA", "Song $nextId on ${device.name}, without a gap")
+        AppLog.i("DLNA", "Song $nextId on \"${device.name}\", without a gap")
         start = null
         startsAtMs = 0
         index = at
@@ -738,17 +738,17 @@ class DlnaPlayer(
             when {
                 error is kotlinx.coroutines.CancellationException -> throw error
                 error == null -> {
-                    if (takesNext != true) AppLog.i("DLNA", "${device.name} takes the next song ahead: songs follow without a gap")
+                    if (takesNext != true) AppLog.i("DLNA", "\"${device.name}\" takes the next song ahead: songs follow without a gap")
                     takesNext = true
                     // Only kept when the device is still on the same song.
                     if (forIndex == index) sentNext = Triple(nextIndex, item.mediaId, url)
-                    AppLog.d("DLNA", "Next song ${item.mediaId} handed to ${device.name}")
+                    AppLog.d("DLNA", "Next song ${item.mediaId} handed to \"${device.name}\"")
                 }
                 DlnaQueue.nextRefused(error?.message) -> {
                     takesNext = false
-                    AppLog.i("DLNA", "${device.name} can't take the next song ahead (${error?.message}): songs change with a short gap")
+                    AppLog.i("DLNA", "\"${device.name}\" can't take the next song ahead (${error?.message}): songs change with a short gap")
                 }
-                else -> AppLog.w("DLNA", "Next song to ${device.name} failed: ${error?.message}")
+                else -> AppLog.w("DLNA", "Next song to \"${device.name}\" failed: ${error?.message}")
             }
         }
     }

@@ -37,7 +37,7 @@ class FavouriteAlbums(
         set(if (on) _ids.value + ids else _ids.value - ids.toSet())
         scope.launch {
             runCatching { ids.forEach { if (on) source.starAlbum(it) else source.unstarAlbum(it) } }
-                .onSuccess { AppLog.i("Favorites", "${if (on) "Favourite" else "No longer favourite"}: album ${album.id} ${album.name}") }
+                .onSuccess { AppLog.i("Favorites", "${if (on) "Favourite" else "No longer favourite"}: album ${album.id} \"${album.name}\"") }
                 .onFailure {
                     AppLog.w("Favorites", "Navidrome ${if (on) "star" else "unstar"} for album ${album.id} failed: ${it.message}")
                     set(if (on) _ids.value - ids.toSet() else _ids.value + ids)

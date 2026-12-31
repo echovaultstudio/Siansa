@@ -91,7 +91,7 @@ fun PinnedCardSection(nav: NavController, card: PinnedCard, aiDown: String?) {
 private fun app.siansa.AppGraph.playPinnedMix(mix: app.siansa.data.Mix, whole: app.siansa.data.Mix) {
     scope.launch {
         if (mix.selectorId.startsWith("beats-") && mixes.get(mix.id) == null) {
-            runCatching { mixes.save(whole) }.onFailure { AppLog.w("Cards", "The mix ${mix.title} wasn't kept: ${it.message}") }
+            runCatching { mixes.save(whole) }.onFailure { AppLog.w("Cards", "The mix \"${mix.title}\" wasn't kept: ${it.message}") }
         }
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { mixResume.play(mix) }
     }

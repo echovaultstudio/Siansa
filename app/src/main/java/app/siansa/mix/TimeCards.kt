@@ -69,7 +69,7 @@ class TimeCards(private val graph: AppGraph) {
                 // Only a finished month or year is kept for good: a day and the card's times move on every day.
                 val lasting = plan.kind != TimeListKind.DAY && plan.kind != TimeListKind.RANGE
                 runCatching { graph.insights.topOnce(plan.window, plan.key, limit, lasting) }
-                    .onFailure { AppLog.w("TimeCard", "${plan.title} not made: ${it.message}") }
+                    .onFailure { AppLog.w("TimeCard", "\"${plan.title}\" not made: ${it.message}") }
                     .getOrNull()?.takeIf { it.complete || it.songs.isNotEmpty() }
                     ?.tracks?.mapNotNull { t -> t.song?.let { PlayedSong(it, t.plays.toInt()) } }
             },

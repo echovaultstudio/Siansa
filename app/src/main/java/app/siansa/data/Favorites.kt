@@ -133,7 +133,7 @@ class Favorites(
             .onFailure { AppLog.w("Favorites", "Navidrome ${if (liked) "star" else "unstar"} for $who failed: ${it.message}") }
             .isSuccess
         if (!ok) return false
-        AppLog.i("Favorites", "${if (liked) "Liked" else "Unliked"} ${song.id} ${song.title} for $who")
+        AppLog.i("Favorites", "${if (liked) "Liked" else "Unliked"} ${song.id} \"${song.title}\" for $who")
         // Read it back: Navidrome answered OK, but say so in the log if the song still isn't (un)liked there.
         runCatching { api.song(song.id).starred }
             .onSuccess { now ->
@@ -151,12 +151,12 @@ class Favorites(
         // has it send their listens on (Siansa Beats 0.29.2), and keeps nothing else.
         if (s.beatsScrobbleReady) {
             runCatching { beats?.invoke(app.siansa.net.BeatsListens.LOVES, app.siansa.net.BeatsListens.love(app.siansa.net.BeatsListens.listener(s), song, liked)) }
-                .onSuccess { AppLog.i("Favorites", "Siansa Beats: ${if (liked) "loved" else "unloved"} ${song.artist} – ${song.title}") }
+                .onSuccess { AppLog.i("Favorites", "Siansa Beats: ${if (liked) "loved" else "unloved"} \"${song.artist}\" – \"${song.title}\"") }
                 .onFailure { AppLog.w("Favorites", "Siansa Beats love failed: ${it.message}") }
         }
         if (s.lastFmReady) {
             runCatching { lastFm.love(LastFmApi.Keys(s.lastFmApiKey, s.lastFmSecret, s.lastFmSession), song, liked) }
-                .onSuccess { AppLog.i("Favorites", "Last.fm: ${if (liked) "loved" else "unloved"} ${song.artist} – ${song.title}") }
+                .onSuccess { AppLog.i("Favorites", "Last.fm: ${if (liked) "loved" else "unloved"} \"${song.artist}\" – \"${song.title}\"") }
                 .onFailure { AppLog.w("Favorites", "Last.fm love failed: ${it.message}") }
         } else {
             AppLog.i(

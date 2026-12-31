@@ -110,7 +110,7 @@ private suspend fun artistPage(graph: app.siansa.AppGraph, id: String): ArtistPa
     }
     val remote = graph.source.artist(id)
     val (own, others) = ownAndOthers(graph, remote)
-    AppLog.d("Artist", "${remote.artist.name} from the server: ${own.size} own albums, ${others.size} appears on")
+    AppLog.d("Artist", "\"${remote.artist.name}\" from the server: ${own.size} own albums, ${others.size} appears on")
     return ArtistPage(remote.artist, own.sortedByDescending { it.year ?: 0 }, graph.library.allSongsOf(remote.artist), others)
 }
 
@@ -129,7 +129,7 @@ private suspend fun listedOnServer(graph: app.siansa.AppGraph, page: ArtistPage)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        AppLog.d("Artist", "The server's albums for ${page.artist.name} not read: ${e.message}")
+        AppLog.d("Artist", "The server's albums for \"${page.artist.name}\" not read: ${e.message}")
         emptyList()
     }
 }

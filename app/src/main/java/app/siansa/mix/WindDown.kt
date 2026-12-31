@@ -51,7 +51,7 @@ class WindDown(private val graph: AppGraph) {
             // instead of the rest of the new list (issue #330).
             graph.player.newQueues.collectLatest { first ->
                 if (!graph.sleepTimer.windingDown()) return@collectLatest
-                AppLog.i("Sleep", "Wind down: something new is playing, steering again from ${first.title}")
+                AppLog.i("Sleep", "Wind down: something new is playing, steering again from \"${first.title}\"")
                 steer(first)
             }
         }
@@ -90,7 +90,7 @@ class WindDown(private val graph: AppGraph) {
         if (calm.isEmpty()) return
         // The switch may have been turned off while AudioMuse was searching.
         if (!timer.windingDown()) return
-        AppLog.i("Sleep", "Wind down: ${calm.size} songs from ${current.title} toward calmer ones")
+        AppLog.i("Sleep", "Wind down: ${calm.size} songs from \"${current.title}\" toward calmer ones")
         withContext(Dispatchers.Main) {
             // A song radio would top the queue back up with songs like the old ones.
             graph.songRadio.stop()

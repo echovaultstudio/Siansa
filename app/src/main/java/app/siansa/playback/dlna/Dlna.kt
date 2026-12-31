@@ -76,7 +76,7 @@ object Dlna {
         if (now == _original.value) return
         _original.value = now
         prefs?.edit()?.putStringSet(ORIGINAL, now)?.apply()
-        AppLog.i("DLNA", "${device.name}: " + if (on) "original files when it plays them" else "MP3 320")
+        AppLog.i("DLNA", "\"${device.name}\": " + if (on) "original files when it plays them" else "MP3 320")
     }
 
     internal val http: OkHttpClient = OkHttpClient.Builder()
@@ -87,7 +87,7 @@ object Dlna {
     /** Plays on [device]; null brings the music back to the phone. */
     fun select(device: DlnaDevice?) {
         if (device?.id == _selected.value?.id) return
-        AppLog.i("DLNA", if (device != null) "Play on ${device.name}" else "Back to the phone")
+        AppLog.i("DLNA", if (device != null) "Play on \"${device.name}\"" else "Back to the phone")
         _connecting.value = device != null
         _selected.value = device
     }
@@ -106,7 +106,7 @@ object Dlna {
      */
     internal fun lost(device: DlnaDevice, why: String) {
         if (_selected.value?.id != device.id) return
-        AppLog.w("DLNA", "Lost ${device.name} ($why); music back on the phone, paused")
+        AppLog.w("DLNA", "Lost \"${device.name}\" ($why); music back on the phone, paused")
         _connecting.value = false
         _selected.value = null
         _lost.tryEmit(device.name)
@@ -133,7 +133,7 @@ object Dlna {
                 if (kept != known) prefs.edit().putStringSet(KNOWN, kept).apply()
                 if (!firstLogged) {
                     firstLogged = true
-                    AppLog.i("DLNA", "First TV or speaker (${device.name}) after ${System.currentTimeMillis() - started} ms, $how")
+                    AppLog.i("DLNA", "First TV or speaker (\"${device.name}\") after ${System.currentTimeMillis() - started} ms, $how")
                 }
             }
             // Android drops multicast answers unless an app asks for them.
@@ -206,7 +206,7 @@ object Dlna {
         // Which formats it plays, for sending original files (beta testers #23); null when it doesn't say.
         val formats = device.connectionUrl?.let { url ->
             runCatching { Upnp.sinkFormats(Upnp.value(soap(url, Upnp.CONNECTION_MANAGER, "GetProtocolInfo"), "Sink")) }
-                .onFailure { AppLog.d("DLNA", "${device.name} didn't say which formats it plays: ${it.message}") }
+                .onFailure { AppLog.d("DLNA", "\"${device.name}\" didn't say which formats it plays: ${it.message}") }
                 .getOrNull()?.takeIf { it.isNotEmpty() }
         }
         device.copy(formats = formats)

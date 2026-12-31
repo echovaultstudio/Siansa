@@ -240,8 +240,14 @@ val bundleChangelog = tasks.register<BundleChangelog>("bundleChangelog") {
     changelog.set(rootProject.layout.projectDirectory.file("CHANGELOG.md"))
 }
 
+// The words the app's own code writes to its log (log/LogCleaner.kt).
+val logWords = tasks.register<app.siansa.build.LogWords>("logWords") {
+    sources.from(layout.projectDirectory.dir("src/main/java"))
+}
+
 androidComponents {
     onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(logWords, app.siansa.build.LogWords::getOutputDir)
         variant.sources.assets?.addGeneratedSourceDirectory(bundleChangelog, BundleChangelog::outputDir)
     }
 }

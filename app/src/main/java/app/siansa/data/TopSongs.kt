@@ -108,7 +108,7 @@ class TopSongs(
                 val entry = saved(artistId)
                 if (!shouldFetchTopSongsAhead(entry, System.currentTimeMillis())) return@launch
                 val artist = library.artist(artistId) ?: return@launch
-                AppLog.d(TAG, "Fetching popular songs of ${artist.name} ahead")
+                AppLog.d(TAG, "Fetching popular songs of \"${artist.name}\" ahead")
                 refresh(artist, library.songsOf(artist))
             } catch (e: CancellationException) {
                 throw e

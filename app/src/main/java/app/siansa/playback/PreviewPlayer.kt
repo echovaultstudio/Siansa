@@ -47,17 +47,17 @@ class PreviewPlayer(private val pauseMusic: () -> Unit) {
                 }
                 setOnCompletionListener { if (_playing.value?.id == id) stop() }
                 setOnErrorListener { _, what, extra ->
-                    AppLog.w("Preview", "Couldn't play the preview of $label ($what, $extra)")
+                    AppLog.w("Preview", "Couldn't play the preview of \"$label\" ($what, $extra)")
                     if (_playing.value?.id == id) stop()
                     true
                 }
                 prepareAsync()
             }
         }.onFailure {
-            AppLog.w("Preview", "Couldn't play the preview of $label: ${it.message}")
+            AppLog.w("Preview", "Couldn't play the preview of \"$label\": ${it.message}")
             _playing.value = null
         }.getOrNull()
-        AppLog.i("Preview", "Previewing $label")
+        AppLog.i("Preview", "Previewing \"$label\"")
     }
 
     /** Shows [id] as loading while its preview is looked up. */

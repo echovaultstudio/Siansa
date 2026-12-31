@@ -183,6 +183,17 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
+// The words the app's own code writes to its log (log/LogCleaner.kt), as in the phone app.
+val logWords = tasks.register<app.siansa.build.LogWords>("logWords") {
+    sources.from(shared.resolve("java"), layout.projectDirectory.dir("src/main/java"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(logWords, app.siansa.build.LogWords::getOutputDir)
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)

@@ -107,7 +107,7 @@ class MixGenerator(private val graph: AppGraph) {
         val daily = graph.settings.current.dailyMix
         if (!daily.tuned) return vibe
         val tuned = daily.applyTo(vibe)
-        AppLog.i("Mix", "Today's mix tuned over ${vibe.name}: ${tuned.length} songs, ${tuned.surprise} % surprise, " +
+        AppLog.i("Mix", "Today's mix tuned over \"${vibe.name}\": ${tuned.length} songs, ${tuned.surprise} % surprise, " +
             "leaving out ${tuned.leaveOutTopPlayed} most played, ${tuned.repeatDays} days before a repeat")
         return tuned
     }
@@ -171,7 +171,7 @@ class MixGenerator(private val graph: AppGraph) {
         } else {
             fallbackPlan(selector, situation, bySound)
         }
-        AppLog.i("Mix", "${selector.name}: \"${plan.title}\" · search \"${plan.query}\" · steer ${plan.steering.joinToString { (if (it.more) "+" else "-") + it.term }.ifEmpty { "none" }} · ai=${plan.ai}")
+        AppLog.i("Mix", "\"${selector.name}\": \"${plan.title}\" · search \"${plan.query}\" · steer ${plan.steering.joinToString { (if (it.more) "+" else "-") + it.term }.ifEmpty { "none" }} · ai=${plan.ai}")
 
         // The mix is then picked from the music shown, by genre (beta #25).
         if (!bySound) return fromLibrary(selector, plan, date, id, exclude, otherArtists, emptyList())
@@ -186,7 +186,7 @@ class MixGenerator(private val graph: AppGraph) {
         // Songs another mix of the same carousel has today stay out (issue #253).
         pool.keys.removeAll(exclude)
         if (pool.isEmpty()) {
-            AppLog.i("Mix", "${selector.name}: ${graph.soundBy(BeatsSound.WORDS).label} found nothing; picking from the library")
+            AppLog.i("Mix", "\"${selector.name}\": ${graph.soundBy(BeatsSound.WORDS).label} found nothing; picking from the library")
             return fromLibrary(selector, plan, date, id, exclude, otherArtists, emptyList())
         }
 
@@ -213,7 +213,7 @@ class MixGenerator(private val graph: AppGraph) {
         )
         val picked = picker.pick(pool.values.toList(), surprise)
         val fresh = picked.count { it.id !in recent }
-        AppLog.i("Mix", "${selector.name}: ${pool.size} matches, ${surprise.size} from alchemy, left out ${leaveOut.size} most played, " +
+        AppLog.i("Mix", "\"${selector.name}\": ${pool.size} matches, ${surprise.size} from alchemy, left out ${leaveOut.size} most played, " +
             "picked ${picked.size} (${picked.count { s -> surprise.any { it.id == s.id } }} surprise, $fresh not heard lately)")
 
         val songs = resolveHits(picked)
@@ -221,7 +221,7 @@ class MixGenerator(private val graph: AppGraph) {
         // The music shown is mostly not what AudioMuse analysed (only kids' library shown, beta #25): the rest
         // comes from the library, by genre.
         if (songs.size < selector.length / 2) {
-            AppLog.i("Mix", "${selector.name}: only ${songs.size} of ${graph.soundBy(BeatsSound.WORDS).whose} songs are in the music shown; the rest from the library")
+            AppLog.i("Mix", "\"${selector.name}\": only ${songs.size} of ${graph.soundBy(BeatsSound.WORDS).whose} songs are in the music shown; the rest from the library")
             return fromLibrary(selector, plan, date, id, exclude, otherArtists, songs)
         }
         return Mix(

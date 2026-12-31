@@ -115,7 +115,7 @@ class Similar(private val graph: AppGraph) {
                 AppLog.w("Similar", app.siansa.net.AudioMuseErrors.PLUGIN_MISSING + " Similar artists and albums need it; asking again in an hour.")
                 pluginMissingOn = graph.settings.current.audioMuseUrl to System.currentTimeMillis()
             } else {
-                AppLog.d("Similar", "No plugin artists like $name: ${e.message}")
+                AppLog.d("Similar", "No plugin artists like \"$name\": ${e.message}")
             }
             return emptyList()
         }
@@ -128,7 +128,7 @@ class Similar(private val graph: AppGraph) {
             val id = local?.id ?: songs[hit.trackId]?.artistId ?: return@mapNotNull null
             SimilarArtist(id, local?.name ?: hit.artist, local?.coverArt, null)
         }
-        AppLog.i("Similar", "Artists like $name: ${out.size} of ${hits.size} found here")
+        AppLog.i("Similar", "Artists like \"$name\": ${out.size} of ${hits.size} found here")
         return out
     }
 

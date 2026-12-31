@@ -103,7 +103,7 @@ class Scrobbler(
         // One rule for every place a listen goes (the server, Siansa Beats, Last.fm, ListenBrainz): Settings ›
         // Scrobbling › When a song counts.
         if (!listenCounts(durationMs, listenedMs, percent)) {
-            AppLog.i("Scrobble", "Not counted: ${song.title} (heard ${listenedMs / 1000}s of ${song.durationSec}s, needs $percent% or 4 min)")
+            AppLog.i("Scrobble", "Not counted: \"${song.title}\" (heard ${listenedMs / 1000}s of ${song.durationSec}s, needs $percent% or 4 min)")
             return
         }
         val s = settings.current
@@ -111,7 +111,7 @@ class Scrobbler(
         if (targets.isEmpty()) return
         scope.launch {
             if (!scrobbles(song, s.scrobbleOffUsers)) {
-                AppLog.i("Scrobble", "Not sent: ${song.title} is from user ${sourceOf(song.id) + 1}, whose songs aren't scrobbled")
+                AppLog.i("Scrobble", "Not sent: \"${song.title}\" is from user ${sourceOf(song.id) + 1}, whose songs aren't scrobbled")
                 return@launch
             }
             val albumArtist = albumArtist(song)
@@ -131,7 +131,7 @@ class Scrobbler(
         if (!s.beatsSkipsReady || !skipCounts(song.durationSec * 1000L, listenedMs, s.scrobblePercent)) return
         scope.launch {
             if (!scrobbles(song, s.scrobbleOffUsers)) return@launch
-            AppLog.i("Scrobble", "Skipped: ${song.title} (heard ${listenedMs / 1000}s of ${song.durationSec}s)")
+            AppLog.i("Scrobble", "Skipped: \"${song.title}\" (heard ${listenedMs / 1000}s of ${song.durationSec}s)")
             pending.update { it + PendingListen(song, startedAtMs / 1000, setOf(BEATS_SKIP), heardSec = listenedMs / 1000) }
             flush()
         }
@@ -140,7 +140,7 @@ class Scrobbler(
     /** The album's artist when the library knows it; a lookup that fails is no reason to lose the listen. */
     private suspend fun albumArtist(song: Song): String? =
         runCatching { albumArtistOf(song)?.trim()?.takeIf { it.isNotBlank() } }
-            .onFailure { AppLog.d("Scrobble", "No album artist for ${song.title}: ${it.message}") }.getOrNull()
+            .onFailure { AppLog.d("Scrobble", "No album artist for \"${song.title}\": ${it.message}") }.getOrNull()
 
     /** Sends every waiting listen, oldest first; whatever still fails stays for next time. */
     /** Listens still waiting to be sent to Last.fm or ListenBrainz (shown under Settings › Services). */
@@ -186,7 +186,7 @@ class Scrobbler(
                 BEATS, BEATS_SKIP -> "Siansa Beats"
                 else -> target
             }
-            AppLog.w("Scrobble", "$name failed for ${item.song.title}: ${it.message}")
+            AppLog.w("Scrobble", "$name failed for \"${item.song.title}\": ${it.message}")
         }.isSuccess
     }
 

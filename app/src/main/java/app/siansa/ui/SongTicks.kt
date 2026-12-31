@@ -333,7 +333,7 @@ internal class TickActions(private val graph: AppGraph, private val ticks: SongT
         val list = ticks.removable ?: return
         val places = ticks.places(list)
         sheet = null
-        AppLog.i("Ticks", "Remove from ${list.name}: ${places.size} songs")
+        AppLog.i("Ticks", "Remove from \"${list.name}\": ${places.size} songs")
         // Not until they're gone: when that fails they stay ticked, to try again.
         val gone = places.map { list.ticks[it] }
         list.remove?.invoke(places) { ticks.untick(gone) }

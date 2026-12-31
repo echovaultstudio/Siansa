@@ -241,20 +241,24 @@ object AppLog {
 
     /**
      * The diagnostics archive (issue #237): readable log, structured events, the recent events kept in
-     * memory, the last crash's events if there was one, and a manifest. Everything is already redacted.
+     * memory, the last crash's events if there was one, and a manifest. Everything is already redacted. With a
+     * [cleaner], also the copy for the error tracker ([LogCleaner]): its being there is the sender's permission.
      */
-    fun exportArchive(target: File): File {
+    fun exportArchive(target: File, cleaner: LogCleaner? = null): File {
         RequestTally.flush()
         val recentFile = File(target.parentFile, "recent.jsonl").apply {
             parentFile?.mkdirs()
             writeText(recent.snapshot().joinToString("\n", postfix = "\n") { it.toJson() })
         }
+        val cleaned = cleaner?.write(File(target.parentFile, LogCleaner.FILE), events.files())
         val parts = text.files().map { DiagnosticZip.Part(it.name, it) } +
             events.files().map { DiagnosticZip.Part(it.name, it) } +
             listOf(DiagnosticZip.Part("recent.jsonl", recentFile)) +
-            listOfNotNull(crashFile.takeIf { it.exists() }?.let { DiagnosticZip.Part("crash-last.jsonl", it) })
+            listOfNotNull(crashFile.takeIf { it.exists() }?.let { DiagnosticZip.Part("crash-last.jsonl", it) }) +
+            listOfNotNull(cleaned?.let { DiagnosticZip.Part(LogCleaner.FILE, it) })
         DiagnosticZip.write(target, parts, about + mapOf("logging_on" to enabled), System.currentTimeMillis())
         recentFile.delete()
+        cleaned?.delete()
         return target
     }
 

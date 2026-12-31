@@ -501,7 +501,7 @@ class LibraryRepository(context: Context) {
             )
             .onlyDownloadedSongs()
         val all = (onReleases + songsCredited(artist) + songsOf(artist)).distinctBy { it.id }
-        AppLog.d("Library", "${artist.name}: ${onReleases.size} songs on ${releases.size} releases, ${all.size - onReleases.size} elsewhere")
+        AppLog.d("Library", "\"${artist.name}\": ${onReleases.size} songs on ${releases.size} releases, ${all.size - onReleases.size} elsewhere")
         return all
     }
 
@@ -564,7 +564,7 @@ class LibraryRepository(context: Context) {
         val songs = creditedSongs(found, artist.id, artist.name) { it in own }
             .sortedWith(compareBy<Song>({ it.album }, { it.disc ?: 0 }, { it.track ?: 0 }))
         val shown = onlyDownloaded()?.songs(songs) ?: songs
-        AppLog.d("Library", "Songs crediting ${artist.name}: ${shown.size} of ${found.size} checked")
+        AppLog.d("Library", "Songs crediting \"${artist.name}\": ${shown.size} of ${found.size} checked")
         return shown
     }
 

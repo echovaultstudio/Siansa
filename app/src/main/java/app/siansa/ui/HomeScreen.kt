@@ -634,7 +634,7 @@ private fun HomeContent(nav: NavController) {
                             noVibe != null && todayMix && todayAsked && error == null -> NoVibeCard(
                                 noVibe,
                                 onTurnOn = { vibe ->
-                                    AppLog.i("Home", "Turned on the vibe ${vibe.name} for Today's mix")
+                                    AppLog.i("Home", "Turned on the vibe \"${vibe.name}\" for Today's mix")
                                     graph.scope.launch(Dispatchers.Main) {
                                         graph.selectors.save(vibe.copy(enabled = true))
                                         // A mix being made for a tile further down comes first: only one is made at a time.

@@ -39,7 +39,7 @@ class Radios(private val graph: AppGraph) {
     private val wordsPath = app.siansa.net.BeatsSound.WORDS
 
     suspend fun mood(radio: MoodRadio): List<Song> {
-        AppLog.i("Radio", "Mood radio ${radio.name}")
+        AppLog.i("Radio", "Mood radio \"${radio.name}\"")
         val songs = graph.generator.soundSearch(radio.query, 120)
         if (songs.isEmpty()) throw MixException(graph.foundNothing(wordsPath, "for ${radio.name}"))
         return varied(songs, 60)
@@ -54,7 +54,7 @@ class Radios(private val graph: AppGraph) {
     }
 
     suspend fun genre(name: String): List<Song> {
-        AppLog.i("Radio", "Genre radio $name")
+        AppLog.i("Radio", "Genre radio \"$name\"")
         // The songs Siansa Beats hears in the genre when it's there (a random 300 of them); the songs' tags otherwise.
         val heard = graph.beatsGenres.songIds(name, 300)?.let { ids ->
             graph.library.keepSyncedSongs(graph.library.songs(ids), "Genre radio").distinctBy { it.id }
@@ -125,12 +125,12 @@ class Radios(private val graph: AppGraph) {
         if (own.isEmpty()) throw MixException("No songs of ${artist.name} on the phone")
         val plays = ArtistRadioMix.playCounts(
             offline = graph.connection.current.offline,
-            onMissing = { AppLog.w("Radio", "Play counts of ${artist.name}: $it; their songs at random") },
+            onMissing = { AppLog.w("Radio", "Play counts of \"${artist.name}\": $it; their songs at random") },
         ) { graph.source.artistSongPlays(artist.id) }
         val key = { s: Song -> app.siansa.data.normalizeKey(s.title) + "|" + app.siansa.data.normalizeKey(s.album) }
         val songs = ArtistRadioMix.mostPlayed(own, plays, keyOf = key)
         val playedKeys = plays.filter { it.playCount > 0 }.mapTo(HashSet()) { key(it.song) }
-        AppLog.i("Radio", "Artist radio ${artist.name} from their page: ${songs.size} songs, ${songs.count { key(it) in playedKeys }} played before, most played first (counts for ${plays.size} songs from the server)")
+        AppLog.i("Radio", "Artist radio \"${artist.name}\" from their page: ${songs.size} songs, ${songs.count { key(it) in playedKeys }} played before, most played first (counts for ${plays.size} songs from the server)")
         return songs
     }
 
@@ -143,7 +143,7 @@ class Radios(private val graph: AppGraph) {
      * from Last.fm and the like); otherwise the artist's own songs.
      */
     suspend fun artistMore(artist: Artist, already: List<Song>): RadioSongs {
-        AppLog.i("Radio", "Artist radio ${artist.id} ${artist.name}")
+        AppLog.i("Radio", "Artist radio ${artist.id} \"${artist.name}\"")
         val have = already.map { it.id }.toSet()
         val own = graph.library.songsOf(artist).shuffled()
         if (graph.settings.current.soundReady && own.isNotEmpty()) {
@@ -153,7 +153,7 @@ class Radios(private val graph: AppGraph) {
             if (alike.isNotEmpty()) {
                 val songs = ArtistRadioMix.mix(own, alike, have, 60)
                 val ownIds = own.map { it.id }.toSet()
-                AppLog.i("Radio", "Artist radio ${artist.name}: ${songs.size} songs, ${songs.count { it.id in ownIds }} of theirs, the rest sound like them (${graph.soundBy("/api/alchemy").label}, from ${minOf(own.size, ArtistRadioMix.SEEDS)} of their songs)")
+                AppLog.i("Radio", "Artist radio \"${artist.name}\": ${songs.size} songs, ${songs.count { it.id in ownIds }} of theirs, the rest sound like them (${graph.soundBy("/api/alchemy").label}, from ${minOf(own.size, ArtistRadioMix.SEEDS)} of their songs)")
                 // AudioMuse's picks are marked in the queue; the artist's own songs aren't.
                 return RadioSongs(songs, ArtistRadioMix.picked(songs, own))
             }
@@ -162,10 +162,10 @@ class Radios(private val graph: AppGraph) {
             .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; AppLog.w("Radio", "The music server's similar songs failed", it) }
             .getOrDefault(emptyList())
         if (similar.isNotEmpty()) {
-            AppLog.i("Radio", "Artist radio ${artist.name}: the music server's similar songs (${similar.size})")
+            AppLog.i("Radio", "Artist radio \"${artist.name}\": the music server's similar songs (${similar.size})")
             return RadioSongs(varied(local(similar), 60).filter { it.id !in have })
         }
-        AppLog.i("Radio", "Artist radio ${artist.name}: no similar songs anywhere; their own songs")
+        AppLog.i("Radio", "Artist radio \"${artist.name}\": no similar songs anywhere; their own songs")
         return RadioSongs(own.filter { it.id !in have }.take(60))
     }
 

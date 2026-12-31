@@ -35,7 +35,7 @@ class FavouriteArtists(
         set(if (on) _ids.value + artist.id else _ids.value - artist.id)
         scope.launch {
             runCatching { if (on) subsonic.starArtist(artist.id) else subsonic.unstarArtist(artist.id) }
-                .onSuccess { AppLog.i("Favorites", "${if (on) "Favourite" else "No longer favourite"}: artist ${artist.id} ${artist.name}") }
+                .onSuccess { AppLog.i("Favorites", "${if (on) "Favourite" else "No longer favourite"}: artist ${artist.id} \"${artist.name}\"") }
                 .onFailure {
                     AppLog.w("Favorites", "Navidrome ${if (on) "star" else "unstar"} for artist ${artist.id} failed: ${it.message}")
                     set(if (on) _ids.value - artist.id else _ids.value + artist.id)
