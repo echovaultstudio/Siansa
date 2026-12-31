@@ -26,6 +26,8 @@ servers, and nothing is ever changed on them.
 | Home's [Today's mix](home-and-mixes.md#todays-mix-from-siansa-beats) | One mix for this part of the day and the moment, across the kinds of music you play then, with no vibe needed (1.8) |
 | [Discover](discovery.md#discover): artists like yours, new releases, missing albums | Worked out each night from your listening, most of all this month (0.91); also on its own page under Listening › Discover |
 
+Every call behind this, and what the app sends with it, is listed in [API › Siansa Beats](api.md#siansa-beats).
+
 ## Set it up
 
 1. **Run Siansa Beats** on a Docker server that can reach your music server: one file and `docker compose up -d`.
