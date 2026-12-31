@@ -65,6 +65,25 @@ class ReportTest {
         assertTrue(json.contains("\"name\":\"Anna B\""))
     }
 
+    /** The address isn't needed; a mistyped one is said before sending. The server posts only what comes with "public". */
+    @Test fun anEmailAddressIsOptionalAndGoesAlong() {
+        fun problem(email: String) = Report.problem("The song stops after a minute", "It keeps playing", email = email)
+        val longest = "a@" + "${"b".repeat(60)}.".repeat(4) + "example"
+        assertTrue(longest.length <= Report.MAX_EMAIL)
+        listOf("", "  ", "anna@example.com", " a.b+c@mail.example.org ", "anna@müller.de", " $longest ").forEach { assertNull(it, problem(it)) }
+        listOf("anna", "anna@", "anna@example", "an na@example.com", "anna@example..com", "anna..b@example.com", ".anna@example.com", "${"a".repeat(65)}@example.com", "anna@exam,ple.com", longest + "x".repeat(20)).forEach { assertTrue(it, problem(it)!!.contains("email address")) }
+        val json = String(Base64.getUrlDecoder().decode(Report.header("First", "Second", emptyMap(), "EMBY", email = " anna@example.com ")))
+        assertTrue(json.contains("\"email\":\"anna@example.com\""))
+        assertTrue(json.contains("\"public\":true"))
+    }
+
+    @Test fun onlySiansasOwnForumIsOpened() {
+        fun topic(url: String) = Report.parse("""{"id":"ab12","topic":"$url"}""")!!.topic
+        assertEquals("https://forum.siansa.app/t/a/7", topic("https://forum.siansa.app/t/a/7"))
+        assertNull(topic("https://forum.siansa.app.evil.example/t/a/7"))
+        assertNull(Report.parse("""{"id":"ab12","topic":null}""")!!.topic)
+    }
+
     @Test fun parseReadsIdAndIssue() {
         val r = Report.parse("""{"id":"ab12","issue":7,"url":"https://github.com/echovaultstudio/Siansa/issues/7"}""")!!
         assertEquals("ab12", r.id)

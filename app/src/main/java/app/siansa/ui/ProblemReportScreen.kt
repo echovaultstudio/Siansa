@@ -17,8 +17,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,16 +53,17 @@ import java.util.concurrent.TimeUnit
 private sealed interface Sending {
     data object Idle : Sending
     data object Busy : Sending
-    data class Sent(val result: Report.Result) : Sending
+    data class Sent(val result: Report.Result, val emailGiven: Boolean) : Sending
     data class Failed(val why: String) : Sending
 }
 
-/**
- * Where a sent report can be followed (issue #1668): its issue in the Siansa repository, where reports go, on the phone
- * and the TV alike. It said "the beta testers repo", where reports went before.
- */
-internal fun reportFollowUp(issue: Int?): String =
-    if (issue != null) "It's issue #$issue in the Siansa repository on GitHub, where you can follow it." else "You'll see what becomes of it under Your reports, and on Home when it's done."
+/** Where a sent report can be followed: its topic on the forum, or its issue on GitHub, on the phone and the TV alike. */
+internal fun reportFollowUp(issue: Int?, topic: String? = null, emailGiven: Boolean = false): String = when {
+    topic != null -> "It's on the Siansa forum: ${Report.shortTopic(topic)}. " +
+        if (emailGiven) "You'll get an email when someone answers. To write back, sign up there with the same address." else "Sign up there to follow it and join in."
+    issue != null -> "It's issue #$issue in the Siansa repository on GitHub, where you can follow it."
+    else -> "You'll see what becomes of it under Your reports, and on Home when it's done."
+}
 
 /** What the report page holds: what it is, its words, and where it is. */
 internal data class ReportForm(
@@ -70,6 +73,7 @@ internal data class ReportForm(
     val logging: Boolean,
     val repeated: Boolean,
     val name: String = "",
+    val email: String = "",
     val busy: Boolean = false,
     val error: String? = null,
     val ready: Boolean = true,
@@ -83,6 +87,7 @@ internal class ReportActions(
     val onLogging: (Boolean) -> Unit = {},
     val onRepeated: (Boolean) -> Unit = {},
     val onName: (String) -> Unit = {},
+    val onEmail: (String) -> Unit = {},
     val onSend: () -> Unit = {},
 )
 
@@ -92,7 +97,7 @@ private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cac
     val archive = if (form.kind.needsLog) AppLog.exportArchive(File(cache, "logs/siansa-report.zip")) else null
     val request = Request.Builder()
         .url(Report.URL)
-        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind, form.name))
+        .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind, form.name, form.email))
         .header(MyReports.HEADER, key)
         .post(archive?.asRequestBody(zip) ?: ByteArray(0).toRequestBody(zip))
         .build()
@@ -101,7 +106,7 @@ private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cac
         val body = response.body?.string().orEmpty()
         archive?.delete()
         if (response.isSuccessful) {
-            Report.parse(body)?.let { Sending.Sent(it) } ?: Sending.Failed("The server's answer wasn't understood.")
+            Report.parse(body)?.let { Sending.Sent(it, form.email.isNotBlank()) } ?: Sending.Failed("The server's answer wasn't understood.")
         } else {
             AppLog.w("Report", "Report refused: HTTP ${response.code}")
             Sending.Failed(Report.failure(response.code))
@@ -114,7 +119,7 @@ private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cac
 
 /**
  * Report or suggest: a bug, a feature request or feedback to the Siansa team. A bug takes two short answers and the whole
- * log, kept private on the Siansa server; the others are words alone.
+ * log, kept private on the Siansa server; the others are words alone. The words are posted where they can be answered.
  */
 @Composable
 fun ProblemReportScreen(nav: NavController) {
@@ -128,12 +133,13 @@ fun ProblemReportScreen(nav: NavController) {
     var expected by rememberSaveable { mutableStateOf("") }
     var repeated by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf(graph.myReports.name) }
+    var email by rememberSaveable { mutableStateOf(graph.myReports.email) }
     var sending by remember { mutableStateOf<Sending>(Sending.Idle) }
     val logBytes = AppLog.sizeBytes()
-    val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated, kind)
+    val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated, kind, email)
     val state = sending
     val form = ReportForm(
-        kind, happened, expected, settings.logging, repeated, name,
+        kind, happened, expected, settings.logging, repeated, name, email,
         busy = state is Sending.Busy, error = (state as? Sending.Failed)?.why, ready = problem == null,
     )
 
@@ -141,7 +147,7 @@ fun ProblemReportScreen(nav: NavController) {
         sending = Sending.Busy
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                graph.myReports.sending(form.name) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
+                graph.myReports.sending(form.name, form.email) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
             }
             if (result is Sending.Sent) graph.myReports.sent()
             sending = result
@@ -158,7 +164,7 @@ fun ProblemReportScreen(nav: NavController) {
             verticalArrangement = Arrangement.spacedBy(Space.Medium),
         ) {
             if (state is Sending.Sent) {
-                ReportSent(kind, state.result, nav)
+                ReportSent(kind, state, nav)
             } else {
                 ReportBody(
                     form,
@@ -173,6 +179,7 @@ fun ProblemReportScreen(nav: NavController) {
                         },
                         onRepeated = { repeated = it },
                         onName = { name = it.take(MyReports.MAX_NAME) },
+                        onEmail = { email = it },  // never cut: a shorter address could be somebody else's
                         onSend = ::send,
                     ),
                 )
@@ -184,19 +191,20 @@ fun ProblemReportScreen(nav: NavController) {
     }
 }
 
-/** The page once a report is in: its id, and the issue to follow it in. */
+/** The page once a report is in: its id, and where to follow it. */
 @Composable
-private fun ReportSent(kind: ReportKind, result: Report.Result, nav: NavController) {
+private fun ReportSent(kind: ReportKind, sent: Sending.Sent, nav: NavController) {
     val context = LocalContext.current
     Text("Thank you", style = TextStyles.Title)
-    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue))
+    val result = sent.result
+    Hint("${kind.thanks} (id ${result.id}). " + reportFollowUp(result.issue, result.topic, sent.emailGiven))
     // A TV usually has no web browser to open it in (issue #860).
-    result.url?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
+    (result.topic ?: result.url)?.takeIf { !app.siansa.BuildConfig.TV_APP }?.let { url ->
         OutlinedButton(modifier = Modifier.focusRing(), onClick = {
             openInBrowser(context, url)
-        }) { Text("Open the issue") }
+        }) { Text(if (result.topic != null) "Open it on the forum" else "Open the issue") }
     }
-    if (result.issue == null) {
+    if (result.issue == null && result.topic == null) {
         OutlinedButton(onClick = { nav.navigate("settings/my-reports") }, modifier = Modifier.focusRing()) { Text("Your reports") }
     }
     OutlinedButton(onClick = { nav.back() }, modifier = Modifier.tvFocusGroup().focusRing()) { Text("Done") }
@@ -222,7 +230,12 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
         Hint(reportPrivacy(kind))
         ReportField(form.happened, actions.onHappened, kind.first, "report-happened", lines = if (kind.second == null) 5 else 3)
         kind.second?.let { ReportField(form.expected, actions.onExpected, it, "report-expected", lines = 2) }
-        NameField(form.name, actions.onName)
+        WhoField(form.name, actions.onName, "Your name (optional)", "Only the Siansa team sees it", "report-name")
+        WhoField(
+            form.email, actions.onEmail, "Your email (optional)",
+            "So we can ask you about it. You get an email when someone answers on the forum. It's never shown there.",
+            "report-email", KeyboardType.Email,
+        )
         if (kind.needsLog) RepeatedRow(form, actions.onRepeated)
         form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {
@@ -239,27 +252,32 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
 
 /** What becomes of what's sent: who sees the words, that a bug's log stays private, and that nothing else has a log. */
 internal fun reportPrivacy(kind: ReportKind): String =
-    "This goes to the Siansa team with the app version, your device's model and a random ID, so we can tell you when it's done. If we take it up, " +
-        "your words, app version and device model are posted in Siansa's public GitHub repository, without your name or ID. " +
+    (if (kind == ReportKind.BUG) "What you write is posted on GitHub and on the Siansa forum" else "What you write is posted on the Siansa forum") +
+        ", where anyone can read it, with the app and Android version, your device's model and your kind of music server. " +
+        "Your name and email aren't. " +
+        "A random ID goes to the Siansa team with it, so we can tell you when it's done. " +
         if (kind.needsLog) {
             "The log stays private: it holds your server's address and what you played, with passwords, tokens and API keys removed, and may be read with AI tools."
         } else {
             "No log is sent."
         }
 
-/** Who it's from, if they want to say: only the Siansa team sees it. */
+/** Who it's from, if they want to say: a line with what it's for ([why]) under it. */
 @Composable
-private fun NameField(name: String, onName: (String) -> Unit) {
-    val label = "Your name (optional)"
+private fun WhoField(text: String, onText: (String) -> Unit, label: String, why: String, tag: String, keyboard: KeyboardType = KeyboardType.Text) {
     if (app.siansa.BuildConfig.TV_APP) {
-        TvTextBox(name, onName, label, Modifier.fillMaxWidth())
+        Column(verticalArrangement = Arrangement.spacedBy(Space.Tight)) {
+            TvTextBox(text, onText, label, Modifier.fillMaxWidth(), kind = if (keyboard == KeyboardType.Email) TvTextKind.EMAIL else TvTextKind.TEXT)
+            Hint(why)
+        }
     } else {
         OutlinedTextField(
-            name, onName,
+            text, onText,
             label = { Text(label) },
             singleLine = true,
-            supportingText = { Text("Only the Siansa team sees it") },
-            modifier = Modifier.fillMaxWidth().testTag("report-name"),
+            supportingText = { Text(why) },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+            modifier = Modifier.fillMaxWidth().testTag(tag),
             shape = FieldShape.Line,
         )
     }

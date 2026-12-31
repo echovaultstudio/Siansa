@@ -2522,7 +2522,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("report_bug") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.ReportBody(
-                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "The next song starts twice when a DJ mix is playing", "One smooth blend into the next song", logging = true, repeated = true),
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "The next song starts twice when a DJ mix is playing", "One smooth blend into the next song", logging = true, repeated = true, name = "Anna", email = "a.very.long.name.of.somebody@mail.example.com"),
                         app.siansa.ui.ReportActions(),
                     )
                 }
@@ -2559,12 +2559,12 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             },
             // Your reports: fixed with a note, taken up with long words, not planned, and just in.
             Scene("my_reports") {
-                fun report(id: String, kind: app.siansa.log.ReportKind, text: String, status: app.siansa.log.ReportStatus, version: String = "", note: String = "", url: String? = null) =
-                    app.siansa.log.MyReport(id, kind, text, 1_766_600_000_000, status, version, note, url)
+                fun report(id: String, kind: app.siansa.log.ReportKind, text: String, status: app.siansa.log.ReportStatus, version: String = "", note: String = "", url: String? = null, topic: String? = null) =
+                    app.siansa.log.MyReport(id, kind, text, 1_766_600_000_000, status, version, note, url, topic)
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Section)) {
                     app.siansa.ui.MyReportsBody(
                         listOf(
-                            report("312f919c", app.siansa.log.ReportKind.BUG, "The seek bar stops after going back a song", app.siansa.log.ReportStatus.FIXED, "9.1.0", "Thank you for the log, it showed the cause.", "https://github.com/echovaultstudio/Siansa/issues/1"),
+                            report("312f919c", app.siansa.log.ReportKind.BUG, "The seek bar stops after going back a song", app.siansa.log.ReportStatus.FIXED, "9.1.0", "Thank you for the log, it showed the cause.", "https://github.com/echovaultstudio/Siansa/issues/1", "https://forum.siansa.app/t/seek-bar/1"),
                             report("77aa0001", app.siansa.log.ReportKind.IDEA, "A sleep timer that fades the music out slowly over the last few songs. ".repeat(6), app.siansa.log.ReportStatus.OPEN),
                             report("77aa0002", app.siansa.log.ReportKind.IDEA, "A second equaliser", app.siansa.log.ReportStatus.DECLINED),
                             report("77aa0003", app.siansa.log.ReportKind.FEEDBACK, "The album pages look great", app.siansa.log.ReportStatus.RECEIVED),

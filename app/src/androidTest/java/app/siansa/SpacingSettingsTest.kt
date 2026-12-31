@@ -411,6 +411,9 @@ class SpacingSettingsTest : SpacingCheck() {
         compose.onNodeWithTag("reportKind-idea").performClick()
         compose.onAllNodesWithTag("report-steps").assertCountEquals(0)
         compose.onAllNodesWithTag("report-expected").assertCountEquals(1)
+        val fields = listOf("report-happened", "report-expected", "report-name", "report-email").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        val gaps = fields.zipWithNext().map { (a, b) -> b.top - a.bottom }
+        gaps.zipWithNext().forEach { (a, b) -> assertEven("Gap between report fields", a, b, 1.dp) }
         compose.onNodeWithTag("reportKind-feedback").performClick()
         compose.onAllNodesWithTag("report-expected").assertCountEquals(0)
     }

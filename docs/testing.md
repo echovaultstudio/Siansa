@@ -45,7 +45,8 @@ in Siansa, go to **Settings › Help › Show the log**, then **Share**, and att
 
 ## Suggest an idea
 
-In the app, **Settings › Help › Report or suggest** with **Feature request** or **Feedback** picked: just write, no log is sent.
+In the app, **Settings › Help › Report or suggest** with **Feature request** or **Feedback** picked: just write, no log is sent. It's posted on
+the [Siansa forum](https://forum.siansa.app), and with your email address you hear of each answer.
 Or on GitHub, [open a feature request](https://github.com/echovaultstudio/Siansa/issues/new?template=feature_request.yml). Please keep it to one idea per issue.
 
 ## Questions or something private
