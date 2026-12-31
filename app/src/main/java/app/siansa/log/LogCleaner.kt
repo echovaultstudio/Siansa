@@ -101,7 +101,7 @@ class LogCleaner(words: Set<String>, private: Collection<String> = emptyList()) 
 
         /** The same split as the build's list of words (buildSrc, LogWords). */
         private val WORD = Regex("""[\p{L}\p{N}._'’@%~$-]+""")
-        private val TRIM = Regex("""^[.'’_%~$-]+|[.'’_%~$-]+$""")
+        private val TRIM = Regex("""(?:^[.'’_%~$-]+)|(?:[.'’_%~$-]+$)""")
         private val SPACES = Regex("(?<=\\S) {2,}")
         /** From the first quote to the last, or to the end when one is left open: a title can have quotes of its own. */
         private val QUOTED = Regex("""["“].*["”]|["“].*""")

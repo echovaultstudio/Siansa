@@ -28,7 +28,7 @@ public abstract class LogWords extends DefaultTask {
     private static final Pattern CALL = Pattern.compile("\\bAppLog\\s*\\.\\s*[a-z]+\\s*\\(|\\b[A-Z]\\w*Exception\\s*\\(");
     /** The same split as LogCleaner's. */
     private static final Pattern SPLIT = Pattern.compile("[^\\p{L}\\p{N}._'’@%~$-]+");
-    private static final Pattern TRIM = Pattern.compile("^[.'’_%~$-]+|[.'’_%~$-]+$");
+    private static final Pattern TRIM = Pattern.compile("(?:^[.'’_%~$-]+)|(?:[.'’_%~$-]+$)");
 
     @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)
