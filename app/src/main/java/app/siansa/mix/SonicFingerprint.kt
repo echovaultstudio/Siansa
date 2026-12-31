@@ -65,7 +65,7 @@ class SonicFingerprint(private val graph: AppGraph) {
 
     /**
      * Today's, from the phone when it's made already, or made again with [force]. When the songs' analysis can't be read,
-     * an earlier one with it stays: it's given instead, or with [force] the failure is thrown.
+     * an earlier one with it is given instead, else the songs alone; with [force] that's thrown, and what's kept stays.
      */
     suspend fun today(force: Boolean = false): FingerprintProfile {
         val date = LocalDate.now().toString()
@@ -82,15 +82,13 @@ class SonicFingerprint(private val graph: AppGraph) {
             throw e
         } catch (e: Exception) {
             AppLog.w("Fingerprint", "No analysis for the fingerprint songs: ${e.message}")
-            if (kept?.known == true && force) throw e
+            if (force) throw e
             emptyList()
         }
         val profile = FingerprintProfile.of(date, features, ids).copy(by = graph.soundBy("/api/sonic_fingerprint/generate"))
-        // Not read, or none of the songs analysed (any more): an earlier one that's known isn't lost to it.
-        if (!profile.known && kept?.known == true) {
-            if (force) throw MixException("The sound of these songs isn't known right now. Try again later.")
-            return kept
-        }
+        // Not read, or none of the songs analysed (any more): said when made again, and an earlier one that's known isn't lost.
+        if (!profile.known && force) throw MixException("The sound of these songs isn't known right now. Try again later.")
+        if (!profile.known && kept?.known == true) return kept
         AppLog.i(
             "Fingerprint",
             "${ids.size} songs, ${features.size} analysed · moods ${profile.moods.joinToString { "${it.first} ${"%.2f".format(it.second)}" }} · " +
