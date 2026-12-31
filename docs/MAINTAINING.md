@@ -1,22 +1,18 @@
 # Maintaining the docs
 
-These pages are the user documentation for Siansa. They follow the newest version.
+These pages are the guides for Siansa's users.
 
 ## The rule
 
-**Every change a user would notice updates these pages in the same release.** A new feature, a new or renamed
-setting, a changed default, a new requirement, a new service Siansa talks to: each one goes into the page it
-belongs to, and into [API](api.md) or [Privacy](privacy-and-logs.md) when it changes what Siansa sends or keeps.
+**A change a user would notice updates these pages in the same pull request**: a new feature, a new or renamed setting,
+a changed default, a new requirement, a new service. Say in the pull request which pages you changed.
 
-**A new call to Siansa Beats goes into [API › Siansa Beats](api.md#siansa-beats)** in the same pull request, and one
-that's no longer made comes out: `BeatsApiListTest` fails until it does.
+- When it changes what Siansa sends or keeps, update [API](api.md) or [Privacy](privacy-and-logs.md) too.
+- A new or dropped call to Siansa Beats goes into [API › Siansa Beats](api.md#siansa-beats). `BeatsApiListTest` fails until
+  it does.
 
-A pull request that adds a `### Added` or `### Changed` changelog note also updates these pages, in the same pull
-request, and says which page in its description.
-
-After a release that changes how the app looks or works, a screens update brings the pictures, these pages and the
-website up to date with it: it's asked for and started in the private siansa-dev repository, and comes back here as
-one pull request against `main` (pictures and docs only, so it makes no release), which the owner reviews.
+After a release that changes how the app looks, a screens update brings the pictures up to date. It's started in the
+private siansa-dev repository and comes back here as one pull request against `main`.
 
 ## Where things go
 
@@ -44,23 +40,25 @@ one pull request against `main` (pictures and docs only, so it makes no release)
 
 ## Writing
 
-- Plain, short English, for the app's users. Name screens and settings exactly as the app shows them, with `›`
-  between steps: **Settings › Playback › When the queue ends**.
-- Say what something does and when it's useful, then the details.
-- No passwords, tokens, private addresses or log excerpts with personal data.
+- Write for someone who has never seen the app: short sentences, everyday words.
+- Say what something does and when it's useful. Leave out how it came to be.
+- Say how things are now. No version numbers, no "new", no "used to". The changelog has the history.
+- Name screens and settings exactly as the app shows them, with `›` between steps: **Settings › Playback › When the queue
+  ends**.
+- Explain a thing on one page and link to it from the others.
+- Never include passwords, tokens, private addresses or logs with personal data.
+- Other pages, the app and the website link to headings. Before you rename one, search for its link.
 
 ## The forum
 
-The guides are read at [siansa.app/docs](https://siansa.app/docs), which leads to the Siansa Docs and Siansa Beats Docs
-categories on forum.siansa.app. The forum copies them from `main` by itself, within the hour after a release. The copy
-goes one way: an edit made on the forum is overwritten, so change the file here.
+People read the guides at [siansa.app/docs](https://siansa.app/docs), in the Docs category of the forum. The forum copies
+them from `main` within the hour after a release. An edit made on the forum is overwritten, so change the file here.
 
 [`forum.json`](forum.json) lists the pages the forum shows, in the order of its menu. A page has:
 
-- `id`: its address, siansa.app/docs/`id`. The app, the website and other people link to it, so it never changes.
+- `id`: its address, siansa.app/docs/`id`. Other places link to it, so it never changes.
 - `file`: the file here.
 - `title`: the topic's title, and `short`: its name in the menu.
 
-A new guide gets a line there; a page for developers goes under `not_published`. `scripts/test_forum_docs.py` checks
-that every page is in one of the two, that links between pages lead somewhere, and that no page is longer than a forum
-post can be (32,000 characters): split a page before it gets there.
+A new guide gets a line there. A page for developers goes under `not_published`. `scripts/test_forum_docs.py` checks the
+list, the links between pages, and that no page is longer than a forum post can be (32,000 characters).

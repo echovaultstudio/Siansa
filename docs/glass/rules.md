@@ -1,7 +1,7 @@
 # Glass: the rules
 
-**Status: a proposal. See [Glass](README.md).** Sizes are in dp. Where a number may still change in the Design Lab,
-it says *(lab)*.
+How Siansa's cards, bars, sheets and pages are drawn. For developers. Sizes are in dp, and *(lab)* marks what people can
+change in the Design Lab. Colours, icons and spacing are in [the design set](../design-set.md).
 
 ## The idea
 
@@ -133,17 +133,15 @@ the accent, the others softer, changing over with the finger. It's only for whol
 | Notices and status | The four status colours of Settings › Design Lab › Text and icons |
 | Siansa Beats' name | Its S in amber |
 | A server's name and logo | Its own: OpenSubsonic yellow, Emby green, Jellyfin purple |
-| The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover, worked out as today. There is no switch for it |
+| The cover's colour | Always: now playing's seek bar, Play and heart, and Play on every page of songs, take a soft colour from the cover. There is no switch for it |
 
 ## Motion
 
-Three lengths, in `Motion.kt`, used everywhere a length is given: **Fast** 120 ms (a press, a colour), **Normal**
-240 ms (something appears, moves or changes size), **Slow** 400 ms (a page's colours, a cover's fade). Sheets rise on
-Siansa's own spring. Pill selectors glide and switches stretch, as today.
+See the [motion kit](../motion.md).
 
 ## Now playing
 
-Today's layout, in the one look:
+From top to bottom:
 
 1. The top row: close, what it's playing from, more.
 2. The cover.
@@ -224,13 +222,12 @@ The six parts are spaced evenly down the screen, whatever its height.
 - **Home's top row**: the notices and the round menu button. The button shows the login's picture, with the accent
   ring while the source filter hides music.
 - **The mini player's choices**: its buttons and their order, its size, its opacity, swipes.
-- **Every setting**: none is removed. [Settings and states](states.md) lists them.
 
 ## Light and dark
 
 Both. In dark, a pane is its picture blurred and dimmed, with white text. In light, the same picture blurred and
 lightened, with dark text; the edge is black at 8 % and the top light is white. Now playing and the pages with a
-picture at their top (album, artist, mix) keep their picture's colours in both, as today. Every piece is drawn and
+picture at their top (album, artist, mix) keep their picture's colours in both. Every piece is drawn and
 screenshot-tested in both.
 
 ## Theme › Boxes
@@ -239,21 +236,30 @@ A pane with a picture behind it takes its colour from the picture, so **Colour**
 They keep setting the panes that have no picture: the boxes of the settings pages, sheets, dialogs and menus.
 **Outline** becomes the glass edge, on every pane: on draws it, off leaves only the top light.
 
-## Decided
+## Pictures and colours
 
-1. **Fewer picture and colour choices**: the ones that don't sit in a pane are retired. Which, in
-   [states](states.md#pictures-and-colours-what-stays).
-2. **Light and dark**, both (above).
-3. **Theme › Boxes**: as above.
-4. **Now playing** is the one layout here, with the info page a swipe away. The earlier look of
-   Settings › Player › Buttons is retired.
-5. **Dynamic colours are always on.** The switch in Settings › Design Lab › Colours goes.
+A card's fill comes from its own picture, so these are the only choices. A row saved with an older one moves to the
+first listed.
 
-6. **The font is the phone's own**, as Siansa always had, and **Play is Solid**; the Design Lab also offers Rubik,
-   Nunito, Geologica, Manrope and Poppins (Latin only), and the Glass Play. Each is one file for every weight, with Latin and Cyrillic letters; Geologica and Manrope have Greek
-   too, and with the others a Greek name shows in the phone's own font. A font's script list is checked before it
-   goes in.
-7. **Siansa Beats' drawn covers** get one frame with a few fillings, drawn by Siansa Beats.
+| Setting | Choices |
+|---|---|
+| **Pictures** | Auto, Mosaic, One cover, Siansa Beats; on On this day also Artists and Colour alone |
+| **Colour** (Home's) | None, From the cover, Glow, Aura |
+| **Colour** (a row's) | As Home, None, From the cover, Glow, Aura |
+
+## Fonts
+
+Siansa's own is the phone's font. The others are one file each for every weight, with Latin and Cyrillic letters;
+Geologica and Manrope have Greek too. Letters a font lacks show in the phone's own. Check a font's scripts before adding one.
+
+## What to test a piece with
+
+- A name of 60 letters with no spaces, and one in a script the font doesn't have.
+- The largest font size and display size, on a narrow phone (320 wide) and a wide one.
+- Light, dark and Pure black, with the palest and the darkest accent.
+- A white cover, a black cover and no cover.
+- Every option of the row on, and every option off.
+- Android 11, which has no blur.
 
 ## The Design Lab
 
@@ -270,6 +276,3 @@ tops, the status bar). Shapes and surfaces and Play button have a live preview a
 
 **Back to Siansa's look** puts every slider back. What's set is kept with the login's settings, so a backup brings it
 back.
-
-Later: a look (these sliders with the theme's colours) saved as a short code or file to pass on, and brought in the
-same way. A look brought in can only hold values the sliders allow.
