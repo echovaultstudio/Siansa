@@ -72,6 +72,7 @@ import app.siansa.net.BeatsMixes
 import app.siansa.net.BeatsPortal
 import app.siansa.net.BeatsSound
 import app.siansa.net.mixSoundReady
+import app.siansa.net.soundReady
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -132,7 +133,7 @@ private const val SWIRL_ARMS = 5
 /**
  * The Portal: what's yours to play, in three parts to swipe between, named at its top ([PortalTop]). **Your Sound** is your listening as
  * mixes (your sides, where you're heading, then and now, forgotten favourites, your times, your charts and your daily
- * mixes) and On this day; **Create a Vibe** is the mood pad and the words box; **Time Machine** is any month or year of your listening.
+ * mixes), On this day and your sonic fingerprint; **Create a Vibe** is the mood pad and the words box; **Time Machine** is any month or year of your listening.
  * The part shown is kept while the app is open.
  */
 @Composable
@@ -394,7 +395,7 @@ private fun PhoneMixes(nav: NavController) {
 /**
  * Portal › Your Sound: Siansa Beats' reading of a stretch of your listening, each part a row of mixes that open as any
  * mix does (so each can be pinned to Home, downloaded or queued from its page), with a pin on the part to have it as
- * a row of Home, whose Colour and Spacing it has ([AsHomeIs]). Your daily mixes come first, then On this day. With other users shown, a bar picks whose it is. Without
+ * a row of Home, whose Colour and Spacing it has ([AsHomeIs]). Your daily mixes come first, then On this day and your sonic fingerprint. With other users shown, a bar picks whose it is. Without
  * Siansa Beats the mixes this phone makes are all there is, with a line on what Siansa Beats would add. The page begins under the
  * Portal's title, [top] high.
  */
@@ -474,6 +475,8 @@ private fun YourSoundPanel(nav: NavController, top: Dp) {
             }
             item(key = "daily") { PartRow("Daily mixes", pinRow(HomeSection.MADE_FOR_YOU, own), daily.mapNotNull { record(it) }) }
             item(key = "onThisDay") { PartRow(HomeSection.ON_THIS_DAY.label, HomeSection.ON_THIS_DAY, memories) }
+            // The user in use's alone too: it's made of what they play most.
+            if (own) item(key = "fingerprint") { FingerprintPart(nav, settings.soundReady) }
             if (!on && own) item(key = "phone") { PhoneMixes(nav) }
             if (portal == null || portal.empty) {
                 item(key = "note") {

@@ -151,7 +151,7 @@ fun TvLibrary() {
             if (settings.soundReady) {
                 item { TvPillDivider() }
                 // Named as on the phone.
-                item { TvButton("Your sound", null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
+                item { TvButton(app.siansa.ui.FINGERPRINT_NAME, null, quiet = true, onClick = { nav.navigate("fingerprint") }) }
             }
             // A new playlist on your server, as the phone's + on its playlists (issue #895); songs go in from their actions.
             if (shelf == Shelf.PLAYLISTS) {

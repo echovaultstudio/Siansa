@@ -1,16 +1,23 @@
 package app.siansa.mix
 
 import app.siansa.data.AppJson
+import app.siansa.data.Song
 import app.siansa.net.AudioMuseApi
 import app.siansa.net.TrackFeatures
+import app.siansa.ui.fingerprintCardStats
 import app.siansa.ui.fingerprintFacts
+import app.siansa.ui.fingerprintLine
+import app.siansa.ui.fingerprintMadeAgain
+import app.siansa.ui.fingerprintShows
 import app.siansa.ui.fingerprintStats
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Your sound and the Sound search's concept groups (issue #216). */
+/** The sonic fingerprint and the Sound search's concept groups (issue #216). */
 class FingerprintTest {
     private fun track(id: String, tempo: Double?, scale: String?, moods: String, genres: String) =
         TrackFeatures(id, "A", tempo, "C", scale, AudioMuseApi.parseScores(moods), AudioMuseApi.parseScores(genres))
@@ -47,6 +54,30 @@ class FingerprintTest {
         assertEquals(emptyList<String>(), empty.genres)
         assertNull(fingerprintFacts(empty))
         assertEquals(emptyList<Pair<String, String>>(), fingerprintStats(empty))
+    }
+
+    /** On the Portal only with something to say, and, while only downloaded music shows, with a song of it on the phone. */
+    @Test fun thePortalShowsItOnceSomethingIsKnown() {
+        val known = FingerprintProfile.of("d", listOf(track("1", 100.0, "major", "happy:0.7", "pop:0.9")), listOf("1"))
+        val song = Song(id = "1", title = "One")
+        assertTrue(fingerprintShows(known, listOf(song), onlyDownloaded = false))
+        assertTrue(fingerprintShows(known, emptyList(), onlyDownloaded = false))
+        assertTrue(fingerprintShows(known, listOf(song), onlyDownloaded = true))
+        assertFalse(fingerprintShows(known, emptyList(), onlyDownloaded = true))
+        // A key or genres alone are something to say too.
+        assertTrue(fingerprintShows(FingerprintProfile.of("d", listOf(track("1", null, "minor", "", "")), listOf("1")), listOf(song), onlyDownloaded = false))
+        assertTrue(fingerprintShows(FingerprintProfile.of("d", listOf(track("1", null, null, "", "pop:0.9")), listOf("1")), listOf(song), onlyDownloaded = false))
+        assertFalse(fingerprintShows(FingerprintProfile.of("d", emptyList(), listOf("1")), listOf(song), onlyDownloaded = false))
+        assertEquals(listOf("BPM", "Key", "Songs"), fingerprintCardStats(known).map { it.second })
+        assertEquals("Pop", fingerprintLine(known))
+        assertEquals("The songs nearest what you play most", fingerprintLine(known.copy(genres = emptyList())))
+    }
+
+    /** Refresh says so when nothing changed: another day alone isn't a change. */
+    @Test fun refreshSaysWhetherItChanged() {
+        val p = FingerprintProfile.of("d", listOf(track("1", 100.0, "major", "happy:0.7", "pop:0.9")), listOf("1"))
+        assertEquals("Up to date. It changes as your most played songs do.", fingerprintMadeAgain(p, p.copy(date = "e")))
+        assertEquals("Made again from what you play most now", fingerprintMadeAgain(p, p.copy(songIds = listOf("2"))))
     }
 
     @Test fun theProfileIsSavedAndReadBack() {

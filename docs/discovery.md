@@ -186,6 +186,9 @@ the last **90 days**, the last **Year** or **All time**.
 - **On this day**: what you played a year ago today, this month last year, last month and last year, each a list to open and
   play. The same cards as [Home's On this day](home-and-mixes.md#arrange-home), and yours only. They come from your play
   history, so they're here with Koito too.
+- **Sonic fingerprint**: what the music you play most sounds like, in numbers: its tempo and key, a bar for
+  each mood and its main genres. Tap it for [its page](your-listening.md#sonic-fingerprint), or ▶ to play its songs. It's yours only,
+  made once a day whatever the stretch, and needs Siansa Beats (any version with your songs' sound) or AudioMuse-AI.
 - **Where you're heading**: how the last 30 days differ from the time before them (tempo, energy, mood), and **Next
   steps**, a mix one step further that way, mostly songs you've played little, with its cover and ▶.
 - **Your sides**: the few kinds of music you play most, a card for each: its share of your plays, its two main genres,

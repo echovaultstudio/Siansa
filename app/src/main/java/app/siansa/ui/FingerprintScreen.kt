@@ -3,12 +3,12 @@ package app.siansa.ui
 import app.siansa.net.soundReady
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation.NavController
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -50,14 +50,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.siansa.log.AppLog
 import app.siansa.mix.FingerprintProfile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** How many of the songs' covers blur together behind the header. */
+/** What the page is called, wherever it opens from: not "Your sound", which is a mix's name and nearly the Portal's part's. */
+internal const val FINGERPRINT_NAME = "Sonic fingerprint"
+
 private const val FINGERPRINT_COVERS = 4
 
 /**
- * Your sound (issue #216; AudioMuse calls it a sonic fingerprint), a page of its own under Your Library → Your listening (issue #255):
+ * Your sonic fingerprint (issue #216), a page of its own under Your Library → Your listening (issue #255):
  * what the music you play most sounds like, from AudioMuse. Its six moods as bars, the leading genres, the
  * typical tempo and key, then the songs themselves to play. Made once a day.
  */
@@ -70,12 +77,35 @@ fun FingerprintScreen(nav: NavController) {
 private fun FingerprintPage(nav: NavController) {
     val graph = LocalGraph.current
     val scope = rememberCoroutineScope()
-    var round by rememberSaveable { mutableIntStateOf(0) }
-    val profile by loadStateFresh("fingerprint-$round") {
-        if (!graph.settings.current.soundReady) error("Your sound needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
-        graph.fingerprint.today(force = round > 0)
+    val launch = rememberPlayLauncher()
+    // Another try after a failed one. Made again, the page keeps what it shows until the new one is there.
+    var tries by remember { mutableIntStateOf(0) }
+    var again by remember { mutableStateOf<FingerprintProfile?>(null) }
+    var making by remember { mutableStateOf(false) }
+    val first by loadStateFresh("fingerprint-$tries") {
+        if (!graph.settings.current.soundReady) error("Your sonic fingerprint needs a sound service. ${graph.noSound("/api/sonic_fingerprint/generate")}.")
+        graph.fingerprint.today()
     }
+    val profile = again?.let { Load.Ok(it) } ?: first
     val p = profile.valueOrNull()
+    fun makeAgain() {
+        if (p == null) { tries++; return }
+        scope.launch {
+            making = true
+            try {
+                val made = withContext(Dispatchers.IO) { graph.fingerprint.today(force = true) }
+                again = made
+                launch.notify(fingerprintMadeAgain(p, made))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.w("Fingerprint", "Not made again: ${e.message}")
+                launch.notify(e.message ?: "Couldn't make it again")
+            } finally {
+                making = false
+            }
+        }
+    }
     val songs by loadState("fingerprint-songs-${p?.date}-${p?.songIds?.hashCode()}") {
         p?.songIds?.let { graph.generator.resolveSongs(it) }.orEmpty()
     }
@@ -96,7 +126,7 @@ private fun FingerprintPage(nav: NavController) {
                 PictureHeader(nav, pictures, tint) {
                     HeaderKicker("YOUR LISTENING")
                     Text(
-                        "Your sound",
+                        FINGERPRINT_NAME,
                         style = TextStyles.Display,
                         fontWeight = FontWeight.Black,
                         color = Color.White,
@@ -114,15 +144,15 @@ private fun FingerprintPage(nav: NavController) {
                         Modifier.fillMaxWidth().padding(horizontal = Space.Page).padding(top = Space.Page),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (profile is Load.Loading) {
+                        if (making || profile is Load.Loading) {
                             CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp) // spacing: exact
                         } else {
-                            IconButton(onClick = { round++ }) { Icon(Icons.Rounded.Refresh, "Make it again", tint = Color.White) }
+                            IconButton(onClick = ::makeAgain) { Icon(Icons.Rounded.Refresh, "Make it again", tint = Color.White) }
                         }
                         Spacer(Modifier.weight(1f))
                         val playback = rememberListPlayback(list)
                         RoundPlayButton(
-                            playback.playing, if (playback.playing) "Pause your sound" else "Play your sound", 52.dp, 30.dp,
+                            playback.playing, if (playback.playing) "Pause your fingerprint" else "Play your fingerprint", 52.dp, 30.dp,
                             enabled = list.isNotEmpty(),
                         ) { playback.press { scope.launch { graph.player.play(list.shuffled()) } } }
                     }
@@ -152,8 +182,7 @@ private fun FingerprintPage(nav: NavController) {
 
 /** The fingerprint in numbers: tempo, key, strongest mood and songs, as tiles. */
 @Composable
-internal fun FingerprintStats(p: FingerprintProfile) {
-    val tiles = fingerprintStats(p)
+internal fun FingerprintStats(p: FingerprintProfile, tiles: List<Pair<String, String>> = fingerprintStats(p)) {
     if (tiles.isEmpty()) return
     // The listening pages' one faint tile, as the time machine's numbers.
     val shape = RoundedCornerShape(Corner.Card)
@@ -161,16 +190,17 @@ internal fun FingerprintStats(p: FingerprintProfile) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         tiles.forEach { (value, label) ->
             Column(
-                Modifier.weight(1f).fillMaxHeight().testTag("fingerprint-stat").listeningTile(shape).padding(Space.Medium),
+                // A mood is a long word ("Aggressive"), the rest a number or a short one.
+                Modifier.weight(if (label == TOP_MOOD) 1.5f else 1f).fillMaxHeight().testTag("fingerprint-stat").listeningTile(shape).padding(Space.Medium),
             ) {
                 FitText(value, TextStyles.Title.copy(fontWeight = FontWeight.ExtraBold, color = Color.White))
-                Text(label, style = TextStyles.Small, color = Color.White.copy(alpha = 0.8f))
+                FitText(label, TextStyles.Small.copy(color = Color.White.copy(alpha = 0.8f)))
             }
         }
     }
 }
 
-/** One line of [text] that shrinks until it fits its width (issue #307: "Danceable" and "Aggressive" were cut off). */
+/** One line of [text] that shrinks until it fits its width (issue #307: "Danceable" and "Aggressive" were cut off, and with large text "Songs" broke in two). */
 @Composable
 private fun FitText(text: String, style: TextStyle) {
     var size by remember(text, style) { mutableStateOf(style.fontSize) }
@@ -192,9 +222,7 @@ private const val MinFitSize = 12f
 @Composable
 private fun FingerprintBody(p: FingerprintProfile) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-        if (p.moods.any { it.second > 0 }) {
-            p.moods.forEach { (mood, value) -> MoodBar(mood, value) }
-        }
+        FingerprintMoods(p)
         if (p.genres.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
                 p.genres.forEach { genre ->
@@ -212,25 +240,41 @@ private fun FingerprintBody(p: FingerprintProfile) {
     }
 }
 
+/** The fingerprint's moods, a bar each under one another; nothing when none is known. */
+@Composable
+internal fun FingerprintMoods(p: FingerprintProfile, bar: Color = Accent) {
+    if (p.moods.none { it.second > 0 }) return
+    Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) { p.moods.forEach { (mood, value) -> MoodBar(mood, value, bar) } }
+}
+
 /** One mood as a labelled bar, 0..1. */
 @Composable
-private fun MoodBar(mood: String, value: Double) {
+private fun MoodBar(mood: String, value: Double, bar: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(mood.replaceFirstChar { it.uppercase() }, style = TextStyles.Small, color = Color.White, modifier = Modifier.width(88.dp))
         Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(Corner.Piece)).background(Color.White.copy(alpha = 0.18f))) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(value.toFloat().coerceIn(0f, 1f)).clip(RoundedCornerShape(Corner.Piece)).background(Accent))
+            Box(Modifier.fillMaxHeight().fillMaxWidth(value.toFloat().coerceIn(0f, 1f)).clip(RoundedCornerShape(Corner.Piece)).background(bar))
         }
-        Text("${(value * 100).toInt()}%", style = TextStyles.Small, color = Color.White, modifier = Modifier.width(44.dp).padding(start = Space.Small))
+        Text("${(value * 100).toInt()}%", style = TextStyles.Small, color = Color.White, textAlign = TextAlign.End, modifier = Modifier.width(44.dp).padding(start = Space.Small))
     }
 }
+
+private const val TOP_MOOD = "Top mood"
+
+/** The numbers on a card with the moods' bars under them, which say the strongest one themselves. */
+internal fun fingerprintCardStats(p: FingerprintProfile): List<Pair<String, String>> = fingerprintStats(p).filter { it.second != TOP_MOOD }
 
 /** The stat tiles: value and what it is ("122" BPM, "Minor" key, "Happy" mood, "50" songs). */
 internal fun fingerprintStats(p: FingerprintProfile): List<Pair<String, String>> = listOfNotNull(
     p.bpm?.let { "$it" to "BPM" },
     p.scale?.let { it.replaceFirstChar { c -> c.uppercase() } to "Key" },
-    p.moods.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.let { it.first.replaceFirstChar { c -> c.uppercase() } to "Top mood" },
+    p.moods.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.let { it.first.replaceFirstChar { c -> c.uppercase() } to TOP_MOOD },
     p.songIds.size.takeIf { it > 0 }?.let { "$it" to "Songs" },
 )
+
+/** What Refresh says once [now] is made: it goes by your most played songs, so it's often as it was. */
+internal fun fingerprintMadeAgain(before: FingerprintProfile, now: FingerprintProfile): String =
+    if (now.copy(date = before.date) == before) "Up to date. It changes as your most played songs do." else "Made again from what you play most now"
 
 /** "Around 122 BPM · mostly minor keys · 50 songs". */
 internal fun fingerprintFacts(p: FingerprintProfile): String? = listOfNotNull(
