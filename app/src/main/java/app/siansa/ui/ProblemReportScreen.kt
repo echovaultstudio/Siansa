@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import app.siansa.log.AppLog
+import app.siansa.log.LogCleaner
 import app.siansa.log.MyReports
 import app.siansa.log.Report
 import app.siansa.log.ReportKind
@@ -86,6 +87,8 @@ internal data class ReportForm(
     val account: Boolean = false,
     /** The address of the forum account this phone is connected to; empty without one. */
     val connected: String = "",
+    /** Whether a cleaned copy of a bug's log ([LogCleaner]) goes to the error tracker too. */
+    val shareLog: Boolean = false,
     val busy: Boolean = false,
     val error: String? = null,
     val ready: Boolean = true,
@@ -112,13 +115,17 @@ internal class ReportActions(
     val onName: (String) -> Unit = {},
     val onEmail: (String) -> Unit = {},
     val onAccount: (Boolean) -> Unit = {},
+    val onShareLog: (Boolean) -> Unit = {},
     val onSend: () -> Unit = {},
 )
 
-/** Sends [form] and says how it went. A bug's log goes along as a ZIP; anything else has an empty body. */
-private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cache: File, key: String): Sending = runCatching {
+/**
+ * Sends [form] and says how it went. A bug's log goes along as a ZIP; anything else has an empty body. The ZIP holds
+ * [cleaner]'s copy for the error tracker only when they switched that on.
+ */
+private fun sendReport(http: OkHttpClient, form: ReportForm, source: String, cache: File, key: String, cleaner: () -> LogCleaner): Sending = runCatching {
     val zip = "application/zip".toMediaType()
-    val archive = if (form.kind.needsLog) AppLog.exportArchive(File(cache, "logs/siansa-report.zip")) else null
+    val archive = if (form.kind.needsLog) AppLog.exportArchive(File(cache, "logs/siansa-report.zip"), if (form.shareLog) cleaner() else null) else null
     val request = Request.Builder()
         .url(Report.URL)
         .header("X-Report", Report.header(form.happened, form.expected, AppLog.about, source, form.kind, form.name, form.email, account = form.answers == Answers.ACCOUNT_ASKED))
@@ -165,12 +172,14 @@ fun ProblemReportScreen(nav: NavController) {
         val asking = scope.launch { graph.myReports.refresh() }
         onPauseOrDispose { asking.cancel() }
     }
+    // Asked with every report, never remembered.
+    var shareLog by rememberSaveable { mutableStateOf(false) }
     var sending by remember { mutableStateOf<Sending>(Sending.Idle) }
     val logBytes = AppLog.sizeBytes()
     val problem = Report.problem(happened, expected, settings.logging, logBytes, repeated, kind, email)
     val state = sending
     val form = ReportForm(
-        kind, happened, expected, settings.logging, repeated, name, email, account, connected,
+        kind, happened, expected, settings.logging, repeated, name, email, account, connected, shareLog,
         busy = state is Sending.Busy, error = (state as? Sending.Failed)?.why, ready = problem == null,
     )
 
@@ -178,7 +187,11 @@ fun ProblemReportScreen(nav: NavController) {
         sending = Sending.Busy
         scope.launch {
             val result = withContext(Dispatchers.IO) {
-                graph.myReports.sending(form.name, form.email, form.account) { key -> sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) }
+                graph.myReports.sending(form.name, form.email, form.account) { key ->
+                    sendReport(graph.http, form, settings.sourceKind.name, context.cacheDir, key) {
+                        LogCleaner.of(context, LogCleaner.private(settings) + form.name + form.email)
+                    }
+                }
             }
             if (result is Sending.Sent) graph.myReports.sent()
             sending = result
@@ -212,6 +225,7 @@ fun ProblemReportScreen(nav: NavController) {
                         onName = { name = it.take(MyReports.MAX_NAME) },
                         onEmail = { email = it },  // never cut: a shorter address could be somebody else's
                         onAccount = { account = it },
+                        onShareLog = { shareLog = it },
                         onSend = ::send,
                     ),
                 )
@@ -276,7 +290,14 @@ internal fun ReportBody(form: ReportForm, actions: ReportActions) {
                 form.account, tag = "report-account", onChange = actions.onAccount,
             )
         }
-        if (kind.needsLog) RepeatedRow(form, actions.onRepeated)
+        if (kind.needsLog) {
+            SwitchRow(
+                "Add the log to our error tracker",
+                "It helps us find the problem faster. Only a copy goes there, without addresses, names, song titles and searches, and it's deleted after 30 days.",
+                form.shareLog, tag = "report-share-log", onChange = actions.onShareLog,
+            )
+            RepeatedRow(form, actions.onRepeated)
+        }
         form.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = TextStyles.Detail) }
         Row(Modifier.tvFocusGroup(), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = actions.onSend, enabled = form.ready && !form.busy, modifier = Modifier.focusRing().testTag("report-send")) { Text(kind.send) }

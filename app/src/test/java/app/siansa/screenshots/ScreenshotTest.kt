@@ -2522,7 +2522,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("report_bug") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.ReportBody(
-                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "The next song starts twice when a DJ mix is playing", "One smooth blend into the next song", logging = true, repeated = true, name = "Anna", email = "a.very.long.name.of.somebody@mail.example.com"),
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "The next song starts twice when a DJ mix is playing", "One smooth blend into the next song", logging = true, repeated = true, name = "Anna", email = "a.very.long.name.of.somebody@mail.example.com", shareLog = true),
                         app.siansa.ui.ReportActions(),
                     )
                 }

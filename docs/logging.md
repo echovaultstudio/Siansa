@@ -85,6 +85,20 @@ INFO and above are always written while logging is on.
 - Tests: `StructuredLogTest` puts known secrets into messages, nested fields, errors and an archive and
   checks none comes out.
 
+## The copy for the error tracker
+
+With **Add the log to our error tracker** on, a bug report's archive has one more file, `for-error-tracker.jsonl` (`LogCleaner.kt`).
+siansa.app passes that file, and no other, to GlitchTip's Logs page, under the service `report <id>`.
+
+- A word stays only when the app's own code writes it. The build lists those words (`buildSrc`, `LogWords`, the asset
+  `log-words.txt`) from the text in every `AppLog` call, every exception thrown and the files that talk to servers. Plain
+  numbers, class names and stack traces stay too.
+- Anything else becomes a number in brackets, the same one each time in that report, so a server or song can still be followed.
+- What stands between quotes goes whole. So **write a title or name between quotes in a log message**: a song called
+  "Home" would otherwise keep its name, as the app has that word too.
+- It has the newest 10,000 entries of the last 23 hours, without `Net` (Full requests), `TRACE` and thread names.
+- Tests: `LogCleanerTest`.
+
 ## Speed and size
 
 Writing happens on one background thread with a queue of 5,000 entries, never on the caller's thread (the

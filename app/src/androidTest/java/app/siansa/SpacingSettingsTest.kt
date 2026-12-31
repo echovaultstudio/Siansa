@@ -419,6 +419,26 @@ class SpacingSettingsTest : SpacingCheck() {
     }
 
     /** The forum account is offered under the email address, once there is one, and not when it's connected. */
+    /** Report or suggest: the switch that lets a bug's cleaned log go, off at first, with the page's gap on both sides. */
+    @Test fun aBugAsksWhetherItsLogMayGoToTheTracker() {
+        val form = androidx.compose.runtime.mutableStateOf(app.siansa.ui.ReportForm(app.siansa.log.ReportKind.BUG, "", "", logging = true, repeated = false))
+        compose.setContent {
+            SiansaTheme {
+                Column(Modifier.padding(Space.Page).verticalScroll(rememberScrollState())) {
+                    app.siansa.ui.ReportBody(form.value, app.siansa.ui.ReportActions(onShareLog = { form.value = form.value.copy(shareLog = it) }))
+                }
+            }
+        }
+        val row = compose.onNodeWithTag("report-share-log").performScrollTo()
+        val (email, share, repeated) = listOf("report-email", "report-share-log", "report-repeated").map { compose.onNodeWithTag(it).getBoundsInRoot() }
+        assertEven("Gaps around the error tracker's row", share.top - email.bottom, repeated.top - share.bottom, 1.dp)
+        row.performClick()
+        compose.waitForIdle()
+        org.junit.Assert.assertTrue(form.value.shareLog)
+        form.value = form.value.copy(kind = app.siansa.log.ReportKind.IDEA)
+        compose.onAllNodesWithTag("report-share-log").assertCountEquals(0)
+    }
+
     @Test fun theForumAccountIsOfferedWithAnAddressOnly() {
         val form = androidx.compose.runtime.mutableStateOf(app.siansa.ui.ReportForm(app.siansa.log.ReportKind.IDEA, "", "", logging = true, repeated = false))
         compose.setContent {

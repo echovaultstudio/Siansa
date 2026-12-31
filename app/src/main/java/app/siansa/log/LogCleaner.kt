@@ -1,6 +1,7 @@
 package app.siansa.log
 
 import android.content.Context
+import app.siansa.data.AppSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -126,6 +127,12 @@ class LogCleaner(words: Set<String>, private: Collection<String> = emptyList()) 
         /** Set up with the build's list of words. [private]: this phone's logins and servers. */
         fun of(context: Context, private: Collection<String>): LogCleaner =
             LogCleaner(context.assets.open(ASSET).bufferedReader().useLines { it.toSet() }, private.filter { it.isNotBlank() })
+
+        /** The names in [settings] that say whose phone this is: servers and logins. */
+        fun private(settings: AppSettings): List<String> = with(settings) {
+            listOf(navidromeUrl, audioMuseUrl, beatsUrl, audiobookshelfUrl, listenBrainzUrl, aiAddress).map { it.substringAfter("://") } +
+                listOf(navidromeUser, proxyUser, audioMuseUser, audioMuseServer, audiobookshelfUser, lastFmUser)
+        }
 
         fun tokens(text: String): Sequence<String> = WORD.findAll(text).map { TRIM.replace(it.value, "") }.filter { it.isNotEmpty() }
     }

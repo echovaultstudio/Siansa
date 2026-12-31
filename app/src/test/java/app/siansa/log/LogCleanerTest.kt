@@ -66,6 +66,13 @@ class LogCleanerTest {
         assertEquals("[1]", cleaner("http://music:4533").clean("music"))
     }
 
+    @Test fun theLoginsAndServersOfThisPhoneAreKnownAsPrivate() {
+        val settings = app.siansa.data.AppSettings(navidromeUrl = "https://home:4533", navidromeUser = "Radio", lastFmUser = "Songs")
+        val cleaner = cleaner(*LogCleaner.private(settings).toTypedArray())
+        assertEquals("GET https://[1]/rest", cleaner.clean("GET https://home/rest"))
+        assertEquals("[2] [3]", cleaner.clean("Radio Songs"))
+    }
+
     @Test fun aStackKeepsItsCodeAndLosesItsWords() {
         val error = IOException("Unable to resolve host \"nas.example.org\"", IllegalStateException("no song called Yesterday"))
         val json = LogEvent(1_760_895_012_125, Level.WARN, "Player", "playback.error", "s1", "song-1234abcd", "OkHttp https://nas.example.org/...", "Failed", mapOf("host" to "nas.example.org", "duration_ms" to 12), error).toJson()

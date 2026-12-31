@@ -72,7 +72,8 @@ class ControlsPolicyTest {
         "EqualiserScreen.kt" to 1,
         "HomeSources.kt" to 2,
         // Debug logs, whether to use a forum account, and that the problem was repeated.
-        "ProblemReportScreen.kt" to 3,
+        // The last one: whether a cleaned copy of a bug's log goes to the error tracker, asked with each report.
+        "ProblemReportScreen.kt" to 4,
         "RowSettingsParts.kt" to 1,
         // Every row's cog: whether it's on Home, and its pictures in black and white.
         "RowSheet.kt" to 2,

@@ -57,6 +57,11 @@ What happens next:
   To send something without your name, leave the address empty.
 - The log is kept privately, on our server and in a private repository only the Siansa team can open. It may be
   read with the help of AI tools to find the problem, is used only to fix it, and is deleted afterwards.
+- **Add the log to our error tracker** is off with each report unless you turn it on. Your phone then makes a cleaned copy of the
+  last day's log, and our server passes only that copy on to errors.siansa.app. The copy keeps just the words Siansa itself writes and plain
+  numbers. Everything else, such as server addresses, user names, songs, artists, playlists and what you searched for,
+  becomes a number in brackets, like `[3]`. It has the report's id, the app and Android version, your phone model and the kind of music
+  server you use, but not your name, email address or random ID. It's deleted after 30 days. This has nothing to do with **Send crashes**.
 - When it's fixed, [Your reports](#your-reports) and a notice on Home say in which version.
 
 Before you send, try to make the problem happen once more with the log on, so the log shows it.
@@ -100,7 +105,7 @@ Siansa itself has no accounts, so your phone makes a random ID with your first r
 nothing about you or your phone, and isn't in backups. Once you've sent something, Siansa asks siansa.app now and then
 (at most every six hours, and when you open **Report or suggest**) for news about it; before that it asks nothing.
 
-**Delete my reports** deletes everything you sent from our server, with its logs, and the ID. What was already posted on
+**Delete my reports** deletes everything you sent from our server, with its logs, and the ID. A cleaned log in our error tracker isn't reached by it, and is deleted after 30 days. What was already posted on
 the forum or on GitHub stays there, and so does your forum account, if you made one: Siansa is no longer connected to it. Write to help@siansa.app to have them removed. Finished reports are deleted after a year anyway.
 If you uninstall Siansa, the ID is gone, and the reports can't be found from the app any more.
 
