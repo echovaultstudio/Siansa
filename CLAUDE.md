@@ -116,7 +116,7 @@ ready, say so and offer the critical way below instead; the owner decides.
 - Update the user docs for anything a user would notice (every `### Added` or `### Changed` note, a new or renamed
   setting, a changed default, a new requirement or a new service the app talks to). They live in
   `docs/` of this repository (see `docs/MAINTAINING.md` for which page). Change them in the same pull request, and say
-  which pages in it. Later published at docs.siansa.app.
+  which pages in it. The forum shows them from `main` (siansa.app/docs): list a new page in `docs/forum.json`.
 - A new or dropped call to Siansa Beats goes into `docs/api.md`'s Siansa Beats section in the same pull request
   (`BeatsApiListTest` fails until it does), and what it sends and reads must be in Siansa Beats' `beats/openapi.json`.
 - Log what matters for tracing problems with `AppLog` (`i`, `w`, `e`; `d` for detail). Never log passwords,

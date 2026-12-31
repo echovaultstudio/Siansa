@@ -3,7 +3,7 @@
 ## Song radio
 
 Open a song's ⋮ menu and pick **Start a mix**, or slide from the play button in now playing (see
-[Playback](playback.md#now-playing-and-the-mini-player)). The radio always starts with its song, then
+[Now playing](now-playing.md#now-playing-and-the-mini-player)). The radio always starts with its song, then
 adds songs that sound like it and share its mood, from other albums than its own (the rest of its album only when
 nothing else is like it). It doesn't add another version of a song it already played or queued: a live,
 remastered, acoustic or demo version ("Aozora (Live)" after "Aozora"); a remix counts as its own song. When only a
@@ -54,6 +54,8 @@ play only when all of these hold; Surprises loosens them a place at a time:
 | **Energy**, of the first song's | within a quarter | within about half | further still | free |
 | **How alike it sounds** | among the most alike half | a little less | less still | any |
 | **Kind of music** | the first song's | shares one with it | any | any |
+| **Held to the first song** | strongly | loosely | a little | not at all: the mix can travel |
+| **Keys** | count most | a lift up a tone counts too | as before | count least |
 
 Within those, a DJ mix moves its tempo in little steps: a song more than 3 % faster or slower than the one before
 counts against it, and once the tempo starts going up (or down) it keeps going that way rather than back and forth.
@@ -67,8 +69,6 @@ Tracks cut from a DJ's mixed album are kept to at most one in five songs. A trac
 album says so ("(Mixed)", "DJ Mix", "Mixed by", "Continuous Mix") or when Siansa Beats hears it at full volume at both
 ends, with the DJ's blend baked in. Such a track can only be blended in its last two bars, which sounds rushed when
 it happens often. When nothing else fits, the mix still takes them.
-| **Held to the first song** | strongly | loosely | a little | not at all: the mix can travel |
-| **Keys** | count most | a lift up a tone counts too | as before | count least |
 
 - **Tempo:** half and double time don't count as the same tempo below Some (a song at 87 doesn't follow one at 174).
 - **Kind of music** comes from Siansa Beats' genres (0.32 or newer): house, techno, trance, drum and bass, breaks and
@@ -184,7 +184,7 @@ the last **90 days**, the last **Year** or **All time**.
 
 - **Daily mixes**: Siansa Beats' Made for you.
 - **On this day**: what you played a year ago today, this month last year, last month and last year, each a list to open and
-  play. The same cards as [Home's On this day](home-and-mixes.md#arrange-home), and yours only. They come from your play
+  play. The same cards as [Home's On this day](arrange-home.md), and yours only. They come from your play
   history, so they're here with Koito too.
 - **Your Sound**: a card with what the music you play most sounds like, in numbers: its tempo and key, a bar for
   each mood and its main genres. Tap it for [its page](your-listening.md#your-sound), or ▶ to play its songs. It's yours only,

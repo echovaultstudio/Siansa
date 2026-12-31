@@ -91,7 +91,7 @@ time of day matters.
 | Call | Used for | What's sent besides |
 |---|---|---|
 | `GET /api/v1/mixes` | Home's **For now**, **Made for you** and **More of you** (0.53) | Where switched on in Use the moment, one word each: the weather, what you're doing, the room's light |
-| `POST /api/v1/mixes/pick` | [Today's mix](home-and-mixes.md#todays-mix-from-siansa-beats) (1.8) | The same words; on refresh the last mix's song ids, to leave them out |
+| `POST /api/v1/mixes/pick` | [Today's mix](mixes.md#todays-mix-from-siansa-beats) (1.8) | The same words; on refresh the last mix's song ids, to leave them out |
 | `POST /api/v1/mixes/again` | Making the mixes again now (0.60.4) | Nothing |
 | `GET /api/v1/mixes/settings`, `POST /api/v1/mixes/settings` | **Mix settings** (0.56) | The settings you change |
 | `GET /api/mixes/cover/{key}` | A mix's cover, drawn by Siansa Beats (0.85) | The size wanted |

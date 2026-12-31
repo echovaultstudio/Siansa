@@ -4,7 +4,7 @@
 
 A music player for your own music server (**Navidrome** or another **OpenSubsonic** server, **Emby** or **Jellyfin**), with mixes made for the moment: for the time of day, the weather or a mood you describe. The smart parts come from [**Siansa Beats**](https://github.com/echovaultstudio/siansa-beats) on your own server; **AudioMuse-AI** works too. Audiobooks and podcasts from **Audiobookshelf** play alongside.
 
-Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICENSE)): the code is here to read, build and improve. Website: [siansa.app](https://siansa.app). Docs: the [docs folder](docs/README.md).
+Siansa is **open source** under the GNU GPL, version 3 or later ([LICENSE](LICENSE)): the code is here to read, build and improve. Website: [siansa.app](https://siansa.app). Docs: the [docs folder](https://siansa.app/docs).
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Siansa: Your year, Home and now playing" width="900"></p>
 
@@ -32,34 +32,34 @@ If you don't find it on Google Play yet, get it early: [three steps](https://sia
 - **Google Play**: Siansa updates on its own, and your feedback shapes the app.
 - **F-Droid**, open to everyone, no sign-up, if you'd rather not use Google Play: in the F-Droid app, go to
   **Settings › Repositories › +** and add `https://siansa.app/fdroid/repo`, then search for Siansa.
-- **On your TV**: Siansa for Android TV and Google TV, in open beta, from Google Play or F-Droid. See [Siansa on your TV](docs/tv.md).
+- **On your TV**: Siansa for Android TV and Google TV, in open beta, from Google Play or F-Droid. See [Siansa on your TV](https://siansa.app/docs/tv).
 
-More in [Getting started](docs/getting-started.md).
+More in [Getting started](https://siansa.app/docs/getting-started).
 
 ## What it does
 
 - **Mixes made for the moment**: today's mix for the time of day, vibes, mood radios, and **For now**, **Made for you**
   and **More of you** made from your own listening, each with a cover Siansa Beats draws for it. See
-  [Home and your mixes](docs/home-and-mixes.md).
+  [Mixes, cards and radios](https://siansa.app/docs/mixes).
 - **DJ mixes**: slide up from the play button for a DJ mix, a radio, a song path or songs that sound like the one
   playing, with blends that keep to the beat.
 - **Discovery**: song radio, Keep playing, similar albums and artists, Song path, Roll the dice, and the **Portal**:
   Your Sound (your sides, where you're heading and a sound map of what you play), Create a Vibe (describe a sound, set
   the dials) and Time Machine. **Discover**, on Search, shows music you don't have yet: artists like the ones you play,
-  their new releases and the albums you're missing, with 30-second previews. See [Discovery](docs/discovery.md).
+  their new releases and the albums you're missing, with 30-second previews. See [Discovery](https://siansa.app/docs/discovery).
 - **Playback**: gapless, even volume, smooth crossfades, an equaliser, synced lyrics, downloads you can watch
-  arrive, a song cache, a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](docs/playback.md).
+  arrive, a song cache, a sleep timer, Android Auto, and Siansa's own screen on a Chromecast or Google TV. See [Playback](https://siansa.app/docs/playback).
 - **Your listening**: your month and your year, Time Machine, your sound, your whole play history on your phone, and scrobbling to Siansa Beats,
-  Last.fm or Koito. See [Your listening](docs/your-listening.md).
+  Last.fm or Koito. See [Your listening](https://siansa.app/docs/your-listening).
 - **Audiobooks and podcasts** from Audiobookshelf, downloaded books playing offline too, and **internet radio and podcast feeds** in Your Stations.
-- **On your TV**: Siansa for Android TV and Google TV ([in open beta](docs/tv.md)). Scan one code with your phone and
+- **On your TV**: Siansa for Android TV and Google TV ([in open beta](https://siansa.app/docs/tv)). Scan one code with your phone and
   your servers, libraries and services come across. Home with Siansa Beats' mixes, playlists, lyrics, books and
   podcasts, and audio passthrough.
 - **Yours to arrange**: a **Design Lab** for the whole look (glass or solid surfaces, corners, fonts, the Play button
   and colours part by part), two bottom bars to pick from (a Floating one the page shows through, or Classic), Home's
   rows with fourteen card types, in colour or black and white, anything you like pinned as its own card, several servers and users, and a source filter.
 
-The smart parts come from [Siansa Beats](docs/siansa-beats.md), the companion for Siansa, which runs next to your
+The smart parts come from [Siansa Beats](https://siansa.app/docs/beats), the companion for Siansa, which runs next to your
 music server: your music never leaves your servers, and nothing is changed on them. Without it, Siansa is a plain player.
 
 ## A look around
@@ -136,11 +136,11 @@ bottom.
 - An Android phone (8.0 or newer), or an Android TV or Google TV.
 - A music server your phone can reach: Navidrome (or another OpenSubsonic server), Jellyfin (10.9 or later) or Emby.
 - For the mixes, radios, levelling and DJ blends: [Siansa Beats](https://github.com/echovaultstudio/siansa-beats), the
-  companion for Siansa, one Docker container. [AudioMuse-AI](docs/audiomuse.md) works too.
-- Optional: an AI service for mix titles ([AI features](docs/ai.md)), Last.fm or Koito for scrobbling, and
+  companion for Siansa, one Docker container. [AudioMuse-AI](https://siansa.app/docs/beats-audiomuse) works too.
+- Optional: an AI service for mix titles ([AI features](https://siansa.app/docs/ai)), Last.fm or Koito for scrobbling, and
   Audiobookshelf.
 
-[Getting started](docs/getting-started.md) walks through it. Everything else is in the [docs](docs/README.md).
+[Getting started](https://siansa.app/docs/getting-started) walks through it. Everything else is in the [docs](https://siansa.app/docs).
 
 ## What's next: built together
 

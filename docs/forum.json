@@ -1,0 +1,59 @@
+{
+  "category": {
+    "slug": "siansa-docs",
+    "name": "Siansa Docs",
+    "description": "The guides to Siansa: setting it up, what each part does, and what to do when something goes wrong.",
+    "color": "FFB547",
+    "text_color": "1A1200"
+  },
+  "sections": [
+    {
+      "title": "Start here",
+      "pages": [
+        { "id": "getting-started", "file": "docs/getting-started.md", "title": "Getting started with Siansa", "short": "Getting started" },
+        { "id": "install", "file": "docs/testing.md", "title": "Install Siansa and report a problem", "short": "Install and report" },
+        { "id": "servers-and-users", "file": "docs/servers-and-users.md", "title": "Servers, users and libraries", "short": "Servers and users" },
+        { "id": "troubleshooting", "file": "docs/troubleshooting.md", "title": "Siansa troubleshooting", "short": "Troubleshooting" }
+      ]
+    },
+    {
+      "title": "Using Siansa",
+      "pages": [
+        { "id": "home", "file": "docs/home-and-mixes.md", "title": "Home and your library", "short": "Home and library" },
+        { "id": "arrange-home", "file": "docs/arrange-home.md", "title": "Arrange Home", "short": "Arrange Home" },
+        { "id": "mixes", "file": "docs/mixes.md", "title": "Mixes, cards and radios", "short": "Mixes and radios" },
+        { "id": "discovery", "file": "docs/discovery.md", "title": "Discovery: song radio, Portal and Discover", "short": "Discovery" },
+        { "id": "playback", "file": "docs/playback.md", "title": "Playback: quality, downloads and levelling", "short": "Playback" },
+        { "id": "crossfade", "file": "docs/crossfade.md", "title": "Crossfade and DJ blends", "short": "Crossfade" },
+        { "id": "now-playing", "file": "docs/now-playing.md", "title": "Now playing and casting", "short": "Now playing and casting" },
+        { "id": "your-listening", "file": "docs/your-listening.md", "title": "Your listening and scrobbling", "short": "Your listening" },
+        { "id": "books", "file": "docs/books.md", "title": "Audiobooks and podcasts", "short": "Books and podcasts" },
+        { "id": "stations", "file": "docs/stations.md", "title": "Your Stations: internet radio and podcast feeds", "short": "Your Stations" },
+        { "id": "tv", "file": "docs/tv.md", "title": "Siansa on your TV", "short": "On your TV" },
+        { "id": "ai", "file": "docs/ai.md", "title": "AI features", "short": "AI features" },
+        { "id": "settings", "file": "docs/settings.md", "title": "Settings: servers, playback and mixes", "short": "Main settings" },
+        { "id": "settings-look", "file": "docs/settings-look.md", "title": "Settings: look, backup and help", "short": "Look and backup" }
+      ]
+    },
+    {
+      "title": "Under the hood",
+      "pages": [
+        { "id": "how-it-works", "file": "docs/how-it-works.md", "title": "How Siansa works", "short": "How it works" },
+        { "id": "api", "file": "docs/api.md", "title": "The calls Siansa makes to your servers", "short": "API" },
+        { "id": "privacy-and-logs", "file": "docs/privacy-and-logs.md", "title": "Privacy, logs and reporting problems", "short": "Privacy and logs" }
+      ]
+    }
+  ],
+  "shown_with_beats": ["docs/siansa-beats.md", "docs/audiomuse.md"],
+  "not_published": [
+    "docs/README.md",
+    "docs/MAINTAINING.md",
+    "docs/controls.md",
+    "docs/design-set.md",
+    "docs/glass/README.md",
+    "docs/glass/rules.md",
+    "docs/glass/states.md",
+    "docs/logging.md",
+    "docs/motion.md"
+  ]
+}

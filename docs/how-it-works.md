@@ -24,7 +24,7 @@ you usually play at this hour, then the rest, with a little chance. Songs you pl
 while there's enough else. It's named after the vibe, and no AI is asked. With a sound service it goes as follows.
 
 This is how this phone makes them. While Siansa Beats (1.8 or newer) makes Home's mixes it makes Today's mix as well, from
-your listening and with no vibe: see [Today's mix from Siansa Beats](home-and-mixes.md#todays-mix-from-siansa-beats).
+your listening and with no vibe: see [Today's mix from Siansa Beats](mixes.md#todays-mix-from-siansa-beats).
 
 1. **The search.** With AI on, the AI turns the vibe's guidance (and the moment, if allowed) into a title, a sound
    search and up to three sound concepts. Without AI, the vibe's fallback sound search is used, nudged by the

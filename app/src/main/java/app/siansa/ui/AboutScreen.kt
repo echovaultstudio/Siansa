@@ -31,10 +31,10 @@ import app.siansa.log.AppLog
 internal object AboutLinks {
     /** The libraries in the app and their licences, on the website (docs/licenses.html here; the site's copy is in the private siansa-dev repo). */
     const val LICENCES = "https://siansa.app/licenses"
-    /** The user docs. They're in the public Siansa repository until docs.siansa.app is up. */
-    const val DOCS = "https://github.com/echovaultstudio/Siansa/tree/main/docs"
+    /** The user docs, on the forum (copied there from docs/). The website's address leads to them, so a move needs no new app. */
+    const val DOCS = "https://siansa.app/docs"
     /** The docs on mixing: crossfades, smart crossfade and beat-matched blends (issue #916). */
-    const val MIXING = "https://github.com/echovaultstudio/Siansa/blob/main/docs/playback.md#crossfade"
+    const val MIXING = "https://siansa.app/docs/crossfade"
     const val PRIVACY = "https://siansa.app/privacy"
     /** How to keep each phone maker's battery saving from stopping an app's work, such as a backup at night. */
     const val DONT_KILL = "https://dontkillmyapp.com/"

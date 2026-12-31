@@ -20,11 +20,13 @@ class RadioChooserTest {
     }
 
     @Test fun theMixingDocsLinkGoesToTheCrossfadeDocs() {
-        assertTrue(AboutLinks.MIXING.startsWith(AboutLinks.DOCS.replace("/tree/", "/blob/")))
-        assertTrue(AboutLinks.MIXING.endsWith("playback.md#crossfade"))
-        // The section it points at is there.
-        val docs = listOf(File("../docs/playback.md"), File("docs/playback.md")).first { it.isFile }
-        assertTrue(docs.readLines().any { it == "## Crossfade" })
+        assertEquals("${AboutLinks.DOCS}/crossfade", AboutLinks.MIXING)
+        // The page it points at is one the forum shows.
+        val docs = listOf(File("../docs"), File("docs")).first { File(it, "forum.json").isFile }
+        assertTrue(File(docs, "forum.json").readText().contains("\"id\": \"crossfade\", \"file\": \"docs/crossfade.md\""))
+        assertTrue(File(docs, "crossfade.md").isFile)
+        // Versions before the move open this section on GitHub: it stays, and leads to the page.
+        assertTrue(File(docs, "playback.md").readText().contains("\n## Crossfade\n"))
     }
 
     @Test fun askingHoldsTheSongUntilAChoice() {

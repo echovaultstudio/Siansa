@@ -62,7 +62,7 @@ It needs AudioMuse-AI 3.6.4 or later and works on the standalone builds too.
 Until a song is measured, Siansa uses its ReplayGain tags, and crossfades use the fixed length.
 
 Plugin 0.3.0 also measures the beat grid at each end of a song (tempo, where the beats and bars fall, how
-beat-driven and how steady the end is), for [beat-matched blends](playback.md#beat-matched-blends);
+beat-driven and how steady the end is), for [beat-matched blends](crossfade.md#beat-matched-blends);
 0.4.0 finds the phrases too (which bar of every 4 or 8 starts one, from where the parts of the song come in or
 drop out, read over the song's last minute and its first 40 s), so blends go phrase on phrase. A song whose bars
 don't change from one to the next gets no phrase, and blends bar on bar; so does one whose last minute changes
@@ -85,7 +85,7 @@ want them to get a turn, set **Measure all runs** to rounds of 12, 10 or 5 minut
 far are kept.
 
 From 0.5.0 the plugin also notes where a song's beat stops when it ends in a beatless outro, so Siansa can bring the
-next song in after the last beat and let the outro play out under it (see [Playback › Crossfade](playback.md#crossfade)).
+next song in after the last beat and let the outro play out under it (see [Playback › Crossfade](crossfade.md)).
 New songs get it with their profile. Songs measured before are checked as they come up in what you play, a few at a
 time, or all of them with **Measure all** on for the beat grids: only the beats are read again, and everything already
 measured stays in use meanwhile. Set Measure all to rounds (10 minutes every 15, say) so AudioMuse-AI's own jobs keep
