@@ -153,7 +153,13 @@ class MyReportsTest {
         assertEquals("/report/forget", asked.last().url.encodedPath)
         assertEquals("" to emptyList<MyReport>(), reports.name to reports.list.value)
         assertEquals("", reports.email)
+        assertEquals("" to false, reports.account.value to reports.wantsAccount)
         assertNotEquals(key, reports.keyForSending())
+    }
+
+    @Test fun theConnectedAccountIsRead() {
+        assertEquals("anna@example.com", MyReports.parseAccount("""{"account":"anna@example.com","reports":[]}"""))
+        listOf(LIST, """{"account":null}""", "not json").forEach { assertEquals("", MyReports.parseAccount(it)) }
     }
 
     @Test fun theServersListIsRead() {

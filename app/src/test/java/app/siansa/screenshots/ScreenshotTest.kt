@@ -2530,7 +2530,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("report_idea") {
                 Column(Modifier.padding(Space.Page)) {
                     app.siansa.ui.ReportBody(
-                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.IDEA, "A sleep timer that fades the music out slowly", "I often fall asleep with music on", logging = true, repeated = true),
+                        app.siansa.ui.ReportForm(app.siansa.log.ReportKind.IDEA, "A sleep timer that fades the music out slowly", "I often fall asleep with music on", logging = true, repeated = true, email = "anna@example.com", connected = "anna@example.com"),
                         app.siansa.ui.ReportActions(),
                     )
                 }
