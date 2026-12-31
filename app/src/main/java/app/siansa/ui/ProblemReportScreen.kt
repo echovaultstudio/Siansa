@@ -361,11 +361,13 @@ private fun ReportField(text: String, onText: (String) -> Unit, question: String
 
 /** The switch that lets a cleaned copy of the log ([LogCleaner]) go to the error tracker. */
 @Composable
-internal fun ShareLogRow(on: Boolean, onShareLog: (Boolean) -> Unit) = SwitchRow(
-    "Add the log to our error tracker",
-    "It helps us find the problem faster. Only a copy goes there, without addresses, names, song titles and searches, and it's deleted after 30 days.",
-    on, tag = "report-share-log", onChange = onShareLog,
-)
+internal fun ShareLogRow(on: Boolean, onShareLog: (Boolean) -> Unit) {
+    SwitchRow(
+        "Add the log to our error tracker",
+        "It helps us find the problem faster. Only a copy goes there, without addresses, names, song titles and searches, and it's deleted after 30 days.",
+        on, tag = "report-share-log", onChange = onShareLog,
+    )
+}
 
 /** The switch that says the problem was made to happen again with the log on. */
 @Composable
