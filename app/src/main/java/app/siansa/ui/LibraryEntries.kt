@@ -409,9 +409,9 @@ internal fun LibraryStationRowForTest(title: String, subtitle: String, seed: Str
 
 /** A playlist's row in Your Library with its ⋮, for the spacing and screenshot tests. */
 @Composable
-internal fun LibraryPlaylistRowForTest(title: String, subtitle: String, pinned: Boolean = false) {
+internal fun LibraryPlaylistRowForTest(title: String, subtitle: String) {
     val e = LibraryEntry(key = title, kind = LibraryKind.PLAYLIST, title = title, subtitle = subtitle, route = "", gradient = tileColors(title), playlist = title)
-    RowEntry(e, pinned = pinned, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { PlaylistMoreButton(PlaylistMore(), title) })
+    RowEntry(e, pinned = false, held = false, onClick = {}, onHold = {}, onTogglePin = {}, menu = { PlaylistMoreButton(PlaylistMore(), title) })
 }
 
 /** A mix in Your Library, as a row or a tile, for the screenshot tests: [own] the cover Siansa Beats drew, [covers] its albums'. */
@@ -446,15 +446,15 @@ internal fun GridEntry(e: LibraryEntry, pinned: Boolean, held: Boolean, onClick:
 
 /**
  * Tap opens; press and hold highlights the item and shows a pin button on it, so a slow tap never
- * changes the library by itself. Liked songs and your listening are always pinned, so holding them
- * does nothing.
+ * changes the library by itself. Holding does nothing for a playlist, and for Liked songs and your
+ * listening, which are always pinned ([LibraryEntry.canPin]).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Modifier.holdToReveal(e: LibraryEntry, onClick: () -> Unit, onHold: () -> Unit): Modifier {
     return holdClickable(
         onClick = onClick,
-        onLongClick = if (e.alwaysPinned) null else onHold,
+        onLongClick = if (e.canPin) onHold else null,
     )
 }
 
