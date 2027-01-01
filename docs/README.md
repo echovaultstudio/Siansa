@@ -11,7 +11,7 @@ These pages follow the newest version. If something doesn't match your app, upda
 - [Getting started](getting-started.md)
 - [Install and report a problem](testing.md)
 - [Servers, users and libraries](servers-and-users.md)
-- [Siansa Beats](siansa-beats.md): the companion behind the smart parts
+- [Siansa Beats](siansa-beats.md): the companion for everything smart: mixes, DJ mixes, radios, discovery, scrobbling and your history
 - [AudioMuse-AI](audiomuse.md): the other way to the smart parts
 - [Troubleshooting](troubleshooting.md)
 

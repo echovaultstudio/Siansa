@@ -11,7 +11,7 @@ That's all Siansa needs to play your music. These make it better, and you can ad
 
 | Optional | What it adds |
 |---|---|
-| [Siansa Beats](siansa-beats.md) (recommended) | The smart parts: mixes, song radios, DJ mixes, search by sound, even volume and your listening history. One Docker container next to your music server. |
+| [Siansa Beats](siansa-beats.md) (recommended) | The complete package for everything smart, in one Docker container next to your music server: mixes made from your listening, DJ mixes, song radios, search by sound, genres, even volume and new music to discover. It's also your own scrobbler, with your full listening history, and keeps backups of the app. [All it does](siansa-beats.md#what-it-gives-the-app). |
 | [AudioMuse-AI](audiomuse.md) | Another way to get some of the smart parts, if you already use it. |
 | [An AI service](ai.md) | Nicer names for your mixes. |
 | [Last.fm or Koito](your-listening.md#scrobbling) | Somewhere else to send what you listen to. |
@@ -40,7 +40,8 @@ Siansa asks for one thing at a time:
 2. **Your mixes.** You can change this later.
    - **Just my music**: a player for your library, with a few mixes made from your songs' tags and what you play. Nothing
      more to set up.
-   - **Smart**: mixes by how your music sounds, song radios and more. Needs Siansa Beats.
+   - **Smart**: mixes made from your listening, DJ mixes, song radios, one play history for all your
+     devices and more. Needs Siansa Beats.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), your user name and your
    password. **Test** tells you if something's wrong.
 4. **Siansa Beats** (with Smart). Enter its address and tap **Add** to add this phone on its page. **Not now** skips it, and
