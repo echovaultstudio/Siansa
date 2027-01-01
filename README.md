@@ -10,10 +10,10 @@ Its companion, [**Siansa Beats**](https://github.com/echovaultstudio/siansa-beat
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Siansa: Your year, Home and now playing" width="900"></p>
 
-<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design Lab › Colours</b></sub></p>
-
 > 💬 **The forum is open, and everyone is invited!** Ask a question, share an idea or show your setup at
 > [forum.siansa.app](https://forum.siansa.app).
+
+<p align="center"><img src="docs/screenshots/themes.webp" alt="Home in Siansa's own colours, then Ocean, Forest, Rose and Sunset" width="600"><br><sub>Your colours: pick one in <b>Settings › Design Lab › Colours</b></sub></p>
 
 > ⭐ **Like Siansa? Please leave a star here, or a review on Google Play.** It helps more people find it. Thank you!
 
