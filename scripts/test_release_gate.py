@@ -120,6 +120,40 @@ class InParts(unittest.TestCase):
         self.assertIsNone(rg.PARTS.search("It was Reviewed in parts: #2087 or so"))
 
 
+class NothingToRead(unittest.TestCase):
+    """CodeRabbit says "Path filters excluded 1 file from this review" both when it had nothing else to read and when
+    it read nothing for another reason, so the gate looks at the files itself."""
+    TITLE = "Path filters excluded 1 file from this review"
+
+    def look(self, changed, listed=None, head="c", check=None):
+        pull = {"head": {"sha": head}, "changed_files": len(changed) if listed is None else listed, "body": "",
+                "base": {"sha": "base", "repo": {"id": 1}}}
+        with mock.patch.object(rg, "gh", lambda path: pull), \
+                mock.patch.object(rg, "check_runs", lambda sha: GREEN + [check or rabbit("skipped", self.TITLE)]), \
+                mock.patch.object(rg, "open_comments", lambda number: 0), \
+                mock.patch.object(rg, "pages", lambda path: changed if path.endswith("/files") else []):
+            return rg.look(5, "c")[0]
+
+    def test_a_change_the_filters_leave_out_whole_needs_no_review(self):
+        self.assertEqual(self.look([{"filename": "README.md"}, {"filename": "docs/a.html"}]), [])
+
+    def test_one_file_of_code_needs_a_review(self):
+        for path in ("app/src/main/java/A.kt", "scripts/release_gate.py", ".coderabbit.yaml"):
+            self.assertIn(self.TITLE, self.look([{"filename": "README.md"}, {"filename": path}])[0], path)
+
+    def test_code_moved_into_the_docs_needs_a_review(self):
+        self.assertEqual(len(self.look([{"filename": "docs/a.py", "previous_filename": "scripts/a.py"}])), 1)
+
+    def test_a_list_that_is_empty_cut_off_or_of_another_commit_says_no(self):
+        self.assertEqual(len(self.look([])), 1)
+        self.assertEqual(len(self.look([{"filename": "README.md"}], listed=2)), 1)
+        self.assertEqual(len(self.look([{"filename": "README.md"}], head="d")), 1)
+
+    def test_any_other_reason_to_skip_is_no_review(self):
+        for conclusion, title in (("skipped", "Review paused"), ("neutral", self.TITLE), ("failure", self.TITLE)):
+            self.assertEqual(len(self.look([{"filename": "README.md"}], check=rabbit(conclusion, title))), 1, title)
+
+
 class Check(unittest.TestCase):
     def go(self, answers, wait, found=None):
         now = [0]
