@@ -9,7 +9,8 @@ What must be true of the pull request's latest commit:
 - every check on it has finished and none failed; the ones in REQUIRED ran and passed;
 - CodeRabbit finished a review of that very commit. GitHub counts its check as passed when the review was skipped, rate
   limited or turned away for having too many files, so only the conclusion "success" counts here, or "No files to
-  review" (nothing but pictures, docs and tests changed);
+  review" (nothing but pictures, docs and tests changed). "Path filters excluded 3 files from this review" says only
+  that some were left out, so that one counts when the filters leave out every file the pull request changes;
 - no review comment is still open.
 
 A release too large for one review is reviewed in parts: another pull request into main, never merged, brings the same
@@ -41,6 +42,7 @@ SHOWS_UP = 15
 # What the release itself commits to main, without a pull request.
 RELEASE_FILES = re.compile(r"^(CHANGELOG\.md|RELEASES\.md|version\.txt|changelog\.d/.*)$")
 PARTS = re.compile(r"^Reviewed in parts: #(\d+)\s*$", re.M)
+FILTERED = re.compile(r"^Path filters excluded \d+ files? from this review\.?$", re.I)
 LEFT_OUT = re.compile(r"^\s*-\s*[\"']!(.+?)[\"']\s*$", re.M)
 ASK = "comment \"@coderabbitai full review\" on the pull request, wait for the review, then re-run this check"
 
@@ -66,6 +68,19 @@ def reviewed(run):
     if run.get("conclusion") == "skipped" and "no files to review" in title.lower():
         return None
     return f"CodeRabbit has not reviewed the latest commit ({title or run.get('conclusion')}): {ASK}"
+
+
+def skipped_by_filters(run):
+    """Whether CodeRabbit's check was skipped saying that its path filters left files out."""
+    title = ((run.get("output") or {}).get("title") or "").strip()
+    return run.get("status") == "completed" and run.get("conclusion") == "skipped" and bool(FILTERED.match(title))
+
+
+def nothing_to_read(changed, listed, filters):
+    """Whether the filters leave out every one of the [changed] files, as GitHub lists them for a pull request that
+    changes [listed] files. A list that is empty or cut off says no, and a file that moved counts under both its names."""
+    paths = {p for f in changed for p in (f["filename"], f.get("previous_filename")) if p}
+    return bool(paths) and len(changed) == listed and all(left_out(p, filters) for p in paths)
 
 
 def rabbits(runs):
@@ -105,7 +120,8 @@ def judge_parts(number, commits, open_comments, unread_files):
 def judge(runs, statuses, open_comments, parts=None):
     """(problems, pending, missing) for one commit: its check runs, its commit statuses (newest first) and how many
     review comments are open. [missing] are the checks that must be there and aren't yet. [parts] is what's wrong with
-    its review in parts, which then stands for CodeRabbit's own check here; None when it has none."""
+    its review in parts, which then stands for CodeRabbit's own check here (an empty list too, when there is nothing to
+    read); None when it has none."""
     problems, pending, missing = [], [], []
     rabbit = rabbits(runs)
     others = newest([r for r in runs if r["name"] not in (JOB, CODERABBIT)])
@@ -199,6 +215,12 @@ def files(commit):
     return {f["path"]: f["sha"] for f in tree["tree"] if f["type"] == "blob"}
 
 
+def path_filters():
+    """What CodeRabbit's settings leave out of every review."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".coderabbit.yaml")) as settings:
+        return LEFT_OUT.findall(settings.read())
+
+
 def in_parts(number, commit):
     """What's wrong with the review in parts of pull request [number], or None when its description names none."""
     pull = gh(f"repos/{REPO}/pulls/{number}")
@@ -212,10 +234,8 @@ def in_parts(number, commit):
     commits = [(c["sha"], check_runs(c["sha"])) for c in pages(f"repos/{REPO}/pulls/{other}/commits")]
     if len(commits) != helper["commits"]:
         return [f"GitHub listed {len(commits)} of the {helper['commits']} commits of #{other}, so they can't all be checked"]
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".coderabbit.yaml")) as settings:
-        filters = LEFT_OUT.findall(settings.read())
     return judge_parts(other, commits, open_comments(other),
-                       unread(files(pull["base"]["sha"]), files(commit), files(helper["head"]["sha"]), filters))
+                       unread(files(pull["base"]["sha"]), files(commit), files(helper["head"]["sha"]), path_filters()))
 
 
 def look(number, commit):
@@ -223,6 +243,12 @@ def look(number, commit):
     # A finished review of the commit itself is always enough.
     rabbit = rabbits(runs)
     whole = rabbit and rabbit[0].get("status") == "completed" and not reviewed(rabbit[0])
+    # So is a review with nothing to read, when the filters really leave out every file.
+    if rabbit and skipped_by_filters(rabbit[0]):
+        pull = gh(f"repos/{REPO}/pulls/{number}")
+        if pull["head"]["sha"] == commit and nothing_to_read(
+                pages(f"repos/{REPO}/pulls/{number}/files"), pull["changed_files"], path_filters()):
+            return judge(runs, pages(f"repos/{REPO}/commits/{commit}/statuses"), open_comments(number), [])
     return judge(runs, pages(f"repos/{REPO}/commits/{commit}/statuses"), open_comments(number),
                  None if whole else in_parts(number, commit))
 
