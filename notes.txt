@@ -1,0 +1,426 @@
+app: 01-01 09:38:22.663  2385  2426 I Siansa/Library: Showing every library
+Showcase: sync DONE
+Showcase: 144 songs
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 500 listens to Siansa Beats: 200
+Showcase: 50 listens to Siansa Beats: 200
+Showcase: 8550 plays over four years, 2950 this year
+Showcase: Discover for you: app.siansa.mix.MixException: Not enough listening history yet. Play some more and try again later.
+Showcase: Smooth run: app.siansa.mix.MixException: Not enough songs with a known key and tempo for a smooth run yet
+Showcase: gestures: on
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze: Main thread blocked over 400 ms on screen '-'. Running:
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.graphics.colorspace.ColorSpaces.<clinit>(ColorSpaces.kt:263)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.graphics.Color.<clinit>(Color.kt:290)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.graphics.GraphicsLayerScopeKt.<clinit>(GraphicsLayerScope.kt:37)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.graphics.GraphicsLayerScopeKt.getDefaultShadowColor(GraphicsLayerScope.kt:37)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.graphics.ReusableGraphicsLayerScope.<init>(GraphicsLayerScope.kt:343)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.node.NodeCoordinator.<clinit>(NodeCoordinator.kt:1606)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.node.NodeChain.<init>(NodeChain.kt:35)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.node.LayoutNode.<init>(LayoutNode.kt:866)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.node.LayoutNode.<init>(LayoutNode.kt:76)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.platform.AndroidComposeView.<init>(AndroidComposeView.android.kt:577)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.platform.Wrapper_androidKt.setContent(Wrapper.android.kt:69)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.platform.AbstractComposeView.ensureCompositionCreated(ComposeView.android.kt:341)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.platform.AbstractComposeView.attachedToWindow(ComposeView.android.kt:470)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.platform.AbstractComposeView.onAttachedToWindow(ComposeView.android.kt:446)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.View.dispatchAttachedToWindow(View.java:21290)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewGroup.dispatchAttachedToWindow(ViewGroup.java:3491)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewGroup.dispatchAttachedToWindow(ViewGroup.java:3498)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewGroup.dispatchAttachedToWindow(ViewGroup.java:3498)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewGroup.dispatchAttachedToWindow(ViewGroup.java:3498)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewRootImpl.performTraversals(ViewRootImpl.java:2820)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewRootImpl.doTraversal(ViewRootImpl.java:2328)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.ViewRootImpl$TraversalRunnable.run(ViewRootImpl.java:9087)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1231)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1239)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.Choreographer.doCallbacks(Choreographer.java:899)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.Choreographer.doFrame(Choreographer.java:832)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1214)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.os.Handler.handleCallback(Handler.java:942)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.os.Handler.dispatchMessage(Handler.java:99)
+app: 01-01 09:38:40.249  2385  2444 W Siansa/Freeze:     at android.os.Looper.loopOnce(Looper.java:201)
+app: 01-01 09:38:41.276  2385  2513 I Siansa/Books: All podcasts: 3
+app: 01-01 09:38:41.277  2385  2513 I Siansa/Books: Podcast shelves: 2 from 1 libraries, 6 items
+app: 01-01 09:38:43.347  2385  2444 W Siansa/Freeze: Main thread free again after 3506 ms
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze: Main thread blocked over 400 ms on screen '-'. Running:
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.composer.gapbuffer.SlotWriter.groupObjectKey(SlotTable.kt:1486)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.GapComposer.end(GapComposer.kt:1458)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.GapComposer.endNode(GapComposer.kt:710)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at app.siansa.ui.ListeningCardKt.BackPage(ListeningCard.kt:1511)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at app.siansa.ui.ListeningCardKt.ListeningCard$lambda$2$1(ListeningCard.kt:165)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at app.siansa.ui.ListeningCardKt.$r8$lambda$-y-4tizcR2hYUc2odmSdJIHtwiw(Unknown Source:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at app.siansa.ui.ListeningCardKt$$ExternalSyntheticLambda7.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:143)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:52)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.pager.PagerLazyLayoutItemProvider.Item$lambda$0(LazyLayoutPager.kt:223)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.pager.PagerLazyLayoutItemProvider.$r8$lambda$7upcwEciTGjPm5HlPTp13wQg5IE(Unknown Source:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.pager.PagerLazyLayoutItemProvider$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:122)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:52)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.CompositionLocalKt.CompositionLocalProvider(CompositionLocal.kt:428)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutPinnableItemKt.LazyLayoutPinnableItem(LazyLayoutPinnableItem.kt:56)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.pager.PagerLazyLayoutItemProvider.Item(LazyLayoutPager.kt:221)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactoryKt.SkippableItem_JVlU9Rs$lambda$0(LazyLayoutItemContentFactory.kt:127)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactoryKt.$r8$lambda$t4F49U5-vmeSJcijaQAHe2CNG2k(Unknown Source:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactoryKt$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:122)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke(ComposableLambda.kt:52)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.CompositionLocalKt.CompositionLocalProvider(CompositionLocal.kt:408)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.saveable.SaveableStateHolderImpl.SaveableStateProvider(SaveableStateHolder.kt:82)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazySaveableStateHolder.SaveableStateProvider(LazySaveableStateHolder.kt:76)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactoryKt.SkippableItem-JVlU9Rs(LazyLayoutItemContentFactory.kt:126)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactoryKt.access$SkippableItem-JVlU9Rs(LazyLayoutItemContentFactory.kt:1)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactory$CachedItemContent.createContentLambda$lambda$0(LazyLayoutItemContentFactory.kt:95)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactory$CachedItemContent.$r8$lambda$-Qv1MQ9NNIYLFdQHkaeBV7zT2xs(Unknown Source:0)
+app: 01-01 09:38:46.410  2385  2444 W Siansa/Freeze:     at androidx.compose.foundation.lazy.layout.LazyLayoutItemContentFactory$CachedItemContent$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:46.999  2385  2444 W Siansa/Freeze: Main thread free again after 1050 ms
+Showcase: shot home 1080x2400, 485 KB
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze: Main thread blocked over 400 ms on screen 'home'. Running:
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.CompositionImpl.addPendingInvalidationsLocked(Composition.kt:1978)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.CompositionImpl.drainPendingModificationsLocked(Composition.kt:851)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.CompositionImpl.recordModificationsOf(Composition.kt:980)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.Recomposer.recordComposerModifications(Recomposer.kt:518)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.Recomposer.access$recordComposerModifications(Recomposer.kt:191)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$2(Recomposer.kt:643)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$sdKIQuFT6MpOW8QdHT9yWSawFoM(Unknown Source:0)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock$withFrameNanos$2$1$1.invoke(TestMonotonicFrameClock.jvmAndAndroid.kt:108)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock$withFrameNanos$2$1$1.invoke(TestMonotonicFrameClock.jvmAndAndroid.kt:108)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock.performFrame$lambda$0(TestMonotonicFrameClock.jvmAndAndroid.kt:153)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock.$r8$lambda$fu8waJyGgBJHXAKiQd11d2HBpD8(Unknown Source:0)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock$$ExternalSyntheticLambda1.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.FrameDeferringContinuationInterceptor.runWithoutResumingCoroutines(FrameDeferringContinuationInterceptor.jvmAndAndroid.kt:59)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock.performFrame(TestMonotonicFrameClock.jvmAndAndroid.kt:135)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock.access$performFrame(TestMonotonicFrameClock.jvmAndAndroid.kt:57)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.TestMonotonicFrameClock$withFrameNanos$2$1$2.invokeSuspend(TestMonotonicFrameClock.jvmAndAndroid.kt:113)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.DispatchedTaskKt.resume(DispatchedTask.kt:233)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.DispatchedTaskKt.dispatch(DispatchedTask.kt:152)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.CancellableContinuationImpl.dispatchResume(CancellableContinuationImpl.kt:470)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core(CancellableContinuationImpl.kt:504)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core$default(CancellableContinuationImpl.kt:493)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.CancellableContinuationImpl.resumeUndispatched(CancellableContinuationImpl.kt:596)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.test.CancellableContinuationRunnable.run(TestDispatcher.kt:58)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at kotlinx.coroutines.test.TestCoroutineScheduler.runCurrent(TestCoroutineScheduler.kt:131)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.AbstractMainTestClock.advanceScheduler$lambda$0(AbstractMainTestClock.kt:105)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.AbstractMainTestClock.$r8$lambda$wZhY1IBAXiCZXjVfzNo5rVwrl-Q(Unknown Source:0)
+app: 01-01 09:38:58.007  2385  2444 W Siansa/Freeze:     at androidx.compose.ui.test.AbstractMainTestClock$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+app: 01-01 09:38:58.084  2385  2444 W Siansa/Freeze: Main thread free again after 477 ms
+Showcase: shot home-more 1080x2400, 365 KB
+Showcase: shot home-more-2 1080x2400, 344 KB
+Showcase: OK home
+Showcase: shot theme-siansa 1080x2400, 485 KB
+Showcase: shot theme-ocean 1080x2400, 485 KB
+Showcase: shot theme-forest 1080x2400, 485 KB
+Showcase: shot theme-rose 1080x2400, 485 KB
+Showcase: shot theme-sunset 1080x2400, 485 KB
+Showcase: OK theme colours
+Showcase: shot arrange 1080x2400, 211 KB
+Showcase: OK arrange
+app: 01-01 09:39:36.360  2385  2426 I Siansa/Books: All books: 4
+app: 01-01 09:39:36.368  2385  2463 I Siansa/Books: All podcasts: 3
+app: 01-01 09:39:36.395  2385  2426 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:39:36.431  2385  2463 I Siansa/Books: All books: 4
+app: 01-01 09:39:36.434  2385  2463 W Siansa/Library: Podcasts not loaded: The coroutine scope left the composition
+app: 01-01 09:39:36.437  2385  2509 I Siansa/Books: All books: 4
+app: 01-01 09:39:36.440  2385  2509 I Siansa/Books: All podcasts: 3
+app: 01-01 09:39:36.464  2385  2426 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:39:37.071  2385  2509 I Siansa/Books: All books: 4
+app: 01-01 09:39:37.077  2385  2509 I Siansa/Books: All podcasts: 3
+app: 01-01 09:39:37.097  2385  2463 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:39:38.350  2385  2506 I Siansa/Library: Songs: 144
+Showcase: shot album 1080x2400, 432 KB
+Showcase: OK album
+Showcase: shot now-playing 1080x2400, 453 KB
+Showcase: shot anim-player-00-1400 540x1200, 76 KB
+Showcase: shot anim-player-01-2200 540x1200, 59 KB
+Showcase: shot anim-player-02-320 540x1200, 60 KB
+Showcase: shot anim-player-03-320 540x1200, 60 KB
+Showcase: shot anim-player-04-320 540x1200, 58 KB
+Showcase: shot anim-player-05-320 540x1200, 58 KB
+Showcase: shot anim-player-06-320 540x1200, 58 KB
+Showcase: shot anim-player-07-320 540x1200, 58 KB
+Showcase: shot anim-player-08-320 540x1200, 58 KB
+Showcase: shot anim-player-09-320 540x1200, 58 KB
+Showcase: shot anim-player-10-320 540x1200, 58 KB
+Showcase: shot anim-player-11-320 540x1200, 58 KB
+Showcase: shot anim-player-12-320 540x1200, 58 KB
+Showcase: shot anim-player-13-320 540x1200, 58 KB
+Showcase: shot anim-player-14-320 540x1200, 58 KB
+Showcase: shot anim-player-15-320 540x1200, 58 KB
+Showcase: shot anim-player-16-320 540x1200, 57 KB
+Showcase: shot anim-player-17-320 540x1200, 57 KB
+Showcase: shot anim-player-18-320 540x1200, 57 KB
+Showcase: shot anim-player-19-320 540x1200, 57 KB
+Showcase: shot anim-player-20-1800 540x1200, 57 KB
+Showcase: shot lyrics 1080x2400, 231 KB
+Showcase: OK now playing
+Showcase: shot anim-slides-00-1400 540x1200, 77 KB
+Showcase: shot anim-slides-01-60 540x1200, 77 KB
+Showcase: shot anim-slides-02-60 540x1200, 77 KB
+Showcase: shot anim-slides-03-60 540x1200, 48 KB
+Showcase: shot anim-slides-04-60 540x1200, 48 KB
+Showcase: shot anim-slides-05-60 540x1200, 55 KB
+Showcase: shot anim-slides-06-60 540x1200, 55 KB
+Showcase: shot anim-slides-07-60 540x1200, 55 KB
+Showcase: shot anim-slides-08-60 540x1200, 55 KB
+Showcase: shot anim-slides-09-60 540x1200, 55 KB
+Showcase: shot anim-slides-10-1800 540x1200, 55 KB
+Showcase: shot slide-dj 1080x2400, 212 KB
+Showcase: shot anim-slides-11-50 540x1200, 56 KB
+Showcase: shot anim-slides-12-50 540x1200, 53 KB
+Showcase: shot anim-slides-13-50 540x1200, 53 KB
+Showcase: shot anim-slides-14-50 540x1200, 53 KB
+Showcase: shot anim-slides-15-50 540x1200, 49 KB
+Showcase: shot anim-slides-16-50 540x1200, 47 KB
+Showcase: shot anim-slides-17-1500 540x1200, 47 KB
+Showcase: shot slide-right 1080x2400, 186 KB
+Showcase: shot anim-slides-18-50 540x1200, 47 KB
+Showcase: shot anim-slides-19-50 540x1200, 47 KB
+Showcase: shot anim-slides-20-50 540x1200, 48 KB
+Showcase: shot anim-slides-21-50 540x1200, 48 KB
+Showcase: shot anim-slides-22-50 540x1200, 47 KB
+Showcase: shot anim-slides-23-50 540x1200, 48 KB
+Showcase: shot anim-slides-24-50 540x1200, 48 KB
+Showcase: shot anim-slides-25-50 540x1200, 47 KB
+Showcase: shot anim-slides-26-50 540x1200, 47 KB
+Showcase: shot anim-slides-27-50 540x1200, 47 KB
+Showcase: shot anim-slides-28-1500 540x1200, 47 KB
+Showcase: shot anim-slides-29-50 540x1200, 47 KB
+Showcase: shot anim-slides-30-50 540x1200, 47 KB
+Showcase: shot anim-slides-31-50 540x1200, 55 KB
+Showcase: shot anim-slides-32-50 540x1200, 55 KB
+Showcase: shot anim-slides-33-50 540x1200, 55 KB
+Showcase: shot anim-slides-34-50 540x1200, 55 KB
+Showcase: shot anim-slides-35-900 540x1200, 55 KB
+Showcase: shot anim-slides-36-160 540x1200, 85 KB
+Showcase: shot anim-slides-37-160 540x1200, 85 KB
+Showcase: shot anim-slides-38-160 540x1200, 85 KB
+Showcase: shot anim-slides-39-160 540x1200, 84 KB
+Showcase: shot anim-slides-40-160 540x1200, 85 KB
+Showcase: shot anim-slides-41-160 540x1200, 85 KB
+Showcase: shot anim-slides-42-160 540x1200, 85 KB
+Showcase: shot anim-slides-43-160 540x1200, 85 KB
+Showcase: shot anim-slides-44-160 540x1200, 85 KB
+Showcase: shot anim-slides-45-160 540x1200, 85 KB
+Showcase: shot anim-slides-46-160 540x1200, 85 KB
+Showcase: shot anim-slides-47-160 540x1200, 85 KB
+Showcase: shot anim-slides-48-160 540x1200, 85 KB
+Showcase: shot anim-slides-49-160 540x1200, 85 KB
+Showcase: shot anim-slides-50-160 540x1200, 85 KB
+Showcase: shot anim-slides-51-160 540x1200, 80 KB
+Showcase: shot anim-slides-52-2200 540x1200, 78 KB
+Showcase: shot dj-mix 1080x2400, 457 KB
+Showcase: shot anim-djbar-00-900 540x1200, 78 KB
+Showcase: shot anim-djbar-01-60 540x1200, 78 KB
+Showcase: shot anim-djbar-02-60 540x1200, 78 KB
+Showcase: shot anim-djbar-03-60 540x1200, 49 KB
+Showcase: shot anim-djbar-04-60 540x1200, 49 KB
+Showcase: shot anim-djbar-05-60 540x1200, 53 KB
+Showcase: shot anim-djbar-06-60 540x1200, 53 KB
+Showcase: shot anim-djbar-07-60 540x1200, 53 KB
+Showcase: shot anim-djbar-08-60 540x1200, 54 KB
+Showcase: shot anim-djbar-09-60 540x1200, 54 KB
+Showcase: shot anim-djbar-10-1800 540x1200, 54 KB
+Showcase: shot dj-bar 1080x2400, 207 KB
+Showcase: shot anim-djbar-11-60 540x1200, 53 KB
+Showcase: shot anim-djbar-12-60 540x1200, 54 KB
+Showcase: shot anim-djbar-13-60 540x1200, 56 KB
+Showcase: shot anim-djbar-14-60 540x1200, 56 KB
+Showcase: shot anim-djbar-15-60 540x1200, 56 KB
+Showcase: shot anim-djbar-16-60 540x1200, 56 KB
+Showcase: shot anim-djbar-17-60 540x1200, 54 KB
+Showcase: shot anim-djbar-18-60 540x1200, 54 KB
+Showcase: shot anim-djbar-19-1300 540x1200, 54 KB
+Showcase: shot dj-bar-left 1080x2400, 210 KB
+Showcase: shot anim-djbar-20-60 540x1200, 54 KB
+Showcase: shot anim-djbar-21-60 540x1200, 55 KB
+Showcase: shot anim-djbar-22-60 540x1200, 56 KB
+Showcase: shot anim-djbar-23-60 540x1200, 56 KB
+Showcase: shot anim-djbar-24-60 540x1200, 56 KB
+Showcase: shot anim-djbar-25-60 540x1200, 54 KB
+Showcase: shot anim-djbar-26-60 540x1200, 53 KB
+Showcase: shot anim-djbar-27-60 540x1200, 54 KB
+Showcase: shot anim-djbar-28-60 540x1200, 54 KB
+Showcase: shot anim-djbar-29-60 540x1200, 54 KB
+Showcase: shot anim-djbar-30-60 540x1200, 55 KB
+Showcase: shot anim-djbar-31-60 540x1200, 55 KB
+Showcase: shot anim-djbar-32-60 540x1200, 55 KB
+Showcase: shot anim-djbar-33-60 540x1200, 55 KB
+Showcase: shot anim-djbar-34-60 540x1200, 55 KB
+Showcase: shot anim-djbar-35-60 540x1200, 55 KB
+Showcase: shot anim-djbar-36-1300 540x1200, 55 KB
+Showcase: shot dj-bar-right 1080x2400, 211 KB
+Showcase: shot anim-djbar-37-1800 540x1200, 77 KB
+Showcase: shot dj-bar-chosen 1080x2400, 457 KB
+Showcase: OK slides
+app: 01-01 09:41:13.761  2385  2505 I Siansa/Books: All books: 4
+app: 01-01 09:41:13.766  2385  2419 I Siansa/Books: All podcasts: 3
+app: 01-01 09:41:13.786  2385  2508 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:41:14.324  2385  2425 I Siansa/Books: All books: 4
+app: 01-01 09:41:14.334  2385  2513 I Siansa/Books: All podcasts: 3
+app: 01-01 09:41:14.372  2385  2508 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:41:16.095  2385  2511 I Siansa/Library: Songs: 144
+Showcase: shot anim-album-dj-00-1400 540x1200, 79 KB
+Showcase: shot anim-album-dj-01-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-02-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-03-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-04-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-05-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-06-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-07-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-08-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-09-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-10-60 540x1200, 79 KB
+Showcase: shot anim-album-dj-11-1800 540x1200, 79 KB
+Showcase: shot album-dj-slide 1080x2400, 432 KB
+Showcase: shot anim-album-dj-12-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-13-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-14-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-15-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-16-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-17-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-18-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-19-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-20-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-21-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-22-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-23-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-24-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-25-160 540x1200, 79 KB
+Showcase: shot anim-album-dj-26-2400 540x1200, 79 KB
+Showcase: shot album-dj-mix 1080x2400, 432 KB
+app: 01-01 09:41:39.158  2385  2509 I Siansa/Books: All books: 4
+app: 01-01 09:41:39.162  2385  2509 I Siansa/Books: All podcasts: 3
+app: 01-01 09:41:39.187  2385  2509 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:41:39.718  2385  2513 I Siansa/Books: All books: 4
+app: 01-01 09:41:39.722  2385  2513 I Siansa/Books: All podcasts: 3
+app: 01-01 09:41:39.742  2385  2420 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+Showcase: OK album dj mix
+Showcase: shot search 1080x2400, 237 KB
+Showcase: OK search
+Showcase: FAILED portal: Condition still not satisfied after 60000 ms at ShowcaseTest.kt:385
+Showcase: shot FAIL-portal 1080x2400, 328 KB
+Showcase: on screen after portal: 90 days | Year | All time | Daily mixes | Upbeat mix / High-energy music | Shadowed mix / Calm music | Steady mix / Steady music | On this day | A year ago today / 1 Jan 2026 | January, last year / 50 songs | Last month / Dec 2026 | Your Sound | 124 / BPM / 50 / Songs / Danceable / 50% / Happy / 50% / Party / 0% / Relaxed / 50% / Sad / 0% / Aggressive / 0% / Electronic, chillout | Reset | Or say i
+Showcase: shot flow 1080x2400, 282 KB
+Showcase: OK flow
+Showcase: shot flow-shape 1080x2400, 275 KB
+Showcase: shot flow-live 1080x2400, 271 KB
+Showcase: shot vibe 1080x2400, 332 KB
+Showcase: OK vibe
+app: 01-01 09:43:08.722  2385  2508 I Siansa/Books: All books: 4
+app: 01-01 09:43:08.732  2385  2508 I Siansa/Books: All podcasts: 3
+app: 01-01 09:43:08.785  2385  2600 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:43:08.995  2385  2597 I Siansa/Books: All books: 4
+app: 01-01 09:43:08.999  2385  2597 I Siansa/Books: All podcasts: 3
+app: 01-01 09:43:09.020  2385  2599 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+Showcase: shot listening 1080x2400, 235 KB
+Showcase: Top songs from 2422 to 240 px of 2400 (0 swipes)
+Showcase: shot listening-more 1080x2400, 295 KB
+Showcase: Your listening clock from 2768 to 653 px of 2400 (0 swipes)
+Showcase: shot listening-clock 1080x2400, 263 KB
+app: 01-01 09:43:23.898  2385  2595 I Siansa/Books: All books: 4
+app: 01-01 09:43:23.902  2385  2595 I Siansa/Books: All podcasts: 3
+app: 01-01 09:43:23.918  2385  2595 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+Showcase: OK your listening
+app: 01-01 09:43:24.455  2385  2600 W Siansa/Library: Books not loaded: The coroutine scope left the composition
+app: 01-01 09:43:24.455  2385  2600 W Siansa/Library: Podcasts not loaded: The coroutine scope left the composition
+Showcase: shot timemachine-2024 1080x2400, 237 KB
+Showcase: shot timemachine-2025 1080x2400, 244 KB
+Showcase: shot timemachine-2026 1080x2400, 236 KB
+Showcase: shot timemachine-2027 1080x2400, 234 KB
+Showcase: OK time machine
+Showcase: shot smart-search 1080x2400, 203 KB
+Showcase: OK smart search
+app: 01-01 09:43:56.346  2385  2619 I Siansa/Books: All books: 4
+app: 01-01 09:43:56.350  2385  2618 I Siansa/Books: All podcasts: 3
+app: 01-01 09:43:56.368  2385  2595 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:43:56.396  2385  2619 I Siansa/Books: All books: 4
+app: 01-01 09:43:56.398  2385  2619 I Siansa/Books: All podcasts: 3
+app: 01-01 09:43:56.440  2385  2596 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+Showcase: shot library 1080x2400, 250 KB
+app: 01-01 09:44:00.427  2385  2596 I Siansa/Library: Songs: 144
+Showcase: shot library-grid 1080x2400, 409 KB
+Showcase: OK library
+Showcase: shot services 1080x2400, 232 KB
+Showcase: OK services
+Showcase: shot settings 1080x2400, 192 KB
+Showcase: OK settings
+Showcase: shot home-classic 1080x2400, 463 KB
+Showcase: shot navigation 1080x2400, 213 KB
+Showcase: OK classic bar
+Showcase: shot anim-navbar-00-2000 540x1200, 111 KB
+Showcase: shot home-floating 1080x2400, 482 KB
+Showcase: shot anim-navbar-01-2000 540x1200, 115 KB
+Showcase: shot anim-navbar-02-60 540x1200, 117 KB
+Showcase: shot anim-navbar-03-60 540x1200, 119 KB
+Showcase: shot anim-navbar-04-60 540x1200, 114 KB
+Showcase: shot anim-navbar-05-60 540x1200, 114 KB
+Showcase: shot anim-navbar-06-60 540x1200, 114 KB
+Showcase: shot anim-navbar-07-60 540x1200, 111 KB
+Showcase: shot anim-navbar-08-60 540x1200, 112 KB
+Showcase: shot anim-navbar-09-60 540x1200, 111 KB
+Showcase: shot anim-navbar-10-60 540x1200, 110 KB
+Showcase: shot anim-navbar-11-60 540x1200, 108 KB
+Showcase: shot anim-navbar-12-1600 540x1200, 108 KB
+Showcase: shot home-floating-scrolled 1080x2400, 405 KB
+Showcase: shot anim-navbar-13-60 540x1200, 110 KB
+Showcase: shot anim-navbar-14-60 540x1200, 114 KB
+Showcase: shot anim-navbar-15-60 540x1200, 116 KB
+Showcase: shot anim-navbar-16-60 540x1200, 115 KB
+Showcase: shot anim-navbar-17-60 540x1200, 117 KB
+Showcase: shot anim-navbar-18-60 540x1200, 118 KB
+Showcase: shot anim-navbar-19-60 540x1200, 118 KB
+Showcase: shot anim-navbar-20-60 540x1200, 119 KB
+Showcase: shot anim-navbar-21-60 540x1200, 117 KB
+Showcase: shot anim-navbar-22-60 540x1200, 114 KB
+Showcase: shot anim-navbar-23-1400 540x1200, 114 KB
+Showcase: shot navigation-floating 1080x2400, 248 KB
+Showcase: OK floating bar
+Showcase: shot theme 1080x2400, 243 KB
+Showcase: OK theme
+Showcase: Discover made up: 12 artists, 6 new releases, 4 artists' missing albums
+Showcase: shot discover 1080x2400, 260 KB
+Showcase: shot discover-more 1080x2400, 216 KB
+app: 01-01 09:45:07.574  2385  2543 W Siansa/Engine: The output ran dry 1× (1 since it opened)
+Showcase: shot discover-releases 1080x2400, 250 KB
+Showcase: shot discover-missing 1080x2400, 242 KB
+Showcase: Discover's tabs: [discoverTabs, discoverTab-ARTISTS, discoverTab-RELEASES, discoverTab-MISSING]
+Showcase: OK discover
+Showcase: shot tv-setup 1080x2400, 297 KB
+Showcase: OK tv setup
+app: 01-01 09:45:30.945  2385  2620 I Siansa/Books: All books: 4
+app: 01-01 09:45:30.949  2385  2620 I Siansa/Books: All podcasts: 3
+app: 01-01 09:45:30.964  2385  2508 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:45:31.493  2385  2624 I Siansa/Books: All books: 4
+app: 01-01 09:45:31.498  2385  2624 I Siansa/Books: All podcasts: 3
+app: 01-01 09:45:31.517  2385  2620 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+Showcase: shot book 1080x2400, 496 KB
+app: 01-01 09:45:38.907  2385  2385 I Siansa/Books: Continue "The Lighthouse at Merrow Point" from its page
+Showcase: shot book-player 1080x2400, 367 KB
+Showcase: OK books
+app: 01-01 09:45:51.217  2385  2595 I Siansa/Books: All books: 4
+app: 01-01 09:45:51.221  2385  2595 I Siansa/Books: All podcasts: 3
+app: 01-01 09:45:51.241  2385  2624 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+app: 01-01 09:45:51.279  2385  2619 I Siansa/Books: All books: 4
+app: 01-01 09:45:51.288  2385  2619 I Siansa/Books: All podcasts: 3
+app: 01-01 09:45:51.397  2385  2595 I Siansa/Library: Mixes: 12 listed, Siansa Beats' 11 and today's mix
+Showcase: shot podcast 1080x2400, 437 KB
+Showcase: OK podcasts
+Showcase: 1 step(s) failed: portal: ComposeTimeoutException: Condition still not satisfied after 60000 ms at ShowcaseTest.kt:385
