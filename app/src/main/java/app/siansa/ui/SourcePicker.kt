@@ -445,7 +445,8 @@ internal fun smartExtrasName(beats: Boolean): String = if (beats) "Siansa Beats"
 internal fun smartExtrasWords(beats: Boolean, kind: SourceKind): String =
     if (beats) {
         "Everything smart, in one package on your server: mixes made for you, DJ mixes, Vibes, song radios, searching by sound, genres, " +
-            "even volume, new music to discover, and scrobbling with one play history for all your devices. Needs Siansa Beats " +
+            "even volume, new music to discover, and scrobbling with one play history for all your devices, once you turn on Scrobble to Siansa Beats " +
+            "under Settings › Scrobbling & history. Needs Siansa Beats " +
             "running next to your music server; AudioMuse-AI can do some of it in its place. Everything else in Siansa works without it, and you can add it later in Settings."
     } else {
         "Listens to your music on your server, for mixes made for you, Vibes, Song path and searching by " +
