@@ -17,7 +17,7 @@ files are never changed. Siansa plays your music without it too, as a plain play
 | Genres by how songs sound | [Radios](mixes.md#radios) |
 | DJ mixes that stay on the beat, and smooth crossfades | [Crossfade and DJ blends](crossfade.md) |
 | Even volume | [Levelling](playback.md#levelling-even-loudness) |
-| Scrobbling: every play from your phone and TV, sent on to Last.fm and ListenBrainz if you like | [Scrobbling](your-listening.md#scrobbling) |
+| Scrobbling, with **Scrobble to Siansa Beats** on: every play from your phone and TV, sent on to Last.fm and ListenBrainz if you like | [Scrobbling](your-listening.md#scrobbling) |
 | Your listening history, Time Machine, On this day and Your Sound | [Your listening](your-listening.md) |
 | Artists, releases and albums you don't have yet | [Discover](discovery.md#discover) |
 | Backups of the app | [Backup](settings-look.md#backup) |
