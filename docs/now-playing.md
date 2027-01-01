@@ -65,8 +65,11 @@ ratings.
 
 ## Lyrics
 
-Tap the speech bubble in now playing. Timed lyrics follow the song, and a tap on a line jumps there. They come from your
-music server, and are saved with downloaded songs.
+Tap the speech bubble in now playing. Timed lyrics follow the song, and a tap on a line jumps there. Scroll them yourself and
+they stay where you leave them, with the line being sung still lit. They follow again when you open them again, or when the
+next song starts.
+
+Lyrics come from your music server, and are saved with downloaded songs.
 
 ## Casting (Chromecast and DLNA)
 

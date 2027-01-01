@@ -87,6 +87,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -663,7 +664,6 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
     // The lyrics now playing has loaded already ([given]): asked of the server once, not again here.
     val own = if (given == null) rememberLyrics(song).value else null
     val lyrics = given ?: own ?: Load.Loading
-    val colors = LyricsTextColors
     val close by rememberUpdatedState(onClose)
     val pull = remember {
         object : NestedScrollConnection {
@@ -741,41 +741,61 @@ fun LyricsInPlace(song: Song?, onClose: () -> Unit, modifier: Modifier = Modifie
                 )
                 return@LoadBox
             }
-            val listState = rememberLazyListState()
-            val current = loaded.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= position }
-            // On opening, straight to where the song is now, read afresh (the position kept while hidden is old);
-            // from then on, a glide to each new line.
-            LaunchedEffect(shown) {
-                if (!shown) return@LaunchedEffect
-                val now = loaded.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= graph.player.positionMs() }
-                if (now >= 0) listState.scrollToItem(max(0, now - 2))
-            }
-            LaunchedEffect(current) { if (shown && current >= 0) listState.animateScrollToItem(max(0, current - 2)) }
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Space.Page)) {
-                itemsIndexed(loaded.lines) { index, line ->
-                    // Word-timed lyrics: the line playing now fills in word by word (or syllable by syllable).
-                    if (index == current && line.words.isNotEmpty()) {
-                        KaraokeLine(line, loaded.lines.getOrNull(index + 1)?.startMs, colors, Modifier.fillMaxWidth().clickable { line.startMs?.let { graph.player.seekTo(it) } }.padding(vertical = Space.Small), shown = shown)
-                        return@itemsIndexed
-                    }
-                    Text(
-                        line.text.ifBlank { "♪" },
-                        style = TextStyles.Headline,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = when {
-                            index == current -> colors.current
-                            index < current -> colors.sung
-                            else -> colors.upcoming
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { line.startMs?.let { graph.player.seekTo(it) } }
-                            .padding(vertical = Space.Small),
-                    )
-                }
+            // Another song's lyrics start afresh, and follow it again.
+            key(song?.id) { TimedLyrics(loaded, position, shown, positionNow = { graph.player.positionMs() }, onSeek = { graph.player.seekTo(it) }) }
+        }
+    }
+    }
+}
+
+/**
+ * Lyrics with timings: they follow the song, a glide to each new line, until they're scrolled by hand. From then on they
+ * stay where they're left, the line playing now still lit, until they're opened again ([shown]) or another song starts.
+ */
+@Composable
+internal fun TimedLyrics(lyrics: Lyrics, position: Long, shown: Boolean, positionNow: () -> Long, onSeek: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val listState = rememberLazyListState()
+    val current = lyrics.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= position }
+    val following = remember(shown) { mutableStateOf(true) }
+    val byHand = remember(following) {
+        object : NestedScrollConnection {
+            // Only a finger that moved the lines counts, not a pull down past their top (that closes the lyrics).
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && consumed.y != 0f) following.value = false
+                return Offset.Zero
             }
         }
     }
+    // On opening, straight to where the song is now, read afresh (the position kept while hidden is old);
+    // from then on, a glide to each new line.
+    LaunchedEffect(shown) {
+        if (!shown) return@LaunchedEffect
+        val now = lyrics.lines.indexOfLast { (it.startMs ?: Long.MAX_VALUE) <= positionNow() }
+        if (now >= 0) listState.scrollToItem(max(0, now - 2))
+    }
+    LaunchedEffect(current) { if (shown && following.value && current >= 0) listState.animateScrollToItem(max(0, current - 2)) }
+    LazyColumn(state = listState, modifier = modifier.fillMaxSize().nestedScroll(byHand).testTag("timedLyrics"), contentPadding = PaddingValues(vertical = Space.Page)) {
+        itemsIndexed(lyrics.lines) { index, line ->
+            // Word-timed lyrics: the line playing now fills in word by word (or syllable by syllable).
+            if (index == current && line.words.isNotEmpty()) {
+                KaraokeLine(line, lyrics.lines.getOrNull(index + 1)?.startMs, LyricsTextColors, Modifier.fillMaxWidth().clickable { line.startMs?.let(onSeek) }.padding(vertical = Space.Small), shown = shown)
+                return@itemsIndexed
+            }
+            Text(
+                line.text.ifBlank { "♪" },
+                style = TextStyles.Headline,
+                fontWeight = FontWeight.ExtraBold,
+                color = when {
+                    index == current -> LyricsTextColors.current
+                    index < current -> LyricsTextColors.sung
+                    else -> LyricsTextColors.upcoming
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { line.startMs?.let(onSeek) }
+                    .padding(vertical = Space.Small),
+            )
+        }
     }
 }
 
