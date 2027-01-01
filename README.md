@@ -4,7 +4,7 @@
 
 An Android music player for your own server: **Navidrome** (or another **OpenSubsonic** server), **Emby** or **Jellyfin**. It makes mixes for the time of day, the weather or a mood you describe, and plays your audiobooks and podcasts from **Audiobookshelf** too.
 
-The smart parts come from its companion, [**Siansa Beats**](https://github.com/echovaultstudio/siansa-beats), on your own server. **AudioMuse-AI** works too.
+Its companion, [**Siansa Beats**](https://github.com/echovaultstudio/siansa-beats), is the complete package for everything smart, on your own server: mixes, DJ mixes, radios, search by sound, new music to discover, scrobbling and your listening history. **AudioMuse-AI** works too, for some of it.
 
 [Website](https://siansa.app) · [Docs](https://siansa.app/docs) · [Forum](https://forum.siansa.app) · [Roadmap](https://siansa.app/tracking)
 
@@ -119,8 +119,8 @@ switch to the **Classic** one, fixed along the bottom.
 
 - An Android phone (8.0 or newer), or an Android TV or Google TV.
 - A music server your phone can reach: Navidrome or another OpenSubsonic server, Jellyfin (10.9 or later) or Emby.
-- For the smart parts: [Siansa Beats](https://siansa.app/docs/beats), one Docker container. Or
-  [AudioMuse-AI](https://siansa.app/docs/beats-audiomuse).
+- For everything smart, and your listening history: [Siansa Beats](https://siansa.app/docs/beats), one Docker container. Or
+  [AudioMuse-AI](https://siansa.app/docs/beats-audiomuse), for some of it.
 
 ## Contributing and reporting
 

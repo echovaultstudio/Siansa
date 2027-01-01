@@ -1,24 +1,30 @@
 # Siansa Beats
 
-[Siansa Beats](https://github.com/echovaultstudio/siansa-beats) is the companion for Siansa. It runs in Docker next to your
-music server, listens to every song once, and tells the app what it heard. Your music never leaves your home, and nothing on
-your server is changed.
+[Siansa Beats](https://github.com/echovaultstudio/siansa-beats) is the companion for Siansa, and the complete
+package for everything smart: mixes, DJ mixes, radios, discovery, scrobbling and your listening history. It's one Docker
+container next to your music server. There's no account to make and nothing to pay.
 
-Siansa plays your music without it. With it, you get the smart parts.
+It listens to every song once, and remembers what you play. Your music and your listening stay on your own server, and your
+files are never changed. Siansa plays your music without it too, as a plain player.
 
 ## What it gives the app
 
 | In the app | More about it |
 |---|---|
-| Mixes from your listening, and Today's mix | [Mixes](mixes.md) |
+| Mixes from your listening and for the moment, each with its own cover, and Today's mix | [Mixes](mixes.md) |
 | Song radio, similar songs, albums and artists, song paths | [Discovery](discovery.md) |
 | Search by describing a sound, mood radios, Create a Vibe | [Discovery](discovery.md#search) |
 | Genres by how songs sound | [Radios](mixes.md#radios) |
 | DJ mixes that stay on the beat, and smooth crossfades | [Crossfade and DJ blends](crossfade.md) |
 | Even volume | [Levelling](playback.md#levelling-even-loudness) |
+| Scrobbling: every play from your phone and TV, sent on to Last.fm and ListenBrainz if you like | [Scrobbling](your-listening.md#scrobbling) |
 | Your listening history, Time Machine, On this day and Your Sound | [Your listening](your-listening.md) |
 | Artists, releases and albums you don't have yet | [Discover](discovery.md#discover) |
 | Backups of the app | [Backup](settings-look.md#backup) |
+
+It does things without the app too: it has [a web page of its own](https://siansa.app/docs/beats-page), takes
+[scrobbles from other apps](https://siansa.app/docs/beats-scrobbling), and gives
+[other music apps](https://siansa.app/docs/beats-other-apps) your mixes and similar songs.
 
 ## Set it up
 

@@ -8,7 +8,7 @@
 | **Other OpenSubsonic servers** (Gonic, Airsonic, Ampache…) | Browsing, playing, playlists, favourites and scrobbling. Extras such as timed lyrics depend on the server. |
 | **Jellyfin** (10.9 or later) and **Emby** | Browsing, playing, playlists, favourites, play history and lyrics. There are no star ratings, as these servers don't keep them. |
 
-The smart parts, such as mixes by sound and song radios, come from [Siansa Beats](siansa-beats.md) and work with all of
+The smart parts, such as mixes, song radios and your listening history, come from [Siansa Beats](siansa-beats.md) and work with all of
 them. Without it, similar songs are the ones your server suggests.
 
 ## Connecting
