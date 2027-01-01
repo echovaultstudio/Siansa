@@ -44,6 +44,9 @@ The chips at the top show one kind of thing: **Playlists**, **Music**, **Mixes**
 
 Each chip remembers how you sorted it, and whether you want a list or a grid.
 
+Press and hold an album, artist, song or mix, then tap **Pin**, to keep it at the top. Playlists can't be pinned here: in the
+list, their options are behind the **⋮**.
+
 ## The buttons under the picture
 
 An artist, album, playlist, mix and radio all have the same buttons:

@@ -1,10 +1,18 @@
 package app.siansa.ui
 
 import android.app.Application
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import app.siansa.data.ShownPages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -59,6 +67,33 @@ class LibraryListTest {
         assertEquals("album", keys(LibraryAsk(LibraryKind.MUSIC, sort = LibrarySort.ADDED)).first())
         assertEquals("Pinned ones first", listOf("song-s3", "song-s2", "song-s1"), keys(all.copy(sort = LibrarySort.ALPHABETICAL, pinned = setOf("song-s3"))))
         assertEquals("Å with the A's", listOf("liked", "theirs", "mine"), keys(LibraryAsk(LibraryKind.PLAYLIST, sort = LibrarySort.ALPHABETICAL)))
+    }
+
+    @Test fun aPlaylistPinnedByAnOlderVersionIsBackInItsPlace() {
+        val pins = setOf("mine", "album")
+        assertEquals(listOf("liked", "theirs", "mine"), keys(LibraryAsk(LibraryKind.PLAYLIST, pinned = pins)))
+        assertEquals("An album's pin stays", listOf("liked", "album", "theirs"), keys(LibraryAsk(pinned = pins)).take(3))
+    }
+
+    @Test fun aHoldBringsUpThePinButNotOnAPlaylist() {
+        val holds = mutableListOf<String>()
+        val shown = listOf("album", "mine", "liked").map { k -> entries.first { it.key == k }.copy(gradient = tileColors(k)) }
+        var grid by mutableStateOf(false)
+        compose.setContent {
+            Column {
+                shown.forEach { e ->
+                    if (grid) Box(Modifier.size(120.dp)) { GridEntry(e, pinned = false, held = false, onClick = {}, onHold = { holds += e.key }, onTogglePin = {}) }
+                    else RowEntry(e, pinned = false, held = false, onClick = {}, onHold = { holds += e.key }, onTogglePin = {})
+                }
+            }
+        }
+        fun holdAll() = shown.forEach { compose.onNodeWithText(it.title).performTouchInput { longClick(durationMillis = 1500) } }
+        holdAll()
+        assertEquals("As rows", listOf("album"), holds)
+        grid = true
+        compose.waitForIdle()
+        holdAll()
+        assertEquals("As tiles", listOf("album", "album"), holds)
     }
 
     @Test fun aSearchLooksAtBothLines() {

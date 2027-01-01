@@ -113,7 +113,13 @@ internal data class LibraryEntry(
     val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     /** A mix: its picture here is its page's. */
     val mix: MixFace? = null,
-)
+) {
+    /** A hold on it offers to keep it at the top of the list. Not for playlists: their options are behind the ⋮. */
+    val canPin: Boolean get() = !alwaysPinned && kind != LibraryKind.PLAYLIST
+
+    /** At the top of the list, with [pins] the keys pinned by hand. A playlist pinned by an older version isn't: nothing could unpin it. */
+    fun pinnedIn(pins: Set<String>): Boolean = alwaysPinned || (canPin && key in pins)
+}
 
 internal class LibraryData(val entries: List<LibraryEntry>, val subFilters: Map<LibraryKind, List<String>>) {
     val podcasts: Boolean = entries.any { it.kind == LibraryKind.PODCASTS }
@@ -202,7 +208,7 @@ fun YourLibraryScreen(nav: NavController) {
     val more = rememberPlaylistMore()
 
     fun togglePin(e: LibraryEntry) {
-        if (e.alwaysPinned) return
+        if (!e.canPin) return
         val set = pinned.toMutableSet()
         if (!set.add(e.key)) set.remove(e.key)
         pins(context).edit().putStringSet("keys", set).apply()
@@ -368,7 +374,7 @@ fun YourLibraryScreen(nav: NavController) {
                         ) {
                             item(span = { GridItemSpan(maxLineSpan) }) { sortBar() }
                             items(shown, key = { it.key }) { e ->
-                                GridEntry(e, pinned = e.alwaysPinned || e.key in pinned, held = held == e.key, onClick = { open(e) }, onHold = { held = e.key }, onTogglePin = { togglePin(e) })
+                                GridEntry(e, pinned = e.pinnedIn(pinned), held = held == e.key, onClick = { open(e) }, onHold = { held = e.key }, onTogglePin = { togglePin(e) })
                             }
                         }
                         if (now.letterStarts != null && now.letterAt != null) {
@@ -386,7 +392,7 @@ fun YourLibraryScreen(nav: NavController) {
                             item { sortBar() }
                             items(shown, key = { it.key }) { e ->
                                 RowEntry(
-                                    e, pinned = e.alwaysPinned || e.key in pinned, held = held == e.key, onClick = { open(e) }, onHold = { held = e.key }, onTogglePin = { togglePin(e) },
+                                    e, pinned = e.pinnedIn(pinned), held = held == e.key, onClick = { open(e) }, onHold = { held = e.key }, onTogglePin = { togglePin(e) },
                                     menu = e.playlist?.let { id -> { PlaylistMoreButton(more, id) } } ?: stationMenu(e, onEdit = { editing = it }, onRemoved = { launcher.notify("Removed $it") }),
                                 )
                             }

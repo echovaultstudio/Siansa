@@ -99,7 +99,7 @@ internal fun libraryList(ask: LibraryAsk, entries: List<LibraryEntry>, songs: Li
         LibrarySort.PLAYS -> list.sortedWith(compareByDescending<LibraryEntry> { it.plays }.thenByDescending { it.recentAt })
     }
     // Pinned first (Liked songs and your listening always), then the rest in the chosen order.
-    val (top, rest) = sorted.partition { it.alwaysPinned || it.key in ask.pinned }
+    val (top, rest) = sorted.partition { it.pinnedIn(ask.pinned) }
     return LibraryList(ask, top.sortedBy { if (it.alwaysPinned) 0 else 1 } + rest, top.size)
 }
 
