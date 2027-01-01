@@ -6,7 +6,7 @@ package app.siansa.data
  * ([AppSettings.lastFmEnabled], [AppSettings.listenBrainzEnabled]); the rest go in [AppSettings.servicesOff].
  */
 enum class Service(val id: String, val label: String, val gives: String) {
-    BEATS("beats", "Siansa Beats", "Beats and phrases for DJ blends, loudness and keys, genres by sound, similar albums and artists, and where your listening is kept."),
+    BEATS("beats", "Siansa Beats", "Everything smart in one package: mixes, DJ mixes, radios, search by sound, genres, even volume, Discover, scrobbling and your listening history."),
     AUDIOMUSE("audiomuse", "AudioMuse-AI", "The sound of each song, similar music and the search by words, when there's no Siansa Beats."),
     BOOKS("books", "Audiobookshelf", "Audiobooks and podcasts, with your place in each."),
     LASTFM("lastfm", "Last.fm", "Your listening, scrobbled as you go."),

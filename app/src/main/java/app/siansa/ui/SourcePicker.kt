@@ -237,7 +237,9 @@ internal fun setupMixesName(mixes: SetupMixes): String = when (mixes) {
 /** What picking [mixes] means, in a line under its name. */
 internal fun setupMixesLine(mixes: SetupMixes, beats: Boolean): String = when (mixes) {
     SetupMixes.PLAYER -> "A player for your library. Nothing more to set up."
-    SetupMixes.SMART -> "Mixes by how your music sounds. Needs ${smartExtrasName(beats)} on your server."
+    SetupMixes.SMART ->
+        (if (beats) "Mixes, DJ mixes, radios and your listening history." else "Mixes by how your music sounds.") +
+            " Needs ${smartExtrasName(beats)} on your server."
 }
 
 /** The rest about [mixes], behind its row's "i". */
@@ -442,9 +444,9 @@ internal fun smartExtrasName(beats: Boolean): String = if (beats) "Siansa Beats"
 /** What that service gives, and that Siansa works without it. */
 internal fun smartExtrasWords(beats: Boolean, kind: SourceKind): String =
     if (beats) {
-        "Listens to your music on your server, for mixes made for you, Vibes, Song path, searching by sound, even " +
-            "loudness and DJ blends. Needs Siansa Beats running next to your music server; AudioMuse-AI can be " +
-            "added too, or used in its place. Everything else in Siansa works without it, and you can add it later in Settings."
+        "Everything smart, in one package on your server: mixes made for you, DJ mixes, Vibes, radios, searching by sound, genres, " +
+            "even volume, new music to discover, and scrobbling with your whole listening history. Needs Siansa Beats " +
+            "running next to your music server; AudioMuse-AI can do some of it in its place. Everything else in Siansa works without it, and you can add it later in Settings."
     } else {
         "Listens to your music on your server, for mixes made for you, Vibes, Song path and searching by " +
             "sound. Needs an AudioMuse-AI server. Everything else in Siansa works without it, and you can " +

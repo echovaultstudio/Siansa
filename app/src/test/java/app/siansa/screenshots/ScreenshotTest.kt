@@ -1788,7 +1788,7 @@ class ScreenshotTest(private val scene: Scene, private val dark: Boolean, privat
             Scene("beats_name_in_settings") {
                 Column(Modifier.padding(Space.Page), verticalArrangement = Arrangement.spacedBy(Space.Small)) {
                     app.siansa.ui.HubGroupLabel("Siansa Beats")
-                    app.siansa.ui.SwitchRow("Use Siansa Beats", "Beats and phrases for DJ blends, loudness and keys, genres by sound and where your listening is kept.", true) {}
+                    app.siansa.ui.SwitchRow("Use Siansa Beats", app.siansa.data.Service.BEATS.gives, true) {}
                     app.siansa.ui.SwitchRow("Siansa Beats", "Keeps your listening history in Siansa Beats, as max.", true) {}
                     app.siansa.ui.PageLink("Siansa Beats on this TV", "A code for your phone, and what Siansa Beats does here", "beatsLink") {}
                     app.siansa.ui.SwitchRow("Your server", "Keeps play counts there.", false) {}
