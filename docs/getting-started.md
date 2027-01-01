@@ -40,7 +40,8 @@ Siansa asks for one thing at a time:
 2. **Your mixes.** You can change this later.
    - **Just my music**: a player for your library, with a few mixes made from your songs' tags and what you play. Nothing
      more to set up.
-   - **Smart**: mixes made from your listening, DJ mixes, song radios, your listening history and more. Needs Siansa Beats.
+   - **Smart**: mixes made from your listening, DJ mixes, song radios, one play history for all your
+     devices and more. Needs Siansa Beats.
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), your user name and your
    password. **Test** tells you if something's wrong.
 4. **Siansa Beats** (with Smart). Enter its address and tap **Add** to add this phone on its page. **Not now** skips it, and
