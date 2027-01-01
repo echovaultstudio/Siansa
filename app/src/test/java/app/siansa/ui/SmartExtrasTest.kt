@@ -38,8 +38,6 @@ class SmartExtrasTest {
         assertEquals("Siansa Beats", smartExtrasName(beats = true))
         assertEquals("AudioMuse-AI", smartExtrasName(beats = false))
         assertTrue(smartExtrasWords(true, SourceKind.JELLYFIN).contains("Siansa Beats"))
-        // The shared play history is off until it is turned on, so the words say where.
-        assertTrue(smartExtrasWords(true, SourceKind.JELLYFIN).contains("Settings › Scrobbling & history"))
         assertFalse(smartExtrasWords(false, SourceKind.JELLYFIN).contains("Siansa Beats"))
         assertTrue(smartExtrasWords(false, SourceKind.JELLYFIN).contains("Jellyfin"))
         assertTrue(setupMixesLine(SetupMixes.SMART, beats = true).contains("Siansa Beats"))

@@ -45,8 +45,7 @@ Siansa asks for one thing at a time:
 3. **Connect your servers.** Enter your server's address (for example `http://192.168.1.10:4533`), your user name and your
    password. **Test** tells you if something's wrong.
 4. **Siansa Beats** (with Smart). Enter its address and tap **Add** to add this phone on its page. **Not now** skips it, and
-   **I use AudioMuse-AI** sets that up instead. For one play history on all your devices, turn on **Scrobble to Siansa Beats**
-   later, under **Settings › Scrobbling & history**.
+   **I use AudioMuse-AI** sets that up instead.
 5. **Use the moment** (with Smart). Choose what your mixes may go by, such as the weather or whether you're moving. See
    [Use the moment](ai.md#situation).
 6. **Help fix problems.** Choose whether Siansa may tell its team when it crashes. Nothing is sent unless you pick
