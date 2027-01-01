@@ -1,31 +1,29 @@
 # Contributing to Siansa
 
-Bug reports and feature requests go in [issues](https://github.com/echovaultstudio/Siansa/issues), or
-**Settings › Help › Report or suggest** in the app: a bug (the log goes along), a feature request or feedback. Pull requests are welcome. `CLAUDE.md`
-has the full conventions; the short version is below.
+Found a bug or missing something? Use **Settings › Help › Report or suggest** in the app, or open an
+[issue](https://github.com/echovaultstudio/Siansa/issues). Pull requests are welcome: the short version of how is below,
+and `CLAUDE.md` has every rule.
 
 ## Pull requests
 
 - Branch from `dev` and open the pull request against `dev`, one issue per pull request (`Fixes #N`).
-- Add a note in `changelog.d/` for anything a user notices (see [its README](changelog.d/README.md)): the finished
-  result, not each step, so a change to something not yet released edits that thing's note. Don't edit
+- Add a note in `changelog.d/` for anything a user notices (see [its README](changelog.d/README.md)). Don't edit
   `CHANGELOG.md` or `version.txt`: the release writes them.
-- Add or update unit tests for any logic you change, and update the [docs](docs/README.md) for anything a user notices,
-  in the same pull request.
+- Add or update unit tests for any logic you change.
+- Update the [docs](docs/MAINTAINING.md) for anything a user notices, in the same pull request.
 
 ## Branches and releases
 
-Everything goes to `dev` first. Each push to `dev` builds **Siansa Dev** and **Siansa TV Dev**, test builds installed
-next to the real apps (`.github/workflows/dev-app.yml`, `tv-dev.yml`). When `dev` is ready for everyone, it goes to
-`main` in one pull request, and that merge is the release. It can merge only when **Release gate** is green: every check passed, CodeRabbit finished a
-review of the latest commit (or, for a large release, of all its code in parts), and no review comment is open (`scripts/release_gate.py`). After the merge the same is
-checked again with the emulator tests, and only when all of it is green does CI publish: it raises the version by the size of
-the change (fixes 1.9.0 → 1.9.1, new features 1.9.1 → 1.10.0), tags `v<version>` with the notes, records them in
-`CHANGELOG.md` and the version in `version.txt`, sends the APK to the F-Droid repository and the app bundle to Google
-Play's testing tracks, and comments on each fixed issue with the version that has the fix. `RELEASES.md` lists every
-release with the pull requests in it.
+1. Everything goes to `dev` first. Each push there builds **Siansa Dev** and **Siansa TV Dev**, test apps that install next
+   to the real ones.
+2. When `dev` is ready for everyone, it goes to `main` in one pull request. **Release gate** holds it back until every check
+   is green, CodeRabbit has reviewed the latest commit and every review comment is closed.
+3. The merge is the release. CI runs all the checks again with the emulator tests, raises the version (fixes 1.9.0 → 1.9.1,
+   new features 1.9.1 → 1.10.0), and sends the app to F-Droid and Google Play. Each fixed issue gets a comment with the
+   version that has the fix.
 
-The app is never published as a file on GitHub: it reaches people only through F-Droid and Google Play.
+Siansa is never published as a file on GitHub. [CHANGELOG.md](CHANGELOG.md) and [RELEASES.md](RELEASES.md) list what each
+release brought.
 
 ## Checks
 

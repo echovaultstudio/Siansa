@@ -1,52 +1,34 @@
 # Siansa's TV screen (Cast receiver)
 
-`index.html` is the page a Chromecast or Google TV shows while Siansa casts to it (issue #114): a Siansa splash
-when the phone connects, then the song's cover, title, artist, album and progress, with previous, play/pause and
-next. It uses Google's Cast receiver library (CAF v3) and nothing else from outside: covers and songs come from
-the music server, as with Google's own TV screen.
+`index.html` is the page a Chromecast or Google TV shows while Siansa casts to it: a Siansa splash, then the song's cover,
+title, artist, album and progress. It uses Google's Cast receiver library (CAF v3) and nothing else from outside. Covers and
+songs come from the music server.
 
-Until it's registered and the app is built with its app id, Siansa casts to Google's **Default Media Receiver**
-instead: the same songs, with Google's plain screen ("Default Media Receiver", black until something plays).
+## Changing it
 
-## Turning it on
+The TV loads the page from **https://siansa.app/cast.html**, which is a copy. After a change here, copy `index.html` to
+`deploy/site/cast.html` in the private siansa-dev repository, then cast again: the TV loads the page fresh each time.
+`scripts/test_cast_receiver.py` checks the page.
 
-1. **Host the page.** Copy `index.html` to the website in `echovaultstudio/siansa-dev`, as
-   `deploy/site/cast.html` (the site takes only flat files), so it's served at **https://siansa.app/cast.html**; the
-   Caddyfile there gives it its own Content-Security-Policy (Google's Cast library, covers and songs from any server). It must be HTTPS; Cast devices
-   won't load a receiver over plain HTTP. Copy it again whenever it changes here.
-2. **Register it.** In the [Google Cast SDK Developer Console](https://cast.google.com/publish) (one-time fee):
-   **Add new application › Custom Receiver**, name **Siansa**, receiver URL `https://siansa.app/cast.html`. The console
-   gives an 8-character app id (for example `A1B2C3D4`).
-3. **Add a test TV.** While the app is unpublished, only registered devices can load it (other TVs get Google's
-   screen, see below): **Add new device**, with
-   the TV's serial number (Google TV: **Settings › System › About › Serial number**). Wait about 15 minutes, then
-   restart the TV.
-4. **Build the app with the id.** Either set the repository variable `CAST_RECEIVER_ID` (GitHub › Settings ›
-   Secrets and variables › Actions › Variables; it isn't secret: every app that casts carries its id) so CI's
-   builds (Siansa Dev and releases) use it, or put it in `gradle.properties` as `siansa.castReceiverId=A1B2C3D4`
-   so builds from source (F-Droid) use it too. Doing both is fine; the variable wins.
-5. **Test.** Cast from the new build to the test TV: the Siansa splash, then the song screen; the remote's
-   play/pause, next and previous work. The app's log says which screen it uses (`Cast`: "Casting to Siansa's own TV
-   screen (receiver …)").
-6. **Publish** the app in the Cast console so every TV can show it.
+## The app id
+
+The page is registered in the [Google Cast SDK Developer Console](https://cast.google.com/publish), which gave it an app id.
+Builds take the id from `siansa.castReceiverId` in `gradle.properties`, or from `CAST_RECEIVER_ID` when that's set (CI fills it
+from the repository variable of that name). Without a valid id, Siansa casts to Google's standard TV screen.
+
+To use a page of your own, host it over HTTPS, add it in the console as a **Custom Receiver**, and build the app with your
+id. Until you publish it there, only TVs you add as test devices can load it.
 
 ## TVs that can't show it
 
-Siansa lists every Cast device, whatever its id, and picks the screen per TV when you cast (`CastScreens` in
+Siansa lists every Cast device and picks the screen for each when you cast (`CastScreens` in
 `app/src/main/java/app/siansa/playback/Casting.kt`):
 
-- **Offered Siansa's screen** (Cast lists the app for that TV): Siansa's screen.
-- **Not offered** (the app is unpublished and the TV isn't a registered test device): Google's Default Media
-  Receiver, automatically. So before step 6, the registered test TV shows Siansa's screen and every other TV
-  Google's; nothing disappears from **Play on**.
-- **Siansa's screen fails to start** (the page can't load, a launch error): the cast is tried again on the same TV
-  with Google's screen, and that TV keeps Google's screen until the app restarts. Cancelling a cast isn't retried.
+- **The TV is offered Siansa's screen**: it gets it.
+- **It isn't offered**: it gets Google's standard screen.
+- **Siansa's screen doesn't start**: Siansa tries again with Google's, and keeps to that for this TV until the app restarts.
 
-The log says which screen each TV got and why (`Cast`: "…: Google's standard TV screen: this TV isn't offered
-Siansa's screen", "Siansa's TV screen didn't start on … trying again with Google's standard TV screen", "Casting to …
-with …").
-
-An id that isn't 8 hex digits is ignored (the log says so), and casting goes on with Google's screen.
+The log says which screen each TV got, and why (tag `Cast`).
 
 ## Remote control
 
@@ -71,7 +53,3 @@ and, if the TV can't, reloads the queue as MP3 and keeps to MP3 for the rest of 
 The page keeps the songs' and covers' addresses to itself (`sent` in the page) and hands the player one when it plays
 (`setMediaUrlResolver`). The song in the player's queue has a short address: which song, how the server sends it and from
 where, as the phone goes by those when it seeks (`TvSeek`). `scripts/test_cast_receiver.py` checks it.
-
-## Trying changes
-
-Edit `index.html`, copy it to the site, and cast again: the TV loads the page fresh each time a cast starts.

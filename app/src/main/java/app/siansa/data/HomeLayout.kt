@@ -473,7 +473,7 @@ enum class PictureStyle(val id: String, val label: String, val blurb: String) {
     PLAIN("plain", "Colour alone", "No picture, its colour alone");
 
     /**
-     * Whether the glass look keeps this choice (docs/glass/states.md): the ones that show covers as they are, or none.
+     * Whether the glass look keeps this choice (docs/glass/rules.md): the ones that show covers as they are, or none.
      * Those that paint the card in colours or paper of their own are read as [now].
      */
     val kept: Boolean get() = this == AUTO || this == MOSAIC || this == COVER || this == BEATS || this in MEMORIES
@@ -530,7 +530,7 @@ enum class PictureColours(val id: String, val label: String) {
     SIANSA("siansa", "Siansa"),
     MONO("mono", "Mono");
 
-    /** Whether the glass look keeps this choice (docs/glass/states.md): not a fixed set, the same on every card. */
+    /** Whether the glass look keeps this choice (docs/glass/rules.md): not a fixed set, the same on every card. */
     val kept: Boolean get() = this == NONE || this == COVERS || lights
 
     /** Whether its cards are painted in soft lights: [GLOW] and [AURA]. */

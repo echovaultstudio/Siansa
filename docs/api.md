@@ -23,7 +23,9 @@ The Subsonic API (`/rest/…`, version 1.16.1, JSON), with OpenSubsonic extensio
 Siansa logs in with a salted token (`u`, `t`, `s`), never the plain password. With an API key, on a server that
 lists the `apiKeyAuthentication` extension, every request sends `apiKey` instead, and no `u`, `t` or `s`.
 
-### Emby
+### Emby and Jellyfin
+
+The two are nearly the same. `{user}` is your user's id. Where they differ, Jellyfin's call is in the last table.
 
 | Purpose | Calls |
 |---|---|
@@ -34,20 +36,29 @@ lists the `apiKeyAuthentication` extension, every request sends `apiKey` instead
 | Plays | `POST /Users/{user}/PlayedItems/{id}?DatePlayed=yyyyMMddHHmmss`, and `/Sessions/Playing`, `/Sessions/Playing/Progress`, `/Sessions/Playing/Stopped` for "now playing" |
 | Playlists | `/Playlists`, `/Playlists/{id}/Items` |
 
+Only on Jellyfin:
+
+| Purpose | Calls |
+|---|---|
+| Quick Connect | `/QuickConnect/Enabled`, `/QuickConnect/Initiate`, `/QuickConnect/Connect`, `POST /Users/AuthenticateWithQuickConnect`, `/Users/Me` |
+| Library | `/UserViews`, `/Items` and `/Items/{id}`, with `userId={user}` |
+| Lyrics | `/Audio/{id}/Lyrics` |
+| Favourites and plays | `/UserFavoriteItems/{id}`, `/UserPlayedItems/{id}`, with `userId={user}` |
+
 ## Siansa Beats
 
 Every call Siansa makes to [Siansa Beats](siansa-beats.md), and nothing else goes there. The app asks and Siansa Beats
 answers; Siansa Beats never contacts the app. Each call goes to the address in **Settings › Services › Siansa Beats**
 (port 8090), with the key as `Authorization: Bearer <key>`.
 
-- **What it can do** comes first (`capabilities`): a feature an older Siansa Beats doesn't have isn't offered, or says
-  which version it needs.
+- **What it can do** comes first (`capabilities`): a feature an older Siansa Beats doesn't have isn't offered, or the
+  app says so.
 - **Which music server**: a call names the one the songs belong to (`server=<id>`), so song ids are that server's own.
 - **Every field** of each call and answer is described by Siansa Beats itself, in its
   [openapi.json](https://github.com/echovaultstudio/siansa-beats/blob/main/beats/beats/openapi.json) (also at
   `/api/v1/openapi.json` on yours). Within v1, fields are only added, never renamed or taken away.
 
-A number in brackets is the first Siansa Beats version with it. A unit test of the app (`BeatsApiListTest`) fails when a
+A unit test of the app (`BeatsApiListTest`) fails when a
 call is missing here, or is listed and no longer made.
 
 ### Songs: playing and blending
@@ -56,9 +67,9 @@ call is missing here, or is listed and no longer made.
 |---|---|---|
 | `GET /api/v1/capabilities` | What it can do and how far it is; which music servers it reads | Nothing |
 | `GET /api/v1/profiles` | Even volume, crossfades and DJ blends: loudness, fades, key, beats, bars and where someone sings | Song ids |
-| `POST /api/v1/meet` | Where two songs' ends meet best in a DJ mix (0.78) | Song ids |
-| `POST /api/v1/blend-pick` | **Let AI pick close blends** (0.76) | The blends to choose from, and numbers about the two songs; no names |
-| `POST /api/v1/grid-reports` | Fixing a beat grid heard off in a blend (0.80) | The two songs' ids, and how far off |
+| `POST /api/v1/meet` | Where two songs' ends meet best in a DJ mix | Song ids |
+| `POST /api/v1/blend-pick` | **Let AI pick close blends** | The blends to choose from, and numbers about the two songs; no names |
+| `POST /api/v1/grid-reports` | Fixing a beat grid heard off in a blend | The two songs' ids, and how far off |
 | `POST /api/v1/bad-blends` | A blend marked as bad, in Siansa Dev | The two songs' ids, the kind of blend and its numbers |
 
 ### Genres, similar music and search
@@ -68,7 +79,7 @@ call is missing here, or is listed and no longer made.
 | `GET /api/v1/genres` | The genre list | Nothing |
 | `GET /api/v1/genre` | A genre's page and radio: its songs | The genre's name |
 | `GET /api/v1/genre/about` | The few words about a genre, from Wikipedia | The genre's name |
-| `GET /api/v1/songs/genres` | A mix's own sound dials: the genres of its songs (0.32) | Song ids |
+| `GET /api/v1/songs/genres` | A mix's own sound dials: the genres of its songs | Song ids |
 | `GET /api/v1/similar/albums` | Similar albums | A song's id |
 | `GET /api/v1/similar/artists` | "Fans also like" | A song's id, or the artist's name |
 | `GET /api/v1/sound/similar` | Song radio, similar songs, Keep playing, mood radios | A song's id, or a mood |
@@ -81,7 +92,7 @@ call is missing here, or is listed and no longer made.
 | `GET /api/v1/sound/concepts` | The sounds a search can be steered by | Nothing |
 
 The `sound` calls answer what AudioMuse-AI's do ([below](#audiomuse-ai)). The app takes each one's address from the
-capabilities; a Siansa Beats before 0.44 has them under `/api/v1/audiomuse/`, by AudioMuse-AI's own paths.
+capabilities.
 
 ### Mixes, the Portal and Discover
 
@@ -90,17 +101,17 @@ time of day matters.
 
 | Call | Used for | What's sent besides |
 |---|---|---|
-| `GET /api/v1/mixes` | Home's **For now**, **Made for you** and **More of you** (0.53) | Where switched on in Use the moment, one word each: the weather, what you're doing, the room's light |
-| `POST /api/v1/mixes/pick` | [Today's mix](mixes.md#todays-mix-from-siansa-beats) (1.8) | The same words; on refresh the last mix's song ids, to leave them out |
-| `POST /api/v1/mixes/again` | Making the mixes again now (0.60.4) | Nothing |
-| `GET /api/v1/mixes/settings`, `POST /api/v1/mixes/settings` | **Mix settings** (0.56) | The settings you change |
-| `GET /api/mixes/cover/{key}` | A mix's cover, drawn by Siansa Beats (0.85) | The size wanted |
-| `GET /api/v1/portal` | Portal › Your Sound (1.3) | The stretch of time |
-| `GET /api/v1/on-this-day` | On this day (1.5) | The date |
-| `GET /api/v1/discover` | Discover: artists like yours, new releases, missing albums (0.91) | Nothing |
+| `GET /api/v1/mixes` | Home's **For now**, **Made for you** and **More of you** | Where switched on in Use the moment, one word each: the weather, what you're doing, the room's light |
+| `POST /api/v1/mixes/pick` | [Today's mix](mixes.md#todays-mix-from-siansa-beats) | The same words; on refresh the last mix's song ids, to leave them out |
+| `POST /api/v1/mixes/again` | Making the mixes again now | Nothing |
+| `GET /api/v1/mixes/settings`, `POST /api/v1/mixes/settings` | **Mix settings** | The settings you change |
+| `GET /api/mixes/cover/{key}` | A mix's cover, drawn by Siansa Beats | The size wanted |
+| `GET /api/v1/portal` | Portal › Your Sound | The stretch of time |
+| `GET /api/v1/on-this-day` | On this day | The date |
+| `GET /api/v1/discover` | Discover: artists like yours, new releases, missing albums | Nothing |
 | `GET /api/v1/discover/preview` | A 30-second preview's address at Deezer | Deezer's number of the artist or album |
 | `POST /api/v1/discover/hide` | An artist that isn't for you | The artist's name |
-| `POST /api/v1/plan` | Names and sound searches of vibes, by the AI set up on Siansa Beats (0.57) | What the playlist is for, as text: see [AI features](ai.md) |
+| `POST /api/v1/plan` | Names and sound searches of vibes, by the AI set up on Siansa Beats | What the playlist is for, as text: see [AI features](ai.md) |
 
 ### Your listening
 
@@ -108,22 +119,22 @@ Also for one listener, by your user name on the music server.
 
 | Call | Used for | What's sent besides |
 |---|---|---|
-| `POST /api/v1/listens` | **Scrobble to Siansa Beats** (0.29) | Each finished song: its id, title, artist, album, length, and when it started |
+| `POST /api/v1/listens` | **Scrobble to Siansa Beats** | Each finished song: its id, title, artist, album, length, and when it started |
 | `POST /api/v1/listens/now` | What's playing now | The song, the same way |
-| `POST /api/v1/skips` | Songs left early, for the mixes (0.64) | The song's id, when, and the seconds heard |
+| `POST /api/v1/skips` | Songs left early, for the mixes | The song's id, when, and the seconds heard |
 | `POST /api/v1/loves` | A heart, passed on to Last.fm | The song, and whether the heart was given or taken back |
 | `GET /api/v1/listens/top` | Most played songs, artists and albums | The stretch of time |
-| `GET /api/v1/listens/totals` | Your listening's numbers (0.33) | The stretch of time |
-| `GET /api/v1/listens/since` | Your whole play history, copied to the phone (1.4.6) | Where the copy ends |
+| `GET /api/v1/listens/totals` | Your listening's numbers | The stretch of time |
+| `GET /api/v1/listens/since` | Your whole play history, copied to the phone | Where the copy ends |
 
 ### Backups and new devices
 
 | Call | Used for | What's sent |
 |---|---|---|
-| `GET /api/v1/backups`, `POST /api/v1/backups` | Backups kept on Siansa Beats (0.102) | Your user name; for a new one the device's id and name, the app's version and the backup, locked with your backup password |
+| `GET /api/v1/backups`, `POST /api/v1/backups` | Backups kept on Siansa Beats | Your user name; for a new one the device's id and name, the app's version and the backup, locked with your backup password |
 | `GET /api/v1/backups/file` | Restoring one | Your user name and the backup's id |
-| `POST /api/tv/add` | This phone adding a TV it set up (0.98) | The TV's code, public key and name |
-| `GET /api/tv/claim`, `POST /api/tv/claimed` | A new TV or phone taking its own key (0.97), locked so only it can read it | Its code |
+| `POST /api/tv/add` | This phone adding a TV it set up | The TV's code, public key and name |
+| `GET /api/tv/claim`, `POST /api/tv/claimed` | A new TV or phone taking its own key, locked so only it can read it | Its code |
 
 ## AudioMuse-AI
 
@@ -144,13 +155,14 @@ a server name is set. See [AudioMuse-AI](audiomuse.md#several-music-servers-in-o
 
 ## The Siansa Analysis plugin
 
-Under `/plugins/siansa_analysis/`, for a logged-in user or an API token. Song ids may be the music server's own
+This plugin still works but isn't developed any more: Siansa Beats does the same and more. Its calls are under
+`/plugins/siansa_analysis/`, for a logged-in user or an API token. Song ids may be the music server's own
 ids or AudioMuse-AI's. Every call also takes `server=<name>` (or `server_id`), like AudioMuse-AI itself.
 
 | Call | Answer |
 |---|---|
 | `GET api/health` | `{"plugin": "siansa_analysis", "plugin_version", "status": "ok", "profiles", "similar"}` |
-| `GET api/profiles?ids=a,b` (up to 500) | `{"schema_version": 1, "profiles": [{"track_id", "ref_lufs", "start_ramp", "end_ramp", "duration_ms", "intro_bpm", "intro_beat_ms", "intro_bar_ms", "intro_phrase_ms", "intro_phrase_bars", "intro_rhythm", "intro_steady", "outro_bpm", "outro_beat_ms", "outro_bar_ms", "outro_phrase_ms", "outro_phrase_bars", "outro_rhythm", "outro_steady"}], "pending": [ids]}`. The `intro_*` / `outro_*` fields (plugin 0.3.0) are there once a song's beats are measured; an end without a beat has none, `*_bar_ms` only when the bars are clear, and `*_phrase_ms` with `*_phrase_bars` (4 or 8; plugin 0.4.0) only when the phrases are: a phrase start near that end, an intro's first and an outro's last. |
+| `GET api/profiles?ids=a,b` (up to 500) | `{"schema_version": 1, "profiles": [{"track_id", "ref_lufs", "start_ramp", "end_ramp", "duration_ms", "intro_bpm", "intro_beat_ms", "intro_bar_ms", "intro_phrase_ms", "intro_phrase_bars", "intro_rhythm", "intro_steady", "outro_bpm", "outro_beat_ms", "outro_bar_ms", "outro_phrase_ms", "outro_phrase_bars", "outro_rhythm", "outro_steady"}], "pending": [ids]}`. The `intro_*` / `outro_*` fields are there once a song's beats are measured; an end without a beat has none, `*_bar_ms` only when the bars are clear, and `*_phrase_ms` with `*_phrase_bars` (4 or 8) only when the phrases are: a phrase start near that end, an intro's first and an outro's last. |
 | `GET api/status` | Library counts and generations, and each part's status, counts and job |
 | `GET api/similar/albums?track_id=…` | `{"name", "artist", "generation", "similar": [{"album", "artist", "track_id", "score"}]}` |
 | `GET api/similar/artists?track_id=…` or `?artist=…` | `{"name", "generation", "similar": [{"artist", "track_id", "score"}]}` |
@@ -165,15 +177,15 @@ its own server.
 
 | Service | When | What's sent |
 |---|---|---|
-| Audiobookshelf (your own server) | Set up in Connections | Your login; which book you play and where you are in it (progress, bookmarks) |
+| Audiobookshelf (your own server) | Set up in Settings › Services | Your login; which book you play and where you are in it (progress, bookmarks) |
 | The AI service you pick: OpenRouter (`openrouter.ai`), OpenAI (`api.openai.com`), Anthropic (`api.anthropic.com`), Google Gemini (`generativelanguage.googleapis.com`), Mistral (`api.mistral.ai`), Groq (`api.groq.com`), or Ollama or another at the address you enter | AI on, for each vibe | See [AI features](ai.md) |
 | Last.fm | Connected | Plays, now playing, loved tracks; top artists and songs this month for your taste (nothing else is read back) |
 | ListenBrainz / Koito | Connected | Plays, now playing; top artists and songs |
 | Open-Meteo | Weather in Use the moment on | Your location rounded to about 10 km |
 | Siansa Beats | Weather, Movement or Light in Use the moment on, with its mixes on Home | One word each: the weather (rain, clear…), what you're doing (still, walking, running) and the room's light (dark, dim, bright). Never where you are |
-| Siansa Beats | Today's mix, with its mixes on Home (1.8) | Your listener name, your time zone and, where switched on in Use the moment, those same words (`POST /api/v1/mixes/pick`); on refresh also the ids of the last mix's songs, to leave them out |
+| Siansa Beats | Today's mix, with its mixes on Home | Your listener name, your time zone and, where switched on in Use the moment, those same words (`POST /api/v1/mixes/pick`); on refresh also the ids of the last mix's songs, to leave them out |
 | Siansa Beats | Discover: artists like yours, new releases, missing albums, previews | Your listener name; Siansa Beats asks Deezer (`api.deezer.com`) with artist names only |
-| Siansa Beats | Every request to it | The app's name and version and your phone's model (`Siansa/1.4.2 (Pixel 8)`), and a short id for the request, for Siansa Beats' log; the same id is in the app's log |
+| Siansa Beats | Every request to it | The app's name and version and your phone's model (like `Siansa/2.1.0 (Pixel 8)`), and a short id for the request, for Siansa Beats' log; the same id is in the app's log |
 | Deezer's pictures (`*.dzcdn.net`) | Discover's artist photos and album covers | Nothing of yours |
 | Deezer's preview files (`*.dzcdn.net`) | Discover's 30-second previews | Nothing of yours: the file is fetched when you tap Preview |
 | Siansa's error tracker (`errors.siansa.app`) | Only with Send crashes on (Settings › Help) | What broke and where in the code, the app version, your device's model, the kind of music server and a random ID, after a crash, a freeze or a failed song, sync or download |
