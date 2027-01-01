@@ -26,33 +26,39 @@ import java.io.File
 class UsersRemoveTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    /** The app's start, with the clearing it runs in the background done: else that clears what a test has only just written. */
+    private fun startApp() {
+        Users.init(context)
+        Thread.getAllStackTraces().keys.filter { it.name == "removed-users" }.forEach { it.join() }
+    }
+
     private fun login(id: Int) = context.getSharedPreferences(UserFiles.scoped("settings", id), Context.MODE_PRIVATE)
 
     @Test fun theServerInUseIsRemovedAtTheNextStart() {
-        Users.init(context)
+        startApp()
         val first = Users.active
         login(first).edit().putString("nd_user", "max").commit()
         val kids = Users.add(context) { id -> login(id).edit().putString("nd_user", "kids").commit() }
 
         assertEquals(kids, Users.prepareRemoveInUse(context))
-        Users.init(context)  // the app's next start
+        startApp()  // the app's next start
 
         assertEquals(kids, Users.active)
         assertEquals(listOf(kids), Users.ids(context))
         assertNull(login(first).getString("nd_user", null))  // its settings went with it
         assertEquals("kids", login(kids).getString("nd_user", null))
         assertEquals(setOf(kids), Users.shown(context))
-        Users.init(context)  // and a start after that removes nothing more
+        startApp()  // and a start after that removes nothing more
         assertEquals(listOf(kids), Users.ids(context))
     }
 
     @Test fun theOnlyServerLeavesAnEmptyLoginForSetup() {
-        Users.init(context)
+        startApp()
         val only = Users.active
         login(only).edit().putString("nd_user", "max").commit()
 
         val next = Users.prepareRemoveInUse(context)
-        Users.init(context)
+        startApp()
 
         assertEquals(next, Users.active)
         assertEquals(listOf(next), Users.ids(context))
@@ -79,11 +85,14 @@ class UsersRemoveTest {
 
     /** A backup brings a removed login back: what it wrote stays, also when a clearing was asked for meanwhile. */
     @Test fun aClearingWaitsForARestoreAndLeavesWhatItBroughtBack() {
-        Users.init(context)
+        startApp()
         val kids = Users.active + 1
-        val files = fill(kids)
+        lateinit var files: List<File>
         lateinit var clearing: Thread
         Users.withoutClearing {
+            // Filled in here: the clearing that init starts in the background would otherwise take what is there of a
+            // login not yet on the list, part way through the filling.
+            files = fill(kids)
             clearing = Thread { Users.clearRemoved(context) }.apply { start() }
             val until = System.currentTimeMillis() + 5_000
             while (clearing.state != Thread.State.BLOCKED && System.currentTimeMillis() < until) Thread.sleep(5)
@@ -96,7 +105,7 @@ class UsersRemoveTest {
     }
 
     @Test fun everythingKeptForARemovedLoginGoesAndOnlyThat() {
-        Users.init(context)
+        startApp()
         val own = fill(Users.active)
         val shared = File(context.filesDir, "voted-genres.json").apply { writeText("all") }
         val kids = Users.add(context) { }
@@ -113,7 +122,7 @@ class UsersRemoveTest {
     }
 
     @Test fun aRemovedLoginsPlaylistPicturesGoToo() {
-        Users.init(context)
+        startApp()
         val kids = Users.add(context) { }
         val pictures = File(context.filesDir, "playlist_pictures").apply { mkdirs() }
         val theirs = File(pictures, "local-a-1700000000000.jpg").apply { writeText("a") }
@@ -131,7 +140,7 @@ class UsersRemoveTest {
 
     /** The list of their playlists says whose the pictures are, so it stays until they are gone. */
     @Test fun aPictureThatCantBeDeletedIsTriedAgain() {
-        Users.init(context)
+        startApp()
         val kids = Users.add(context) { }
         // A folder with something in it can't be deleted as a file.
         val stuck = File(context.filesDir, "playlist_pictures/local-a-1700000000000.jpg").apply { mkdirs() }
@@ -149,19 +158,19 @@ class UsersRemoveTest {
     }
 
     @Test fun aLoginAddedLaterNeverGetsARemovedOnesId() {
-        Users.init(context)
+        startApp()
         val kids = Users.add(context) { }
         Users.remove(context, kids)
         assertNotEquals(kids, Users.add(context) { })
     }
 
     @Test fun theFirstLoginsFilesGoWhenItIsRemoved() {
-        Users.init(context)
+        startApp()
         val first = Users.active
         val files = fill(first)
         val shared = File(context.filesDir, "voted-genres.json").apply { writeText("all") }
         Users.prepareRemoveInUse(context)
-        Users.init(context)
+        startApp()
         Users.clearRemoved(context)
 
         assertEquals(emptyList<File>(), files.filter { it.exists() })
@@ -173,7 +182,7 @@ class UsersRemoveTest {
     @Test fun whatAnEarlierSiansaLeftIsClearedAndNotHandedOn() {
         users.edit().putString("ids", "0").commit()
         val left = fill(1)
-        Users.init(context)
+        startApp()
         Users.clearRemoved(context)
 
         assertEquals(emptyList<File>(), left.filter { it.exists() })
