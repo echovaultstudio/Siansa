@@ -52,7 +52,7 @@ document.getElementById = id => parts[id] = parts[id] || Object.assign(any(), { 
     remove(c) { parts[id].names.delete(c); }, contains: c => parts[id].names.has(c) } });
 Object.assign(player, {
   addEventListener: (type, f) => (on[type] = on[type] || []).push(f), getMediaInformation: () => now.media, getPlayerState: () => now.state,
-  getCurrentTimeSec: () => now.at, getDurationSec: () => now.long, load: req => { loads.push(req); return Promise.resolve(); },
+  getCurrentTimeSec: () => now.at, getDurationSec: () => now.long, load: req => { loads.push(req); return new Promise(() => {}); },
   getQueueManager: () => ({ getItems: () => now.items, getCurrentItemIndex: () => now.index }),
 });
 messages.PlayerState = types;
@@ -180,13 +180,18 @@ class CastReceiverAddresses(unittest.TestCase):
       const cut = () => {
         play(1, 14);
         interceptors.SEEK({ type: 'SEEK', senderId: 'phone', currentTime: 56 });
-        interceptors.LOAD({ type: 'LOAD', media: now.items[2].media });
-        now = { ...now, index: 2, media: now.items[2].media, at: 56 };
-        fire('ERROR');
-        retrying = false;
-        const last = loads[loads.length - 1];
-        return [last.queueData.startIndex, last.currentTime, last.media.contentType];
+        tick();  // the player's time lags behind the seek
+        return stop(56);
       };
+      // The song stops: the TV goes to the third by itself, then says what failed. What the page loads for it.
+      const stop = at => {
+        interceptors.LOAD({ type: 'LOAD', media: now.items[2].media });
+        now = { ...now, index: 2, media: now.items[2].media, at };
+        fire('ERROR');
+        return loaded();
+      };
+      const loaded = () => { const l = loads[loads.length - 1]; return [l.queueData.startIndex, l.currentTime, l.media.contentType]; };
+      wait(2000);
     """
 
     def three_songs(self):
@@ -194,20 +199,38 @@ class CastReceiverAddresses(unittest.TestCase):
             {"media": {**media(API_KEY + "&n=%d" % n), "duration": 249}} for n in range(3)]}}
 
     def test_a_song_cut_off_by_a_seek_plays_again_from_there(self):
-        shown = self.scene(self.CUT_OFF + "return [cut(), cut()];", load=self.three_songs())
+        shown = self.scene(self.CUT_OFF + "const one = cut(); retrying = null; return [one, cut()];", load=self.three_songs())
         # As it was the first time, as Opus when it fails again; never the next song.
         self.assertEqual([1, 56, "audio/flac"], shown[0])
         self.assertEqual([1, 56, "audio/ogg"], shown[1])
 
     def test_a_next_song_that_cant_play_is_the_one_loaded_again(self):
+        for at, to in ((248, 0), (14, 248)):
+            shown = self.scene(self.CUT_OFF + """
+          play(1, given.at);
+          if (given.to) interceptors.SEEK({ type: 'SEEK', senderId: 'phone', currentTime: given.to });
+          return stop(0);
+        """, load=self.three_songs(), at=at, to=to)
+            self.assertEqual([2, 0, "audio/ogg"], shown)
+
+    def test_a_song_that_fails_while_it_loads_again_goes_on_to_the_next_kind(self):
         shown = self.scene(self.CUT_OFF + """
-          play(1, 248);
-          interceptors.LOAD({ type: 'LOAD', media: now.items[2].media });
-          now = { ...now, index: 2, media: now.items[2].media, at: 0 };
-          fire('ERROR');
-          return [loads[0].queueData.startIndex, loads[0].currentTime, loads[0].media.contentType];
+          const seen = [cut()];
+          for (let i = 0; i < 3; i++) { fire('ERROR'); fire('ERROR'); wait(500); seen.push(loaded()); }
+          return [seen, loads.length, shows()];
         """, load=self.three_songs())
-        self.assertEqual([2, 0, "audio/ogg"], shown)
+        # The same song from the same place each time; after MP3 there's nothing left to try.
+        self.assertEqual([[[1, 56, "audio/flac"], [1, 56, "audio/ogg"], [1, 56, "audio/mpeg"], [1, 56, "audio/mpeg"]], 3], shown[:2])
+
+    def test_another_song_chosen_ends_loading_again(self):
+        shown = self.scene(self.CUT_OFF + """
+          cut();
+          fire('ERROR');
+          interceptors.QUEUE_UPDATE({ type: 'QUEUE_UPDATE', senderId: 'phone', jump: 1 });
+          wait(500);
+          return loads.length;
+        """, load=self.three_songs())
+        self.assertEqual(1, shown)
 
     def test_the_song_stays_on_screen_between_songs(self):
         shown = self.scene(self.CUT_OFF + """
