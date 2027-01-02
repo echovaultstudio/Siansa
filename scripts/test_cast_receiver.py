@@ -266,6 +266,18 @@ class CastReceiverAddresses(unittest.TestCase):
         """, load=self.three_songs())
         self.assertEqual([1, 80, "audio/ogg"], shown)
 
+    def test_what_was_asked_while_a_song_loads_again_holds_when_that_load_fails(self):
+        shown = self.scene(self.CUT_OFF + """
+          cut();
+          interceptors.PAUSE({ type: 'PAUSE', senderId: 'phone' });
+          interceptors.QUEUE_UPDATE({ type: 'QUEUE_UPDATE', senderId: 'phone', repeatMode: 'REPEAT_SINGLE' });
+          now.items = now.items.slice(1);  // the phone takes out the first song, so the others move up
+          fire('ERROR');
+          wait(500);
+          return [loads[0].autoplay, loads[1].autoplay, loads[1].queueData.repeatMode, loads[1].queueData.items.length, loaded()];
+        """, load=self.three_songs())
+        self.assertEqual([True, False, "REPEAT_SINGLE", 2, [0, 56, "audio/ogg"]], shown)
+
     def test_a_song_taken_out_of_the_queue_during_a_seek_stays_out(self):
         shown = self.scene(self.CUT_OFF + """
           play(1, 14);

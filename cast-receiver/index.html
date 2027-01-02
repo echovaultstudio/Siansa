@@ -300,6 +300,8 @@ function catchingUp(song, at) {
     (at < last.at - 1 || at > last.at + 1 + (Date.now() - last.soughtAt) / 1000);
 }
 function tick() {
+  const held = inQueue();
+  if (retrying && held.length) retrying.items = held;
   const media = player.getMediaInformation();
   if (!media) return;
   const { pos, dur } = place();
@@ -309,8 +311,7 @@ function tick() {
     last = { song: entryOf(media), at, rest: dur - pos, items: last ? last.items : [] };
   if (last && last.song === entryOf(media) && player.getPlayerState() !== S.IDLE) {
     last.when = Date.now();
-    const items = inQueue();
-    if (items.length) last.items = items;
+    if (held.length) last.items = held;
   }
   $('pos').textContent = fmt(pos);
   $('dur').textContent = fmt(dur);
@@ -341,8 +342,8 @@ function act(name) {
   lastAct = now;
   const S = cast.framework.messages.PlayerState;
   if (name === 'toggle') name = player.getPlayerState() === S.PAUSED ? 'play' : 'pause';
-  if (name === 'play') player.play();
-  if (name === 'pause') player.pause();
+  if (name === 'play') { asked.play = true; player.play(); }
+  if (name === 'pause') { asked.play = false; player.pause(); }
   if (name === 'next') { sign('next'); jump(1); }
   // Previous goes back to the start of the song after its first 5 seconds, else to the song before.
   if (name === 'prev') { sign('prev'); player.getCurrentTimeSec() > 5 ? seekTo(0) : jump(-1); }
@@ -446,6 +447,8 @@ document.addEventListener('keyup', e => {
 // older Cast devices lack Opus; a failed FLAC conversion usually means the server has no "flac" transcoding).
 const M = cast.framework.messages;
 const failedKinds = { original: false, converted: false, opus: false };
+// What was last asked for, for a song the page loads again: play or pause, and the repeat choice.
+const asked = { play: true, repeat: undefined };
 let retrying = null;   // the page's own load of a song that failed, until it plays
 const OWN_LOAD = 'loadedAgain';   // marks that load, as it passes the same way as the phone's
 
@@ -553,7 +556,14 @@ player.setMessageInterceptor(M.MessageType.LOAD, req => {
   loadAt = Date.now();
   try {
     const items = req.queueData && req.queueData.items || [];
-    if (!items.length && !req.senderId) nextByItself(req.media); else { cutOff = null; if (!(req.customData && req.customData[OWN_LOAD])) chosen(); }
+    if (!items.length && !req.senderId) nextByItself(req.media); else {
+      cutOff = null;
+      if (!(req.customData && req.customData[OWN_LOAD])) {
+        chosen();
+        asked.play = req.autoplay !== false;
+        asked.repeat = req.queueData && req.queueData.repeatMode;
+      }
+    }
     const said = counts(items);
     if (req.media) pick(req.media);
     // Cast's own loads of the next song (ahead of time, and at the change) come with no queue and no phone: say so,
@@ -582,9 +592,10 @@ function songOf(media) {
 function loadAgain(items, index, at, kind, again) {
   if (!again) failedKinds[kind] = true;
   const req = new M.LoadRequestData();
-  req.autoplay = true;
+  req.autoplay = asked.play;
   req.currentTime = at;
   req.queueData = new M.QueueData();
+  if (asked.repeat) req.queueData.repeatMode = asked.repeat;
   req.queueData.items = items.filter(i => i && i.media).map(i => {
     const item = new M.QueueItem();
     item.media = i.media;
@@ -595,18 +606,23 @@ function loadAgain(items, index, at, kind, again) {
   if (!req.queueData.items.length) { failed = true; render(); return; }
   req.queueData.startIndex = Math.min(Math.max(0, index), req.queueData.items.length - 1);
   req.media = req.queueData.items[req.queueData.startIndex].media;
-  const mine = retrying = { next: 0, at };
+  const mine = retrying = { next: 0, at, items };
   const settled = () => { if (retrying === mine && !mine.next) retrying = null; };  // an error before it still counts
   // That one failed as well, which Cast says with an error or by refusing the load: on without the kind it tried. Cast
   // goes through the songs after it first, so this waits a moment to come after that.
   const played = kindOf(req.media);
+  const song = entryOf(req.media);
   mine.failed = () => {
     if (retrying !== mine || mine.next) return;
     mine.next = setTimeout(() => {
       if (retrying !== mine) return;
       retrying = null;
       try {
-        if (played !== 'mp3') { loadAgain(items, index, mine.at, played, false); return; }
+        // The queue as it is by now: the phone may have changed it meanwhile.
+        const live = inQueue();
+        const held = live.length ? live : mine.items;
+        const now = held.findIndex(i => entryOf(i.media) === song);
+        if (played !== 'mp3') { loadAgain(now < 0 ? items : held, now < 0 ? index : now, mine.at, played, false); return; }
       } catch (e) { tvlog('falling back failed: ' + e.message); }
       failed = true;
       render();
@@ -697,7 +713,9 @@ player.setMessageInterceptor(M.MessageType.SEEK, req => {
   player.setMessageInterceptor(type, req => {
     tvlog(type + ' from ' + (req.senderId || 'the TV') + (req.jump ? ', jump ' + req.jump : ''));
     // A queue update can also be just another repeat choice, which leaves the song as it is.
-    if (type === M.MessageType.STOP || type === M.MessageType.QUEUE_UPDATE && (req.jump || req.currentItemId != null)) chosen();
+    if (type === M.MessageType.STOP || type === M.MessageType.QUEUE_UPDATE && (req.jump || req.currentItemId != null)) { chosen(); asked.play = true; }
+    if (type === M.MessageType.QUEUE_UPDATE && req.repeatMode) asked.repeat = req.repeatMode;
+    if (type === M.MessageType.PLAY || type === M.MessageType.PAUSE) asked.play = type === M.MessageType.PLAY;
     if (type === M.MessageType.PLAY || type === M.MessageType.PAUSE) tvDidIt();
     return req;
   }));
