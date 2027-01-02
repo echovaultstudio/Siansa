@@ -580,7 +580,7 @@ function loadAgain(items, index, at, kind, again) {
   req.queueData.startIndex = Math.min(Math.max(0, index), req.queueData.items.length - 1);
   req.media = req.queueData.items[req.queueData.startIndex].media;
   const mine = retrying = { next: 0 };
-  const settled = () => { if (retrying === mine) retrying = null; };
+  const settled = () => { if (retrying === mine && !mine.next) retrying = null; };  // an error before it still counts
   // That one failed as well, which Cast says with an error or by refusing the load: on without the kind it tried. Cast
   // goes through the songs after it first, so this waits a moment to come after that.
   const played = kindOf(req.media);

@@ -52,7 +52,7 @@ document.getElementById = id => parts[id] = parts[id] || Object.assign(any(), { 
     remove(c) { parts[id].names.delete(c); }, contains: c => parts[id].names.has(c) } });
 Object.assign(player, {
   addEventListener: (type, f) => (on[type] = on[type] || []).push(f), getMediaInformation: () => now.media, getPlayerState: () => now.state,
-  getCurrentTimeSec: () => now.at, getDurationSec: () => now.long, load: req => { loads.push(req); return new Promise(() => {}); },
+  getCurrentTimeSec: () => now.at, getDurationSec: () => now.long, load: req => { loads.push(req); return new Promise(done => { req.done = done; }); },
   getQueueManager: () => ({ getItems: () => now.items, getCurrentItemIndex: () => now.index }),
 });
 messages.PlayerState = types;
@@ -154,7 +154,7 @@ class CastReceiverAddresses(unittest.TestCase):
         """Runs [steps] inside the page, with [given] as values, and returns what they return."""
         with open(PAGE, encoding="utf-8") as f:
             page = re.search(r"<script>\n(.*?)</script>", f.read(), re.S).group(1)
-        script = STAND_INS + PLAYING + "{\n" + page + "\nconst given = " + json.dumps(given) + ";\nconsole.log(JSON.stringify((() => {" + steps + "})()));\n}"
+        script = STAND_INS + PLAYING + "{\n" + page + "\nconst given = " + json.dumps(given) + ";\n(async () => {" + steps + "})().then(seen => console.log(JSON.stringify(seen)));\n}"
         ran = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30)
         self.assertEqual(0, ran.returncode, ran.stderr)
         return json.loads(ran.stdout)
@@ -221,6 +221,17 @@ class CastReceiverAddresses(unittest.TestCase):
         """, load=self.three_songs())
         # The same song from the same place each time; after MP3 there's nothing left to try.
         self.assertEqual([[[1, 56, "audio/flac"], [1, 56, "audio/ogg"], [1, 56, "audio/mpeg"], [1, 56, "audio/mpeg"]], 3], shown[:2])
+
+    def test_a_load_that_says_it_worked_after_its_error_still_goes_on_to_the_next_kind(self):
+        shown = self.scene(self.CUT_OFF + """
+          cut();
+          fire('ERROR');
+          loads[0].done();
+          await new Promise(setImmediate);
+          wait(500);
+          return loaded();
+        """, load=self.three_songs())
+        self.assertEqual([1, 56, "audio/ogg"], shown)
 
     def test_another_song_chosen_ends_loading_again(self):
         shown = self.scene(self.CUT_OFF + """
