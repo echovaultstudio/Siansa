@@ -1,8 +1,14 @@
 # Library code (Compose, Media3, Coil, OkHttp, ...) is renamed to short names, which Google Play's code
-# optimisation check asks for (issue #1750). Siansa's own classes and methods keep their names, so stack traces in
-# Siansa logs stay readable; their code is still shrunk and optimised. Library lines in a trace are turned back with
-# the release build's mapping.txt (kept with the build in CI, and inside the app bundle for Google Play).
--keepnames class app.siansa.** { *; }
+# optimisation check asks for (issue #1750). Siansa's own classes and methods keep their names, so crash reports and
+# Siansa logs still say where in Siansa something happened, and group by it. Their code is shrunk and optimised like
+# the rest (-keepnames would switch the optimising off): small methods are folded into the ones calling them, so a
+# stack trace can skip a step or give another line number. The build's mapping.txt turns a trace back into the full
+# one, library names too. It is kept with each build in CI (ci.yml, dev-app.yml, tv-dev.yml) and inside the app
+# bundle for Google Play.
+-keep,allowshrinking,allowoptimization class app.siansa.** { *; }
+# What a callback does (a method Kotlin names x$lambda$0) stays a method of its own: folded into the callback's own
+# class, which has a short name that changes with every build, a crash in it would no longer say it was in Siansa.
+-keepclassmembers,allowshrinking class app.siansa.** { *** *$lambda$*(...); }
 -keepattributes SourceFile,LineNumberTable,*Annotation*,InnerClasses,Signature
 
 # Settings, mixes and songs are stored as JSON with kotlinx.serialization.
