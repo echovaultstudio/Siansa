@@ -30,7 +30,7 @@ jobs:
 
       - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: "8.14.9"
+          gradle-version: "9.9.4"
           # Only what the apps are built from and ship (issue #1975): the runtime classpaths of the phone and TV
           # apps, not their tests'. Left out: what the build tools themselves run on (the Android Gradle Plugin's
           # netty, Bouncy Castle and protobuf), which never reaches the apps and moves only with the plugin

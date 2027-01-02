@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
@@ -15,8 +14,8 @@ val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 android {
     namespace = "app.siansa"
     compileSdk = 36
-    // Extracting the FFmpeg decoder's symbols for the app bundle needs the NDK's objcopy (issue #519): the
-    // version the Android Gradle Plugin 8.13 expects, installed by Gradle when it's missing.
+    // Extracting the FFmpeg decoder's symbols for the app bundle needs the NDK's objcopy (issue #519): its
+    // version is pinned so every machine builds with the same one, installed by Gradle when it's missing.
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
@@ -145,8 +144,8 @@ android {
 // Material 3 is the Compose BOM's own (1.4), no longer held at 1.3.1.
 
 dependencies {
-    // Compose, core, navigation and Coil stay here until the move to Android SDK 37 and Android Gradle
-    // Plugin 9: their newer releases need both (see the GitHub issue on that migration).
+    // Compose, core, navigation and Coil stay here until the move to Android SDK 37, which their newer releases
+    // need (issue #23). The Android Gradle Plugin is ready for it since 9.5.
     val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

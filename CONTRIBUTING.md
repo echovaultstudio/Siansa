@@ -47,8 +47,8 @@ downloads the right Gradle by itself, the same version CI uses. Before a pull re
 `./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleRelease :app:bundleRelease`.
 
 In **Android Studio**, open the repository's folder and let it sync, then choose `app` (the phone) or `tv` (Android TV)
-and an emulator, and press Run. Newer versions of Android Studio come with Java 25, which this Gradle can't run on: if
-the sync says the Java version is incompatible, choose a JDK 21 (or download one there) under Settings › Build,
+and an emulator, and press Run. It has to be a version of Android Studio that knows Android Gradle Plugin 9.5; update
+it if the sync says the plugin is too new. If the sync says the Java version is incompatible, choose a JDK 21 (or download one there) under Settings › Build,
 Execution, Deployment › Build Tools › Gradle › Gradle JDK.
 
 The release signing key isn't in the repository: CI gets it from its secrets, and a local build is unsigned. To sign

@@ -162,8 +162,8 @@ object CoverDownload {
                 cellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR),
                 addresses = link?.linkAddresses.orEmpty().map { Prefix(it.address, it.prefixLength) },
                 routes = link?.routes.orEmpty()
-                    // Android 10 and later mark routes that lead nowhere (a VPN's blocking rules).
-                    .filter { Build.VERSION.SDK_INT < 29 || it.type == RouteInfo.RTN_UNICAST }
+                    // Android 13 and later tell which routes lead nowhere (a VPN's blocking rules).
+                    .filter { Build.VERSION.SDK_INT < 33 || it.type == RouteInfo.RTN_UNICAST }
                     .mapNotNull { r -> r.destination?.let { Prefix(it.address, it.prefixLength) } },
             )
         }
