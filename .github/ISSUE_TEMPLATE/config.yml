@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Feature requests (on the forum)
+  - name: The Siansa forum
     url: https://forum.siansa.app/c/feature-requests/4
-    about: Have an idea for Siansa? Post it on the forum, and vote for the ideas you like.
+    about: Share and discuss ideas, and vote for the ones you like. You don't need a GitHub account there.
   - name: Siansa Beats (the companion service)
     url: https://github.com/echovaultstudio/siansa-beats/issues/new/choose
     about: Problems or ideas for Siansa Beats itself, its page, analysis and mixes.
