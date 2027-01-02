@@ -5,7 +5,7 @@ name: Branch cleanup
 # that has nothing newer than what that pull request merged. A branch whose pull request was closed without merging
 # goes too, once that is 30 days ago and nothing was pushed since (issue #1997): GitHub keeps its commits with the pull
 # request, whose "Restore branch" button brings it back. Others are listed, never deleted: a branch with no pull request
-# holds work that exists nowhere else. `dev` is always kept: right after it goes to main, every commit of it is in main.
+# holds work that exists nowhere else. `dev` and `beta` are always kept: right after they go to main, every commit of theirs is in main.
 # The test builds of experiment branches that are gone (the pre-releases `dev-experiment-…` of dev-app.yml) go as well.
 # Runs weekly and on demand (Actions → Branch cleanup → Run workflow; "dry run" only lists).
 on:
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           # Branches the workflows and the release use, kept whatever their state.
-          keep=" main dev gh-pages showcase-shots "
+          keep=" main beta dev gh-pages showcase-shots "
           open=$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --paginate --jq '.[].head.ref')
           deleted=0
           # What a dry run would delete, for the test builds below.

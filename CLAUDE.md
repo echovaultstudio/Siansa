@@ -3,7 +3,7 @@
 Personal Android music player for Navidrome (Kotlin, Jetpack Compose, Media3, Coil 3, Room).
 Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator tests: `app/src/androidTest/`.
 
-## Branches: `main` and `dev`
+## Branches: `dev`, `beta` and `main`
 
 - **Everything goes to `dev` first: features, bug fixes and security fixes**, so the owner can test it before a main
   release. Only a critical bug, or a serious one the owner chooses to send that way, may go straight to `main`
@@ -26,20 +26,37 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   it so: a change to these notes keeps this rule and its tests (`scripts/test_release_notes.py`).
 - When the owner has tried `dev` and it's ready for everyone, `dev` goes to `main` in one pull request, which the owner
   merges. That merge is the release: every note in `changelog.d/` goes into it.
-- **`dev` reaches `main` only through a pull request, every time**, however short the request for a release is: never a
+- **A bigger release goes through `beta` first**: `dev` → `beta` → `main`, each by its own pull request. A small one may
+  go from `dev` straight to `main`, as above, when the owner chooses so and no beta is being tried.
+  1. **Start:** a pull request from `dev` to `beta`, when the owner asks for a beta. It is reviewed, labelled and merged by
+     the steps below for a pull request into `main` (Release gate and CodeRabbit included), **with a merge commit**, never
+     squashed: a squash would make every later merge between the branches clash. It closes no issues.
+  2. **Each push to `beta` that changes the app publishes the next beta** (`ci.yml`, job `beta`): 2.2.0-beta1, 2.2.0-beta2 …,
+     once every check and the emulator tests pass. It is Siansa itself, with the release's app id and key, for the phone and
+     the TV, and goes only to the F-Droid beta repo (`https://siansa.app/fdroid/beta/repo`): never to the normal one or Google
+     Play. GitHub gets a pre-release with the notes, without the APK. The tag is the bare name, without the "v" releases have.
+  3. **Only fixes go into `beta`**, as pull requests against `beta`, cut from `beta`. New features keep going to `dev`. A fix
+     to something only the beta has gets no changelog note, as always.
+  4. **Everything on `beta` comes back to `dev` by itself** (below), so never make the same fix twice. That holds for taking
+     something out, too: what is reverted on `beta` is then reverted on `dev`, so put it back there by reverting the revert.
+  5. **Finish:** when a beta has been quiet for about a week, a pull request from `beta` to `main`, by the steps below, with a
+     merge commit. The release's build number is higher than its betas', so testers get it as a normal update.
+- An urgent fix that went to `main` meanwhile comes into `beta` by itself and makes a new beta. The release itself isn't sent
+  to the beta repo while a beta of a later version is out (`scripts/beta.py ahead`).
+- **`dev` (or `beta`) reaches `main` only through a pull request, every time**, however short the request for a release is: never a
   direct merge or push. All of it is reviewed once more there before it reaches everyone:
-  1. Open the pull request from `dev` to `main`.
+  1. Open the pull request from `dev` (or `beta`) to `main`.
   2. Label it `ui` and `tv`, and wait for CodeRabbit's review of its latest commit; read any other bot's too. If
      CodeRabbit hasn't started after some ten minutes, comment `@coderabbitai full review` once. If its limit is used up
      or it skipped the review, that is no review, and another bot's doesn't stand in for it here: leave the pull request
      open and tell the owner.
-  3. Fix what it finds in a pull request against `dev`; once that is merged, this one has the fix too. Then wait for
+  3. Fix what it finds in a pull request against the branch it comes from; once that is merged, this one has the fix too. Then wait for
      the review of the new commit, as under "Pull requests" below.
   4. Tell the owner when no finding is open and the checks have passed, and stop there. Merge only when the owner says
      so after that; the request that started the release is not that go-ahead.
-- **Release gate** (`scripts/release_gate.py`) holds that rule for every pull request into `main`: every check green,
-  CodeRabbit's finished review of the latest commit, every review comment closed. CI looks again after the merge, with
-  the emulator tests, before it publishes anything. CodeRabbit's own check also passes when it was skipped, rate limited
+- **Release gate** (`scripts/release_gate.py`) holds that rule for every pull request into `main` or `beta`: every check green,
+  CodeRabbit's finished review of the latest commit, every review comment closed. After a merge into `main` CI looks
+  again, with the emulator tests, before it publishes anything. CodeRabbit's own check also passes when it was skipped, rate limited
   or had too many files, so read the gate, not that. For up to three hours after a push it notices
   within five minutes that the last comment was closed; after that, re-run it.
 - **A release too large for one CodeRabbit review is reviewed in parts.** Open a draft pull request into `main` titled
@@ -48,10 +65,11 @@ Source: `app/src/main/java/app/siansa/`. Unit tests: `app/src/test/`. Emulator t
   the commit messages saves the checks, "@siansa-review ignore" in the description a review by Mira.) Write
   `Reviewed in parts: #N` on a line of its own in the release's description: the gate then goes by those reviews. Code
   changed later, fixes too, goes in one more commit there with a review of its own. Close it unmerged at the end.
-- Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `dev` by
-  itself (`.github/workflows/main-into-dev.yml`: after each CI run on `main`, nightly and by hand; pushed with the
-  release's deploy key), so `dev` never falls behind. When the two don't merge cleanly it opens an issue labelled
-  `claude`: then merge `main` into `dev` by hand (a pull request "main into dev", merged with a merge commit).
+- Whatever lands on `main` (the release's own commits, a change the owner asked for there) is merged into `beta` and `dev` by
+  itself, and what lands on `beta` into `dev` (`.github/workflows/main-into-dev.yml`, `scripts/merge_down.sh`: after each CI
+  run on `main` and each push to `beta`, nightly and by hand; pushed with the release's deploy key), so neither falls behind.
+  When two don't merge cleanly it opens an issue labelled `claude`: then merge them by hand (a pull request "main into dev",
+  "main into beta" or "beta into dev", merged with a merge commit).
 - Siansa Dev's purple icon and name live only in `app/src/dev/` and never reach the normal app; anything shared by
   both builds (such as the Cast TV screen, `cast-receiver/`) uses main's black, frost and amber colours and icon.
 - The release writes its own commits to `main` with the `RELEASE_DEPLOY_KEY` deploy key, the one thing `main`'s

@@ -22,6 +22,13 @@ class VersionNumbersTest {
         assertTrue(VersionNumbers.isNewer("1.12.0", "1.11.0-tv"))
     }
 
+    /** A beta has what its release will have, and the release after it is newer. */
+    @Test fun aBetaCountsAsItsRelease() {
+        assertFalse(VersionNumbers.isNewer("2.2.0", "2.2.0-beta1"))
+        assertTrue(VersionNumbers.isNewer("2.2.0-beta1", "2.1.0"))
+        assertTrue(VersionNumbers.isSame("2.2.0-beta2", "2.2.0-beta2-tv"))
+    }
+
     /** Issue #1811: What's new marks the installed version by its numbers, on the TV and Dev builds too. */
     @Test fun theInstalledVersionIsFoundByItsNumbers() {
         assertTrue(VersionNumbers.isSame("1.11.0", "1.11.0"))
