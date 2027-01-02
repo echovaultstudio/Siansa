@@ -147,6 +147,18 @@ class MergeDown(unittest.TestCase):
         self.assertIn("state=merged", self.down("main", "dev"))
         self.assertEqual("a.txt", self.git("ls-tree", "-r", "--name-only", "origin/dev"))
 
+    def test_a_note_main_released_leaves_dev_on_the_way_through_beta_too(self):
+        self.branch("beta", "main")
+        self.branch("dev", "main")
+        self.commit("beta", "b.txt", "beta's\n", "Fix b")
+        for branch in ("main", "dev"):
+            self.commit(branch, "changelog.d/x.md", "### Fixed\n- x\n", "Fix x")
+        self.commit("main", "changelog.d/x.md", None, "Release 2.1.1 [skip ci]")
+        self.assertIn("state=merged", self.down("main", "beta"))
+        self.assertIn("state=merged", self.down("beta", "dev"))
+        self.assertIn("state=same", self.down("main", "dev"))
+        self.assertEqual("a.txt\nb.txt", self.git("ls-tree", "-r", "--name-only", "origin/dev"))
+
 
 class Send(unittest.TestCase):
     """fdroid_send.sh, with an ssh that writes down what it was asked and with what."""

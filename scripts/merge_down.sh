@@ -39,7 +39,8 @@ fi
 # added on both sides), and the next release would announce it again. It goes when it's the very note that was
 # released (the same path and content).
 gone=0
-for commit in $(git log --format=%H --diff-filter=D "$base..origin/$from" -- changelog.d); do
+# The full history: what main deleted may have come through beta, and the short one passes over that.
+for commit in $(git log --full-history --format=%H --diff-filter=D "$base..origin/$from" -- changelog.d); do
   for path in $(git diff-tree --no-commit-id --name-only -r --diff-filter=D "$commit" -- changelog.d); do
     [ -f "$path" ] || continue
     if [ "$(git rev-parse "$commit^:$path")" = "$(git rev-parse "HEAD:$path")" ]; then

@@ -2,7 +2,8 @@
 # "Release gate" is a required check of both branches' rules, a commit status the script
 # sets on the pull request's latest commit: one answer, however often this workflow runs. A required "CodeRabbit" check alone isn't enough: it also passes
 # when the review was skipped, rate limited or turned away for its size (scripts/release_gate.py says what counts).
-# ci.yml asks the same script once more before it publishes, so a merge past the rules releases nothing.
+# For main, ci.yml asks the same script once more before it publishes, so a merge past the rules releases nothing. A beta
+# has only this gate: one merged past the rules is still built and tested in full before it goes to the testers.
 name: Release gate
 
 on:
