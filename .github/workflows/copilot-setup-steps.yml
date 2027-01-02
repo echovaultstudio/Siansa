@@ -28,7 +28,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: "8.14.9"
+          gradle-version: "9.9.4"
 
       # The app's libraries, downloaded now while the network is open, so Copilot's build later finds them: compiling
       # the unit tests downloads every library they and the app need (listing them would only read their names). A

@@ -100,7 +100,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: "8.14.9"
+          gradle-version: "9.9.4"
 
       # Notes waiting in changelog.d/ become the next version's section (see scripts/release_notes.py);
       # the APK is built with that version.

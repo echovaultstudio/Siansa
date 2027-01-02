@@ -232,10 +232,11 @@ implements them and opens a pull request. Labels show where each one is: `claude
 
 ## Don'ts
 
-- Don't upgrade Android Gradle Plugin, Compose, androidx.core, navigation, Coil or Media3 past what builds against
+- Don't upgrade Compose, androidx.core, navigation, Coil or Media3 past what builds against
   Android SDK 36 (see issue #23 and `.github/dependabot.yml`). Compose is at the last release that does (BOM
-  2026.06.01, Compose 1.11): 1.12 needs SDK 37 and Android Gradle Plugin 9.1, and the move to those comes first, in a
-  pull request of its own. Material 3 is the Compose BOM's own (1.4), no longer held back. Within the SDK 36 line a
+  2026.06.01, Compose 1.11): 1.12 needs SDK 37, and the move to that comes first, in a pull request of its own. The
+  Android Gradle Plugin is at 9.5, which can build against SDK 37; it, Gradle (the wrapper and every workflow's
+  `gradle-version`) and R8 move together. Material 3 is the Compose BOM's own (1.4), no longer held back. Within the SDK 36 line a
   library is updated by hand, one per pull request.
 - The siansa.app server kit (Caddy, the sign-up and report service, emails, F-Droid repo scripts, website pages) and the
   owner's own runbooks are in the private `echovaultstudio/siansa-dev` repository, not here (#634, #636). The licences page stays here as
