@@ -128,6 +128,23 @@ class PlaybackServiceTest {
         assertEquals("opus", told["played_as"])
     }
 
+    @Test fun aSongThatPlaysAgainGetsAllItsRescuesTheNextTime() {
+        server.seconds = 120
+        phone.music.play(songs("a", "b", seconds = 120))
+        waitForSong("a")
+        phone.pass(5.0)
+        fun restarts() = AppLog.recent.snapshot().count { it.event == "playback.recovery" && it.fields["action"] == "restart_decoder" }
+        repeat(3) {
+            val before = restarts()
+            TestSoundCard.stuck(true)
+            phone.waitFor("a rescue of its decoder", seconds = 30) { restarts() > before }
+            TestSoundCard.stuck(false)
+            phone.pass(8.0)
+            assertEquals("a", phone.playing)
+        }
+        assertEquals(emptyList<String>(), said)
+    }
+
     @Test fun aStuckSoundOutputStopsTheMusicAfterThreeSongs() {
         server.seconds = 60
         phone.music.play(songs("a", "b", "c", "d", "e", seconds = 60))

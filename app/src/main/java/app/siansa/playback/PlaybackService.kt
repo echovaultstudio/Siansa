@@ -988,8 +988,8 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             handler.removeCallbacks(progressWatch)
             watchedPosition = -1L
-            // Play asked for again: a song given up gets its rescues again too.
-            if (playWhenReady) forgetRescues()
+            // Play pressed again: a song given up gets its rescues again too.
+            if (playWhenReady && !rescue.askingAgain) forgetRescues()
             if (playWhenReady && onPhone) handler.postDelayed(progressWatch, 1_000)
             // Paused at the end of the last song (or by hand while it fades out): the sleep timer is done.
             if (!playWhenReady && graph.sleepTimer.state.value?.finishing == true &&
@@ -1005,7 +1005,7 @@ class PlaybackService : MediaLibraryService() {
                     focusRescued = true
                     AppLog.w("Player", "Audio focus lost ${sinceStart}ms after the song was chosen; asking for it again",
                         event = "audio.focus_lost", fields = mapOf("since_start_ms" to sinceStart, "recovery" to "request_again"))
-                    handler.postDelayed({ player.play() }, 300)
+                    handler.postDelayed({ rescue.askAgain { player.play() } }, 300)
                 }
             }
             if (playWhenReady) passOverUndecodable()
@@ -1032,7 +1032,8 @@ class PlaybackService : MediaLibraryService() {
             moving = if (further && player.isPlaying) moving + 1 else 0
             if (moving < HEARD_LOOKS) return
             rescue.heard()
-            tried.clear()
+            // Stuck again later on, it gets all its rescues again.
+            forgetRescues()
         }
 
         fun stopWatches() {

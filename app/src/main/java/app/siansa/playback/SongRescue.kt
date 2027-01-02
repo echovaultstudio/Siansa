@@ -88,9 +88,19 @@ internal class SongRescue(
 
     private val look = Runnable { look() }
 
+    /** Play is being asked for by Siansa itself, to get the audio back: the listener didn't start afresh. */
+    var askingAgain = false
+        private set
+
+    /** Does [ask] as Siansa's own doing: what failed so far goes on counting. */
+    fun askAgain(ask: () -> Unit) {
+        askingAgain = true
+        try { ask() } finally { askingAgain = false }
+    }
+
     /** Play was pressed, or a song chosen: from here on it should be audible soon. */
     fun playAsked() {
-        failedInARow = 0
+        if (!askingAgain) failedInARow = 0
         stoppedSong = null
         watch(afresh = true)
     }
@@ -203,8 +213,10 @@ internal class SongRescue(
         when {
             player.playbackState == Player.STATE_READY && player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE -> {
                 AppLog.w("Player", "Song $id ready but held back (reason ${player.playbackSuppressionReason}) after ${waited}ms; asking for the audio again")
-                player.pause()
-                player.play()
+                askAgain {
+                    player.pause()
+                    player.play()
+                }
                 // Asking again started a new watch.
                 return
             }

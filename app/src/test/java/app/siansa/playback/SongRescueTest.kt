@@ -352,6 +352,26 @@ class SongRescueTest {
         assertEquals("Couldn't play the last 3 songs, so the music stopped.", said.last())
     }
 
+    @Test fun askingForTheAudioAgainDoesNotStartTheCountAgain() {
+        queue("a", "b", "c", "d"); play()
+        val silent = GivenUp.silent("at 0s", emptyList(), "ready")
+        rescue.passOver(silent)
+        pass(0)
+        rescue.passOver(silent)
+        pass(0)
+        player.heldBack = true
+        player.refresh()
+        rescue.songChanged(awaited = true)
+        val asked = player.plays
+        pass(3)
+        assertEquals("Siansa asked for the audio again", asked + 1, player.plays)
+        player.heldBack = false
+        player.refresh()
+        rescue.passOver(silent)
+        pass(0)
+        assertFalse("Still the third in a row", player.playWhenReady)
+    }
+
     @Test fun whatASongFailedOfIsReported() {
         queue("a", "b")
         player.wrong["a"] = answered(404)
