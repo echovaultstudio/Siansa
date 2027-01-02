@@ -9,8 +9,12 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
+import androidx.media3.common.util.StuckPlayerException
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import app.siansa.log.AppLog
+import app.siansa.log.Failure
+import app.siansa.log.Failures
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import org.junit.Assert.assertEquals
@@ -97,7 +101,7 @@ class SongRescueTest {
     /** [songs] queued and wired up as PlaybackService does it. */
     private fun queue(vararg songs: String) {
         player = FakePlayer(songs.toList())
-        rescue = SongRescue(Handler(Looper.getMainLooper()), { player }, { true }, { offline }, { checks++ }, { otherSound }, { said += it })
+        rescue = SongRescue(Handler(Looper.getMainLooper()), { player }, { true }, { offline }, { checks++ }, { otherSound }, { said += it }, { mapOf("codec" to "flac") })
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (rescue.tookOver()) ownSkips++
@@ -313,10 +317,97 @@ class SongRescueTest {
         play()
         pass(30)
         assertEquals("c", playing)
+        rescue.heard()
         player.seekToNextMediaItem()
         player.prepare()
         pass(30)
         assertEquals("e", playing)
+    }
+
+    /** What the log's [event] said of a song given up. */
+    private fun told(event: String = "playback.recovery_failed", act: () -> Unit): Pair<Map<String, Any?>, Failure> {
+        val heard = mutableListOf<Pair<Map<String, Any?>, Failure>>()
+        AppLog.onFailure = { name, fields, error -> if (name == event) heard += fields to Failures.of(name, fields, error)!! }
+        try { act() } finally { AppLog.onFailure = null }
+        return heard.single()
+    }
+
+    @Test fun songsWithoutASoundArePassedOverButNotForEver() {
+        queue("a", "b", "c", "d"); play()
+        val silent = GivenUp.silent("at 0s", listOf("transcode_opus", "restart_decoder", "restart_decoder"), "ready")
+        val (fields, report) = told { rescue.passOver(silent) }
+        pass(0)
+        // The player says it plays, as it does for a song that's stuck.
+        assertEquals("b", playing)
+        assertEquals(listOf("Couldn't play Song a. Playing the next one."), said)
+        assertEquals("a", fields["song_id"])
+        assertEquals(mapOf("reason" to "stuck", "stall" to "loaded_but_silent"), report.fields)
+        assertEquals(mapOf("action" to "next_song", "tried" to "transcode_opus + restart_decoder", "attempts" to "3", "state" to "ready", "codec" to "flac"), report.more)
+        rescue.passOver(silent)
+        pass(0)
+        rescue.passOver(silent)
+        pass(0)
+        assertEquals("c", player.currentMediaItem?.mediaId)
+        assertFalse("The third in a row: it isn't the song", player.playWhenReady)
+        assertEquals("Couldn't play the last 3 songs, so the music stopped.", said.last())
+    }
+
+    @Test fun askingForTheAudioAgainDoesNotStartTheCountAgain() {
+        queue("a", "b", "c", "d"); play()
+        val silent = GivenUp.silent("at 0s", emptyList(), "ready")
+        rescue.passOver(silent)
+        pass(0)
+        rescue.passOver(silent)
+        pass(0)
+        player.heldBack = true
+        player.refresh()
+        rescue.songChanged(awaited = true)
+        val asked = player.plays
+        pass(3)
+        assertEquals("Siansa asked for the audio again", asked + 1, player.plays)
+        player.heldBack = false
+        player.refresh()
+        rescue.passOver(silent)
+        pass(0)
+        assertFalse("Still the third in a row", player.playWhenReady)
+    }
+
+    @Test fun whatASongFailedOfIsReported() {
+        queue("a", "b")
+        player.wrong["a"] = answered(404)
+        val (_, missing) = told { play(); pass(10) }
+        assertEquals(mapOf("status" to "404", "reason" to "ERROR_CODE_IO_BAD_HTTP_STATUS"), missing.fields)
+        assertEquals("prepare_again", missing.more["tried"])
+
+        queue("a", "b")
+        player.wrong["a"] = PlaybackException("test", StuckPlayerException(StuckPlayerException.STUCK_PLAYING_NO_PROGRESS, 10_000), PlaybackException.ERROR_CODE_TIMEOUT)
+        val (_, stuck) = told { play(); pass(30) }
+        assertEquals(mapOf("reason" to "ERROR_CODE_TIMEOUT", "stall" to "playing_no_progress"), stuck.fields)
+        assertEquals("4", stuck.more["attempts"])
+    }
+
+    @Test fun onlyWhatWasReallyTriedIsReported() {
+        queue("a", "b")
+        player.wants = true
+        player.phase = Player.STATE_BUFFERING
+        player.refresh()
+        rescue.songChanged(awaited = true)
+        pass(3)
+        val prepared = player.prepared
+        val (_, report) = told { player.breaks(answered(404)); pass(3) }
+        assertEquals("Passed over without preparing it again", prepared + 1, player.prepared)
+        assertFalse("prepare_again" in report.more["tried"]!!)
+    }
+
+    @Test fun whyASongStoppedInWords() {
+        fun stuck(type: Int) = whyStopped(PlaybackException("test", StuckPlayerException(type, 10_000), PlaybackException.ERROR_CODE_TIMEOUT))
+        assertEquals("it was ready to play but the sound didn't move for 10 s (ERROR_CODE_TIMEOUT)", stuck(StuckPlayerException.STUCK_PLAYING_NO_PROGRESS))
+        assertEquals("Each kind says something else", 5, (0..4).map(::stuck).toSet().size)
+        assertEquals("the server answered HTTP 404 (ERROR_CODE_IO_BAD_HTTP_STATUS)", whyStopped(answered(404)))
+        assertEquals("the phone couldn't decode it (ERROR_CODE_DECODING_FAILED: test)", whyStopped(error(PlaybackException.ERROR_CODE_DECODING_FAILED)))
+        val kinds = listOf(2000, 3001, 4003, 5001, 6000, 1000).map { whyStopped(error(it)).substringBefore(" (") }
+        assertEquals("Each kind of error too", kinds.size, kinds.toSet().size)
+        assertEquals("the player stopped without saying why", whyStopped(null))
     }
 
     @Test fun theLastSongFailingSaysSoAndStops() {

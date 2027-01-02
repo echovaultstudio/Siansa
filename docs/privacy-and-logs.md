@@ -80,7 +80,8 @@ along, for the Siansa team only. With a connected forum account, it's posted und
 While it's on, Siansa tells our own error tracker (errors.siansa.app) when it crashes or freezes, or when a song, a library
 sync or a download fails. A server that just can't be reached isn't reported.
 
-- **Sent:** what kind of error it was and where in the code, the app and Android version, your device's make and model, the
+- **Sent:** what kind of error it was and where in the code, for a song also its kind of file (such as FLAC) and what Siansa
+  tried to get it playing, the app and Android version, your device's make and model, the
   kind of music server, and a random ID, the same as for [your reports](#your-reports).
 - **Never sent:** your name, your music, your server's address, your passwords or the log. Your internet address isn't
   kept.

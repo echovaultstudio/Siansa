@@ -54,6 +54,21 @@ class ServerSeekQueueTest {
     private fun shuffledIds() = ServerSeekPlayer.shuffledOf(exo.shuffleOrder).map { exo.getMediaItemAt(it).mediaId }
     private fun offset() = Streaming.offsetMs(exo.currentMediaItem?.localConfiguration?.uri)
 
+    @Test fun aSongStuckWhereItsStreamStartsIsLoadedAgainFromThere() {
+        queue(shuffle = false, at = 2)
+        player.seekTo(120_000)
+        idle()
+        moves.clear()
+        player.seekTo(120_000)
+        idle()
+        assertEquals("A seek to the same second loads nothing", emptyList<String>(), moves)
+        player.restartHere()
+        idle()
+        assertEquals("Loaded again, and no other song played", listOf("s2"), moves.distinct())
+        assertEquals(120_000L, player.currentPosition)
+        assertEquals(List(8) { "s$it" }, ids())
+    }
+
     private fun seekStaysInTheSong(shuffle: Boolean) {
         repeat(8) { at ->
             queue(shuffle, at)

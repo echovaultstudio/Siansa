@@ -2,6 +2,7 @@ package app.siansa.playback
 
 import android.app.Application
 import android.content.Intent
+import app.siansa.log.AppLog
 import app.siansa.playback.TestPhone.Companion.songs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +104,90 @@ class PlaybackServiceTest {
         assertEquals(1, said.size)
         assertTrue(said.single(), "Song a" in said.single() && said.single().endsWith("Playing the next one."))
         assertFalse(counted("a"))
+    }
+
+    private fun givenUp(event: String) = AppLog.recent.snapshot().filter { it.event == event }.map { it.fields }
+
+    @Test fun aSongWithoutASoundIsGivenUpSaidAndTheNextOnePlays() {
+        server.seconds = 60
+        phone.music.play(songs("a", "b", seconds = 60))
+        waitForSong("a")
+        phone.pass(5.0)
+        TestSoundCard.stuck(true)
+        phone.waitFor("a to be given up", seconds = 60) { phone.state.current?.id == "b" }
+        TestSoundCard.stuck(false)
+        phone.pass(6.0)
+        assertEquals(listOf("Couldn't play Song a. Playing the next one."), said)
+        assertEquals("b", phone.playing)
+        assertTrue("b moves on", phone.music.positionMs() > 3_000)
+        assertTrue("The server's Opus was tried", "stream a opus" in server.asked)
+        val told = givenUp("playback.recovery_failed").last()
+        assertEquals("stuck", told["reason"])
+        assertEquals("loaded_but_silent", told["stall"])
+        assertEquals("transcode_opus + restart_decoder", told["tried"])
+        assertEquals(2, told["attempts"])
+        assertEquals("opus", told["played_as"])
+    }
+
+    @Test fun aSongThatPlaysAgainGetsAllItsRescuesTheNextTime() {
+        server.seconds = 120
+        phone.music.play(songs("a", "b", seconds = 120))
+        waitForSong("a")
+        phone.pass(5.0)
+        fun restarts() = AppLog.recent.snapshot().count { it.event == "playback.recovery" && it.fields["action"] == "restart_decoder" }
+        repeat(3) {
+            val before = restarts()
+            TestSoundCard.stuck(true)
+            phone.waitFor("a rescue of its decoder", seconds = 30) { restarts() > before }
+            TestSoundCard.stuck(false)
+            phone.pass(8.0)
+            assertEquals("a", phone.playing)
+        }
+        assertEquals(emptyList<String>(), said)
+    }
+
+    @Test fun aStuckSoundOutputStopsTheMusicAfterThreeSongs() {
+        server.seconds = 60
+        phone.music.play(songs("a", "b", "c", "d", "e", seconds = 60))
+        waitForSong("a")
+        phone.pass(5.0)
+        TestSoundCard.stuck(true)
+        phone.waitFor("the music to stop", seconds = 200) { said.size == 3 }
+        phone.pass(30.0)
+        assertEquals("Couldn't play the last 3 songs, so the music stopped.", said.last())
+        assertEquals("c", phone.state.current?.id)
+        assertEquals(3, said.size)
+        assertNull(phone.playing)
+
+        TestSoundCard.stuck(false)
+        phone.music.togglePlay()
+        phone.waitFor("Play to work again") { phone.playing == "c" }
+    }
+
+    @Test fun aSongNothingCanDecodeIsPassedOverAndSaid() {
+        server.mp3 += "a"
+        phone.music.play(songs("a", "b"))
+        waitForSong("b")
+        phone.pass(1.0)
+        assertEquals(listOf("Couldn't play Song a. Playing the next one."), said)
+        assertEquals(listOf("stream a raw", "stream a opus"), server.asked.filter { it.startsWith("stream a") }.distinct())
+        assertEquals("unsupported_format", givenUp("playback.unsupported_format").last()["reason"])
+    }
+
+    @Test fun aSongNothingCouldDecodeIsLookedAtAfreshWhenChosenAgain() {
+        server.mp3 += "a"
+        phone.music.play(songs("a"))
+        phone.waitFor("it to be said") { said.isNotEmpty() }
+        phone.pass(1.0)
+        phone.music.togglePlay()
+        phone.pass(2.0)
+        assertEquals("Play on the same load says it again, and isn't silent", listOf("Couldn't play Song a.", "Couldn't play Song a."), said)
+        server.mp3 -= "a"
+        phone.music.play(songs("a"))
+        waitForSong("a")
+        phone.pass(2.0)
+        assertEquals("a", phone.playing)
+        assertEquals(2, said.size)
     }
 
     private val gone = "Can't reach your music server. The music goes on when it's back."

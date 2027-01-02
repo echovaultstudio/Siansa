@@ -205,7 +205,12 @@ class ServerSeekPlayer(
 
     override fun seekTo(positionMs: Long) = seekTo(exo.currentMediaItemIndex, positionMs)
 
-    override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+    /** Loads the current song again right where it is, as it's stuck there: also a stream that starts at that very second. */
+    fun restartHere() = seek(exo.currentMediaItemIndex, currentPosition, evenSame = true)
+
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) = seek(mediaItemIndex, positionMs, evenSame = false)
+
+    private fun seek(mediaItemIndex: Int, positionMs: Long, evenSame: Boolean) {
         if (mediaItemIndex !in 0 until exo.mediaItemCount) return exo.seekTo(mediaItemIndex, positionMs)
         val item = exo.getMediaItemAt(mediaItemIndex)
         val uri = item.localConfiguration?.uri
@@ -218,7 +223,7 @@ class ServerSeekPlayer(
         val target = positionMs.coerceAtLeast(0)
         val start = Streaming.offsetMs(uri)
         // Already streaming from that very second: nothing to load again.
-        if (mediaItemIndex == exo.currentMediaItemIndex && start > 0 && target / 1000 * 1000 == start && exo.currentPosition < 1_000) return
+        if (!evenSame && mediaItemIndex == exo.currentMediaItemIndex && start > 0 && target / 1000 * 1000 == start && exo.currentPosition < 1_000) return
         val next = Streaming.startingAt(uri, target)
         AppLog.i("Stream", "Song ${item.mediaId}: converted, so the server starts it at ${target / 1000}s instead of the player reading up to there")
         swap(mediaItemIndex, item.withUri(next))

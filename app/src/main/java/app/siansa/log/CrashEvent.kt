@@ -28,7 +28,7 @@ object CrashEvent {
 
     /** A failure the app got over. */
     fun of(failure: Failure, senderId: String, server: String, nowMs: Long = System.currentTimeMillis()): JsonObject {
-        val about = failure.fields.entries.joinToString(", ") { "${it.key} ${it.value}" }
+        val about = (failure.fields + failure.more).entries.joinToString(", ") { "${it.key} ${it.value}" }
         val exceptions = failure.error?.let(::exceptions).orEmpty() + exception(failure.name, "", about, emptyList())
         return event("error", exceptions, senderId, server, nowMs, group = listOf(failure.key), place = failure.event)
     }

@@ -156,6 +156,8 @@ class TestServer {
     @Volatile var silent = false
     /** Songs whose original can't be decoded; converted to Opus they can. */
     val undecodable: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** Songs sent as MP3, whatever is asked for: nothing on the build machine decodes it. */
+    val mp3: MutableSet<String> = ConcurrentHashMap.newKeySet()
     @Volatile var seconds = 20
 
     /** Out of reach: every call breaks off, also the ones under way. */
@@ -215,7 +217,11 @@ class TestServer {
                 val format = params["format"] ?: "raw"
                 asked += "stream $id $format"
                 val refused = refuses[id]
-                val body = if (id in undecodable && format == "raw") ByteArray(4_000) { 7 } else wav(seconds)
+                val body = when {
+                    id in mp3 -> silentMp3()
+                    id in undecodable && format == "raw" -> ByteArray(4_000) { 7 }
+                    else -> wav(seconds)
+                }
                 sound(body, refused)
             }
             else -> {
@@ -241,6 +247,12 @@ class TestServer {
         }
     }
 
+    /** Some seconds of empty MP3 frames: 128 kbit/s, 44.1 kHz, 417 bytes each. */
+    private fun silentMp3(): ByteArray {
+        val frame = ByteArray(417).also { intArrayOf(0xFF, 0xFB, 0x90, 0x00).forEachIndexed { i, b -> it[i] = b.toByte() } }
+        return ByteArray(frame.size * 400) { frame[it % frame.size] }
+    }
+
     private fun wav(seconds: Int): ByteArray {
         val rate = 8_000
         val sound = rate * 2 * seconds
@@ -263,7 +275,7 @@ class TestSoundCard : ShadowAudioTrack() {
     @Volatile private var since = 0L
 
     private fun now() = SystemClock.uptimeMillis()
-    private fun heard(): Long = minOf(frames, ((pausedAt ?: now()) - since) * rate / 1000)
+    private fun heard(): Long = minOf(frames, ((stuckAt ?: pausedAt ?: now()) - since) * rate / 1000)
 
     @RealObject private lateinit var track: AudioTrack
     @Volatile private var rate = RATE
@@ -338,6 +350,10 @@ class TestSoundCard : ShadowAudioTrack() {
         @Volatile private var waiting = false
         @Volatile private var lastWrite = 0L
 
+        /** Since when the output takes no more sound, though it's asked to play. */
+        @Volatile private var stuckAt: Long? = null
+        fun stuck(on: Boolean) { stuckAt = if (on) SystemClock.uptimeMillis() else null }
+
         @Volatile private var bookWrite = 0L
         @Volatile private var book: TestSoundCard? = null
 
@@ -346,6 +362,6 @@ class TestSoundCard : ShadowAudioTrack() {
 
         /** Lets go of a mixer still waiting to write, so it can end. */
         fun off() { off = true }
-        fun on() { off = false; waiting = false; lastWrite = 0L; bookWrite = 0L; book = null }
+        fun on() { off = false; stuckAt = null; waiting = false; lastWrite = 0L; bookWrite = 0L; book = null }
     }
 }

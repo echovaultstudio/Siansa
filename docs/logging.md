@@ -37,6 +37,19 @@ log: the entries above are never in them. `Failures.kt` lists the events that co
   that song is the current one carries it.
 - `error`: type, message, up to 5 causes and the stack, when there is one.
 
+## Why a song got stuck
+
+`stall` says how, when the song stopped without an error of its own (`GivenUp.kt`):
+
+| `stall` | What it means |
+|---|---|
+| `buffering_not_loading` | It needed more data, but nothing was loading |
+| `buffering_no_progress` | It waited for data, and none of it arrived |
+| `playing_no_progress` | It was ready to play, but the sound didn't move |
+| `playing_not_ending` | It went on past its stated length without ending |
+| `held_back` | Android held its sound back |
+| `loaded_but_silent` | Its data was loaded, but no sound came (found by Siansa itself) |
+
 ## Events
 
 | Event | Fields |
@@ -50,8 +63,9 @@ log: the entries above are never in them. `Failures.kt` lists the events that co
 | `playback.play`, `playback.pause` | `reason`, `by_user` |
 | `playback.buffering_started`, `playback.buffering_ended` | `position_ms`; `duration_ms` (WARN over 1.5 s) |
 | `playback.format` | `container`, `codec`, `sample_rate`, `channels`, `bitrate` |
-| `playback.unsupported_format`, `playback.decoder_error`, `playback.error` | `code`, `category` (network, format, decoder, audio_output, player) |
-| `playback.recovery`, `playback.recovery_failed` | `action` (transcode_opus, restart_decoder), `reason`, `attempt(s)` |
+| `playback.decoder_error`, `playback.error` | `code`, `category` (network, format, decoder, audio_output, player), `stall`, `status`, `played_as`, `codec` |
+| `playback.recovery` | `action` (transcode_opus, restart_decoder, restart_output), `reason`, `attempt` |
+| `playback.recovery_failed`, `playback.unsupported_format` (a song given up) | `action` (next_song, stop), `reason` (the error's code, stuck, unsupported_format), `stall`, `status`, `format`, `tried`, `attempts`, `state`, `played_as` (original, opus, download, station_or_episode), `codec` |
 | `audio.underrun` | `count`, `buffer_ms`, `since_fed_ms` |
 | `audio.interrupted`, `audio.focus_lost`, `audio.output_error` | `reason`, `since_start_ms`, `recovery` |
 | `stream.load_failed` | `song_id`, `duration_ms`, `error_type` |
