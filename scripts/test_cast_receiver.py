@@ -216,11 +216,12 @@ class CastReceiverAddresses(unittest.TestCase):
     def test_a_song_that_fails_while_it_loads_again_goes_on_to_the_next_kind(self):
         shown = self.scene(self.CUT_OFF + """
           const seen = [cut()];
-          for (let i = 0; i < 3; i++) { fire('ERROR'); fire('ERROR'); wait(500); seen.push(loaded()); }
-          return [seen, loads.length, shows()];
+          for (let i = 0; i < 3; i++) { if (i === 2) now.state = 'IDLE'; fire('ERROR'); fire('ERROR'); wait(500); seen.push(loaded()); }
+          return [seen, loads.length, shows(), parts['splash-note'].textContent];
         """, load=self.three_songs())
         # The same song from the same place each time; after MP3 there's nothing left to try.
-        self.assertEqual([[[1, 56, "audio/flac"], [1, 56, "audio/ogg"], [1, 56, "audio/mpeg"], [1, 56, "audio/mpeg"]], 3], shown[:2])
+        self.assertEqual([[[1, 56, "audio/flac"], [1, 56, "audio/ogg"], [1, 56, "audio/mpeg"], [1, 56, "audio/mpeg"]], 3, "splash"], shown[:3])
+        self.assertIn("couldn\u2019t play", shown[3])
 
     def test_a_load_that_says_it_worked_after_its_error_still_goes_on_to_the_next_kind(self):
         shown = self.scene(self.CUT_OFF + """
@@ -242,6 +243,16 @@ class CastReceiverAddresses(unittest.TestCase):
           return loads.length;
         """, load=self.three_songs())
         self.assertEqual(1, shown)
+
+    def test_another_repeat_choice_keeps_loading_again(self):
+        shown = self.scene(self.CUT_OFF + """
+          cut();
+          fire('ERROR');
+          interceptors.QUEUE_UPDATE({ type: 'QUEUE_UPDATE', senderId: 'phone', repeatMode: 'REPEAT_ALL' });
+          wait(500);
+          return loaded();
+        """, load=self.three_songs())
+        self.assertEqual([1, 56, "audio/ogg"], shown)
 
     def test_the_song_stays_on_screen_between_songs(self):
         shown = self.scene(self.CUT_OFF + """

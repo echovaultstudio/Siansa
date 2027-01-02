@@ -678,7 +678,8 @@ player.setMessageInterceptor(M.MessageType.SEEK, req => {
 [M.MessageType.PLAY, M.MessageType.PAUSE, M.MessageType.QUEUE_UPDATE, M.MessageType.STOP].forEach(type =>
   player.setMessageInterceptor(type, req => {
     tvlog(type + ' from ' + (req.senderId || 'the TV') + (req.jump ? ', jump ' + req.jump : ''));
-    if (type === M.MessageType.QUEUE_UPDATE || type === M.MessageType.STOP) chosen();
+    // A queue update can also be just another repeat choice, which leaves the song as it is.
+    if (type === M.MessageType.STOP || type === M.MessageType.QUEUE_UPDATE && (req.jump || req.currentItemId != null)) chosen();
     if (type === M.MessageType.PLAY || type === M.MessageType.PAUSE) tvDidIt();
     return req;
   }));
