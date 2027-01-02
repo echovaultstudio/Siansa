@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * The release build's R8 rules (issue #1750): Google Play wants library code renamed (obfuscated), and Siansa's
- * own names must stay so stack traces in the logs are readable.
+ * own names must stay so stack traces in the logs are readable, while its code is optimised like the rest.
  */
 class ShrinkRulesTest {
     private val rules: List<String> by lazy {
@@ -21,11 +21,22 @@ class ShrinkRulesTest {
         assertFalse("-dontobfuscate puts Play's obfuscation score at 0%", rules.any { it.startsWith("-dontobfuscate") })
     }
 
+    /** -keepnames would keep the names as well, but switches the optimising off for all of Siansa's code. */
     @Test
-    fun siansaKeepsItsNames() {
+    fun siansaKeepsItsNamesAndIsOptimised() {
         assertTrue(
-            "Siansa's classes and methods must keep their names for readable stack traces",
-            rules.any { it.replace(Regex("\\s+"), " ") == "-keepnames class app.siansa.** { *; }" },
+            "Siansa's classes and methods must keep their names for readable stack traces, and R8 may optimise them",
+            has("-keep,allowshrinking,allowoptimization class app.siansa.** { *; }"),
+        )
+        assertFalse("-keepnames stops R8 from optimising Siansa's code", rules.any { it.startsWith("-keepnames class app.siansa.**") })
+    }
+
+    /** Folded into the callback's own class, whose name is short and new with each build, a crash would lose its place. */
+    @Test
+    fun callbacksStayInSiansasClasses() {
+        assertTrue(
+            "What a callback does must stay a method of Siansa's own class",
+            has("-keepclassmembers,allowshrinking class app.siansa.** { *** *\$lambda\$*(...); }"),
         )
     }
 
@@ -35,4 +46,6 @@ class ShrinkRulesTest {
         assertTrue(attributes.contains("SourceFile"))
         assertTrue(attributes.contains("LineNumberTable"))
     }
+
+    private fun has(rule: String) = rules.any { it.replace(Regex("\\s+"), " ") == rule }
 }
