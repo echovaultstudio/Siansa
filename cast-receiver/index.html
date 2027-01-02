@@ -292,6 +292,7 @@ function inQueue() {
 }
 // A seek: the song counts as being there from now on, until the player has caught up with it (or 10 s, if it never does).
 function soughtTo(sec) {
+  if (retrying) retrying.at = sec;  // choosing another song ends loading again, so it's that song's
   if (last) last = { ...last, at: sec, rest: last.rest + last.at - sec, soughtAt: Date.now(), when: Date.now() };
 }
 function catchingUp(song, at) {
@@ -305,8 +306,12 @@ function tick() {
   const S = cast.framework.messages.PlayerState;
   const at = player.getCurrentTimeSec() || 0;
   if ([S.PLAYING, S.PAUSED].includes(player.getPlayerState()) && !catchingUp(entryOf(media), at))
-    last = { song: entryOf(media), at, rest: dur - pos, items: inQueue() };
-  if (last && last.song === entryOf(media) && player.getPlayerState() !== S.IDLE) last.when = Date.now();
+    last = { song: entryOf(media), at, rest: dur - pos, items: last ? last.items : [] };
+  if (last && last.song === entryOf(media) && player.getPlayerState() !== S.IDLE) {
+    last.when = Date.now();
+    const items = inQueue();
+    if (items.length) last.items = items;
+  }
   $('pos').textContent = fmt(pos);
   $('dur').textContent = fmt(dur);
   $('fill').style.width = dur > 0 ? Math.min(100, pos / dur * 100) + '%' : '0';
@@ -590,7 +595,7 @@ function loadAgain(items, index, at, kind, again) {
   if (!req.queueData.items.length) { failed = true; render(); return; }
   req.queueData.startIndex = Math.min(Math.max(0, index), req.queueData.items.length - 1);
   req.media = req.queueData.items[req.queueData.startIndex].media;
-  const mine = retrying = { next: 0 };
+  const mine = retrying = { next: 0, at };
   const settled = () => { if (retrying === mine && !mine.next) retrying = null; };  // an error before it still counts
   // That one failed as well, which Cast says with an error or by refusing the load: on without the kind it tried. Cast
   // goes through the songs after it first, so this waits a moment to come after that.
@@ -601,7 +606,7 @@ function loadAgain(items, index, at, kind, again) {
       if (retrying !== mine) return;
       retrying = null;
       try {
-        if (played !== 'mp3') { loadAgain(items, index, at, played, false); return; }
+        if (played !== 'mp3') { loadAgain(items, index, mine.at, played, false); return; }
       } catch (e) { tvlog('falling back failed: ' + e.message); }
       failed = true;
       render();

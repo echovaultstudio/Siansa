@@ -256,6 +256,28 @@ class CastReceiverAddresses(unittest.TestCase):
         """, load=self.three_songs())
         self.assertEqual([1, 56, "audio/ogg"], shown)
 
+    def test_a_seek_while_a_song_loads_again_counts_when_that_load_fails(self):
+        shown = self.scene(self.CUT_OFF + """
+          cut();
+          fire('ERROR');
+          interceptors.SEEK({ type: 'SEEK', senderId: 'phone', currentTime: 80 });
+          wait(500);
+          return loaded();
+        """, load=self.three_songs())
+        self.assertEqual([1, 80, "audio/ogg"], shown)
+
+    def test_a_song_taken_out_of_the_queue_during_a_seek_stays_out(self):
+        shown = self.scene(self.CUT_OFF + """
+          play(1, 14);
+          interceptors.SEEK({ type: 'SEEK', senderId: 'phone', currentTime: 56 });
+          now.items = now.items.slice(0, 2);
+          tick();
+          now = { ...now, state: 'IDLE', at: 0, media: null, items: [] };
+          fire('ERROR');
+          return [loads[0].queueData.items.length, loaded()];
+        """, load=self.three_songs())
+        self.assertEqual([2, [1, 56, "audio/flac"]], shown)
+
     def test_another_song_chosen_ends_loading_again(self):
         shown = self.scene(self.CUT_OFF + """
           cut();
