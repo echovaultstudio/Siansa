@@ -142,7 +142,7 @@ class MergeDown(unittest.TestCase):
     def test_a_note_main_released_leaves_dev_though_both_added_it(self):
         self.branch("dev", "main")
         for branch in ("main", "dev"):
-            self.commit(branch, "changelog.d/x.md", "### Fixed\n- x\n", "Fix x")
+            self.commit(branch, "changelog.d/x.md", "### Fixed\n- x\n", f"Fix x on {branch}")
         self.commit("main", "changelog.d/x.md", None, "Release 2.1.1 [skip ci]")
         self.assertIn("state=merged", self.down("main", "dev"))
         self.assertEqual("a.txt", self.git("ls-tree", "-r", "--name-only", "origin/dev"))
@@ -152,7 +152,7 @@ class MergeDown(unittest.TestCase):
         self.branch("dev", "main")
         self.commit("beta", "b.txt", "beta's\n", "Fix b")
         for branch in ("main", "dev"):
-            self.commit(branch, "changelog.d/x.md", "### Fixed\n- x\n", "Fix x")
+            self.commit(branch, "changelog.d/x.md", "### Fixed\n- x\n", f"Fix x on {branch}")
         self.commit("main", "changelog.d/x.md", None, "Release 2.1.1 [skip ci]")
         self.assertIn("state=merged", self.down("main", "beta"))
         self.assertIn("state=merged", self.down("beta", "dev"))
