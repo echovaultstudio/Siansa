@@ -66,7 +66,7 @@ Rebuild database** reads everything again. Your play history and downloads stay.
 
 - **The connection is gone:** the song waits and carries on when the connection is back, for up to ten minutes. After that,
   press play.
-- **A song can't be played** (deleted, or a broken file): Siansa skips it and says which one. After three in a row the music
+- **A song can't be played** (deleted, a broken file, or stuck without a sound): Siansa skips it and says which one. After three in a row the music
   stops, so check your server.
 
 For bad connections, load more songs ahead under **Settings › Playback › Streaming**, or

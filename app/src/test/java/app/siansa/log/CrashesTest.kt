@@ -216,6 +216,16 @@ class CrashesTest {
         assertEquals("40", Failures.of("sync.failed", emptyMap(), app.siansa.net.ApiException("Wrong password for anna", 40))!!.fields["server_code"])
     }
 
+    @Test fun aSongGivenUpSaysWhyButNotWhichSong() {
+        val fields = mapOf("song_id" to "secretSong", "reason" to "stuck", "stall" to "loaded_but_silent", "tried" to "transcode_opus + restart_decoder", "attempts" to 2)
+        val failure = Failures.of("playback.recovery_failed", fields, null)!!
+        val value = CrashEvent.of(failure, "id", "Emby")["exception"]!!.jsonObject["values"]!!.jsonArray.last().jsonObject["value"]!!.jsonPrimitive.content
+        assertEquals("reason stuck, stall loaded_but_silent, tried transcode_opus + restart_decoder, attempts 2", value)
+        val again = Failures.of("playback.recovery_failed", fields + ("attempts" to 3), null)!!
+        assertEquals("The same failure, however often it was tried", failure.key, again.key)
+        assertNotEquals(failure.key, Failures.of("playback.recovery_failed", fields + ("stall" to "playing_no_progress"), null)!!.key)
+    }
+
     @Test fun theLogTellsOfNamedFailuresOnly() {
         val heard = mutableListOf<String>()
         AppLog.onFailure = { event, _, _ -> heard += event }

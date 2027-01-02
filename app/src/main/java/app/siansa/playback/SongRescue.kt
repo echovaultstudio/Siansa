@@ -5,7 +5,6 @@ import android.os.SystemClock
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.HttpDataSource
 import app.siansa.data.OutsideMedia
 import app.siansa.log.AppLog
 import kotlin.math.abs
@@ -44,7 +43,8 @@ internal fun stopOf(code: Int?, http: Int?): Stop = when {
  *   once when the connection is back ([connectionBack]), and says so;
  * - stopped because of the song (or nothing comes though the server is there): after a few tries says so and goes on
  *   to the next one. After [FAILED_IN_A_ROW] songs
- *   without a sound it stops: then it isn't the song.
+ *   that didn't play it stops: then it isn't the song. A song that made no sound though nothing failed
+ *   (PlaybackService's progressWatch) is passed over the same way.
  *
  * All on the main thread, as the player is.
  */
@@ -61,6 +61,8 @@ internal class SongRescue(
     /** Whether another app makes sound: the music doesn't come back over it. */
     private val otherSound: () -> Boolean,
     private val say: (String) -> Unit,
+    /** What a song given up was played as, for the log and the reports. */
+    private val playedAs: (String) -> Map<String, Any?> = { emptyMap() },
 ) {
     /** When the song was chosen or stopped, until its sound starts; 0 when nothing is awaited, or only more data. */
     var askedAt = 0L
@@ -103,9 +105,16 @@ internal class SongRescue(
     /** Whether the change of song happening now is a failed song being passed over. Asked once per change. */
     fun tookOver(): Boolean = skipping.also { skipping = false }
 
+    /**
+     * The song really plays: it got some seconds further. That the player says it's playing isn't enough, as it says
+     * so of a song stuck without a sound too, and then a whole queue of those would be passed over without an end.
+     */
+    fun heard() {
+        failedInARow = 0
+    }
+
     /** Sound: how long it took since the song was asked for, or null when nothing was awaited. */
     fun soundStarted(): Long? {
-        failedInARow = 0
         val asked = askedAt
         stop()
         return if (asked == 0L) null else SystemClock.elapsedRealtime() - asked
@@ -222,7 +231,7 @@ internal class SongRescue(
     /** The player stopped with an error: prepares the song again, or gives it up (false: nothing left to look at). */
     private fun tryAgain(player: Player, id: String, waited: Long): Boolean {
         val error = player.playerError
-        val http = generateSequence<Throwable>(error) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+        val http = httpStatus(error)
         val stop = stopOf(error?.errorCode, http)
         // Kept while later tries get no answer at all: that doesn't say the server behind the proxy is back.
         if (http != null) onlyProxy = behindProxy(http)
@@ -240,18 +249,21 @@ internal class SongRescue(
             // The server is there and still nothing of this song comes: it isn't the connection. Not when only the proxy in
             // front of it answers, which the check takes for the server.
             if (looks >= NETWORK_RESCUES && !offline() && !onlyProxy) {
-                passOver(player, id, name)
+                passOver(why(error))
                 return false
             }
             if (looks >= SAY_AFTER || offline()) sayWaiting()
         } else if (looks >= if (stop == Stop.SONG) SONG_TRIES else TRIES - 1) {
-            passOver(player, id, name)
+            passOver(why(error))
             return false
         }
         AppLog.w("Player", "Song $id stopped ($name) after ${waited}ms; preparing it again")
         player.prepare()
         return true
     }
+
+    private fun why(error: PlaybackException?) =
+        GivenUp.after(error, listOfNotNull("restart_download".takeIf { restarted }, "prepare_again".takeIf { looks > 0 }), looks)
 
     private fun sayWaiting() {
         if (saidWaiting) return
@@ -267,13 +279,17 @@ internal class SongRescue(
     }
 
     /** The song can't be played: on to the next one, or stop when there is none or the last few all failed. */
-    private fun passOver(player: Player, id: String, why: String) {
+    fun passOver(why: GivenUp) {
+        val player = player()
+        val id = player.currentMediaItem?.mediaId ?: return
         failedInARow++
         val title = player.currentMediaItem?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() }
         val failed = if (title != null) "Couldn't play $title" else "Couldn't play this"
         val goOn = failedInARow < FAILED_IN_A_ROW && player.hasNextMediaItem()
-        AppLog.w("Player", "Giving up on $id ($why), $failedInARow in a row; ${if (goOn) "on to the next" else "stopping"}",
-            event = "playback.recovery_failed", fields = mapOf("song_id" to id, "action" to if (goOn) "next_song" else "stop", "reason" to why))
+        val fields = mapOf("song_id" to id, "action" to if (goOn) "next_song" else "stop", "reason" to why.reason) + why.fields + playedAs(id)
+        val tried = why.fields["tried"]?.let { "; tried: $it" }.orEmpty()
+        AppLog.w("Player", "Giving up on $id: ${why.words}$tried. $failedInARow in a row; ${if (goOn) "on to the next" else "stopping"}",
+            event = why.event, fields = fields.filterValues { it != null })
         if (!goOn) {
             say(if (failedInARow >= FAILED_IN_A_ROW) "Couldn't play the last $failedInARow songs, so the music stopped." else "$failed.")
             giveUp(player)

@@ -56,6 +56,8 @@ internal const val FALLBACK_KBPS = 320
 
 /** The stuck-song rescue leaves the last seconds of a song alone: the player is finishing it (issue #860). */
 private const val END_GRACE_MS = 3_000L
+/** A song that moved on at this many looks in a row, a second apart, really plays. */
+private const val HEARD_LOOKS = 3
 /** The queue is saved this long after it last changed, so a burst of changes (a DJ mix reshaped) is saved once. */
 private const val SAVE_QUEUE_WAIT_MS = 2_000L
 /** While the music plays, where it is gets saved this often (only the place, unless the songs changed). */
@@ -850,9 +852,10 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            AppLog.e("Player", "Playback error ${error.errorCodeName} on ${current?.id ?: "?"}", error, event = "playback.error", fields = mapOf(
+            AppLog.e("Player", "Playback error on ${current?.id ?: "?"}: ${whyStopped(error)}", error, event = "playback.error", fields = mapOf(
                 "song_id" to current?.id, "code" to error.errorCodeName, "category" to errorCategory(error.errorCode),
-            ))
+                "stall" to Stall.of(error)?.first?.name?.lowercase(), "status" to httpStatus(error),
+            ).filterValues { it != null } + playedAs(current?.id))
             // Passthrough (issue #860) failed: the TV said the receiver takes the format, but the output couldn't be
             // opened for it or broke while playing. Give it up for this run, so these songs are decoded on the TV,
             // and play the song again from where it was instead of stopping.
@@ -890,7 +893,8 @@ class PlaybackService : MediaLibraryService() {
 
         /**
          * Logs each song's format, and rescues songs whose audio the phone can't decode: instead of
-         * silently skipping through them, the song is played again as Opus converted by Navidrome.
+         * silently skipping through them, the song is played again as Opus converted by Navidrome. What can't be
+         * decoded even then is passed over ([passOverUndecodable]).
          */
         override fun onTracksChanged(tracks: Tracks) {
             publishQuality()
@@ -909,6 +913,7 @@ class PlaybackService : MediaLibraryService() {
             ).joinToString(" · ")
             val playable = audio.any { g -> (0 until g.length).any { g.isTrackSupported(it) } }
             if (playable) {
+                undecodable = null
                 AppLog.i("Audio", "Format of ${item.mediaId}: $desc", event = "playback.format", fields = mapOf(
                     "song_id" to item.mediaId, "container" to format.containerMimeType, "codec" to (format.codecs ?: format.sampleMimeType),
                     "sample_rate" to format.sampleRate, "channels" to format.channelCount, "bitrate" to format.bitrate,
@@ -916,7 +921,8 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
             if (chosenKbps[item.mediaId] == FALLBACK_KBPS || OutsideMedia.isOutside(item.mediaId)) {
-                AppLog.e("Audio", "Can't play ${item.mediaId} even as Opus: $desc", event = "playback.unsupported_format", fields = mapOf("song_id" to item.mediaId, "format" to desc))
+                undecodable = item.mediaId to desc
+                passOverUndecodable()
                 return
             }
             AppLog.w("Audio", "This phone can't decode ${item.mediaId} ($desc); playing it as Opus $FALLBACK_KBPS kbit/s from the server",
@@ -924,6 +930,16 @@ class PlaybackService : MediaLibraryService() {
             chosenKbps[item.mediaId] = FALLBACK_KBPS
             val uri = item.localConfiguration?.uri ?: return
             player.replaceMediaItem(player.currentMediaItemIndex, item.buildUpon().setUri(Streaming.rewrite(uri, FALLBACK_KBPS)).build())
+        }
+
+        /** The song no way of playing it helps with, and its format. */
+        private var undecodable: Pair<String, String>? = null
+
+        /** The player would run through such a song without a sound: said, and on to the next. Once it should play, not before. */
+        private fun passOverUndecodable() {
+            val (id, format) = undecodable ?: return
+            if (!onPhone || !player.playWhenReady || player.currentMediaItem?.mediaId != id) return
+            rescue.passOver(GivenUp("unsupported_format", "this phone can't decode it ($format)", mapOf("format" to format), event = "playback.unsupported_format"))
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -944,7 +960,24 @@ class PlaybackService : MediaLibraryService() {
             checkServer = { graph.connection.check("a song stopped") },
             otherSound = { getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true },
             say = { graph.player.notice(it) },
+            playedAs = ::playedAs,
         )
+
+        /** What [id] is played as and its kind of sound, for a log entry about it. */
+        private fun playedAs(id: String?): Map<String, Any?> {
+            if (id == null) return emptyMap()
+            val codec = exo.audioFormat?.sampleMimeType.takeIf { onPhone }
+            return mapOf(
+                "played_as" to when {
+                    OutsideMedia.isOutside(id) -> "station_or_episode"
+                    graph.downloads.isDownloaded(id) -> "download"
+                    (chosenKbps[id] ?: 0) > 0 -> "opus"
+                    else -> "original"
+                },
+                // Without dots: a name with dots is taken for a server's address and left out of the reports.
+                "codec" to codec?.substringAfter('/')?.removePrefix("vnd.")?.replace('.', '-'),
+            ).filterValues { it != null }
+        }
 
         /** The phone can reach the music server again. */
         fun connectionBack() = rescue.connectionBack()
@@ -954,6 +987,8 @@ class PlaybackService : MediaLibraryService() {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             handler.removeCallbacks(progressWatch)
             watchedPosition = -1L
+            // Play asked for again: a song given up gets its rescues again too.
+            if (playWhenReady) forgetRescues()
             if (playWhenReady && onPhone) handler.postDelayed(progressWatch, 1_000)
             // Paused at the end of the last song (or by hand while it fades out): the sleep timer is done.
             if (!playWhenReady && graph.sleepTimer.state.value?.finishing == true &&
@@ -972,6 +1007,7 @@ class PlaybackService : MediaLibraryService() {
                     handler.postDelayed({ player.play() }, 300)
                 }
             }
+            if (playWhenReady) passOverUndecodable()
         }
 
         // ---- Progress watchdog: a song whose data is already here must keep moving ----
@@ -979,6 +1015,24 @@ class PlaybackService : MediaLibraryService() {
         private var watchedPosition = -1L
         private var stuckSince = 0L
         private var stuckRescues = 0
+        /** What was tried to get the song [triedOn] going, in order. */
+        private val tried = mutableListOf<String>()
+        private var triedOn: String? = null
+        /** How many looks in a row found the song further on. */
+        private var moving = 0
+
+        private fun forgetRescues() {
+            stuckRescues = 0
+            tried.clear()
+        }
+
+        /** The song got further since the last look, or it didn't. */
+        private fun moved(further: Boolean) {
+            moving = if (further && player.isPlaying) moving + 1 else 0
+            if (moving < HEARD_LOOKS) return
+            rescue.heard()
+            tried.clear()
+        }
 
         fun stopWatches() {
             rescue.stop()
@@ -988,6 +1042,11 @@ class PlaybackService : MediaLibraryService() {
         private fun resetProgressWatch() {
             watchedPosition = -1L
             stuckRescues = 0
+            moving = 0
+            // Loading a song again as Opus counts as a change of song too: what was tried on it stays known.
+            val id = player.currentMediaItem?.mediaId
+            if (id != triedOn) tried.clear()
+            triedOn = id
             handler.removeCallbacks(progressWatch)
             if (player.playWhenReady && onPhone) handler.postDelayed(progressWatch, 1_000)
         }
@@ -1000,7 +1059,7 @@ class PlaybackService : MediaLibraryService() {
          * rescues never act. Instead the rest of the song is played as Opus from Navidrome, like a
          * song the phone can't decode at all (restarting the FLAC decoder at the same spot didn't
          * help when tested). If it's already Opus, or sticks again, the decoder is restarted once by
-         * seeking to where the song is, and then it's left alone, logging why.
+         * seeking to where the song is, and then it's given up: said, logged why, and on to the next song.
          */
         private val progressWatch = object : Runnable {
             override fun run() {
@@ -1014,6 +1073,7 @@ class PlaybackService : MediaLibraryService() {
                 val dataHere = buffered - position >= 3_000 || (duration > 0 && buffered >= duration - 500 && position < duration - 2_000)
                 val shouldMove = (state == Player.STATE_READY || state == Player.STATE_BUFFERING) &&
                     player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE && dataHere
+                moved(further = watchedPosition >= 0 && position > watchedPosition + 300)
                 if (!shouldMove || watchedPosition < 0 || position > watchedPosition + 300 || position < watchedPosition) {
                     watchedPosition = position
                     stuckSince = now
@@ -1037,12 +1097,11 @@ class PlaybackService : MediaLibraryService() {
                     if (stuckRescues < 2) {
                         AppLog.w("Player", "Song $id stuck for 5 s with its data loaded ($where), sent to the receiver unchanged; opening its output again",
                             event = "playback.recovery", fields = mapOf("song_id" to id, "action" to "restart_output", "reason" to "stuck", "attempt" to stuckRescues))
+                        tried += "restart_output"
                         player.seekTo(player.currentMediaItemIndex, position)
                         stuckRescues++
                     } else {
-                        AppLog.e("Player", "Song $id still stuck after $stuckRescues rescues ($where); giving up on it",
-                            event = "playback.recovery_failed", fields = mapOf("song_id" to id, "attempts" to stuckRescues))
-                        handler.removeCallbacks(this)
+                        giveUpSilent(where, state)
                     }
                     return
                 }
@@ -1051,6 +1110,8 @@ class PlaybackService : MediaLibraryService() {
                     !alreadyOpus -> {
                         AppLog.w("Player", "Song $id stuck for 5 s with its data loaded ($where); playing the rest as Opus $FALLBACK_KBPS kbit/s from the server",
                             event = "playback.recovery", fields = mapOf("song_id" to id, "action" to "transcode_opus", "reason" to "stuck", "position_ms" to position))
+                        // A download plays from its file again, and a station has no other way: only loaded afresh.
+                        tried += if (OutsideMedia.isOutside(id) || graph.downloads.isDownloaded(id)) "load_again" else "transcode_opus"
                         chosenKbps[id] = FALLBACK_KBPS
                         val uri = item.localConfiguration?.uri ?: return
                         val index = player.currentMediaItemIndex
@@ -1060,17 +1121,22 @@ class PlaybackService : MediaLibraryService() {
                     stuckRescues < 2 -> {
                         AppLog.w("Player", "Song $id stuck for 5 s with its data loaded ($where); restarting the decoder",
                             event = "playback.recovery", fields = mapOf("song_id" to id, "action" to "restart_decoder", "reason" to "stuck", "attempt" to stuckRescues))
+                        tried += "restart_decoder"
                         player.seekTo(player.currentMediaItemIndex, position)
                     }
                     else -> {
-                        AppLog.e("Player", "Song $id still stuck after ${stuckRescues} rescues ($where); giving up on it",
-                            event = "playback.recovery_failed", fields = mapOf("song_id" to id, "attempts" to stuckRescues))
-                        handler.removeCallbacks(this)
+                        giveUpSilent(where, state)
                         return
                     }
                 }
                 stuckRescues++
             }
+        }
+
+        /** Nothing got the song to sound: the next one's turn, whose watch starts with it. */
+        private fun giveUpSilent(where: String, state: Int) {
+            handler.removeCallbacks(progressWatch)
+            rescue.passOver(GivenUp.silent(where, tried, if (state == Player.STATE_READY) "ready" else "buffering"))
         }
 
         private fun onIsPlayingChanged2(isPlaying: Boolean) {
