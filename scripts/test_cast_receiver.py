@@ -204,6 +204,28 @@ class CastReceiverAddresses(unittest.TestCase):
         self.assertEqual([1, 56, "audio/flac"], shown[0])
         self.assertEqual([1, 56, "audio/ogg"], shown[1])
 
+    def test_a_song_cut_off_with_no_other_to_go_to_plays_again_from_there(self):
+        # One on repeat stays the song playing; after the last one the player has no song and no queue left.
+        for ended in ("now = { ...now, at: 0 };", "now = { ...now, state: 'IDLE', at: 0, media: null, items: [] };"):
+            shown = self.scene(self.CUT_OFF + """
+          play(1, 14);
+          interceptors.SEEK({ type: 'SEEK', senderId: 'phone', currentTime: 56 });
+        """ + ended + " fire('ERROR'); return loaded();", load=self.three_songs())
+            self.assertEqual([1, 56, "audio/flac"], shown)
+
+    def test_a_song_the_phone_loads_anew_and_cant_play_starts_as_the_next_kind(self):
+        shown = self.scene(self.CUT_OFF + """
+          play(1, 14);
+          interceptors.LOAD(given.load);
+          now = { ...now, state: 'BUFFERING', at: 0 };
+          tick();
+          wait(2000);
+          tick();
+          fire('ERROR');
+          return loaded();
+        """, load=self.three_songs())
+        self.assertEqual([1, 0, "audio/ogg"], shown)
+
     def test_a_next_song_that_cant_play_is_the_one_loaded_again(self):
         for at, to in ((248, 0), (14, 248)):
             shown = self.scene(self.CUT_OFF + """

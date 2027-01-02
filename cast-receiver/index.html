@@ -278,16 +278,21 @@ function place() {
   return { pos: from + (player.getCurrentTimeSec() || 0), dur: long ? from + long : 0 };
 }
 
-// The song that played last, and where it was: after a song fails, the player only knows the next one.
+// The song that played last, where it was and its queue: after a song fails, the player only knows the next one, and
+// after the last one nothing at all.
 let last = null;
 // Which song of the queue it is: the phone's own number for it (the song Cast plays can be a copy of the one in the queue).
 function entryOf(media) {
   const c = media && media.customData || {};
   return c.siansaEntry || c.siansaSongId || c.tvSong;
 }
+function inQueue() {
+  const queue = player.getQueueManager();
+  return (queue && queue.getItems() || []).filter(i => i && i.media);
+}
 // A seek: the song counts as being there from now on, until the player has caught up with it (or 10 s, if it never does).
 function soughtTo(sec) {
-  if (last) last = { ...last, at: sec, rest: last.rest + last.at - sec, soughtAt: Date.now() };
+  if (last) last = { ...last, at: sec, rest: last.rest + last.at - sec, soughtAt: Date.now(), when: Date.now() };
 }
 function catchingUp(song, at) {
   return last && last.soughtAt && last.song === song && Date.now() - last.soughtAt < 10000 &&
@@ -300,7 +305,8 @@ function tick() {
   const S = cast.framework.messages.PlayerState;
   const at = player.getCurrentTimeSec() || 0;
   if ([S.PLAYING, S.PAUSED].includes(player.getPlayerState()) && !catchingUp(entryOf(media), at))
-    last = { song: entryOf(media), at, rest: dur - pos };
+    last = { song: entryOf(media), at, rest: dur - pos, items: inQueue() };
+  if (last && last.song === entryOf(media) && player.getPlayerState() !== S.IDLE) last.when = Date.now();
   $('pos').textContent = fmt(pos);
   $('dur').textContent = fmt(dur);
   $('fill').style.width = dur > 0 ? Math.min(100, pos / dur * 100) + '%' : '0';
@@ -531,6 +537,11 @@ function nextByItself(media) {
   const other = last && media && entryOf(media) !== last.song;
   cutOff = other && last.rest > 3 && Date.now() - askedAt > 1000 ? { song: last.song, at: last.at, when: Date.now() } : null;
 }
+// The same without another song to go to: the last one of the queue, or one on repeat.
+function stoppedAlone(media) {
+  const same = last && (!media || entryOf(media) === last.song);
+  return same && !last.left && last.rest > 3 && Date.now() - last.when < 1500 && Date.now() - askedAt > 1000 ? last : null;
+}
 
 player.setMessageInterceptor(M.MessageType.LOAD, req => {
   heap('a load');
@@ -605,6 +616,7 @@ function loadAgain(items, index, at, kind, again) {
 // The phone or the remote chose something else: what the page was loading again no longer matters.
 function chosen() {
   askedAt = Date.now();
+  if (last) last.left = true;
   retrying = null;
 }
 
@@ -615,15 +627,18 @@ player.addEventListener(E.ERROR, event => {
   let kind = 'mp3';
   let at = 0;
   let index = -1;
-  const cut = cutOff && Date.now() - cutOff.when < 1000 ? cutOff : null;
+  let items = [];
+  let cut = cutOff && Date.now() - cutOff.when < 1000 ? cutOff : null;
   cutOff = null;
   try {
     media = player.getMediaInformation();
     at = player.getCurrentTimeSec() || 0;
+    items = inQueue();
+    cut = cut || stoppedAlone(media);
     if (cut) {
-      const held = player.getQueueManager().getItems().filter(i => i && i.media);
-      index = held.findIndex(i => entryOf(i.media) === cut.song);
-      if (index >= 0) { media = held[index].media; at = cut.at; }
+      if (!items.length) items = cut.items || [];
+      index = items.findIndex(i => entryOf(i.media) === cut.song);
+      if (index >= 0) { media = items[index].media; at = cut.at; }
     }
     kind = kindOf(media);
     tvlog('media error ' + (event && event.detailedErrorCode) + (event && event.reason ? ' (' + event.reason + ')' : '') +
@@ -631,10 +646,8 @@ player.addEventListener(E.ERROR, event => {
     if (kind === 'converted') tvlog('the server’s FLAC conversion didn’t play: does it have a "flac" transcoding?');
   } catch (e) { tvlog('media error: ' + e.message); }
   try {
-    const queue = player.getQueueManager();
-    const items = queue && queue.getItems();
     if (retrying) { retrying.failed(); return; }
-    if (kind === 'mp3' || !items || !items.length || !media || !media.customData) {
+    if (kind === 'mp3' || !items.length || !media || !media.customData) {
       // Already MP3, or nothing to fall back to: say so on the splash instead of a silent screen.
       failed = true;
       render();
@@ -644,7 +657,7 @@ player.addEventListener(E.ERROR, event => {
     const song = entryOf(media);
     const again = index >= 0 && !(Date.now() - triedAgain.get(song) < 30000);
     if (again) triedAgain.set(song, Date.now());
-    loadAgain(items, index >= 0 ? index : queue.getCurrentItemIndex(), at, kind, again);
+    loadAgain(items, index >= 0 ? index : player.getQueueManager().getCurrentItemIndex(), at, kind, again);
   } catch (e) {
     retrying = null;
     failed = true;
