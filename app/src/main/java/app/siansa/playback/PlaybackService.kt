@@ -898,6 +898,8 @@ class PlaybackService : MediaLibraryService() {
          */
         override fun onTracksChanged(tracks: Tracks) {
             publishQuality()
+            // Each load starts with no tracks: what was found of an earlier one says nothing about this one.
+            undecodable = null
             if (!onPhone) return
             val item = player.currentMediaItem ?: return
             val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
@@ -913,7 +915,6 @@ class PlaybackService : MediaLibraryService() {
             ).joinToString(" · ")
             val playable = audio.any { g -> (0 until g.length).any { g.isTrackSupported(it) } }
             if (playable) {
-                undecodable = null
                 AppLog.i("Audio", "Format of ${item.mediaId}: $desc", event = "playback.format", fields = mapOf(
                     "song_id" to item.mediaId, "container" to format.containerMimeType, "codec" to (format.codecs ?: format.sampleMimeType),
                     "sample_rate" to format.sampleRate, "channels" to format.channelCount, "bitrate" to format.bitrate,
@@ -932,7 +933,7 @@ class PlaybackService : MediaLibraryService() {
             player.replaceMediaItem(player.currentMediaItemIndex, item.buildUpon().setUri(Streaming.rewrite(uri, FALLBACK_KBPS)).build())
         }
 
-        /** The song no way of playing it helps with, and its format. */
+        /** The song no way of playing it helps with, and its format, as its load now showed. */
         private var undecodable: Pair<String, String>? = null
 
         /** The player would run through such a song without a sound: said, and on to the next. Once it should play, not before. */

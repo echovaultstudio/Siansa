@@ -156,6 +156,22 @@ class PlaybackServiceTest {
         assertEquals("unsupported_format", givenUp("playback.unsupported_format").last()["reason"])
     }
 
+    @Test fun aSongNothingCouldDecodeIsLookedAtAfreshWhenChosenAgain() {
+        server.mp3 += "a"
+        phone.music.play(songs("a"))
+        phone.waitFor("it to be said") { said.isNotEmpty() }
+        phone.pass(1.0)
+        phone.music.togglePlay()
+        phone.pass(2.0)
+        assertEquals("Play on the same load says it again, and isn't silent", listOf("Couldn't play Song a.", "Couldn't play Song a."), said)
+        server.mp3 -= "a"
+        phone.music.play(songs("a"))
+        waitForSong("a")
+        phone.pass(2.0)
+        assertEquals("a", phone.playing)
+        assertEquals(2, said.size)
+    }
+
     private val gone = "Can't reach your music server. The music goes on when it's back."
 
     /** A song of ten minutes playing, in flight mode from its third second: the first minute or so is loaded. */
