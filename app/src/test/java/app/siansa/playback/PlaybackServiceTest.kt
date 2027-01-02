@@ -125,6 +125,7 @@ class PlaybackServiceTest {
         assertEquals("stuck", told["reason"])
         assertEquals("loaded_but_silent", told["stall"])
         assertEquals("transcode_opus + restart_decoder", told["tried"])
+        assertEquals(2, told["attempts"])
         assertEquals("opus", told["played_as"])
     }
 

@@ -76,6 +76,8 @@ internal class SongRescue(
     /** The song ran out of data halfway (or was moved to a spot that isn't loaded), and the player still tries itself. */
     private var forData = false
     private var looks = 0
+    /** How often the stopped song was prepared again. */
+    private var prepared = 0
     private var restarted = false
     private var lastBytes = -1L
     private var saidWaiting = false
@@ -166,6 +168,7 @@ internal class SongRescue(
         looks = SAY_AFTER
         handler.removeCallbacks(look)
         handler.postDelayed(look, LOOK_MS)
+        prepared++
         player().prepare()
     }
 
@@ -184,6 +187,7 @@ internal class SongRescue(
         askedAt = if (forData) 0L else since
         if (afresh) {
             looks = 0
+            prepared = 0
             saidWaiting = false
             onlyProxy = false
         }
@@ -270,12 +274,13 @@ internal class SongRescue(
             return false
         }
         AppLog.w("Player", "Song $id stopped ($name) after ${waited}ms; preparing it again")
+        prepared++
         player.prepare()
         return true
     }
 
     private fun why(error: PlaybackException?) =
-        GivenUp.after(error, listOfNotNull("restart_download".takeIf { restarted }, "prepare_again".takeIf { looks > 0 }), looks)
+        GivenUp.after(error, listOfNotNull("restart_download".takeIf { restarted }) + List(prepared) { "prepare_again" })
 
     private fun sayWaiting() {
         if (saidWaiting) return

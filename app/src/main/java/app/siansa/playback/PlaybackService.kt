@@ -1043,11 +1043,11 @@ class PlaybackService : MediaLibraryService() {
 
         private fun resetProgressWatch() {
             watchedPosition = -1L
-            stuckRescues = 0
             moving = 0
-            // Loading a song again as Opus counts as a change of song too: what was tried on it stays known.
+            // Loading the same song again (as Opus, or from where it stuck) comes here too: what was tried on it still
+            // counts, or it would be tried for ever.
             val id = player.currentMediaItem?.mediaId
-            if (id != triedOn) tried.clear()
+            if (id != triedOn) forgetRescues()
             triedOn = id
             handler.removeCallbacks(progressWatch)
             if (player.playWhenReady && onPhone) handler.postDelayed(progressWatch, 1_000)
@@ -1100,7 +1100,7 @@ class PlaybackService : MediaLibraryService() {
                         AppLog.w("Player", "Song $id stuck for 5 s with its data loaded ($where), sent to the receiver unchanged; opening its output again",
                             event = "playback.recovery", fields = mapOf("song_id" to id, "action" to "restart_output", "reason" to "stuck", "attempt" to stuckRescues))
                         tried += "restart_output"
-                        player.seekTo(player.currentMediaItemIndex, position)
+                        restartHere(position)
                         stuckRescues++
                     } else {
                         giveUpSilent(where, state)
@@ -1124,7 +1124,7 @@ class PlaybackService : MediaLibraryService() {
                         AppLog.w("Player", "Song $id stuck for 5 s with its data loaded ($where); restarting the decoder",
                             event = "playback.recovery", fields = mapOf("song_id" to id, "action" to "restart_decoder", "reason" to "stuck", "attempt" to stuckRescues))
                         tried += "restart_decoder"
-                        player.seekTo(player.currentMediaItemIndex, position)
+                        restartHere(position)
                     }
                     else -> {
                         giveUpSilent(where, state)
@@ -1133,6 +1133,11 @@ class PlaybackService : MediaLibraryService() {
                 }
                 stuckRescues++
             }
+        }
+
+        /** A plain seek does nothing in a converted stream that starts at this very second. */
+        private fun restartHere(position: Long) {
+            (player as? ServerSeekPlayer)?.restartHere() ?: player.seekTo(player.currentMediaItemIndex, position)
         }
 
         /** Nothing got the song to sound: the next one's turn, whose watch starts with it. */

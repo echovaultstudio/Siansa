@@ -386,6 +386,19 @@ class SongRescueTest {
         assertEquals("4", stuck.more["attempts"])
     }
 
+    @Test fun onlyWhatWasReallyTriedIsReported() {
+        queue("a", "b")
+        player.wants = true
+        player.phase = Player.STATE_BUFFERING
+        player.refresh()
+        rescue.songChanged(awaited = true)
+        pass(3)
+        val prepared = player.prepared
+        val (_, report) = told { player.breaks(answered(404)); pass(3) }
+        assertEquals("Passed over without preparing it again", prepared + 1, player.prepared)
+        assertFalse("prepare_again" in report.more["tried"]!!)
+    }
+
     @Test fun whyASongStoppedInWords() {
         fun stuck(type: Int) = whyStopped(PlaybackException("test", StuckPlayerException(type, 10_000), PlaybackException.ERROR_CODE_TIMEOUT))
         assertEquals("it was ready to play but the sound didn't move for 10 s (ERROR_CODE_TIMEOUT)", stuck(StuckPlayerException.STUCK_PLAYING_NO_PROGRESS))

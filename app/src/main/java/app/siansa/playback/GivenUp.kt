@@ -73,10 +73,10 @@ internal class GivenUp(
     val event: String = "playback.recovery_failed",
 ) {
     companion object {
-        /** [error] stopped the song, and it was [tried] again [attempts] times. */
-        fun after(error: PlaybackException?, tried: List<String>, attempts: Int) = GivenUp(
+        /** [error] stopped the song, and all that was [tried] didn't help. */
+        fun after(error: PlaybackException?, tried: List<String>) = GivenUp(
             error?.errorCodeName ?: "no_error", whyStopped(error),
-            mapOf("stall" to Stall.of(error)?.first?.name?.lowercase(), "status" to httpStatus(error), "tried" to triedOf(tried), "attempts" to attempts),
+            mapOf("stall" to Stall.of(error)?.first?.name?.lowercase(), "status" to httpStatus(error), "tried" to triedOf(tried), "attempts" to tried.size),
         )
 
         /** The song made no sound though its data was there; [where] it was, for the log. */
