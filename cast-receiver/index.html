@@ -215,13 +215,31 @@ function sign(name, stay) {
   }, 900);
 }
 
-function render() {
+// A change of song, and a seek that loads the song again, leave the player with nothing for a moment: the song stays on
+// screen until the next one plays. The splash comes once nothing has loaded for a while.
+const IDLE_MS = 1500;
+const LOAD_MS = 15000;
+let loadAt = 0;
+let idleTimer = 0;
+function idle(since) {
+  if (!played || failed || Date.now() - since >= IDLE_MS && Date.now() - loadAt >= LOAD_MS) {
+    $('splash-note').textContent = note();
+    showNow(false);
+    return;
+  }
+  $('spinner').classList.toggle('hidden', Date.now() - loadAt >= LOAD_MS);
+  idleTimer = setTimeout(() => { idleTimer = 0; render(since); }, 250);
+}
+
+function render(since) {
+  clearTimeout(idleTimer);
   const media = player.getMediaInformation();
   const state = player.getPlayerState();
   const S = cast.framework.messages.PlayerState;
-  if (!media || state === S.IDLE) { $('splash-note').textContent = note(); showNow(false); return; }
+  if (!media || state === S.IDLE) { idle(typeof since === 'number' ? since : Date.now()); return; }
   played = true;
   failed = false;
+  loadAt = 0;
   showNow(true);
   const paused = state === S.PAUSED;
   const was = $('now').classList.contains('paused');
@@ -244,9 +262,36 @@ function render() {
   $('spinner').classList.toggle('hidden', state !== S.BUFFERING);
 }
 
+// Where the server started the song (a seek in a converted song loads it again from there): the player counts from that
+// point, the screen from the song's start.
+function startsAt(media) {
+  const [, name, value] = /[?&](timeoffset|starttimeticks)=(\d+)/i.exec(media && media.contentUrl || '') || [];
+  return !name ? 0 : name.toLowerCase() === 'timeoffset' ? +value : value / 1e7;
+}
+
+// Where the song is and how long it is. A song converted as it plays has no length of its own: the phone's is used.
+function place() {
+  const media = player.getMediaInformation();
+  const from = startsAt(media);
+  const own = media && media.customData && addresses.get(media.customData.tvSong);
+  const long = [player.getDurationSec(), media && media.duration, own && own.duration].find(d => d > 0 && isFinite(d));
+  return { pos: from + (player.getCurrentTimeSec() || 0), dur: long ? from + long : 0 };
+}
+
+// The song that played last, and where it was: after a song fails, the player only knows the next one.
+let last = null;
+// Which song of the queue it is: the phone's own number for it (the song Cast plays can be a copy of the one in the queue).
+function entryOf(media) {
+  const c = media && media.customData || {};
+  return c.siansaEntry || c.siansaSongId || c.tvSong;
+}
 function tick() {
-  const pos = player.getCurrentTimeSec();
-  const dur = player.getDurationSec();
+  const media = player.getMediaInformation();
+  if (!media) return;
+  const { pos, dur } = place();
+  const S = cast.framework.messages.PlayerState;
+  if ([S.PLAYING, S.PAUSED].includes(player.getPlayerState()))
+    last = { song: entryOf(media), at: player.getCurrentTimeSec() || 0, rest: dur - pos };
   $('pos').textContent = fmt(pos);
   $('dur').textContent = fmt(dur);
   $('fill').style.width = dur > 0 ? Math.min(100, pos / dur * 100) + '%' : '0';
@@ -288,7 +333,7 @@ let windStart = 0;
 let windAt = 0;
 let windTo = null;   // where the last step went: the player's time lags behind a seek
 let ownSeekAt = 0;   // the page's own seeks pass the seek interceptor below
-function seekTo(sec) { ownSeekAt = Date.now(); player.seek(sec); }
+function seekTo(sec) { ownSeekAt = Date.now(); if (last) last.at = sec; player.seek(sec); }
 function wind(dir) {
   const now = Date.now();
   if (!windStart) windStart = now;
@@ -417,7 +462,7 @@ function sent(media) {
   const base = media.contentUrl || media.contentId;
   const own = {
     originalUrl: c.originalUrl, originalType: c.originalType, converted: !!c.converted, opusUrl: c.opusUrl, mp3Url: c.mp3Url,
-    mp3Type: media.customData ? 'audio/mpeg' : media.contentType || 'audio/mpeg', kind: 'mp3', url: base, art: '',
+    mp3Type: media.customData ? 'audio/mpeg' : media.contentType || 'audio/mpeg', kind: 'mp3', url: base, art: '', duration: media.duration,
   };
   // From an older Siansa: the lossy address is the MP3.
   if (!own.mp3Url && !own.opusUrl) own.mp3Url = base;
@@ -467,10 +512,22 @@ function failedNote() {
   return f.length ? ' (' + f.join(', ') + ' failed before: skipped)' : '';
 }
 
+// A song that stops playing part-way makes the TV go to the next by itself, and only then say that something failed, with
+// the next song as the one playing. So the page remembers which song was cut off, and where.
+let cutOff = null;
+let askedAt = 0;              // the last time the phone or the remote asked for another song
+const triedAgain = new Map(); // songs loaded again as they were, and when
+function nextByItself(media) {
+  const other = last && media && entryOf(media) !== last.song;
+  cutOff = other && last.rest > 3 && Date.now() - askedAt > 1000 ? { song: last.song, at: last.at, when: Date.now() } : null;
+}
+
 player.setMessageInterceptor(M.MessageType.LOAD, req => {
   heap('a load');
+  loadAt = Date.now();
   try {
     const items = req.queueData && req.queueData.items || [];
+    if (!items.length && !req.senderId) nextByItself(req.media); else cutOff = null;
     const said = counts(items);
     if (req.media) pick(req.media);
     // Cast's own loads of the next song (ahead of time, and at the change) come with no queue and no phone: say so,
@@ -500,8 +557,18 @@ function songOf(media) {
 player.addEventListener(E.ERROR, event => {
   let media = null;
   let kind = 'mp3';
+  let at = 0;
+  let index = -1;
+  const cut = cutOff && Date.now() - cutOff.when < 1000 ? cutOff : null;
+  cutOff = null;
   try {
     media = player.getMediaInformation();
+    at = player.getCurrentTimeSec() || 0;
+    if (cut) {
+      const held = player.getQueueManager().getItems().filter(i => i && i.media);
+      index = held.findIndex(i => entryOf(i.media) === cut.song);
+      if (index >= 0) { media = held[index].media; at = cut.at; }
+    }
     kind = kindOf(media);
     tvlog('media error ' + (event && event.detailedErrorCode) + (event && event.reason ? ' (' + event.reason + ')' : '') +
       ' on ' + songOf(media) + ' as ' + KIND_NAMES[kind] + (retrying ? ', while loading again' : ''));
@@ -515,10 +582,13 @@ player.addEventListener(E.ERROR, event => {
       if (!retrying) { failed = true; render(); }
       return;
     }
-    failedKinds[kind] = true;
+    // It played until now (a seek can fail once): the same song again from there, and only then as another kind.
+    const song = entryOf(media);
+    const again = index >= 0 && !(Date.now() - triedAgain.get(song) < 30000);
+    if (again) triedAgain.set(song, Date.now()); else failedKinds[kind] = true;
     const req = new M.LoadRequestData();
     req.autoplay = true;
-    req.currentTime = player.getCurrentTimeSec() || 0;
+    req.currentTime = at;
     req.queueData = new M.QueueData();
     req.queueData.items = items.filter(i => i && i.media).map(i => {
       const item = new M.QueueItem();
@@ -528,10 +598,10 @@ player.addEventListener(E.ERROR, event => {
       return item;
     });
     if (!req.queueData.items.length) { failed = true; render(); return; }
-    req.queueData.startIndex = Math.min(Math.max(0, queue.getCurrentItemIndex()), req.queueData.items.length - 1);
+    req.queueData.startIndex = Math.min(Math.max(0, index >= 0 ? index : queue.getCurrentItemIndex()), req.queueData.items.length - 1);
     req.media = req.queueData.items[req.queueData.startIndex].media;
     retrying = true;
-    tvlog('playing the queue without ' + KIND_NAMES[kind] + ' (now ' + KIND_NAMES[kindOf(req.media)] + '): ' + req.queueData.items.length +
+    tvlog((again ? 'playing the song again as ' + KIND_NAMES[kind] : 'playing the queue without ' + KIND_NAMES[kind] + ' (now ' + KIND_NAMES[kindOf(req.media)] + ')') + ': ' + req.queueData.items.length +
       ' songs, from song ' + (req.queueData.startIndex + 1) + ' at ' + Math.round(req.currentTime) + ' s');
     Promise.resolve(player.load(req))
       .catch(e => { tvlog('loading again failed: ' + (e && (e.message || e.type) || e)); failed = true; render(); })
@@ -561,6 +631,7 @@ player.setMessageInterceptor(M.MessageType.SEEK, req => {
     return null;
   }
   if (Date.now() - arrowAt < 1500) return null;
+  if (last && typeof req.currentTime === 'number') last.at = req.currentTime;
   return req;
 });
 
@@ -568,6 +639,7 @@ player.setMessageInterceptor(M.MessageType.SEEK, req => {
 [M.MessageType.PLAY, M.MessageType.PAUSE, M.MessageType.QUEUE_UPDATE, M.MessageType.STOP].forEach(type =>
   player.setMessageInterceptor(type, req => {
     tvlog(type + ' from ' + (req.senderId || 'the TV') + (req.jump ? ', jump ' + req.jump : ''));
+    if (type === M.MessageType.QUEUE_UPDATE) askedAt = Date.now();
     if (type === M.MessageType.PLAY || type === M.MessageType.PAUSE) tvDidIt();
     return req;
   }));

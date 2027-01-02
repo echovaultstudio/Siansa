@@ -48,6 +48,15 @@ song. Seeks from the phone (always to a point in the song) work as before.
 The app sends each song as MP3 320 plus the original file's address. The page plays the original (FLAC and so on)
 and, if the TV can't, reloads the queue as MP3 and keeps to MP3 for the rest of the session.
 
+A song that stops part-way, such as after a seek that failed, plays again from there: once as it was, then as the next
+kind. Cast itself would go on with the next song.
+
+## Time and the splash
+
+A seek in a song the server converts loads it again from that point (`TvPlayer`), and the player then counts from there. The
+screen adds where the song was started, from its address. Between two songs the screen keeps the last one; the splash comes
+once nothing has loaded for a moment.
+
 ## Song addresses
 
 The page keeps the songs' and covers' addresses to itself (`sent` in the page) and hands the player one when it plays

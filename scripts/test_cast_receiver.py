@@ -40,6 +40,28 @@ console.log(JSON.stringify(asked.map(message => {
 })));
 """
 
+# A player that can be told what it's doing and a screen that can be read, for the tests that play.
+PLAYING = r"""
+const on = {}, parts = {}, timers = [], loads = [];
+let clock = 1e9, now = { state: 'IDLE', at: 0, long: NaN, media: null, items: [], index: 0 };
+const Date = { now: () => clock };
+const setTimeout = f => timers.push(f), clearTimeout = n => { if (n) timers[n - 1] = null; };
+const wait = ms => { for (const end = clock + ms; clock < end; clock += 250) timers.splice(0).forEach(f => f && f()); };
+document.getElementById = id => parts[id] = parts[id] || Object.assign(any(), { dataset: {}, style: {}, names: new Set(),
+  classList: { toggle(c, yes) { yes ? parts[id].names.add(c) : parts[id].names.delete(c); }, add(c) { parts[id].names.add(c); },
+    remove(c) { parts[id].names.delete(c); }, contains: c => parts[id].names.has(c) } });
+Object.assign(player, {
+  addEventListener: (type, f) => (on[type] = on[type] || []).push(f), getMediaInformation: () => now.media, getPlayerState: () => now.state,
+  getCurrentTimeSec: () => now.at, getDurationSec: () => now.long, load: req => { loads.push(req); return Promise.resolve(); },
+  getQueueManager: () => ({ getItems: () => now.items, getCurrentItemIndex: () => now.index }),
+});
+messages.PlayerState = types;
+messages.LoadRequestData = messages.QueueData = messages.QueueItem = class {};
+const play = (index, at) => { now = { ...now, state: 'PLAYING', index, at, media: now.items[index].media }; render(); tick(); };
+const fire = type => on[type].forEach(f => f({ detailedErrorCode: 104 }));
+const shows = () => parts.now.classList.contains('hidden') ? 'splash' : 'song';
+"""
+
 SUBSONIC = "https://music.example/navidrome/rest/stream?u=max&t=0a1b2c&s=salty&v=1.16.1&c=siansa&f=json&id=tr-1&format=opus&maxBitRate=320"
 PASSWORD = "https://music.example/rest/stream?u=max&p=enc:736573616d65&id=tr-1&format=raw"
 API_KEY = "https://music.example/rest/stream?apiKey=sesame&id=tr-1&format=flac"
@@ -126,6 +148,79 @@ class CastReceiverAddresses(unittest.TestCase):
         self.assertEqual("tr-1", songs[0]["contentId"])
         marks = {k: v for k, v in songs[0]["customData"].items() if k != "tvSong"}
         self.assertEqual({"siansaSongId": "tr-1", "siansaEntry": 12, "originalType": "audio/flac", "converted": True}, marks)
+
+
+    def scene(self, steps, **given):
+        """Runs [steps] inside the page, with [given] as values, and returns what they return."""
+        with open(PAGE, encoding="utf-8") as f:
+            page = re.search(r"<script>\n(.*?)</script>", f.read(), re.S).group(1)
+        script = STAND_INS + PLAYING + "{\n" + page + "\nconst given = " + json.dumps(given) + ";\nconsole.log(JSON.stringify((() => {" + steps + "})()));\n}"
+        ran = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30)
+        self.assertEqual(0, ran.returncode, ran.stderr)
+        return json.loads(ran.stdout)
+
+    def test_the_time_counts_from_the_songs_start_after_a_seek_in_a_converted_song(self):
+        for start in ("&timeOffset=56", "&StartTimeTicks=560000000"):
+            shown = self.scene("""
+              interceptors.LOAD(given.load);
+              now = { ...now, state: 'PLAYING', at: 2, media: given.load.queueData.items[0].media };
+              delete now.media.duration;
+              tick();
+              return [parts.pos.textContent, parts.dur.textContent];
+            """, load={"type": "LOAD", "queueData": {"items": [{"media": {**media(SUBSONIC + start), "duration": 193, "customData": {
+                "siansaSongId": "tr-1", "opusUrl": SUBSONIC + start, "mp3Url": SUBSONIC + start}}}]}})
+            self.assertEqual(["0:58", "4:09"], shown)
+
+    # The phone's queue of three songs, the second playing, with a seek to 56 s that fails: the TV goes to the third.
+    CUT_OFF = """
+      const load = given.load;
+      load.queueData.items.forEach((item, i) => { item.media.customData.siansaEntry = i + 1; });
+      interceptors.LOAD(load);
+      now.items = load.queueData.items;
+      const cut = () => {
+        play(1, 14);
+        interceptors.SEEK({ type: 'SEEK', senderId: 'phone', currentTime: 56 });
+        interceptors.LOAD({ type: 'LOAD', media: now.items[2].media });
+        now = { ...now, index: 2, media: now.items[2].media, at: 56 };
+        fire('ERROR');
+        retrying = false;
+        const last = loads[loads.length - 1];
+        return [last.queueData.startIndex, last.currentTime, last.media.contentType];
+      };
+    """
+
+    def three_songs(self):
+        return {"type": "LOAD", "senderId": "phone", "queueData": {"items": [
+            {"media": {**media(API_KEY + "&n=%d" % n), "duration": 249}} for n in range(3)]}}
+
+    def test_a_song_cut_off_by_a_seek_plays_again_from_there(self):
+        shown = self.scene(self.CUT_OFF + "return [cut(), cut()];", load=self.three_songs())
+        # As it was the first time, as Opus when it fails again; never the next song.
+        self.assertEqual([1, 56, "audio/flac"], shown[0])
+        self.assertEqual([1, 56, "audio/ogg"], shown[1])
+
+    def test_a_next_song_that_cant_play_is_the_one_loaded_again(self):
+        shown = self.scene(self.CUT_OFF + """
+          play(1, 248);
+          interceptors.LOAD({ type: 'LOAD', media: now.items[2].media });
+          now = { ...now, index: 2, media: now.items[2].media, at: 0 };
+          fire('ERROR');
+          return [loads[0].queueData.startIndex, loads[0].currentTime, loads[0].media.contentType];
+        """, load=self.three_songs())
+        self.assertEqual([2, 0, "audio/ogg"], shown)
+
+    def test_the_song_stays_on_screen_between_songs(self):
+        shown = self.scene(self.CUT_OFF + """
+          const seen = [];
+          play(1, 14);
+          const none = () => { now = { ...now, state: 'IDLE', media: null }; render({}); };
+          interceptors.LOAD({ type: 'LOAD', media: now.items[2].media });
+          none(); wait(5000); seen.push(shows());
+          play(2, 0); seen.push(shows());
+          none(); seen.push(shows()); wait(1000); seen.push(shows()); wait(1000); seen.push(shows());
+          return seen;
+        """, load=self.three_songs())
+        self.assertEqual(["song", "song", "song", "song", "splash"], shown)
 
 
 if __name__ == "__main__":
