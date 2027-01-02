@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
@@ -48,8 +47,8 @@ android {
     sourceSets {
         getByName("main") {
             // The phone app's code and resources, then the TV's own. The TV's manifest is its own (tv/src/main).
-            java.srcDirs(shared.resolve("java"), "src/main/java")
-            res.srcDirs(shared.resolve("res"), "src/main/res")
+            kotlin.directories += shared.resolve("java").path
+            res.directories += shared.resolve("res").path
         }
     }
 
