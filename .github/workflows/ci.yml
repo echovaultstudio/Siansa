@@ -586,6 +586,7 @@ jobs:
         run: |
           set -euo pipefail
           version=$(tr -d '[:space:]' < notes/version.txt)
+          released=$(git show origin/main:version.txt | tr -d '[:space:]')
           last=$(git tag --list '*-beta*' --merged HEAD --sort=-creatordate | sed -n 1p)
           {
             echo "version=$version"
@@ -595,9 +596,10 @@ jobs:
             echo "::notice::Nothing here that main hasn't released (no notes in changelog.d/), so no beta."
           elif git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
             echo "::notice::$version is already published."
-          elif git rev-parse -q --verify "refs/tags/v${version%-beta*}" > /dev/null || [ -n "$(git ls-tree --name-only origin/main changelog.d/ | sed '/README.md$/d')" ]; then
-            # main has notes while a release is being made, and the version's tag when it is out. This build's number can be
-            # above that release's, which the people with this beta could then not install.
+          elif [ "$(printf '%s\n' "$released" "${version%-beta*}" | sort -V | sed -n '$p')" = "$released" ] || [ -n "$(git ls-tree --name-only origin/main changelog.d/ | sed '/README.md$/d')" ]; then
+            # main has notes until a release is recorded, and its version.txt from then on: one commit changes both, so no
+            # moment is missed (the tag comes later). This build's number can be above that release's, which the people with
+            # this beta could then not install.
             echo "::notice::A release is being made from main, or ${version%-beta*} is out already, so this is no beta. What's new here comes with the next one, once main is merged into beta."
           elif [ -n "$last" ] && [[ "$(git diff --name-only "$last" HEAD | python3 scripts/ci_changes.py)" != *app=true* ]]; then
             echo "::notice::Nothing in the app changed since $last, so no new beta."
