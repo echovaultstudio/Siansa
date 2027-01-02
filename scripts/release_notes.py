@@ -11,6 +11,8 @@ pull requests never conflict with each other over the changelog or the version n
            (so the APK carries the new version), notes/<version>.md is written for the release, and
            notes/fragments.txt lists the files used. Prints "version=..." for $GITHUB_OUTPUT.
            Without notes, version.txt's version is used with its existing CHANGELOG.md section.
+           With --beta (the beta branch) the version is the next beta of it, 2.2.0-beta1 (scripts/beta.py); without
+           notes there is nothing to try, and it stays version.txt's.
   apply    Used by the release job: applies the same update to a fresh checkout for the files listed
            in notes/fragments.txt and deletes them, ready to commit.
   dev      Used by the Siansa Dev and Siansa TV Dev builds: prints their release notes' changelog. Every build
@@ -27,6 +29,10 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import beta as betas  # noqa: E402
 
 ORDER = ["Fixed", "Added", "Changed"]
 # Before them, in a release that has them: a few lines picked out of everything below.
@@ -131,12 +137,14 @@ def existing_section(version):
     return m[1].strip() + "\n" if m else None
 
 
-def prepare():
+def prepare(beta=False):
     os.makedirs("notes", exist_ok=True)
     current = open("version.txt").read().strip()
     files = fragments()
     if files:
         version = named(files, current) or bump(current, level_of(files))
+        if beta:
+            version = betas.next_name(version, betas.published())
         body = combine(files)
         open("version.txt", "w").write(version + "\n")
         write_changelog(version, body)
@@ -305,7 +313,7 @@ def dev_notes(main="origin/main", since=None, released=None, dev=None):
 
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "prepare":
-        prepare()
+        prepare(beta="--beta" in sys.argv[2:])
     elif len(sys.argv) >= 3 and sys.argv[1] == "apply":
         apply(sys.argv[2])
     elif len(sys.argv) >= 2 and sys.argv[1] == "dev":

@@ -156,6 +156,13 @@ class CrashesTest {
         assertNotEquals(broken("Index 5"), CrashEvent.of(IllegalArgumentException("Index 5"), "id", "Emby")["fingerprint"])
     }
 
+    @Test fun aBetasCrashesAreToldApart() {
+        assertEquals(
+            listOf("release", "release", "beta", "beta", "dev", "dev"),
+            listOf("2.2.0", "2.2.0-tv", "2.2.0-beta1", "2.2.0-beta1-tv", "2.2.0-dev", "2.2.0-tv-dev").map(CrashEvent::environment),
+        )
+    }
+
     @Test fun theOldestMakeRoom() {
         crashes.setOn(true)
         repeat(30) { crashes.keep(IllegalStateException("x")) }

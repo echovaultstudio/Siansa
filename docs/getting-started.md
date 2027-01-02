@@ -32,6 +32,22 @@ Pick one. It's the same app, and both keep it up to date.
 
 For a TV, see [Siansa on your TV](tv.md#getting-the-tv-app).
 
+### Try the next version early
+
+Betas are the next version of Siansa, out a while before everyone gets it. They come through F-Droid, for the phone and the
+TV, and your settings, servers and downloads stay as they are. Something may still be wrong in one: please tell us under
+**Settings › Help › Report or suggest**.
+
+1. In the F-Droid app, go to **Settings › Repositories › +** and add `https://siansa.app/fdroid/beta/repo`.
+2. Open Siansa's page in F-Droid. In the box at the top, pick **Siansa Beta** as its repository.
+3. Update Siansa there.
+
+When the version is finished you get it as a normal update, and later the next betas. To stop, pick **Siansa** in that box
+again and wait for the next finished version. Going back to an older version at once means uninstalling Siansa, which
+removes its settings, so make a [backup](settings-look.md#backup) first.
+
+This needs Siansa from F-Droid. A Siansa from Google Play has another signature, so you'd have to uninstall that one first.
+
 ## First setup
 
 Siansa asks for one thing at a time:

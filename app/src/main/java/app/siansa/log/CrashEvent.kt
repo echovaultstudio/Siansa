@@ -33,6 +33,13 @@ object CrashEvent {
         return event("error", exceptions, senderId, server, nowMs, group = listOf(failure.key), place = failure.event)
     }
 
+    /** Which kind of build [version] is, so a beta's crashes are told apart from the release's. */
+    internal fun environment(version: String): String = when {
+        version.endsWith("-dev") -> "dev"
+        "-beta" in version -> "beta"
+        else -> "release"
+    }
+
     fun idOf(event: JsonObject): String = event.getValue("event_id").jsonPrimitive.content
 
     private fun event(
@@ -43,7 +50,7 @@ object CrashEvent {
         "platform" to text("java"),
         "level" to text(level),
         "release" to text("siansa@${BuildConfig.VERSION_NAME}"),
-        "environment" to text(if (BuildConfig.VERSION_NAME.endsWith("-dev")) "dev" else "release"),
+        "environment" to text(environment(BuildConfig.VERSION_NAME)),
         "transaction" to text(place),
         // One entry for each thing that breaks, whatever its message says this time.
         "fingerprint" to JsonArray(group.map(::text)),

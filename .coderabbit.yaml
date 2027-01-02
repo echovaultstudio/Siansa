@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
-# CodeRabbit reviews pull requests into main, the ones that make a release (its default: the default branch only).
-# A pull request there can't merge, and nothing is published, without its finished review of the latest commit
+# CodeRabbit reviews pull requests into main, the ones that make a release, and into beta, the ones that make a beta (its
+# default: the default branch only). A pull request there can't merge, and nothing is published, without its finished review of the latest commit
 # (scripts/release_gate.py).
 reviews:
   profile: chill
@@ -8,6 +8,8 @@ reviews:
   fail_commit_status: true
   auto_review:
     enabled: true
+    # Besides main. A regular expression.
+    base_branches: ["^beta$"]
     auto_incremental_review: true
     # By default it pauses after five pushes, and a paused review is no review.
     auto_pause_after_reviewed_commits: 0
